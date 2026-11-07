@@ -39,11 +39,17 @@ public class CarController : MonoBehaviour
     public Vector3 centerOfMass = new Vector3(0f, 0.38f, 0.12f);
     public float downforce = 1.2f;            // N per (m/s)^2
 
-    [Header("Touch input (set by PrototypeBuilder)")]
-    public TouchButton gasButton, brakeButton, leftButton, rightButton;
+    [Header("Handbrake (drift)")]
+    public float handbrakeTorque = 5000f;
+    [Range(0.2f, 1f)] public float handbrakeRearGrip = 0.45f;   // rear sideways grip while pulled
+
+    [Header("Touch input (set by PrototypeBuilder / HudStyle)")]
+    public TouchButton gasButton, brakeButton, leftButton, rightButton, handbrakeButton;
 
     public float SpeedKmh { get; private set; }
     public float ForwardSpeed { get; private set; }
+    public bool HandbrakeOn { get; private set; }
+    float rearSideStiffness = -1f;
 
     Rigidbody rb;
     float steer;
@@ -56,6 +62,7 @@ public class CarController : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         rb.centerOfMass = centerOfMass;
+        if (!GetComponent<CarContactShadow>()) gameObject.AddComponent<CarContactShadow>();
         startPos = transform.position;
         startRot = transform.rotation;
 
@@ -77,6 +84,11 @@ public class CarController : MonoBehaviour
 
     void ReadInput(out float gas, out float brake, out float steerTarget)
     {
+        HandbrakeOn = handbrakeButton && handbrakeButton.IsPressed;
+#if ENABLE_INPUT_SYSTEM
+        var kb = UnityEngine.InputSystem.Keyboard.current;
+        if (kb != null && kb.spaceKey.isPressed) HandbrakeOn = true;
+#endif
         gas = gasButton && gasButton.IsPressed ? 1f : 0f;
         brake = brakeButton && brakeButton.IsPressed ? 1f : 0f;
         steerTarget = 0f;
@@ -134,6 +146,7 @@ public class CarController : MonoBehaviour
 
         ApplyAxle(front, torque, brake, steerAngle, drive == 0f && brake == 0f);
         ApplyAxle(rear, torque, brake, steerAngle, drive == 0f && brake == 0f);
+        ApplyHandbrake();
 
         AntiRoll(front);
         AntiRoll(rear);
@@ -162,6 +175,21 @@ public class CarController : MonoBehaviour
             if (coasting && a.motor) bt += engineBrakeTorque;
             wc.brakeTorque = bt;
             if (a.steering) wc.steerAngle = steerAngle;
+        }
+    }
+
+    /// Locks the rear wheels and lowers their side grip so the tail slides out.
+    void ApplyHandbrake()
+    {
+        if (!rear.left || !rear.right) return;
+        if (rearSideStiffness < 0f) rearSideStiffness = rear.left.sidewaysFriction.stiffness;
+        float target = HandbrakeOn ? rearSideStiffness * handbrakeRearGrip : rearSideStiffness;
+        foreach (var wc in new[] { rear.left, rear.right })
+        {
+            var f = wc.sidewaysFriction;
+            f.stiffness = Mathf.MoveTowards(f.stiffness, target, Time.fixedDeltaTime * 4f);
+            wc.sidewaysFriction = f;
+            if (HandbrakeOn) wc.brakeTorque += handbrakeTorque;
         }
     }
 

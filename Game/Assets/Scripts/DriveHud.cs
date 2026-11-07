@@ -22,6 +22,17 @@ public class DriveHud : MonoBehaviour
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
     }
 
+    void Start()
+    {
+        // Game-style HUD (pedals, round buttons, speedometer) built in code at startup.
+        var style = GetComponent<HudStyle>();
+        if (!style) style = gameObject.AddComponent<HudStyle>();
+        style.car = car;
+        style.Build();
+        if (speedText) speedText.gameObject.SetActive(false);
+        if (fpsText) { fpsText.fontSize = 22; fpsText.color = new Color(1, 1, 1, 0.55f); }
+    }
+
     void Update()
     {
         float dt = Time.unscaledDeltaTime;

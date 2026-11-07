@@ -64,9 +64,11 @@ public static class PrototypeBuilder
             var so = new SerializedObject(rp);
             SetInt(so, "m_MSAA", 2);
             SetFloat(so, "m_RenderScale", 0.8f);
-            SetFloat(so, "m_ShadowDistance", 35f);
+            SetFloat(so, "m_ShadowDistance", 25f);
             SetInt(so, "m_ShadowCascadeCount", 1);
-            SetInt(so, "m_MainLightShadowmapResolution", 1024);
+            SetInt(so, "m_MainLightShadowmapResolution", 2048);
+            SetBool(so, "m_SoftShadowsSupported", true);
+            SetInt(so, "m_SoftShadowQuality", 1);
             SetBool(so, "m_RequireDepthTexture", false);
             SetBool(so, "m_RequireOpaqueTexture", false);
             SetInt(so, "m_AdditionalLightsRenderingMode", 0);
@@ -122,17 +124,30 @@ public static class PrototypeBuilder
     {
         var d = new System.Collections.Generic.Dictionary<string, Material>
         {
-            // Deep metallic blue paint: shows sky reflections well.
-            ["CarPaint"] = MakeMat("CarPaint", new Color(0.035f, 0.09f, 0.24f), 0.55f, 0.88f),
+            // Classic Nexia 2 solid white ("oq") with a glossy clear coat.
+            ["CarPaint"] = MakeMat("CarPaint", new Color(0.86f, 0.87f, 0.86f), 0.05f, 0.9f),
             ["Black"] = MakeMat("BlackPlastic", new Color(0.025f, 0.025f, 0.025f), 0f, 0.35f),
             ["Tire"] = MakeMat("Tire", new Color(0.03f, 0.03f, 0.03f), 0f, 0.22f),
             ["Chrome"] = MakeMat("Chrome", new Color(0.78f, 0.78f, 0.8f), 1f, 0.9f),
-            ["Glass"] = MakeMat("Glass", new Color(0.04f, 0.06f, 0.07f, 0.6f), 0f, 0.95f, transparent: true),
+            ["Glass"] = MakeMat("Glass", new Color(0.1f, 0.13f, 0.15f, 0.42f), 0f, 0.95f, transparent: true),
+            ["Hubcap"] = MakeMat("Hubcap", new Color(0.76f, 0.77f, 0.79f), 0.1f, 0.55f),   // the model's own wheel, silver
+            ["Interior"] = MakeMat("Interior", new Color(0.2f, 0.2f, 0.21f), 0f, 0.12f),
+            ["Plate"] = PlateMat(),
             ["LampRed"] = MakeMat("LampRed", new Color(0.55f, 0.02f, 0.02f, 0.85f), 0f, 0.9f, emission: new Color(0.25f, 0f, 0f)),
             ["LampOrange"] = MakeMat("LampOrange", new Color(0.9f, 0.4f, 0.02f, 0.85f), 0f, 0.9f),
         };
         AssetDatabase.SaveAssets();
         return d;
+    }
+
+    static Material PlateMat() => TexturedMat("Plate", "Plate.png", 0.45f);   // from Blender/scripts/make_plate.py
+
+    static Material TexturedMat(string name, string texFile, float smooth)
+    {
+        var m = MakeMat(name, Color.white, 0f, smooth);
+        var tex = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ProtoDir}/{texFile}");
+        if (tex) m.SetTexture("_BaseMap", tex);
+        return m;
     }
 
     static void SetupModelImport(System.Collections.Generic.Dictionary<string, Material> mats)
@@ -144,7 +159,7 @@ public static class PrototypeBuilder
         imp.importAnimation = false;
         imp.animationType = ModelImporterAnimationType.None;
         imp.isReadable = false;
-        imp.meshCompression = ModelImporterMeshCompression.Low;
+        imp.meshCompression = ModelImporterMeshCompression.Off;   // compression quantises normals -> dented-looking paint
         imp.importNormals = ModelImporterNormals.Import;
         imp.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
         foreach (var kv in mats)
@@ -189,7 +204,7 @@ public static class PrototypeBuilder
         var car = BuildCar();
         var cam = BuildCamera(car);
         BuildPostFx();
-        BuildUi(car);
+        BuildUi(car, cam.GetComponent<ChaseCamera>());
 
         // Environment lighting only (no lightmaps): fast to bake, cheap at runtime.
         var ls = new LightingSettings { name = "ProtoLighting", bakedGI = false, realtimeGI = false };
@@ -290,8 +305,9 @@ public static class PrototypeBuilder
     static CarController BuildCar()
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+        // Stay linked to the FBX (no unpack): re-exporting the model from Blender then updates
+        // meshes AND materials in the scene automatically, without rebuilding the scene.
         var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
-        PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         model.name = "Model";
 
         var carGo = new GameObject("Nexia2");
@@ -369,6 +385,9 @@ public static class PrototypeBuilder
             r.reflectionProbeUsage = ReflectionProbeUsage.BlendProbesAndSkybox;
         }
 
+        // The camera's collision check ignores this layer, so it never bumps into the car itself.
+        foreach (var tr in carGo.GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = 2; // Ignore Raycast
+
         carGo.transform.position = new Vector3(0f, 0.05f, 0f);
         return ctl;
     }
@@ -387,7 +406,7 @@ public static class PrototypeBuilder
         data.antialiasing = AntialiasingMode.None;   // MSAA from the URP asset
         var chase = go.AddComponent<ChaseCamera>();
         chase.car = car;
-        go.transform.position = car.transform.position + new Vector3(0, 1.75f, -5.4f);
+        go.transform.position = car.transform.position + new Vector3(0, chase.height, -chase.distance);
         go.transform.LookAt(car.transform.position + Vector3.up);
         return cam;
     }
@@ -452,7 +471,7 @@ public static class PrototypeBuilder
         return rt.gameObject.AddComponent<TouchButton>();
     }
 
-    static void BuildUi(CarController car)
+    static void BuildUi(CarController car, ChaseCamera chase)
     {
         var es = new GameObject("EventSystem", typeof(EventSystem));
 #if ENABLE_INPUT_SYSTEM
@@ -470,6 +489,18 @@ public static class PrototypeBuilder
         scaler.matchWidthOrHeight = 1f;
         canvasGo.AddComponent<GraphicRaycaster>();
         var root = canvasGo.transform;
+
+        // Invisible full-screen swipe area for orbiting the camera. It is the FIRST child,
+        // so every button drawn after it sits on top and gets its own touches first.
+        var orbitRt = Rect("CameraOrbitPad", root, Vector2.zero, Vector2.zero, Vector2.zero);
+        orbitRt.anchorMin = Vector2.zero;
+        orbitRt.anchorMax = Vector2.one;
+        orbitRt.pivot = new Vector2(0.5f, 0.5f);
+        orbitRt.offsetMin = orbitRt.offsetMax = Vector2.zero;
+        var orbitImg = orbitRt.gameObject.AddComponent<Image>();
+        orbitImg.color = new Color(0f, 0f, 0f, 0f);
+        orbitImg.raycastTarget = true;
+        orbitRt.gameObject.AddComponent<CameraOrbitPad>().chaseCamera = chase;
 
         var pad = new Color(1f, 1f, 1f, 0.22f);
         car.leftButton = PadButton(root, "Left", "<", new Vector2(0, 0), new Vector2(70, 60), new Vector2(230, 230), pad);

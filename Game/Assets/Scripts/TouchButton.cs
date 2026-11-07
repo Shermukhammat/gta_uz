@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
 {
     public bool IsPressed { get; private set; }
+    public bool tintOnPress = true;   // HudStyle turns this off and animates the button itself
 
     int pointers;
     Image img;
@@ -31,6 +32,6 @@ public class TouchButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
     void Set(bool v)
     {
         IsPressed = v;
-        if (img) img.color = v ? new Color(idle.r, idle.g, idle.b, Mathf.Min(1f, idle.a + 0.35f)) : idle;
+        if (img && tintOnPress) img.color = v ? new Color(idle.r, idle.g, idle.b, Mathf.Min(1f, idle.a + 0.35f)) : idle;
     }
 }
