@@ -1,0 +1,50 @@
+# ---- Unity (project lives in /Game) ----
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild/
+/Game/[Bb]uilds/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Mm]emoryCaptures/
+/Game/[Rr]ecordings/
+/Game/.utmp/
+
+# Generated IDE files
+/Game/.vs/
+/Game/.vscode/
+/Game/.idea/
+/Game/*.csproj
+/Game/*.sln
+/Game/*.slnx
+/Game/*.user
+/Game/*.pidb
+/Game/*.booproj
+/Game/*.svd
+/Game/*.pdb
+/Game/*.mdb
+/Game/*.opendb
+/Game/*.VC.db
+
+# Android build outputs and signing keys (never commit keystores)
+*.apk
+*.aab
+*.keystore
+*.jks
+/Game/[Aa]ssets/Plugins/Android/gradle*
+
+# Unity crash and cache files
+sysinfo.txt
+crashlytics-build.properties
+/Game/[Aa]ssets/[Ss]treamingAssets/aa.meta
+/Game/[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# ---- Blender ----
+*.blend1
+*.blend2
+*.blend@
+
+# ---- OS ----
+Thumbs.db
+desktop.ini
+.DS_Store
