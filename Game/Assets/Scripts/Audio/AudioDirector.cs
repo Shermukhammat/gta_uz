@@ -1,0 +1,115 @@
+using UnityEngine;
+
+/// Plays every one-shot sound (Sfx), the city around the player, the menu music and the player's car.
+/// One object in the scene. Volumes come from the settings menu.
+public class AudioDirector : MonoBehaviour
+{
+    public SoundBank bank;
+    public int voices = 14;
+    [Range(0f, 1f)] public float cityVolume = 0.5f;
+
+    public static float Master { get => PlayerPrefs.GetFloat("vol_master", 1f); set { PlayerPrefs.SetFloat("vol_master", value); AudioListener.volume = value; } }
+    public static float Music { get => PlayerPrefs.GetFloat("vol_music", 0.7f); set => PlayerPrefs.SetFloat("vol_music", value); }
+
+    AudioSource[] pool;
+    float[] started;
+    AudioSource flat, city, music;
+    CarAudio playerCar;
+    TrafficAudio traffic;
+    float duck = 1f;
+
+    void Awake()
+    {
+        AudioListener.volume = Master;
+        pool = new AudioSource[voices];
+        started = new float[voices];
+        for (int i = 0; i < voices; i++) pool[i] = NewSource(transform, "Voice", 1f, 3f, 90f);
+        flat = NewSource(transform, "Interface", 0f, 1f, 10f);
+        flat.ignoreListenerPause = true;
+        city = NewSource(transform, "City", 0f, 1f, 10f);
+        city.loop = true; city.clip = bank ? bank.Pick("ambient_city") : null; city.volume = 0f; city.priority = 40;
+        music = NewSource(transform, "Music", 0f, 1f, 10f);
+        music.loop = true; music.clip = bank ? bank.menuMusic : null; music.volume = 0f; music.ignoreListenerPause = true; music.priority = 0;
+        Sfx.At = PlayAt;
+        Sfx.Flat = PlayFlat;
+        playerCar = new GameObject("PlayerCarAudio").AddComponent<CarAudio>();
+        playerCar.transform.SetParent(transform, false);
+        playerCar.bank = bank;
+        traffic = gameObject.AddComponent<TrafficAudio>();
+        traffic.bank = bank;
+    }
+
+    void OnEnable()
+    {
+        Game.PlayerCarChanged += OnCar;
+        Game.PausedChanged += OnPaused;
+        if (Game.PlayerCar != null) OnCar(Game.PlayerCar);
+    }
+
+    void OnDisable()
+    {
+        Game.PlayerCarChanged -= OnCar;
+        Game.PausedChanged -= OnPaused;
+    }
+
+    void OnCar(ICar car) { if (playerCar) playerCar.Attach(car); }
+    void OnPaused(bool on) => AudioListener.pause = on;
+
+    public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        var s = go.AddComponent<AudioSource>();
+        s.playOnAwake = false;
+        s.spatialBlend = spatial;
+        s.minDistance = min; s.maxDistance = max;
+        s.rolloffMode = AudioRolloffMode.Logarithmic;
+        s.dopplerLevel = 0f;
+        return s;
+    }
+
+    void PlayAt(string id, Vector3 pos, float volume, float pitch)
+    {
+        var clip = bank ? bank.Pick(id) : null;
+        if (!clip || volume < 0.01f) return;
+        int best = 0; float oldest = float.MaxValue;
+        for (int i = 0; i < pool.Length; i++)
+        {
+            if (!pool[i].isPlaying) { best = i; break; }
+            if (started[i] < oldest) { oldest = started[i]; best = i; }
+        }
+        var s = pool[best];
+        s.Stop();
+        s.transform.position = pos;
+        s.clip = clip; s.volume = Mathf.Clamp01(volume); s.pitch = pitch * Random.Range(0.96f, 1.04f);
+        s.Play();
+        started[best] = Time.unscaledTime;
+        if (id == "crash_heavy") duck = 0.45f;              // big hits push everything else down for a moment
+    }
+
+    void PlayFlat(string id, float volume)
+    {
+        var clip = bank ? bank.Pick(id) : null;
+        if (clip) flat.PlayOneShot(clip, volume);
+    }
+
+    void Update()
+    {
+        float dt = Time.unscaledDeltaTime;
+        duck = Mathf.MoveTowards(duck, 1f, dt * 0.8f);
+        bool menu = Game.Mode == PlayerMode.Menu;
+        // The city is quiet inside a car and clear on foot.
+        float want = menu ? 0.10f : Game.Mode == PlayerMode.OnFoot ? cityVolume : cityVolume * 0.35f;
+        Fade(city, want * duck, dt * 0.6f);
+        Fade(music, menu ? Music : 0f, dt * (menu ? 0.5f : 0.8f));
+        playerCar.duck = duck;
+    }
+
+    static void Fade(AudioSource s, float target, float step)
+    {
+        if (!s.clip) return;
+        s.volume = Mathf.MoveTowards(s.volume, target, step);
+        if (s.volume > 0.001f) { if (!s.isPlaying) s.Play(); }
+        else if (s.isPlaying) s.Pause();
+    }
+}

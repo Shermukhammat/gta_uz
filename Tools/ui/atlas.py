@@ -1,0 +1,228 @@
+"""Draws every HUD and menu picture into one 2048 atlas + a text file with the rectangles (read by UiSkin.cs)."""
+import cairocffi as C, math, numpy as np
+from PIL import Image
+from logo import star, emblem, lin, rad, surf, TEAL, TEAL_L, TEAL_D, SUN, SUN_L, RED, INK
+P=math.pi; ITEMS=[]     # name, w, h, painter(c,w,h), border
+def item(name,w,h=None,b=0):
+    def deco(f): ITEMS.append((name,w,h or w,f,b)); return f
+    return deco
+def rr(c,x,y,w,h,r):
+    c.new_sub_path(); c.arc(x+w-r,y+r,r,-P/2,0); c.arc(x+w-r,y+h-r,r,0,P/2); c.arc(x+r,y+h-r,r,P/2,P); c.arc(x+r,y+r,r,P,1.5*P); c.close_path()
+# ------------------------------------------------------------------ icons, drawn in a 100 x 100 box, white
+def icon(name,size=128):
+    def deco(f):
+        def paint(c,w,h):
+            c.scale(w/100,h/100); c.set_source_rgb(1,1,1); c.set_line_width(7.5); c.set_line_cap(C.LINE_CAP_ROUND); c.set_line_join(C.LINE_JOIN_ROUND); f(c)
+        ITEMS.append((name,size,size,paint,0)); return f
+    return deco
+def poly(c,*p,close=True):
+    c.move_to(*p[0]); [c.line_to(*q) for q in p[1:]]
+    if close: c.close_path()
+def cut(c): c.set_operator(C.OPERATOR_DEST_OUT)
+def over(c): c.set_operator(C.OPERATOR_OVER)
+@icon('left',160)
+def _(c): poly(c,(66,20),(66,80),(24,50)); c.fill_preserve(); c.set_line_width(10); c.stroke()
+@icon('right',160)
+def _(c): poly(c,(34,20),(34,80),(76,50)); c.fill_preserve(); c.set_line_width(10); c.stroke()
+@icon('handbrake',160)
+def _(c):
+    c.set_line_width(7); c.arc(50,50,25,0,2*P); c.stroke()
+    for s in (0,P): c.new_sub_path(); c.arc(50,50,38,s-P*.30,s+P*.30); c.stroke()
+    c.select_font_face('Barlow Condensed',C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_BOLD); c.set_font_size(42); e=c.text_extents('P'); c.move_to(50-e[2]/2-e[0],50-e[3]/2-e[1]); c.show_text('P')
+@icon('horn')
+def _(c):
+    poly(c,(20,40),(20,60),(34,60),(58,78),(58,22),(34,40)); c.fill_preserve(); c.stroke()
+    for r in (16,29): c.new_sub_path(); c.arc(62,50,r,-P*.27,P*.27); c.stroke()
+@icon('lights')
+def _(c):
+    c.move_to(52,20); c.curve_to(88,20,88,80,52,80); c.curve_to(44,66,44,34,52,20); c.close_path(); c.fill_preserve(); c.stroke()
+    for y in (26,42,58,74): c.move_to(34,y+3); c.line_to(12,y+9); c.stroke()
+@icon('camera')
+def _(c):
+    rr(c,14,32,54,40,8); c.fill(); poly(c,(73,46),(88,36),(88,68),(73,58)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); c.arc(41,52,11,0,2*P); c.fill(); over(c); c.arc(41,52,5,0,2*P); c.fill()
+@icon('pause')
+def _(c): rr(c,28,22,15,56,5); c.fill(); rr(c,57,22,15,56,5); c.fill()
+def carfront(c,x,y,s):
+    c.save(); c.translate(x,y); c.scale(s,s)
+    c.move_to(-26,-4); c.curve_to(-22,-22,-18,-26,-12,-26); c.line_to(12,-26); c.curve_to(18,-26,22,-22,26,-4); c.close_path(); c.fill()
+    rr(c,-32,-7,64,27,8); c.fill(); rr(c,-29,14,13,14,3); c.fill(); rr(c,16,14,13,14,3); c.fill()
+    cut(c); c.move_to(-19,-7); c.curve_to(-16,-18,-14,-20,-10,-20); c.line_to(10,-20); c.curve_to(14,-20,16,-18,19,-7); c.close_path(); c.fill()
+    for q in (-21,21): c.arc(q,5,5,0,2*P); c.fill()
+    rr(c,-10,3,20,5,2); c.fill(); over(c); c.restore()
+@icon('car')
+def _(c): carfront(c,50,52,1.28)
+@icon('enter_car',160)
+def _(c): carfront(c,62,60,.92); c.set_line_width(7); c.move_to(8,30); c.line_to(32,30); c.stroke(); poly(c,(24,19),(36,30),(24,41),close=False); c.stroke()
+@icon('exit_car',160)
+def _(c):
+    c.set_line_width(7); rr(c,16,16,42,68,6); c.stroke(); cut(c); c.rectangle(50,36,16,28); c.fill(); over(c); c.move_to(42,50); c.line_to(84,50); c.stroke(); poly(c,(70,35),(85,50),(70,65),close=False); c.stroke()
+def man(c,run):
+    c.arc(56 if run else 50,18,9,0,2*P); c.fill(); c.set_line_width(9)
+    if run:
+        poly(c,(53,32),(44,56),close=False); c.stroke(); poly(c,(44,56),(58,68),(52,86),close=False); c.stroke(); poly(c,(44,56),(33,70),(16,70),close=False); c.stroke()
+        c.set_line_width(7.5); poly(c,(52,34),(66,46),(80,41),close=False); c.stroke(); poly(c,(51,34),(35,37),(29,50),close=False); c.stroke()
+    else:
+        c.set_line_width(13); poly(c,(50,34),(50,56),close=False); c.stroke(); c.set_line_width(9); poly(c,(47,58),(42,86),close=False); c.stroke(); poly(c,(53,58),(58,86),close=False); c.stroke(); c.set_line_width(7.5); poly(c,(44,33),(34,56),close=False); c.stroke(); poly(c,(56,33),(66,56),close=False); c.stroke()
+@icon('run',160)
+def _(c): man(c,True)
+@icon('walk')
+def _(c): man(c,False)
+@icon('jump',160)
+def _(c): poly(c,(22,56),(50,28),(78,56),close=False); c.set_line_width(11); c.stroke(); poly(c,(22,80),(50,52),(78,80),close=False); c.stroke()
+@icon('reset')
+def _(c):
+    c.set_line_width(9); c.arc(50,52,27,-P*.28,P*1.32); c.stroke(); poly(c,(62,12),(66,36),(86,24)); c.fill_preserve(); c.set_line_width(4); c.stroke()
+@icon('settings')
+def _(c):
+    for i in range(8):
+        c.save(); c.translate(50,50); c.rotate(i*P/4); rr(c,-8,-42,16,20,4); c.fill(); c.restore()
+    c.arc(50,50,29,0,2*P); c.fill(); cut(c); c.arc(50,50,13,0,2*P); c.fill(); over(c)
+@icon('map')
+def _(c):
+    poly(c,(14,26),(37,16),(37,74),(14,84)); c.fill(); poly(c,(41,16),(60,26),(60,84),(41,74)); c.fill(); poly(c,(64,26),(87,16),(87,74),(64,84)); c.fill()
+@icon('play')
+def _(c): poly(c,(34,22),(34,78),(80,50)); c.fill_preserve(); c.stroke()
+@icon('back')
+def _(c): c.set_line_width(11); poly(c,(60,22),(32,50),(60,78),close=False); c.stroke()
+@icon('next')
+def _(c): c.set_line_width(11); poly(c,(40,22),(68,50),(40,78),close=False); c.stroke()
+@icon('close')
+def _(c): c.set_line_width(11); c.move_to(26,26); c.line_to(74,74); c.move_to(74,26); c.line_to(26,74); c.stroke()
+@icon('check')
+def _(c): c.set_line_width(12); poly(c,(22,52),(42,72),(78,30),close=False); c.stroke()
+@icon('info')
+def _(c): c.arc(50,50,36,0,2*P); c.stroke(); c.arc(50,31,5.5,0,2*P); c.fill(); rr(c,45,43,10,29,4); c.fill()
+@icon('sound')
+def _(c): poly(c,(16,40),(16,60),(30,60),(48,76),(48,24),(30,40)); c.fill_preserve(); c.stroke(); [(c.new_sub_path(),c.arc(52,50,r,-P*.25,P*.25),c.stroke()) for r in (15,28)]
+@icon('music')
+def _(c): c.arc(30,72,12,0,2*P); c.fill(); c.arc(70,64,12,0,2*P); c.fill(); c.move_to(38.5,72); c.line_to(38.5,26); c.line_to(78.5,18); c.line_to(78.5,64); c.stroke(); poly(c,(38.5,26),(78.5,18),(78.5,32),(38.5,40)); c.fill()
+@icon('graphics')
+def _(c): rr(c,12,20,76,48,7); c.stroke(); poly(c,(22,60),(40,38),(52,50),(62,40),(78,60)); c.fill(); c.move_to(34,84); c.line_to(66,84); c.stroke()
+@icon('wheel')
+def _(c): c.arc(50,50,35,0,2*P); c.set_line_width(9); c.stroke(); c.arc(50,52,9,0,2*P); c.fill(); c.move_to(18,48); c.line_to(82,48); c.stroke(); c.move_to(50,54); c.line_to(50,82); c.stroke()
+@icon('tilt')
+def _(c):
+    c.save(); c.translate(50,52); c.rotate(-.35); rr(c,-32,-18,64,36,7); c.stroke(); c.restore(); c.set_line_width(6); c.new_sub_path(); c.arc(50,56,46,-P*.80,-P*.62); c.stroke(); c.new_sub_path(); c.arc(50,56,46,-P*.38,-P*.20); c.stroke()
+@icon('buttons')
+def _(c): rr(c,8,28,38,44,9); c.stroke(); rr(c,54,28,38,44,9); c.stroke(); poly(c,(31,40),(31,60),(19,50)); c.fill(); poly(c,(69,40),(69,60),(81,50)); c.fill()
+@icon('lock')
+def _(c): rr(c,24,44,52,40,8); c.fill(); c.new_sub_path(); c.arc(50,42,17,P,0); c.set_line_width(9); c.stroke()
+@icon('star')
+def _(c): star(c,50,50,40); c.fill()
+@icon('pin')
+def _(c): c.new_sub_path(); c.arc(50,40,26,P*.83,P*.17); c.line_to(50,90); c.close_path(); c.fill(); cut(c); c.arc(50,40,10.5,0,2*P); c.fill(); over(c)
+@icon('arrow_me')
+def _(c): poly(c,(50,8),(82,88),(50,70),(18,88)); c.set_source_rgba(0,0,0,.55); c.set_line_width(12); c.stroke_preserve(); c.set_source_rgb(1,1,1); c.fill()
+@icon('dot',64)
+def _(c): c.arc(50,50,34,0,2*P); c.set_source_rgba(0,0,0,.6); c.fill(); c.arc(50,50,24,0,2*P); c.set_source_rgb(1,1,1); c.fill()
+@icon('exit_game')
+def _(c): c.new_sub_path(); c.arc(50,54,30,-P*.32,P*1.32); c.set_line_width(9); c.stroke(); c.move_to(50,14); c.line_to(50,48); c.stroke()
+# points of interest
+@icon('poi_fuel',96)
+def _(c): rr(c,22,16,36,68,6); c.fill(); cut(c); rr(c,29,24,22,16,3); c.fill(); over(c); c.set_line_width(6); c.move_to(58,46); c.curve_to(70,46,66,70,74,70); c.curve_to(82,70,80,50,80,40); c.line_to(68,26); c.stroke()
+@icon('poi_food',96)
+def _(c): c.set_line_width(6); [(c.move_to(x,16),c.line_to(x,36),c.stroke()) for x in (28,37,46)]; c.move_to(28,36); c.curve_to(28,50,46,50,46,36); c.stroke(); c.set_line_width(8); c.move_to(37,46); c.line_to(37,84); c.stroke(); c.move_to(66,84); c.line_to(66,16); c.curve_to(80,24,80,46,68,52); c.stroke()
+@icon('poi_shop',96)
+def _(c): poly(c,(20,34),(80,34),(74,84),(26,84)); c.fill_preserve(); c.set_line_width(5); c.stroke(); c.set_line_width(7); c.new_sub_path(); c.arc(50,34,16,P,0); c.stroke()
+@icon('poi_mosque',96)
+def _(c): c.move_to(24,56); c.curve_to(24,36,44,34,50,20); c.curve_to(56,34,76,36,76,56); c.close_path(); c.fill(); c.rectangle(20,58,60,26); c.fill(); cut(c); c.move_to(42,84); c.line_to(42,72); c.new_sub_path(); c.arc(50,72,8,P,0); c.line_to(58,84); c.line_to(42,84); c.fill(); over(c); c.rectangle(8,34,7,50); c.fill(); c.rectangle(85,34,7,50); c.fill(); c.move_to(50,20); c.line_to(50,9); c.set_line_width(4); c.stroke()
+@icon('poi_metro',96)
+def _(c): c.set_line_width(12); poly(c,(18,78),(30,26),(50,62),(70,26),(82,78),close=False); c.stroke()
+@icon('poi_bus',96)
+def _(c): rr(c,20,14,60,62,9); c.fill(); rr(c,26,72,12,14,3); c.fill(); rr(c,62,72,12,14,3); c.fill(); cut(c); rr(c,27,24,46,24,4); c.fill(); c.arc(33,62,5,0,7); c.fill(); c.arc(67,62,5,0,7); c.fill(); over(c)
+@icon('poi_park',96)
+def _(c): c.arc(50,34,20,0,7); c.fill(); c.arc(34,48,16,0,7); c.fill(); c.arc(66,48,16,0,7); c.fill(); c.rectangle(45,56,10,30); c.fill()
+@icon('poi_station',96)
+def _(c): rr(c,26,12,48,58,12); c.fill(); cut(c); rr(c,33,24,34,20,4); c.fill(); c.arc(38,58,4.5,0,7); c.fill(); c.arc(62,58,4.5,0,7); c.fill(); over(c); c.set_line_width(7); c.move_to(34,74); c.line_to(24,88); c.move_to(66,74); c.line_to(76,88); c.stroke()
+@icon('poi_service',96)
+def _(c): c.set_line_width(13); c.move_to(30,72); c.line_to(58,44); c.stroke(); c.arc(66,34,20,0,7); c.fill(); cut(c); poly(c,(66,34),(74,8),(96,26)); c.fill(); over(c)
+@icon('poi_bazaar',96)
+def _(c): poly(c,(16,20),(84,20),(92,42),(8,42)); c.fill(); [(c.new_sub_path(),c.arc(18.5+i*21,42,10.5,0,P),c.fill()) for i in range(4)]; c.rectangle(18,56,64,28); c.fill(); cut(c); c.rectangle(28,62,18,22); c.fill(); over(c)
+# ------------------------------------------------------------------ surfaces
+@item('glass',256)
+def _(c,w,h):
+    r=w/2-3; c.arc(w/2,h/2,r,0,7); c.set_source(rad(w/2,h*.40,r*1.15,(0,(.13,.17,.21,.50)),(.75,(.05,.075,.10,.56)),(1,(.02,.03,.05,.66)))); c.fill()
+    c.save(); c.arc(w/2,h/2,r,0,7); c.clip(); c.arc(w/2,-h*.22,w*.72,0,7); c.set_source(lin(0,0,0,h*.55,(0,(1,1,1,.16)),(1,(1,1,1,0)))); c.fill(); c.restore()
+    c.arc(w/2,h/2,r-1.5,0,7); c.set_line_width(3); c.set_source(lin(0,0,0,h,(0,(1,1,1,.62)),(.5,(1,1,1,.26)),(1,(1,1,1,.38)))); c.stroke()
+@item('disc',256)
+def _(c,w,h): c.arc(w/2,h/2,w/2-3,0,7); c.set_source_rgb(1,1,1); c.fill()
+@item('glow',256)
+def _(c,w,h): c.arc(w/2,h/2,w/2,0,7); c.set_source(rad(w/2,h/2,w/2,(0,(1,1,1,1)),(.35,(1,1,1,.55)),(1,(1,1,1,0)))); c.fill()
+@item('ring',256)
+def _(c,w,h): c.arc(w/2,h/2,w/2-9,0,7); c.set_line_width(10); c.set_source_rgb(1,1,1); c.stroke()
+@item('ring_thin',256)
+def _(c,w,h): c.arc(w/2,h/2,w/2-4,0,7); c.set_line_width(4); c.set_source_rgb(1,1,1); c.stroke()
+@item('panel',96,96,34)
+def _(c,w,h): rr(c,1,1,w-2,h-2,28); c.set_source_rgb(1,1,1); c.fill()
+@item('panel_line',96,96,34)
+def _(c,w,h): rr(c,2.5,2.5,w-5,h-5,27); c.set_line_width(3); c.set_source_rgb(1,1,1); c.stroke()
+@item('chip',64,64,22)
+def _(c,w,h): rr(c,1,1,w-2,h-2,14); c.set_source_rgb(1,1,1); c.fill()
+@item('slant',160,96,44)       # menu button with a slanted end, like the wordmark
+def _(c,w,h): c.set_line_join(C.LINE_JOIN_ROUND); poly(c,(26,8),(w-8,8),(w-26,h-8),(8,h-8)); c.set_source_rgb(1,1,1); c.fill_preserve(); c.set_line_width(12); c.stroke()
+@item('fade_v',8,256)
+def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,0,h,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
+@item('fade_h',256,8)
+def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,w,0,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
+@item('white',8)
+def _(c,w,h): c.rectangle(0,0,w,h); c.set_source_rgb(1,1,1); c.fill()
+@item('knob',96)
+def _(c,w,h):
+    c.arc(w/2,h/2+3,w/2-8,0,7); c.set_source_rgba(0,0,0,.35); c.fill(); c.arc(w/2,h/2,w/2-9,0,7); c.set_source(lin(0,0,0,h,(0,(1,1,1)),(1,(.82,.86,.90)))); c.fill()
+@item('stick',220)
+def _(c,w,h):
+    r=w/2-10; c.arc(w/2,h/2+4,r,0,7); c.set_source_rgba(0,0,0,.30); c.fill(); c.arc(w/2,h/2,r,0,7); c.set_source(rad(w/2,h*.36,r*1.3,(0,(.92,.95,.97,.80)),(1,(.55,.62,.68,.72)))); c.fill()
+    c.arc(w/2,h/2,r*.62,0,7); c.set_source(rad(w/2,h*.62,r*.8,(0,(1,1,1,.35)),(1,(.35,.42,.48,.35)))); c.fill(); c.arc(w/2,h/2,r-1.5,0,7); c.set_line_width(3); c.set_source_rgba(1,1,1,.85); c.stroke()
+# ------------------------------------------------------------------ pedals: aluminium plate with rubber studs
+def pedal(c,w,h,acc,rows,cols):
+    c.save(); m=9; rr(c,m,m+5,w-2*m,h-2*m,26); c.set_source_rgba(0,0,0,.35); c.fill()
+    rr(c,m,m,w-2*m,h-2*m,26); c.set_source(lin(0,0,w,h,(0,(.86,.88,.91)),(.35,(.60,.63,.67)),(.6,(.78,.80,.83)),(1,(.46,.48,.52)))); c.fill()
+    c.save(); rr(c,m,m,w-2*m,h-2*m,26); c.clip(); rng=np.random.default_rng(3); c.set_line_width(1)      # brushed metal
+    for y in range(m,h-m,2): a=rng.uniform(0,.10); c.move_to(0,y+.5); c.line_to(w,y+.5); c.set_source_rgba(*( (1,1,1) if rng.random()<.5 else (0,0,0)),a); c.stroke()
+    c.restore(); i=24; rr(c,i,i,w-2*i,h-2*i,15); c.set_source(lin(0,0,0,h,(0,(.10,.11,.125)),(1,(.17,.18,.20)))); c.fill()
+    c.save(); rr(c,i,i,w-2*i,h-2*i,15); c.set_line_width(3); c.set_source_rgba(0,0,0,.55); c.stroke(); c.restore()
+    gx,gy=(w-2*i-26)/cols,(h-2*i-26)/rows
+    for r in range(rows):
+        for k in range(cols):
+            x=i+13+gx*(k+.5); y=i+13+gy*(r+.5); a,b=gx*.36,gy*.30
+            rr(c,x-a,y-b+2.5,2*a,2*b,min(a,b)*.9); c.set_source_rgba(0,0,0,.6); c.fill(); rr(c,x-a,y-b,2*a,2*b,min(a,b)*.9); c.set_source(lin(0,y-b,0,y+b,(0,(.42,.44,.47)),(.5,(.27,.28,.31)),(1,(.18,.19,.21)))); c.fill()
+    rr(c,m+1.5,m+1.5,w-2*m-3,h-2*m-3,25); c.set_line_width(2.5); c.set_source(lin(0,0,0,h,(0,(1,1,1,.9)),(1,(1,1,1,.15)))); c.stroke()
+    rr(c,w*.30,h-m-13,w*.40,6,3); c.set_source_rgb(*acc); c.fill(); c.restore()
+@item('pedal_gas',200,330)
+def _(c,w,h): pedal(c,w,h,(.25,.90,.45),7,2)
+@item('pedal_brake',260,220)
+def _(c,w,h): pedal(c,w,h,(.98,.30,.22),4,4)
+@item('pedal_mask_gas',200,330)
+def _(c,w,h): rr(c,9,9,w-18,h-18,26); c.set_source_rgb(1,1,1); c.fill()
+@item('pedal_mask_brake',260,220)
+def _(c,w,h): rr(c,9,9,w-18,h-18,26); c.set_source_rgb(1,1,1); c.fill()
+# ------------------------------------------------------------------ steering wheel
+@item('steering_wheel',512)
+def _(c,w,h):
+    cx=cy=w/2; R=w/2-14; T=46
+    c.arc(cx,cy+6,R-T/2,0,7); c.set_line_width(T+6); c.set_source_rgba(0,0,0,.28); c.stroke()
+    def spoke(pts,g): poly(c,*pts); c.set_source(g); c.fill()
+    for s in (-1,1): spoke([(cx+s*60,cy-26),(cx+s*(R-T*.6),cy-30),(cx+s*(R-T*.6),cy+24),(cx+s*64,cy+44)],lin(0,cy-34,0,cy+44,(0,(.30,.32,.35)),(.5,(.17,.18,.20)),(1,(.10,.105,.12))))
+    spoke([(cx-44,cy+50),(cx+44,cy+50),(cx+30,cy+R-T*.5),(cx-30,cy+R-T*.5)],lin(cx-44,0,cx+44,0,(0,(.12,.125,.14)),(.5,(.27,.285,.31)),(1,(.12,.125,.14))))
+    for k in range(T//2,0,-1):                                 # round leather rim
+        t=k/(T/2); v=.10+.17*(1-t)**.8; c.arc(cx,cy,R-T/2,0,7); c.set_line_width(2*k); c.set_source_rgb(v,v*1.02,v*1.07); c.stroke()
+    c.save(); c.arc(cx-3,cy-5,R-T/2-3,P*1.08,P*1.92); c.set_line_width(9); c.set_line_cap(C.LINE_CAP_ROUND); c.set_source_rgba(1,1,1,.13); c.stroke(); c.restore()
+    for a in np.linspace(0,2*P,120,endpoint=False): c.move_to(cx+(R-T+7)*math.cos(a),cy+(R-T+7)*math.sin(a)); c.line_to(cx+(R-T+13)*math.cos(a+.02),cy+(R-T+13)*math.sin(a+.02))
+    c.set_line_width(1.6); c.set_source_rgba(.62,.66,.70,.55); c.stroke()
+    c.arc(cx,cy,R-T/2,-P/2-.07,-P/2+.07); c.set_line_width(T-6); c.set_line_cap(C.LINE_CAP_BUTT); c.set_source_rgb(*SUN); c.stroke()
+    rr(c,cx-88,cy-62,176,132,44); c.set_source(lin(0,cy-62,0,cy+70,(0,(.27,.285,.31)),(1,(.11,.115,.13)))); c.fill_preserve(); c.set_line_width(2.5); c.set_source_rgba(1,1,1,.14); c.stroke()
+    emblem(c,cx,cy+2,44)
+# ------------------------------------------------------------------ pack
+def main():
+    N=2048; order=sorted(ITEMS,key=lambda i:-i[2]); x=y=2; row=0; big=C.ImageSurface(C.FORMAT_ARGB32,N,N); lines=[]
+    for name,w,h,f,b in order:
+        if x+w+2>N: x=2; y+=row+4; row=0
+        assert y+h<N,name
+        s=C.ImageSurface(C.FORMAT_ARGB32,w,h); f(C.Context(s),w,h); c=C.Context(big); c.set_source_surface(s,x,y); c.rectangle(x,y,w,h); c.fill()
+        lines.append(f'{name} {x} {N-y-h} {w} {h} {b}'); x+=w+4; row=max(row,h)
+    H=(y+row+4+15)//16*16; lines=[' '.join([p[0],p[1],str(int(p[2])-(N-H))]+p[3:]) for p in (l.split() for l in lines)]
+    print('atlas',N,H,'items',len(order)); a=np.frombuffer(big.get_data(),np.uint8).reshape(N,N,4)[:H].astype(np.float32)
+    al=a[...,3:4]; rgb=np.where(al>0,a[...,[2,1,0]]*255/np.maximum(al,1),255)          # straight alpha, white where empty: no dark fringes
+    Image.fromarray(np.dstack([np.clip(rgb,0,255),al]).astype(np.uint8)).save('out/ui_atlas.png'); open('out/ui_atlas.txt','w').write('\n'.join(lines))
+    im=Image.open('out/ui_atlas.png'); bg=Image.new('RGB',im.size,(70,86,98)); bg.paste(im,(0,0),im); bg.resize((1400,int(1400*H/N)),Image.LANCZOS).save('out/ui_atlas_check.jpg',quality=90)
+main()

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b6328835bcd3154f826b5e48a690521, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: UZ.Game::UiSkin
+  atlas: {fileID: 2800000, guid: 09f7d072c22e8444381869d3afe55fb1, type: 3}
+  rects: {fileID: 4900000, guid: 4ba875f8be881a845a102c701c895688, type: 3}
+  logoWide: {fileID: 2800000, guid: 03c3cfce82cd2704d8b06a41cc988f01, type: 3}
+  logoStacked: {fileID: 2800000, guid: 1cac8195727ace648b91268caf8599c9, type: 3}
+  text: {fileID: 12800000, guid: 584e43fe10a1421468ada85760ddd79a, type: 3}
+  bold: {fileID: 12800000, guid: 3d39c4db212f4ac418f241abbf1263e4, type: 3}
+  title: {fileID: 12800000, guid: 60e508bcc1a238942a75caee548772ca, type: 3}
+  radarMap: {fileID: 0}
+  radarWorld:
+    serializedVersion: 2
+    x: -1000
+    y: -1000
+    width: 2000
+    height: 2000
+  radarMaterial: {fileID: 0}
+  credits: 

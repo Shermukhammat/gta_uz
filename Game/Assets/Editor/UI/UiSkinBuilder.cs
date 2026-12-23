@@ -1,0 +1,52 @@
+using UnityEditor;
+using UnityEngine;
+
+/// Import settings for the interface pictures and the UiSkin asset (Assets/UI/UiSkin.asset).
+public static class UiSkinBuilder
+{
+    public const string SkinPath = "Assets/UI/UiSkin.asset";
+
+    [MenuItem("Prototype/UI/Rebuild skin")]
+    public static UiSkin Build()
+    {
+        Picture("Assets/UI/ui_atlas.png", 2048);
+        Picture("Assets/UI/Brand/logo_wide.png", 1024);
+        Picture("Assets/UI/Brand/logo_stacked.png", 1024);
+        foreach (var n in new[] { "icon_1024", "icon_bg", "icon_fg" }) Picture($"Assets/UI/Brand/{n}.png", 1024, false);
+        if (AssetImporter.GetAtPath("Assets/World/radar.png")) Picture("Assets/World/radar.png", 2048);
+
+        var s = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
+        if (!s) { s = ScriptableObject.CreateInstance<UiSkin>(); AssetDatabase.CreateAsset(s, SkinPath); }
+        s.atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/ui_atlas.png");
+        s.rects = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/UI/ui_atlas.txt");
+        s.logoWide = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_wide.png");
+        s.logoStacked = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_stacked.png");
+        s.text = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-Medium.ttf");
+        s.bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-SemiBold.ttf");
+        s.title = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+        s.radarMap = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/World/radar.png");
+        var credits = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/UI/credits.txt");
+        if (credits) s.credits = credits.text;
+        EditorUtility.SetDirty(s);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[UI] skin ready");
+        return s;
+    }
+
+    static void Picture(string path, int max, bool alpha = true)
+    {
+        if (!(AssetImporter.GetAtPath(path) is TextureImporter t)) return;
+        t.textureType = TextureImporterType.Default;
+        t.alphaIsTransparency = alpha;
+        t.mipmapEnabled = false;
+        t.npotScale = TextureImporterNPOTScale.None;
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.filterMode = FilterMode.Bilinear;
+        t.maxTextureSize = max;
+        t.textureCompression = TextureImporterCompression.CompressedHQ;
+        var a = t.GetPlatformTextureSettings("Android");
+        a.overridden = true; a.maxTextureSize = max; a.format = TextureImporterFormat.ASTC_4x4; a.compressionQuality = 100;
+        t.SetPlatformTextureSettings(a);
+        t.SaveAndReimport();
+    }
+}
