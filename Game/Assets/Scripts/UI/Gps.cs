@@ -10,6 +10,8 @@ public class Gps
     public float Remaining { get; private set; }        // metres
     public int Version { get; private set; }            // changes when the line must be redrawn
 
+    public float arrive = 22f;                          // metres from the target that count as arrived
+
     float nextCheck;
     float[] cost; int[] from; bool[] closed;
     readonly List<int> heap = new List<int>(512);
@@ -23,7 +25,7 @@ public class Gps
     {
         if (!Active || !net || Time.unscaledTime < nextCheck) return false;
         nextCheck = Time.unscaledTime + 0.4f;
-        if ((me - Target).sqrMagnitude < 22f * 22f) { Clear(); return true; }
+        if ((me - Target).sqrMagnitude < arrive * arrive) { Clear(); return true; }
         // Cut off what is already behind; search again when the player leaves the line.
         int near = -1; float best = 45f * 45f;
         for (int i = 0; i < Mathf.Min(path.Count, 60); i++)

@@ -1,7 +1,7 @@
 """Draws every HUD and menu picture into one 2048 atlas + a text file with the rectangles (read by UiSkin.cs)."""
 import cairocffi as C, math, numpy as np
 from PIL import Image
-from logo import star, emblem, lin, rad, surf, TEAL, TEAL_L, TEAL_D, SUN, SUN_L, RED, INK
+from logo import mark, star, lin, rad, surf, TEAL, TEAL_L, TEAL_D, SUN, SUN_L, RED, INK
 P=math.pi; ITEMS=[]     # name, w, h, painter(c,w,h), border
 def item(name,w,h=None,b=0):
     def deco(f): ITEMS.append((name,w,h or w,f,b)); return f
@@ -51,6 +51,15 @@ def carfront(c,x,y,s):
     rr(c,-10,3,20,5,2); c.fill(); over(c); c.restore()
 @icon('car')
 def _(c): carfront(c,50,52,1.28)
+@icon('taxi')
+def _(c):
+    carfront(c,50,60,1.22); rr(c,34,13,32,13,4); c.fill()
+@icon('home')
+def _(c):
+    poly(c,(10,50),(50,16),(90,50),close=False); c.set_line_width(9); c.stroke(); poly(c,(22,48),(50,25),(78,48),(78,84),(22,84)); c.fill(); cut(c); rr(c,40,56,20,30,3); c.fill(); over(c)
+@icon('garage')
+def _(c):
+    poly(c,(10,40),(50,16),(90,40),(90,86),(10,86)); c.fill(); cut(c); rr(c,21,47,58,40,3); c.fill(); over(c); carfront(c,50,70,.80)
 @icon('enter_car',160)
 def _(c): carfront(c,62,60,.92); c.set_line_width(7); c.move_to(8,30); c.line_to(32,30); c.stroke(); poly(c,(24,19),(36,30),(24,41),close=False); c.stroke()
 @icon('exit_car',160)
@@ -211,7 +220,7 @@ def _(c,w,h):
     c.set_line_width(1.6); c.set_source_rgba(.62,.66,.70,.55); c.stroke()
     c.arc(cx,cy,R-T/2,-P/2-.07,-P/2+.07); c.set_line_width(T-6); c.set_line_cap(C.LINE_CAP_BUTT); c.set_source_rgb(*SUN); c.stroke()
     rr(c,cx-88,cy-62,176,132,44); c.set_source(lin(0,cy-62,0,cy+70,(0,(.27,.285,.31)),(1,(.11,.115,.13)))); c.fill_preserve(); c.set_line_width(2.5); c.set_source_rgba(1,1,1,.14); c.stroke()
-    emblem(c,cx,cy+2,44)
+    mark(c,cx,cy+2,44,(.88,.90,.92))
 # ------------------------------------------------------------------ pack
 def main():
     N=2048; order=sorted(ITEMS,key=lambda i:-i[2]); x=y=2; row=0; big=C.ImageSurface(C.FORMAT_ARGB32,N,N); lines=[]

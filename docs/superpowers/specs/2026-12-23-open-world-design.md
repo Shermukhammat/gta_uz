@@ -11,15 +11,18 @@ made, drive like a professional car game, and run easily on regular phones.
 ## Goals
 1. **Driving** that feels real: engine with gears, tyre grip and slides, weight transfer, visible body roll
    and wheel movement, believable steering on a touch screen.
-2. **Cars**: Nexia 2 (existing, polish it), Nexia 1, Nexia 3, Spark, Cobalt, Tracker, Tico, Damas.
+2. **Cars**: Nexia 2 (existing, polish it), Nexia 1, Nexia 3, Spark, Cobalt, Tracker, Tico, Damas, Onix (asked for later the same day).
 3. **World**: open map, "Tashkent, some parts or a simplified version", with NPC cars and NPC people.
 4. **On foot**: walk, enter and leave cars, take NPC cars.
 5. **Sound**: engine that follows RPM and load, tyres, wind, impacts, horn, steps, city.
 6. **Brand**: logo, app icon, start menu.
-7. **Speed**: 60 fps target, never below 30, on Infinix X6855 (Helio G99, Mali-G57 MC2, 2436x1080).
+7. **Home with a garage** (asked for later the same day, "like GTA 6"): the player's own house in the mahalla with a garage
+   that keeps 3 cars, any car with its colour, also after the game is closed. The house door saves the game. The start menu
+   shows the chosen car in front of this house.
+8. **Speed**: 60 fps target, never below 30, on Infinix X6855 (Helio G99, Mali-G57 MC2, 2436x1080).
 
 ## Non-goals (this version)
-Missions, police, weapons, online play, iOS build, night cycle, full interiors.
+Story missions, police, weapons, online play, iOS build, night cycle, full interiors.
 
 ## Anti-goals
 Looks like a toy or a low-poly demo. Floaty or on-rails car. A pretty city that drops to 20 fps.
@@ -27,12 +30,14 @@ Looks like a toy or a low-poly demo. Floaty or on-rails car. A pretty city that 
 ## Calls made for him
 - **(call)** Look: realistic materials and light, not low-poly style. Late-afternoon sun, clear sky, mountains.
 - **(call)** In-game names are GTA-style parodies (he chose the "GTA way" in October): Neksa 1, Neksa 2,
-  Neksa 3, Sparky, Kobolt, Treker, Tiko, Domas. No GM badges. Editable in each CarSpec asset.
+  Neksa 3, Sparky, Kobolt, Treker, Tiko, Domas, Oniks. Invented makes with their own
+  badges: Dev (for Daewoo) and Chavandoz (for Chevrolet). He confirmed the renaming. No real badges on the models. Editable in each CarSpec asset.
 - **(call)** Only models with a believable free licence. Every free Spark, Cobalt and Tracker found on
-  Sketchfab was a re-upload of a paid model (one shows the shop's name on its plate), so those three slots get
-  our own designs, built from the licensed meshes. A bought model can replace them later through the same importer.
+  Sketchfab was a re-upload of a paid model (one shows the shop's name on its plate), so those three and
+  the Onix get our own designs, built from the licensed meshes. A bought model can replace them later through the same importer.
 - **(call)** The map is invented but follows the real city: main streets, landmarks and their directions
   from each other are right, distances are compressed about 3 times.
+- **(call)** Taxi work as something to do in the city: one button, passengers at the kerb, a route, money and stars.
 - **(call)** UI language is Uzbek (Latin), as in the current HUD.
 - **(call)** Work stays on the local branch `open-world`. Nothing is pushed.
 

@@ -8,13 +8,15 @@ public class Hud : MonoBehaviour
     public ChaseCamera chaseCamera;
     /// Set by the game: may the player get into a car right now?
     public Func<bool> CanEnterCar;
-    public Action PausePressed, MapPressed;
+    public Action PausePressed, MapPressed, TaxiPressed;
 
     RectTransform safe;
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton;
+    TapButton enterButton, lightsButton, taxiButton;
+    GameObject jobBox;
+    Text jobTitle, jobDetail;
     Text speedText, gearText, streetText, toastText, fpsText, gpsText;
     RectTransform rpmFill;
     Image rpmPic;
@@ -74,18 +76,18 @@ public class Hud : MonoBehaviour
         Ui.Round(t, "pause", Ui.TopRight, new Vector2(-84, -84), 104, () => PausePressed?.Invoke(), 0.46f);
 
         // Speed: big number, unit, gear and a thin rev bar.
-        var box = Ui.Box(t, "Speed", Ui.Bottom, new Vector2(0, 26), new Vector2(330, 150), new Vector2(0.5f, 0));
+        var box = Ui.Box(t, "Speed", Ui.Bottom, new Vector2(0, 26), new Vector2(276, 150), new Vector2(0.5f, 0));
         box.localScale = Vector3.one * 1.22f;
         speedBox = box.gameObject;
         Ui.Pic(Ui.Fill(box, "Back"), "panel", new Color(0.02f, 0.035f, 0.05f, 0.45f));
-        speedText = Ui.Label(Ui.Box(box, "Number", Ui.Center, new Vector2(-30, 14), new Vector2(200, 100)), "0", 104, Color.white, TextAnchor.MiddleRight, Ui.Skin.title);
-        Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(112, -4), new Vector2(80, 30)), "km/soat", 25, Ui.Dim, TextAnchor.MiddleCenter);
-        var gear = Ui.Box(box, "Gear", Ui.Center, new Vector2(112, 36), new Vector2(54, 46));
+        speedText = Ui.Label(Ui.Box(box, "Number", Ui.Center, new Vector2(-54, 14), new Vector2(200, 100)), "0", 104, Color.white, TextAnchor.MiddleRight, Ui.Skin.title);
+        Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(88, -4), new Vector2(80, 30)), "km/soat", 25, Ui.Dim, TextAnchor.MiddleCenter);
+        var gear = Ui.Box(box, "Gear", Ui.Center, new Vector2(88, 36), new Vector2(54, 46));
         Ui.Pic(gear, "chip", new Color(0, 0, 0, 0.45f));
         gearText = Ui.Label(Ui.Fill(gear, "Text"), "N", 36, Ui.Accent, TextAnchor.MiddleCenter, Ui.Skin.title, false);
-        var bar = Ui.Box(box, "Revs", Ui.Bottom, new Vector2(0, 15), new Vector2(286, 9));
+        var bar = Ui.Box(box, "Revs", Ui.Bottom, new Vector2(0, 15), new Vector2(236, 9));
         Ui.Pic(bar, "white", new Color(1, 1, 1, 0.16f));
-        rpmFill = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(286, 9), new Vector2(0, 0.5f));
+        rpmFill = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(236, 9), new Vector2(0, 0.5f));
         rpmPic = Ui.Pic(rpmFill, "white", Ui.Accent);
 
         var s = Ui.Box(t, "Street", Ui.TopLeft, new Vector2(330, -52), new Vector2(700, 56), new Vector2(0, 0.5f));
@@ -96,6 +98,12 @@ public class Hud : MonoBehaviour
         toastGroup = m.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
         Ui.Pic(Ui.Fill(m, "Back"), "panel", Ui.Glass);
         toastText = Ui.Label(Ui.Fill(m, "Text"), "", 34, Color.white);
+        var j = Ui.Box(t, "Job", Ui.Top, new Vector2(0, -50), new Vector2(640, 70));
+        Ui.Pic(Ui.Fill(j, "Back"), "panel", Ui.GlassDark);
+        Ui.Icon(Ui.Box(j, "IconSpot", Ui.Left, new Vector2(42, 0), Vector2.zero), "taxi", Vector2.zero, 46, Ui.Warm);
+        jobTitle = Ui.Label(Ui.Box(j, "Title", Ui.Left, new Vector2(80, 1), new Vector2(330, 60), new Vector2(0, 0.5f)), "", 36, Color.white, TextAnchor.MiddleLeft);
+        jobDetail = Ui.Label(Ui.Box(j, "Detail", Ui.Right, new Vector2(-24, 1), new Vector2(240, 60), new Vector2(1, 0.5f)), "", 34, Ui.Warm, TextAnchor.MiddleRight);
+        jobBox = j.gameObject; jobBox.SetActive(false);
         fpsText = Ui.Label(Ui.Box(t, "Fps", Ui.TopRight, new Vector2(-200, -48), new Vector2(120, 34)), "", 26, Ui.Dim, TextAnchor.MiddleRight);
     }
 
@@ -108,6 +116,7 @@ public class Hud : MonoBehaviour
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
         Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
+        taxiButton = Ui.Round(t, "taxi", Ui.TopLeft, new Vector2(378, -200), 104, () => TaxiPressed?.Invoke(), 0.62f);
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;
@@ -120,6 +129,16 @@ public class Hud : MonoBehaviour
         Ui.Round(t, "jump", Ui.BottomRight, new Vector2(-170, 170), 158, () => GameInput.Touch.jump = true);
         enterButton = Ui.Round(t, "enter_car", Ui.BottomRight, new Vector2(-350, 262), 158, () => GameInput.Touch.enterExit = true, 0.62f);
     }
+
+    /// Line at the top while working as a taxi. null = hide.
+    public void ShowJob(string title, string detail)
+    {
+        jobBox.SetActive(title != null);
+        if (title == null) return;
+        jobTitle.text = title; jobDetail.text = detail;
+    }
+
+    public void TaxiOn(bool on) => taxiButton.on = on;
 
     /// Off while a menu covers the screen.
     public bool Visible

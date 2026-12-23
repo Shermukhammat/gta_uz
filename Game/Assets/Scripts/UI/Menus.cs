@@ -21,7 +21,7 @@ public class Menus : MonoBehaviour
     RectTransform root;
     Image dim;
 
-    Text carName, carBlurb, homeCar;
+    Text carName, carBrand, carBlurb, homeCar, homeBrand, homeMoney;
     readonly RectTransform[] stat = new RectTransform[4];
     RectTransform paintRow;
     TapButton pick;
@@ -109,12 +109,14 @@ public class Menus : MonoBehaviour
     {
         var t = NewPage(Page.Home).transform;
         Scrim(t);
-        Logo(t, Ui.Skin.logoWide, Ui.TopLeft, new Vector2(70, -170), 250);
+        Logo(t, Ui.Skin.logoWide, Ui.TopLeft, new Vector2(88, -184), 172);
         Ui.Slant(t, "BOSHLASH", Ui.TopLeft, new Vector2(96, -412), new Vector2(520, 124), () => { Go(Page.None); StartPressed?.Invoke(); }, true, "play", 66);
         Ui.Slant(t, "MASHINALAR", Ui.TopLeft, new Vector2(96, -554), new Vector2(470, 100), () => Go(Page.Cars), false, "car");
         Ui.Slant(t, "SOZLAMALAR", Ui.TopLeft, new Vector2(96, -668), new Vector2(470, 100), () => { back = Page.Home; Go(Page.Settings); }, false, "settings");
         Ui.Slant(t, "MUALLIFLAR", Ui.TopLeft, new Vector2(96, -782), new Vector2(470, 100), () => Go(Page.Credits), false, "info");
         Ui.Slant(t, "CHIQISH", Ui.TopLeft, new Vector2(96, -896), new Vector2(470, 100), Application.Quit, false, "exit_game");
+        homeMoney = Ui.Label(Ui.Box(t, "Money", Ui.TopRight, new Vector2(-80, -84), new Vector2(500, 60), new Vector2(1, 0.5f)), "", 44, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
+        homeBrand = Ui.Label(Ui.Box(t, "Brand", Ui.BottomRight, new Vector2(-84, 142), new Vector2(500, 40), new Vector2(1, 0.5f)), "", 32, Ui.Accent, TextAnchor.MiddleRight, Ui.Skin.title);
         homeCar = Ui.Label(Ui.Box(t, "Car", Ui.BottomRight, new Vector2(-80, 80), new Vector2(700, 90), new Vector2(1, 0.5f)), "", 70, Color.white, TextAnchor.MiddleRight, Ui.Skin.title);
         Ui.Label(Ui.Box(t, "Version", Ui.BottomLeft, new Vector2(100, 30), new Vector2(400, 30), new Vector2(0, 0.5f)), "v" + Application.version, 24, Ui.Dim, TextAnchor.MiddleLeft);
     }
@@ -131,6 +133,7 @@ public class Menus : MonoBehaviour
         Ui.Round(t, "back", Ui.Left, new Vector2(96, 30), 132, () => StepCar(-1));
         Ui.Round(t, "next", Ui.Right, new Vector2(-96, 30), 132, () => StepCar(1));
         carName = Ui.Label(Ui.Box(t, "Name", Ui.BottomLeft, new Vector2(110, 268), new Vector2(900, 100), new Vector2(0, 0.5f)), "", 96, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
+        carBrand = Ui.Label(Ui.Box(t, "Brand", Ui.BottomLeft, new Vector2(114, 340), new Vector2(600, 40), new Vector2(0, 0.5f)), "", 38, Ui.Accent, TextAnchor.MiddleLeft, Ui.Skin.title);
         carBlurb = Ui.Label(Ui.Box(t, "Blurb", Ui.BottomLeft, new Vector2(114, 196), new Vector2(760, 40), new Vector2(0, 0.5f)), "", 32, Ui.Dim, TextAnchor.MiddleLeft, Ui.Skin.text);
         paintRow = Ui.Box(t, "Paints", Ui.BottomLeft, new Vector2(110, 96), new Vector2(760, 90), new Vector2(0, 0.5f));
         string[] names = { "Tezlik", "Tezlanish", "Boshqaruv", "Tormoz" };
@@ -171,6 +174,8 @@ public class Menus : MonoBehaviour
     {
         if (!Current) return;
         homeCar.text = carName.text = Current.displayName;
+        homeBrand.text = carBrand.text = Current.brand;
+        homeMoney.text = TaxiJob.Money > 0 ? TaxiJob.Som(TaxiJob.Money) : "";
         carBlurb.text = Current.blurb;
         var v = Stats(Current);
         for (int i = 0; i < 4; i++) stat[i].localScale = new Vector3(Mathf.Clamp(v[i], 0.06f, 1f), 1, 1);

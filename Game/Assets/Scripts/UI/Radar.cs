@@ -8,7 +8,7 @@ public class Radar : MonoBehaviour
     public static readonly Gps Gps = new Gps();
     const float Size = 268f;
 
-    class Blip { public RectTransform rt; public Vector3 pos; public bool target; }
+    class Blip { public RectTransform rt; public Vector3 pos; public bool target, always; }
 
     RectTransform turn, move, me;
     UiLine line;
@@ -68,7 +68,8 @@ public class Radar : MonoBehaviour
             case PoiType.BusStop: return "poi_bus";
             case PoiType.Park: return "poi_park";
             case PoiType.Station: return "poi_station";
-            case PoiType.Service: case PoiType.Garage: return "poi_service";
+            case PoiType.Garage: return "home";               // the player's own home
+            case PoiType.Service: return "poi_service";
             default: return "star";
         }
     }
@@ -78,6 +79,7 @@ public class Radar : MonoBehaviour
         switch (t)
         {
             case PoiType.Fuel: return new Color(1f, 0.55f, 0.25f);
+            case PoiType.Garage: return new Color(0.35f, 0.92f, 0.90f);
             case PoiType.Food: case PoiType.Bazaar: return new Color(1f, 0.78f, 0.32f);
             case PoiType.Mosque: return new Color(0.45f, 0.90f, 0.85f);
             case PoiType.Park: return new Color(0.55f, 0.88f, 0.45f);
@@ -97,7 +99,7 @@ public class Radar : MonoBehaviour
             var rt = Ui.Box(turn, p.name, Ui.Center, Vector2.zero, new Vector2(34, 34));
             Ui.Pic(rt, "disc", new Color(0.04f, 0.07f, 0.09f, 0.85f));
             Ui.Icon(rt, IconFor(p.type), Vector2.zero, 24, ColorFor(p.type));
-            blips.Add(new Blip { rt = rt, pos = p.pos });
+            blips.Add(new Blip { rt = rt, pos = p.pos, always = p.type == PoiType.Garage });
         }
     }
 
@@ -124,6 +126,7 @@ public class Radar : MonoBehaviour
         foreach (var b in blips)
         {
             Vector2 d = new Vector2(b.pos.x - p.x, b.pos.z - p.z) * pxPerMetre;
+            if (b.always) d = Vector2.ClampMagnitude(d, rim - 14f);                 // home stays on the edge
             bool show = d.sqrMagnitude < (rim + 12f) * (rim + 12f);
             if (b.rt.gameObject.activeSelf != show) b.rt.gameObject.SetActive(show);
             if (!show) continue;

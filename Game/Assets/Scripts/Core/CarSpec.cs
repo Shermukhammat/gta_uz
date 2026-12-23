@@ -8,6 +8,7 @@ public class CarSpec : ScriptableObject
 {
     [Header("Identity")]
     public string id = "nexia2";              // file and prefab name, never shown
+    public string brand = "";                 // invented make, shown small above the name
     public string displayName = "Neksa 2";    // shown in the game
     [TextArea] public string blurb = "";      // one line for the car menu
     public GameObject prefab;                 // Assets/Prefabs/Cars/<id>.prefab
