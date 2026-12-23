@@ -1,0 +1,90 @@
+using UnityEngine;
+
+[System.Flags]
+public enum Lamps { None = 0, Head = 1, High = 2, Tail = 4, Brake = 8, Reverse = 16, Left = 32, Right = 64 }
+
+/// The visible parts of a car prefab, filled in by the car importer. Used by physics, traffic, lights and
+/// the player on foot. Prefab layout (car faces +Z, origin on the ground in the middle of the four wheels):
+///   <root>  CarRig, CarController, Rigidbody
+///     Body        everything that leans on the suspension: LOD0..3, glass, interior
+///     Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR   pivot in the wheel centre, +X = right
+///     Colliders   box or convex colliders, layer Car
+public class CarRig : MonoBehaviour
+{
+    public Transform body;
+    public Transform[] wheels = new Transform[4];   // FL FR RL RR
+    public Renderer[] paintRenderers;               // use the paint shader (_PaintColor)
+    public Renderer[] lampRenderers;                // use the paint shader lamp properties
+    public LODGroup lod;
+    public Bounds bounds;                           // whole car, local space
+    public float wheelRadius = 0.288f;
+    public Vector3 driverSeat = new Vector3(-0.36f, 0.45f, 0.1f);   // hip point, local
+    public Vector3 driverDoor = new Vector3(-1.35f, 0f, 0.25f);     // where a person stands to get in, local
+    public Vector3[] headLamps, tailLamps;          // local, for light cones and glow
+    public Vector3 exhaust;
+
+    static readonly int PaintId = Shader.PropertyToID("_PaintColor");
+    static readonly int LampsAId = Shader.PropertyToID("_LampsA");   // head, high, tail, brake
+    static readonly int LampsBId = Shader.PropertyToID("_LampsB");   // reverse, left, right, unused
+    MaterialPropertyBlock mpb;
+    Color paint = Color.white;
+    Lamps lamps;
+    Vector3[] wheelRest;
+
+    public Color Paint => paint;
+    public Lamps LampState => lamps;
+
+    void Awake() => CacheRest();
+
+    void CacheRest()
+    {
+        if (wheelRest != null) return;
+        wheelRest = new Vector3[wheels.Length];
+        for (int i = 0; i < wheels.Length; i++) if (wheels[i]) wheelRest[i] = wheels[i].localPosition;
+    }
+
+    /// Wheel position as modelled (car standing still on flat ground), local space.
+    public Vector3 WheelRest(int i) { CacheRest(); return wheelRest[i]; }
+
+    /// up = metres above the rest position, steer in degrees (+ right), spin in degrees (+ forward).
+    public void PoseWheel(int i, float up, float steer, float spin)
+    {
+        CacheRest();
+        var w = wheels[i];
+        if (!w) return;
+        w.localPosition = wheelRest[i] + new Vector3(0f, up, 0f);
+        w.localRotation = Quaternion.Euler(0f, steer, 0f) * Quaternion.Euler(spin, 0f, 0f);
+    }
+
+    public void SetPaint(Color c) { paint = c; Push(); }
+
+    public void SetLamps(Lamps on)
+    {
+        if (on == lamps) return;
+        lamps = on;
+        Push();
+    }
+
+    float On(Lamps l) => (lamps & l) != 0 ? 1f : 0f;
+
+    void Push()
+    {
+        if (mpb == null) mpb = new MaterialPropertyBlock();
+        Apply(paintRenderers);
+        Apply(lampRenderers);
+    }
+
+    void Apply(Renderer[] rs)
+    {
+        if (rs == null) return;
+        foreach (var r in rs)
+        {
+            if (!r) continue;
+            r.GetPropertyBlock(mpb);
+            mpb.SetColor(PaintId, paint);
+            mpb.SetVector(LampsAId, new Vector4(On(Lamps.Head), On(Lamps.High), On(Lamps.Tail), On(Lamps.Brake)));
+            mpb.SetVector(LampsBId, new Vector4(On(Lamps.Reverse), On(Lamps.Left), On(Lamps.Right), 0f));
+            r.SetPropertyBlock(mpb);
+        }
+    }
+}

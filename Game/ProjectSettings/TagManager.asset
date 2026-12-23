@@ -11,12 +11,12 @@ TagManager:
   - 
   - Water
   - UI
-  - 
-  - 
-  - 
-  - 
-  - 
-  - 
+  - Ground
+  - Building
+  - Car
+  - Ped
+  - Prop
+  - Player
   - 
   - 
   - 

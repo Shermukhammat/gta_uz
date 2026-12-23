@@ -1,0 +1,73 @@
+using System;
+using UnityEngine;
+
+/// What a driver (player, traffic, test script) asks the car to do.
+public struct CarInput
+{
+    public float throttle;    // 0..1
+    public float brake;       // 0..1 (from standstill the brake pedal reverses, like the touch pedals)
+    public float steer;       // -1 left .. 1 right
+    public bool handbrake;
+    public bool horn;
+}
+
+public interface ICarDriver
+{
+    CarInput Read(ICar car, float dt);
+}
+
+public struct WheelState
+{
+    public bool grounded;
+    public Vector3 point, normal;     // contact, world space
+    public SurfaceType surface;
+    public float load;                // N
+    public float slipRatio;           // along the tyre
+    public float slipAngle;           // radians, across the tyre
+    public float skid;                // 0 = rolling, 1 = fully sliding; drives marks, smoke and squeal
+    public float compression;         // 0 = fully extended, 1 = bump stop
+    public float angularVelocity;     // rad/s
+}
+
+public struct CarImpact
+{
+    public Vector3 point, normal;
+    public float impulse;             // N s
+    public float speed;               // closing speed, m/s
+    public Collider other;
+}
+
+/// Read-only view of a car for HUD, audio, effects, traffic and the player on foot.
+/// Wheel order everywhere: 0 front-left, 1 front-right, 2 rear-left, 3 rear-right.
+public interface ICar
+{
+    Transform transform { get; }
+    Rigidbody Body { get; }
+    CarSpec Spec { get; }
+    CarRig Rig { get; }
+
+    /// null = nobody inside: engine off, parking brake on.
+    ICarDriver Driver { get; set; }
+    CarInput Input { get; }           // what the driver asked for in the last physics step
+
+    float SpeedKmh { get; }           // always >= 0
+    float ForwardSpeed { get; }       // m/s, negative in reverse
+    float Rpm { get; }
+    float Load { get; }               // engine load 0..1 (0 = overrun)
+    int Gear { get; }                 // -1 reverse, 0 neutral, 1.. forward
+    bool Shifting { get; }
+    bool EngineOn { get; }
+    bool HandbrakeOn { get; }
+    float SteerAngle { get; }         // front wheels, degrees, + = right
+
+    int WheelCount { get; }
+    WheelState GetWheel(int i);
+
+    event Action<CarImpact> Impact;
+
+    /// Puts the car upright on the ground at this place, stopped.
+    void Teleport(Vector3 position, Quaternion rotation);
+
+    /// false = no own physics (kinematic body moved by traffic code, wheels posed through CarRig).
+    bool Simulated { get; set; }
+}
