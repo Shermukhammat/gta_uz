@@ -1,0 +1,159 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: equinox
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: equinox
+  brand: TULPOR
+  displayName: Qoplon
+  blurb: "1.5 turbo, 172 ot kuchi, to\u2018rt g\u2018ildirak yuritma. Tog\u2018 ham,
+    shahar ham."
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  - {r: 0.6117647, g: 0.105882354, b: 0.105882354, a: 1}
+  trafficShare: 0.05
+  playable: 1
+  price: 0
+  manualShare: 0.15
+  mass: 1690
+  size: {x: 1.843, y: 1.661, z: 4.652}
+  wheelbase: 2.725
+  trackFront: 1.584
+  trackRear: 1.588
+  cogHeight: 0.64
+  frontWeight: 0.58
+  dragCd: 0.34
+  frontalArea: 2.58
+  idleRpm: 720
+  redlineRpm: 6200
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 105
+      inSlope: 0.125
+      outSlope: 0.125
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 180
+      inSlope: 0.14375
+      outSlope: 0.14375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1600
+      value: 245
+      inSlope: 0.11749999
+      outSlope: 0.11749999
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 274
+      inSlope: 0.03675
+      outSlope: 0.03675
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 275
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4500
+      value: 268
+      inSlope: -0.025969697
+      outSlope: -0.025969697
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5600
+      value: 216
+      inSlope: -0.05780303
+      outSlope: -0.05780303
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6200
+      value: 175
+      inSlope: -0.10291667
+      outSlope: -0.10291667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7000
+      value: 65
+      inSlope: -0.1375
+      outSlope: -0.1375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.15
+  engineBrake: 46
+  drive: 2
+  gears:
+  - 4.584
+  - 2.964
+  - 1.912
+  - 1.446
+  - 1
+  - 0.746
+  reverseGear: 2.943
+  finalDrive: 3.53
+  shiftTime: 0.22
+  efficiency: 0.86
+  wheelRadius: 0.355
+  tyreWidth: 0.225
+  grip: 0.93
+  travel: 0.21
+  frequencyFront: 1.22
+  frequencyRear: 1.35
+  damping: 0.37
+  antiRollFront: 15000
+  antiRollRear: 8000
+  maxSteer: 35
+  brakeForce: 16200
+  brakeFront: 0.68
+  handbrakeForce: 7300
+  abs: 1
+  engineSound: i4_turbo
+  enginePitch: 1.1

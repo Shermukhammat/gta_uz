@@ -17,9 +17,11 @@ def nrm(x): return x/(np.sqrt(np.mean(x**2))+1e-12)
 def reson(x,n): return signal.resample(x,n)      # FFT resample keeps the loop periodic
 MIX={  # exhaust, intake, mech weights at (load 0, load 1) after rms normalisation
  'i4_small':((1.0,.22,.38),(1.0,.55,.22)), 'i4_light':((1.0,.22,.34),(1.0,.62,.20)), 'i3_tiny':((1.0,.25,.45),(1.0,.60,.30)),
+ 'i4_big':((1.0,.20,.24),(1.0,.55,.14)), 'i4_turbo':((1.0,.16,.24),(1.0,.42,.14)),
  'i3_turbo':((1.0,.18,.30),(1.0,.50,.18)), 'i4_lada':((1.0,.30,.60),(1.0,.70,.40)), 'bus':((.8,.20,1.0),(1.0,.45,.85)) }
-TURB={'i4_small':1.0,'i4_light':1.0,'i3_tiny':1.15,'i3_turbo':0.9,'i4_lada':1.35,'bus':1.3}
+TURB={'i4_small':1.0,'i4_light':1.0,'i3_tiny':1.15,'i3_turbo':0.9,'i4_lada':1.35,'bus':1.3,'i4_big':0.85,'i4_turbo':1.05}
 EQ={ 'i4_small':[(140,3,1.0),(420,2.5,1.2),(2600,-2,1)], 'i4_light':[(190,2,1.0),(620,3,1.2)], 'i3_tiny':[(170,3,1.1),(750,3.5,1.1),(3000,1.5,1)],
+ 'i4_big':[(105,4,1.0),(300,2.5,1.2),(3000,-2.5,1)], 'i4_turbo':[(95,5,1.0),(270,3,1.1),(520,2,1.2),(3200,-2,1)],
  'i3_turbo':[(110,4,1.0),(330,2.5,1.2),(3000,-3,1)], 'i4_lada':[(150,3,1.0),(900,3,1.2),(3500,2,1)], 'bus':[(85,5,1.0),(260,3,1.0),(1500,2,1)] }
 def loop(name,rpm,load,seconds=2.2,sr=SR):
     e,i,m=render(name,rpm,load,seconds); n=int(round(len(e)*sr/FS))

@@ -1,0 +1,2552 @@
+{
+    "items": [
+        {
+            "name": "panel4",
+            "category": "home",
+            "size": [
+                58.0,
+                13.6,
+                13.6
+            ],
+            "tris": [
+                1548,
+                522,
+                10
+            ],
+            "weight": 0.47,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel4_b",
+            "category": "home",
+            "size": [
+                58.0,
+                13.6,
+                13.6
+            ],
+            "tris": [
+                1472,
+                522,
+                10
+            ],
+            "weight": 0.47,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel4_c",
+            "category": "home",
+            "size": [
+                58.0,
+                13.6,
+                13.6
+            ],
+            "tris": [
+                1526,
+                552,
+                10
+            ],
+            "weight": 0.47,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "khrush5",
+            "category": "home",
+            "size": [
+                39.4,
+                17.6,
+                13.8
+            ],
+            "tris": [
+                1440,
+                584,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "station",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "khrush5_b",
+            "category": "home",
+            "size": [
+                39.4,
+                17.6,
+                13.8
+            ],
+            "tris": [
+                1446,
+                584,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "station",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "khrush5_c",
+            "category": "home",
+            "size": [
+                39.4,
+                17.6,
+                13.8
+            ],
+            "tris": [
+                1396,
+                584,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "station",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel5",
+            "category": "home",
+            "size": [
+                48.4,
+                16.8,
+                14.0
+            ],
+            "tris": [
+                1434,
+                712,
+                10
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel5_b",
+            "category": "home",
+            "size": [
+                48.4,
+                16.8,
+                14.0
+            ],
+            "tris": [
+                1488,
+                712,
+                10
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel5_c",
+            "category": "home",
+            "size": [
+                48.4,
+                16.8,
+                14.0
+            ],
+            "tris": [
+                1462,
+                712,
+                10
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel7",
+            "category": "home",
+            "size": [
+                38.4,
+                25.2,
+                14.2
+            ],
+            "tris": [
+                1276,
+                630,
+                30
+            ],
+            "weight": 0.45,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel7_b",
+            "category": "home",
+            "size": [
+                38.4,
+                25.2,
+                14.2
+            ],
+            "tris": [
+                1244,
+                630,
+                30
+            ],
+            "weight": 0.45,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel9a",
+            "category": "home",
+            "size": [
+                43.6,
+                30.6,
+                14.8
+            ],
+            "tris": [
+                2214,
+                886,
+                30
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel9a_b",
+            "category": "home",
+            "size": [
+                43.6,
+                30.6,
+                14.8
+            ],
+            "tris": [
+                2140,
+                886,
+                30
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel9a_c",
+            "category": "home",
+            "size": [
+                43.6,
+                30.6,
+                14.8
+            ],
+            "tris": [
+                2290,
+                886,
+                30
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel9b",
+            "category": "home",
+            "size": [
+                24.6,
+                31.6,
+                17.2
+            ],
+            "tris": [
+                1742,
+                928,
+                20
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "panel9b_b",
+            "category": "home",
+            "size": [
+                24.6,
+                31.6,
+                17.2
+            ],
+            "tris": [
+                1738,
+                928,
+                20
+            ],
+            "weight": 0.4,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "tower16",
+            "category": "home",
+            "size": [
+                28.4,
+                52.0,
+                18.4
+            ],
+            "tris": [
+                2840,
+                1120,
+                30
+            ],
+            "weight": 0.25,
+            "zones": [
+                "yunusobod",
+                "ring",
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "tower16_b",
+            "category": "home",
+            "size": [
+                28.4,
+                52.0,
+                18.4
+            ],
+            "tris": [
+                2940,
+                1120,
+                30
+            ],
+            "weight": 0.25,
+            "zones": [
+                "yunusobod",
+                "ring",
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "stalin3",
+            "category": "home",
+            "size": [
+                34.6,
+                15.6,
+                15.4
+            ],
+            "tris": [
+                800,
+                328,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "stalin3_b",
+            "category": "home",
+            "size": [
+                34.6,
+                15.6,
+                15.4
+            ],
+            "tris": [
+                830,
+                328,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "stalin3_c",
+            "category": "home",
+            "size": [
+                34.6,
+                15.6,
+                15.4
+            ],
+            "tris": [
+                820,
+                328,
+                18
+            ],
+            "weight": 0.33,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "brick3u",
+            "category": "home",
+            "size": [
+                62.0,
+                13.8,
+                30.0
+            ],
+            "tris": [
+                1684,
+                724,
+                38
+            ],
+            "weight": 0.25,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "brick3u_b",
+            "category": "home",
+            "size": [
+                62.0,
+                13.8,
+                30.0
+            ],
+            "tris": [
+                1774,
+                724,
+                38
+            ],
+            "weight": 0.25,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "oldsoviet5",
+            "category": "home",
+            "size": [
+                36.4,
+                19.4,
+                15.0
+            ],
+            "tris": [
+                1044,
+                578,
+                42
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "oldsoviet5_b",
+            "category": "home",
+            "size": [
+                36.4,
+                19.4,
+                15.0
+            ],
+            "tris": [
+                1076,
+                578,
+                42
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "navoi",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_a",
+            "category": "office",
+            "size": [
+                36.0,
+                24.0,
+                18.4
+            ],
+            "tris": [
+                3954,
+                552,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "centre",
+                "city",
+                "navoi",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_a_b",
+            "category": "office",
+            "size": [
+                36.0,
+                24.0,
+                18.4
+            ],
+            "tris": [
+                3954,
+                552,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "centre",
+                "city",
+                "navoi",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_b",
+            "category": "office",
+            "size": [
+                26.0,
+                37.0,
+                22.4
+            ],
+            "tris": [
+                1286,
+                694,
+                10
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "city",
+                "yunusobod"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_b_b",
+            "category": "office",
+            "size": [
+                26.0,
+                37.0,
+                22.4
+            ],
+            "tris": [
+                1286,
+                694,
+                10
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "city",
+                "yunusobod"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_c",
+            "category": "office",
+            "size": [
+                44.0,
+                19.5,
+                18.6
+            ],
+            "tris": [
+                918,
+                370,
+                50
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "navoi",
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "office_c_b",
+            "category": "office",
+            "size": [
+                44.0,
+                19.5,
+                18.6
+            ],
+            "tris": [
+                918,
+                370,
+                50
+            ],
+            "weight": 0.4,
+            "zones": [
+                "centre",
+                "navoi",
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "mall",
+            "category": "shop_big",
+            "size": [
+                72.0,
+                18.0,
+                48.0
+            ],
+            "tris": [
+                830,
+                340,
+                20
+            ],
+            "weight": 0.2,
+            "zones": [
+                "city",
+                "yunusobod",
+                "chilonzor",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "mall_b",
+            "category": "shop_big",
+            "size": [
+                72.0,
+                18.0,
+                48.0
+            ],
+            "tris": [
+                830,
+                340,
+                20
+            ],
+            "weight": 0.2,
+            "zones": [
+                "city",
+                "yunusobod",
+                "chilonzor",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "hotel_uzbekistan",
+            "category": "landmark",
+            "size": [
+                98.0,
+                64.0,
+                27.0
+            ],
+            "tris": [
+                3650,
+                3178,
+                70
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "nest_one",
+            "category": "landmark",
+            "size": [
+                52.0,
+                168.0,
+                46.0
+            ],
+            "tris": [
+                5576,
+                100,
+                100
+            ],
+            "weight": 0.0,
+            "zones": [
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "city_tower_a",
+            "category": "tower",
+            "size": [
+                31.0,
+                98.0,
+                31.0
+            ],
+            "tris": [
+                1962,
+                20,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "city_tower_a_b",
+            "category": "tower",
+            "size": [
+                31.0,
+                98.0,
+                31.0
+            ],
+            "tris": [
+                1962,
+                20,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "city_tower_b",
+            "category": "tower",
+            "size": [
+                40.0,
+                76.0,
+                25.0
+            ],
+            "tris": [
+                5988,
+                20,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "city",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "city_tower_b_b",
+            "category": "tower",
+            "size": [
+                40.0,
+                76.0,
+                25.0
+            ],
+            "tris": [
+                5988,
+                20,
+                20
+            ],
+            "weight": 0.5,
+            "zones": [
+                "city",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "school",
+            "category": "public",
+            "size": [
+                62.0,
+                13.6,
+                18.6
+            ],
+            "tris": [
+                542,
+                378,
+                20
+            ],
+            "weight": 0.15,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "school_b",
+            "category": "public",
+            "size": [
+                62.0,
+                13.6,
+                18.6
+            ],
+            "tris": [
+                542,
+                378,
+                20
+            ],
+            "weight": 0.15,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "hospital",
+            "category": "public",
+            "size": [
+                66.0,
+                27.5,
+                21.0
+            ],
+            "tris": [
+                978,
+                864,
+                30
+            ],
+            "weight": 0.2,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_a",
+            "category": "shop",
+            "size": [
+                10.4,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                282,
+                58,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_a_b",
+            "category": "shop",
+            "size": [
+                10.4,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                282,
+                58,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_a_c",
+            "category": "shop",
+            "size": [
+                10.4,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                298,
+                66,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_a_d",
+            "category": "shop",
+            "size": [
+                10.4,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                304,
+                70,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_b",
+            "category": "shop",
+            "size": [
+                14.4,
+                5.4,
+                10.8
+            ],
+            "tris": [
+                430,
+                86,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_b_b",
+            "category": "shop",
+            "size": [
+                14.4,
+                5.4,
+                10.8
+            ],
+            "tris": [
+                398,
+                70,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_b_c",
+            "category": "shop",
+            "size": [
+                14.4,
+                5.4,
+                10.8
+            ],
+            "tris": [
+                414,
+                78,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_c",
+            "category": "shop",
+            "size": [
+                12.4,
+                8.8,
+                11.8
+            ],
+            "tris": [
+                494,
+                118,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_c_b",
+            "category": "shop",
+            "size": [
+                12.4,
+                8.8,
+                11.8
+            ],
+            "tris": [
+                494,
+                118,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_c_c",
+            "category": "shop",
+            "size": [
+                12.4,
+                8.8,
+                11.8
+            ],
+            "tris": [
+                494,
+                118,
+                10
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "navoi",
+                "chorsu",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_d",
+            "category": "shop",
+            "size": [
+                22.4,
+                5.2,
+                10.6
+            ],
+            "tris": [
+                594,
+                96,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_d_b",
+            "category": "shop",
+            "size": [
+                22.4,
+                5.2,
+                10.6
+            ],
+            "tris": [
+                578,
+                88,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "shop_d_c",
+            "category": "shop",
+            "size": [
+                22.4,
+                5.2,
+                10.6
+            ],
+            "tris": [
+                616,
+                108,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "chorsu",
+                "station",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "supermarket",
+            "category": "shop_big",
+            "size": [
+                34.0,
+                9.0,
+                27.0
+            ],
+            "tris": [
+                908,
+                150,
+                20
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "supermarket_b",
+            "category": "shop_big",
+            "size": [
+                34.0,
+                9.0,
+                27.0
+            ],
+            "tris": [
+                908,
+                150,
+                20
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "choyxona",
+            "category": "food",
+            "size": [
+                20.0,
+                7.2,
+                15.6
+            ],
+            "tris": [
+                3198,
+                218,
+                24
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chorsu",
+                "mahalla",
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "choyxona_b",
+            "category": "food",
+            "size": [
+                20.0,
+                7.2,
+                15.6
+            ],
+            "tris": [
+                3198,
+                218,
+                24
+            ],
+            "weight": 0.3,
+            "zones": [
+                "chorsu",
+                "mahalla",
+                "chilonzor",
+                "yunusobod",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "fuel_station",
+            "category": "fuel",
+            "size": [
+                28.0,
+                6.8,
+                22.0
+            ],
+            "tris": [
+                726,
+                210,
+                48
+            ],
+            "weight": 0.0,
+            "zones": [
+                "ring",
+                "yunusobod",
+                "chilonzor"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "kiosk",
+            "category": "kiosk",
+            "size": [
+                3.6,
+                3.3,
+                3.0
+            ],
+            "tris": [
+                130,
+                34,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "centre",
+                "station",
+                "chorsu",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "kiosk_b",
+            "category": "kiosk",
+            "size": [
+                3.6,
+                3.3,
+                3.0
+            ],
+            "tris": [
+                130,
+                34,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "centre",
+                "station",
+                "chorsu",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "kiosk_c",
+            "category": "kiosk",
+            "size": [
+                3.6,
+                3.3,
+                3.0
+            ],
+            "tris": [
+                130,
+                34,
+                10
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "centre",
+                "station",
+                "chorsu",
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "market_stall",
+            "category": "stall",
+            "size": [
+                3.2,
+                2.9,
+                2.8
+            ],
+            "tris": [
+                100,
+                60,
+                60
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "market_stall_b",
+            "category": "stall",
+            "size": [
+                3.2,
+                2.9,
+                2.8
+            ],
+            "tris": [
+                100,
+                60,
+                60
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "market_stall_c",
+            "category": "stall",
+            "size": [
+                3.2,
+                2.9,
+                2.8
+            ],
+            "tris": [
+                100,
+                60,
+                60
+            ],
+            "weight": 0.33,
+            "zones": [
+                "chorsu",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_a",
+            "category": "mahalla",
+            "size": [
+                14.0,
+                5.6,
+                10.6
+            ],
+            "tris": [
+                434,
+                114,
+                28
+            ],
+            "weight": 0.4,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_a_b",
+            "category": "mahalla",
+            "size": [
+                14.0,
+                5.6,
+                10.6
+            ],
+            "tris": [
+                434,
+                114,
+                28
+            ],
+            "weight": 0.4,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_a_c",
+            "category": "mahalla",
+            "size": [
+                14.0,
+                5.6,
+                10.6
+            ],
+            "tris": [
+                434,
+                114,
+                28
+            ],
+            "weight": 0.4,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_b",
+            "category": "mahalla",
+            "size": [
+                12.0,
+                8.4,
+                11.0
+            ],
+            "tris": [
+                1530,
+                262,
+                50
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_b_b",
+            "category": "mahalla",
+            "size": [
+                12.0,
+                8.4,
+                11.0
+            ],
+            "tris": [
+                1530,
+                262,
+                50
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_c",
+            "category": "mahalla",
+            "size": [
+                16.0,
+                6.0,
+                11.6
+            ],
+            "tris": [
+                922,
+                144,
+                38
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_c_b",
+            "category": "mahalla",
+            "size": [
+                16.0,
+                6.0,
+                11.6
+            ],
+            "tris": [
+                922,
+                144,
+                38
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla",
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_d",
+            "category": "mahalla",
+            "size": [
+                11.0,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                682,
+                72,
+                10
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "house_d_b",
+            "category": "mahalla",
+            "size": [
+                11.0,
+                4.9,
+                9.6
+            ],
+            "tris": [
+                682,
+                72,
+                10
+            ],
+            "weight": 0.5,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_3m",
+            "category": "wall",
+            "size": [
+                3.0,
+                2.6,
+                0.4
+            ],
+            "tris": [
+                22,
+                22,
+                22
+            ],
+            "weight": 0.33,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_3m_b",
+            "category": "wall",
+            "size": [
+                3.0,
+                2.6,
+                0.4
+            ],
+            "tris": [
+                30,
+                22,
+                22
+            ],
+            "weight": 0.33,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_3m_c",
+            "category": "wall",
+            "size": [
+                3.0,
+                2.6,
+                0.4
+            ],
+            "tris": [
+                28,
+                22,
+                22
+            ],
+            "weight": 0.33,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_gate",
+            "category": "wall",
+            "size": [
+                4.4,
+                3.3,
+                0.7
+            ],
+            "tris": [
+                72,
+                34,
+                34
+            ],
+            "weight": 0.13,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_gate_b",
+            "category": "wall",
+            "size": [
+                4.4,
+                3.3,
+                0.7
+            ],
+            "tris": [
+                72,
+                34,
+                34
+            ],
+            "weight": 0.13,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "wall_gate_c",
+            "category": "wall",
+            "size": [
+                4.4,
+                3.3,
+                0.7
+            ],
+            "tris": [
+                72,
+                34,
+                34
+            ],
+            "weight": 0.13,
+            "zones": [
+                "mahalla"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "chorsu_dome",
+            "category": "landmark",
+            "size": [
+                78.0,
+                31.0,
+                78.0
+            ],
+            "tris": [
+                1856,
+                688,
+                340
+            ],
+            "weight": 0.0,
+            "zones": [
+                "chorsu"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "tv_tower",
+            "category": "landmark",
+            "size": [
+                58.0,
+                230.0,
+                58.0
+            ],
+            "tris": [
+                1506,
+                694,
+                228
+            ],
+            "weight": 0.0,
+            "zones": [
+                "yunusobod"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "minor_mosque",
+            "category": "landmark",
+            "size": [
+                64.0,
+                46.0,
+                60.0
+            ],
+            "tris": [
+                6796,
+                1400,
+                322
+            ],
+            "weight": 0.0,
+            "zones": [
+                "yunusobod"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "oliy_majlis",
+            "category": "landmark",
+            "size": [
+                86.0,
+                37.0,
+                80.0
+            ],
+            "tris": [
+                7412,
+                1294,
+                158
+            ],
+            "weight": 0.0,
+            "zones": [
+                "park"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "navoi_theatre",
+            "category": "landmark",
+            "size": [
+                56.0,
+                24.0,
+                84.0
+            ],
+            "tris": [
+                2468,
+                1064,
+                40
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "ezgulik_arch",
+            "category": "landmark",
+            "size": [
+                64.0,
+                17.5,
+                8.0
+            ],
+            "tris": [
+                3620,
+                1243,
+                158
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "circus",
+            "category": "landmark",
+            "size": [
+                74.0,
+                29.0,
+                74.0
+            ],
+            "tris": [
+                2086,
+                528,
+                340
+            ],
+            "weight": 0.0,
+            "zones": [
+                "navoi"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "station",
+            "category": "landmark",
+            "size": [
+                112.0,
+                25.0,
+                32.0
+            ],
+            "tris": [
+                1264,
+                658,
+                90
+            ],
+            "weight": 0.0,
+            "zones": [
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "temur_statue",
+            "category": "landmark",
+            "size": [
+                15.0,
+                13.6,
+                15.0
+            ],
+            "tris": [
+                2884,
+                582,
+                582
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "metro_entrance",
+            "category": "metro",
+            "size": [
+                7.2,
+                3.8,
+                12.0
+            ],
+            "tris": [
+                342,
+                192,
+                192
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre",
+                "chilonzor",
+                "navoi",
+                "yunusobod",
+                "station",
+                "chorsu"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "fountain",
+            "category": "fountain",
+            "size": [
+                18.0,
+                5.4,
+                18.0
+            ],
+            "tris": [
+                1586,
+                271,
+                271
+            ],
+            "weight": 0.0,
+            "zones": [
+                "centre",
+                "park",
+                "city"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "home_garage",
+            "category": "landmark",
+            "size": [
+                24.0,
+                6.0,
+                17.0
+            ],
+            "tris": [
+                5127,
+                488,
+                58
+            ],
+            "weight": 0.0,
+            "zones": [
+                "mahalla",
+                "centre"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "lamp_single",
+            "category": "lamp",
+            "size": [
+                0.5,
+                9.2,
+                3.0
+            ],
+            "tris": [
+                132,
+                60,
+                24
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "lamp_double",
+            "category": "lamp",
+            "size": [
+                0.5,
+                9.8,
+                5.4
+            ],
+            "tris": [
+                212,
+                90,
+                40
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "signal_vehicle",
+            "category": "signal",
+            "size": [
+                5.4,
+                6.4,
+                0.7
+            ],
+            "tris": [
+                416,
+                134,
+                74
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "signal_walk",
+            "category": "signal",
+            "size": [
+                0.5,
+                3.3,
+                0.5
+            ],
+            "tris": [
+                134,
+                38,
+                26
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "bus_stop",
+            "category": "bus_stop",
+            "size": [
+                5.4,
+                2.9,
+                2.2
+            ],
+            "tris": [
+                228,
+                204,
+                24
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "bench",
+            "category": "bench",
+            "size": [
+                1.9,
+                0.9,
+                0.75
+            ],
+            "tris": [
+                174,
+                68,
+                14
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "bin",
+            "category": "bin",
+            "size": [
+                0.55,
+                1.05,
+                0.5
+            ],
+            "tris": [
+                156,
+                63,
+                45
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "billboard",
+            "category": "billboard",
+            "size": [
+                6.4,
+                8.4,
+                1.0
+            ],
+            "tris": [
+                180,
+                48,
+                36
+            ],
+            "weight": 0.25,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "billboard_b",
+            "category": "billboard",
+            "size": [
+                6.4,
+                8.4,
+                1.0
+            ],
+            "tris": [
+                180,
+                48,
+                36
+            ],
+            "weight": 0.25,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "billboard_c",
+            "category": "billboard",
+            "size": [
+                6.4,
+                8.4,
+                1.0
+            ],
+            "tris": [
+                180,
+                48,
+                36
+            ],
+            "weight": 0.25,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "billboard_d",
+            "category": "billboard",
+            "size": [
+                6.4,
+                8.4,
+                1.0
+            ],
+            "tris": [
+                180,
+                48,
+                36
+            ],
+            "weight": 0.25,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "fence_3m",
+            "category": "fence",
+            "size": [
+                3.0,
+                1.15,
+                0.1
+            ],
+            "tris": [
+                550,
+                88,
+                56
+            ],
+            "weight": 0.33,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "fence_3m_b",
+            "category": "fence",
+            "size": [
+                3.0,
+                1.15,
+                0.1
+            ],
+            "tris": [
+                550,
+                88,
+                56
+            ],
+            "weight": 0.33,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "fence_3m_c",
+            "category": "fence",
+            "size": [
+                3.0,
+                1.15,
+                0.1
+            ],
+            "tris": [
+                550,
+                88,
+                56
+            ],
+            "weight": 0.33,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "guardrail_4m",
+            "category": "fence",
+            "size": [
+                4.0,
+                0.8,
+                0.4
+            ],
+            "tris": [
+                76,
+                52,
+                20
+            ],
+            "weight": 1.0,
+            "zones": [
+                "ring"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "bollard",
+            "category": "bollard",
+            "size": [
+                0.26,
+                0.95,
+                0.26
+            ],
+            "tris": [
+                150,
+                30,
+                12
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "utility_pole",
+            "category": "pole",
+            "size": [
+                1.9,
+                8.8,
+                0.5
+            ],
+            "tris": [
+                354,
+                100,
+                16
+            ],
+            "weight": 1.0,
+            "zones": [
+                "mahalla",
+                "chilonzor",
+                "ring"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "sign_crosswalk",
+            "category": "sign",
+            "size": [
+                0.75,
+                3.0,
+                0.16
+            ],
+            "tris": [
+                78,
+                20,
+                18
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "sign_speed60",
+            "category": "sign",
+            "size": [
+                0.75,
+                3.0,
+                0.16
+            ],
+            "tris": [
+                110,
+                32,
+                22
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "sign_give_way",
+            "category": "sign",
+            "size": [
+                0.85,
+                3.0,
+                0.16
+            ],
+            "tris": [
+                72,
+                14,
+                12
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "sign_no_entry",
+            "category": "sign",
+            "size": [
+                0.75,
+                3.0,
+                0.16
+            ],
+            "tris": [
+                110,
+                32,
+                22
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "flower_bed",
+            "category": "green",
+            "size": [
+                3.0,
+                0.95,
+                1.5
+            ],
+            "tris": [
+                80,
+                60,
+                46
+            ],
+            "weight": 1.0,
+            "zones": [
+                "centre",
+                "park",
+                "city",
+                "any"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "container_bins",
+            "category": "bin",
+            "size": [
+                4.4,
+                1.9,
+                1.9
+            ],
+            "tris": [
+                158,
+                122,
+                72
+            ],
+            "weight": 1.0,
+            "zones": [
+                "chilonzor",
+                "yunusobod",
+                "mahalla",
+                "station"
+            ],
+            "pivot": "middle"
+        },
+        {
+            "name": "chinar_a",
+            "category": "tree",
+            "size": [
+                13.0,
+                15.0,
+                13.0
+            ],
+            "tris": [
+                1080,
+                346,
+                4
+            ],
+            "weight": 1.0,
+            "zones": [
+                "centre",
+                "navoi",
+                "chilonzor",
+                "park",
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "chinar_b",
+            "category": "tree",
+            "size": [
+                9.6,
+                11.4,
+                9.6
+            ],
+            "tris": [
+                944,
+                274,
+                4
+            ],
+            "weight": 1.2,
+            "zones": [
+                "centre",
+                "navoi",
+                "chilonzor",
+                "yunusobod",
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "poplar",
+            "category": "tree",
+            "size": [
+                4.4,
+                17.0,
+                4.4
+            ],
+            "tris": [
+                886,
+                244,
+                4
+            ],
+            "weight": 0.8,
+            "zones": [
+                "ring",
+                "mahalla",
+                "yunusobod",
+                "park"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "pine",
+            "category": "tree",
+            "size": [
+                6.4,
+                11.6,
+                6.4
+            ],
+            "tris": [
+                560,
+                178,
+                4
+            ],
+            "weight": 0.6,
+            "zones": [
+                "centre",
+                "park",
+                "yunusobod",
+                "city"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "mulberry",
+            "category": "tree",
+            "size": [
+                7.0,
+                6.6,
+                7.0
+            ],
+            "tris": [
+                878,
+                224,
+                4
+            ],
+            "weight": 1.0,
+            "zones": [
+                "mahalla",
+                "chilonzor",
+                "chorsu",
+                "ring"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "bush",
+            "category": "bush",
+            "size": [
+                1.7,
+                1.35,
+                1.7
+            ],
+            "tris": [
+                96,
+                28,
+                4
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "pole"
+        },
+        {
+            "name": "hedge_2m",
+            "category": "hedge",
+            "size": [
+                2.0,
+                1.05,
+                0.85
+            ],
+            "tris": [
+                28,
+                10,
+                6
+            ],
+            "weight": 1.0,
+            "zones": [
+                "any"
+            ],
+            "pivot": "middle"
+        }
+    ]
+}

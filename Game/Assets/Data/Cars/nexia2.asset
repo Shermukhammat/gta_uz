@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: nexia2
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: nexia2
+  brand: DEV
+  displayName: Legenda 2
+  blurb: 1.6 16V, 109 ot kuchi. Toshkent ko'chalarining qiroli.
+  prefab: {fileID: 1228757968988491561, guid: 6523ff3cfa734f4409f35430d788a239, type: 3}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  - {r: 0.3529412, g: 0.078431375, b: 0.1254902, a: 1}
+  trafficShare: 0.16
+  playable: 1
+  price: 0
+  manualShare: 0.85
+  mass: 1100
+  size: {x: 1.662, y: 1.393, z: 4.516}
+  wheelbase: 2.52
+  trackFront: 1.4
+  trackRear: 1.406
+  cogHeight: 0.52
+  frontWeight: 0.61
+  dragCd: 0.34
+  frontalArea: 1.93
+  idleRpm: 830
+  redlineRpm: 6400
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 76
+      inSlope: 0.05
+      outSlope: 0.05
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 106
+      inSlope: 0.036250003
+      outSlope: 0.036250003
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 124
+      inSlope: 0.01825
+      outSlope: 0.01825
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 138
+      inSlope: 0.012
+      outSlope: 0.012
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4000
+      value: 148
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 141
+      inSlope: -0.00975
+      outSlope: -0.00975
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5800
+      value: 131
+      inSlope: -0.024107143
+      outSlope: -0.024107143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6500
+      value: 106
+      inSlope: -0.055982143
+      outSlope: -0.055982143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7300
+      value: 45
+      inSlope: -0.07625
+      outSlope: -0.07625
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.13
+  engineBrake: 41
+  drive: 0
+  gears:
+  - 3.545
+  - 1.952
+  - 1.276
+  - 0.892
+  - 0.707
+  reverseGear: 3.333
+  finalDrive: 3.72
+  shiftTime: 0.3
+  efficiency: 0.9
+  wheelRadius: 0.281
+  tyreWidth: 0.185
+  grip: 0.9
+  travel: 0.18
+  frequencyFront: 1.32
+  frequencyRear: 1.43
+  damping: 0.34
+  antiRollFront: 7000
+  antiRollRear: 3000
+  maxSteer: 36
+  brakeForce: 9500
+  brakeFront: 0.72
+  handbrakeForce: 4900
+  abs: 0
+  engineSound: i4_small
+  enginePitch: 1

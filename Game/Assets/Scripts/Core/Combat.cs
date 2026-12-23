@@ -1,0 +1,97 @@
+using System;
+using UnityEngine;
+
+/// One bullet (or pellet) that hit something.
+public struct Shot
+{
+    public Vector3 from, point, normal, dir;
+    public float damage;              // 100 = a healthy person goes down
+    public float push;                // N s, for cars and loose things
+    public GameObject shooter;        // null = unknown
+    public bool byPlayer;
+}
+
+/// Everybody a bullet can hurt: city people, officers, the player. Sits on the collider's object or on a parent.
+public interface IHittable
+{
+    bool IsDown { get; }
+    void TakeHit(in Shot shot);
+}
+
+public enum CrimeKind : byte { ShotsFired, HurtPerson, StoleCar, HitPoliceCar, HurtOfficer }
+
+/// Whoever sees the player do something wrong reports it here. The police listen.
+public static class Crime
+{
+    public static event Action<CrimeKind, Vector3, ICar> Happened;
+    public static void Report(CrimeKind kind, Vector3 where, ICar car = null) => Happened?.Invoke(kind, where, car);
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Happened = null;
+}
+
+/// How much the police want the player: 0 to 5 stars.
+public static class Wanted
+{
+    public static int Stars { get; private set; }
+    /// An officer sees the player right now. False with stars = they are searching, the stars fade.
+    public static bool Seen { get; private set; }
+    /// 0..1, how far the search has run out (1 = forgotten).
+    public static float Hidden { get; private set; }
+    public static event Action Changed;
+
+    public static void Set(int stars) { stars = Mathf.Clamp(stars, 0, 5); if (stars == Stars) return; Stars = stars; Hidden = 0f; Changed?.Invoke(); }
+    public static void See(bool seen, float hidden) { Hidden = hidden; if (seen == Seen) return; Seen = seen; Changed?.Invoke(); }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Stars = 0; Seen = false; Hidden = 0f; Changed = null; }
+}
+
+/// Health of the player, 0 to 100. Comes back slowly when nothing hit him for a while (see Heal).
+public static class Health
+{
+    public static float Now { get; private set; } = 100f;
+    public static bool Down => Now <= 0f;
+    public static float LastHit { get; private set; } = -99f;      // Time.time
+    public static event Action Changed;
+    public static event Action WentDown;
+
+    public static void Hurt(float amount)
+    {
+        if (Down || amount <= 0f) return;
+        Now = Mathf.Max(0f, Now - amount); LastHit = Time.time;
+        Changed?.Invoke();
+        if (Down) WentDown?.Invoke();
+    }
+
+    public static void Heal(float amount) { if (Now >= 100f) return; Now = Mathf.Min(100f, Now + amount); Changed?.Invoke(); }
+    public static void Restore() { Now = 100f; Changed?.Invoke(); }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Now = 100f; LastHit = -99f; Changed = null; WentDown = null; }
+}
+
+/// The police caught the player: an officer next to him while he stands still or sits in a stopped car.
+public static class Arrest
+{
+    /// 0..1, how far it is. Falls back when he gets away.
+    public static float Progress { get; private set; }
+    public static event Action Happened;
+    public static void Set(float progress) { Progress = Mathf.Clamp01(progress); if (Progress >= 1f) { Progress = 0f; Happened?.Invoke(); } }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Progress = 0f; Happened = null; }
+}
+
+/// What the crosshair shows. The shooting code writes it, the HUD draws it.
+public static class Sight
+{
+    public static bool On;                 // the gun is raised
+    public static float Spread;            // degrees from the middle
+    public static bool OnTarget;           // somebody under the crosshair
+    public static float HitTime = -9f;     // Time.time of the last bullet that hit somebody
+    public static float Reloading;         // 0 = no, else 0..1 how far the reload is
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = OnTarget = false; Spread = 0f; HitTime = -9f; Reloading = 0f; }
+}
+
+/// The player's money in so'm. Kept between games.
+public static class Wallet
+{
+    public static event Action Changed;
+    public static int Money { get => PlayerPrefs.GetInt("money", 0); private set { PlayerPrefs.SetInt("money", Mathf.Max(0, value)); Changed?.Invoke(); } }
+    public static void Add(int som) => Money += som;
+    public static bool Pay(int som) { if (Money < som) return false; Money -= som; return true; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Changed = null;
+}

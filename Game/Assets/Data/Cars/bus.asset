@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: bus
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: bus
+  brand: 
+  displayName: Avtobus
+  blurb: 12 metr, 300 ot kuchi, 13 tonna. Shoshilmaydi.
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.11764706, g: 0.5411765, b: 0.29803923, a: 1}
+  trafficShare: 0.04
+  playable: 1
+  price: 0
+  manualShare: 1
+  mass: 14800
+  size: {x: 2.55, y: 3.12, z: 12.134}
+  wheelbase: 5.9
+  trackFront: 2.1
+  trackRear: 1.85
+  cogHeight: 1.12
+  frontWeight: 0.38
+  dragCd: 0.62
+  frontalArea: 7.4
+  idleRpm: 600
+  redlineRpm: 2300
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 400
+      value: 320
+      inSlope: 0.9
+      outSlope: 0.9
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 800
+      value: 680
+      inSlope: 0.95
+      outSlope: 0.95
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 1080
+      inSlope: 0.525
+      outSlope: 0.525
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1600
+      value: 1100
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 980
+      inSlope: -0.325
+      outSlope: -0.325
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2200
+      value: 910
+      inSlope: -0.85
+      outSlope: -0.85
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2400
+      value: 640
+      inSlope: -1.4083333
+      outSlope: -1.4083333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2700
+      value: 200
+      inSlope: -1.4666667
+      outSlope: -1.4666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 1.6
+  engineBrake: 360
+  drive: 1
+  gears:
+  - 3.364
+  - 1.909
+  - 1.421
+  - 1
+  - 0.72
+  reverseGear: 4.235
+  finalDrive: 6.45
+  shiftTime: 0.6
+  efficiency: 0.79
+  wheelRadius: 0.465
+  tyreWidth: 0.3
+  grip: 0.7
+  travel: 0.22
+  frequencyFront: 1.15
+  frequencyRear: 1.2
+  damping: 0.3
+  antiRollFront: 110000
+  antiRollRear: 130000
+  maxSteer: 48
+  brakeForce: 82000
+  brakeFront: 0.5
+  handbrakeForce: 52000
+  abs: 1
+  engineSound: bus
+  enginePitch: 1

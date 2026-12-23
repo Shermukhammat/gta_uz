@@ -1,0 +1,8 @@
+{
+    "x0": -1024.0,
+    "z0": -1024.0,
+    "width": 2048.0,
+    "depth": 2048.0,
+    "pixels": 2048,
+    "picture": "Assets/World/radar.png"
+}

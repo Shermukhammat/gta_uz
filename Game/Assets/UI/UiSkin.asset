@@ -19,12 +19,28 @@ MonoBehaviour:
   text: {fileID: 12800000, guid: 584e43fe10a1421468ada85760ddd79a, type: 3}
   bold: {fileID: 12800000, guid: 3d39c4db212f4ac418f241abbf1263e4, type: 3}
   title: {fileID: 12800000, guid: 60e508bcc1a238942a75caee548772ca, type: 3}
-  radarMap: {fileID: 0}
+  radarMap: {fileID: 2800000, guid: c5734772b3a22824a8ec776c23639275, type: 3}
   radarWorld:
     serializedVersion: 2
-    x: -1000
-    y: -1000
-    width: 2000
-    height: 2000
+    x: -1024
+    y: -1024
+    width: 2048
+    height: 2048
   radarMaterial: {fileID: 0}
-  credits: 
+  credits: "<b>UZ DRIVE</b>\nToshkentga o\u2018xshatib yasalgan o\u2018yin shahri.
+    Barcha mashina, do\u2018kon va kompaniya nomlari o\u2018ylab topilgan.\n\n<b>Mashinalar</b>\nQuyidagi
+    3D modellar asosida qayta ishlangan (CC BY 4.0, o\u2018zgartirilgan):\nLegenda
+    1 va To\u2018rtlik: sMoKi, sketchfab.com/vsevolod_smoki (90006f59fd594d2b95f1469f651491f1,
+    ba563a31b4754a66a5f0e7f893145922)\nLegenda 2: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f)\nLegenda
+    3: creativelion (0b2cf39c664043ccbdb5fa0261ae5644)\nChumoli va Karvon: Jamshidbek
+    (d9c29cddd29847b49682be539fa79cfc, 35c6a1c8e09a4b18a122fc50841c9ff0)\nAvtobus:
+    own.guest (14fe03d792914d51b6c6250b393c44fd)\nHavola: sketchfab.com/models/ va
+    qavs ichidagi raqam. Litsenziya: creativecommons.org/licenses/by/4.0\n\n<b>Shahar</b>\nUylar,
+    yodgorliklar, daraxtlar va belgilar shu o\u2018yin uchun yasalgan.\nPanel uylarning
+    beton fotosi: Colin.Greenall (sketchfab.com/models/05229ac1d1f94e6c8cacaad91110c602),
+    CC BY 4.0, o\u2018zgartirilgan.\nTeksturalar: ambientCG va Poly Haven (CC0).\n\n<b>Odamlar</b>\nTana,
+    kiyim va soch asosi: MakeHuman va uning hamjamiyati (CC0).\nThe data used in
+    this project was obtained from mocap.cs.cmu.edu. The database was created with
+    funding from NSF EIA-0196217.\n\n<b>Ovoz va musiqa</b>\nHammasi shu o\u2018yin
+    uchun yaratilgan.\n\n<b>Shriftlar</b>\nBarlow Condensed, Red Hat Display, Poppins,
+    Anton, Montserrat, Roboto, Lora (SIL Open Font License)\n\n<b>Dvijok</b>\nUnity\n"

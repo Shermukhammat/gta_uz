@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab8bae92e9ffb6a4eb5bdc892c96e51e, type: 3}
+  m_Name: CarCatalog
+  m_EditorClassIdentifier: UZ.Game::CarCatalog
+  cars:
+  - {fileID: 11400000, guid: a23f9d22c49c10b4f918aa77c28584bc, type: 2}
+  - {fileID: 11400000, guid: a46f32e67731fab46b7ebe181d0eef14, type: 2}
+  - {fileID: 11400000, guid: 0c1a03b1d0338894089c19e15880a204, type: 2}
+  - {fileID: 11400000, guid: 568e50feb82c4c34a9ada50ba8e2457f, type: 2}
+  - {fileID: 11400000, guid: 8c3486740c09720478de768e76a3d3ec, type: 2}
+  - {fileID: 11400000, guid: 6448c882aad8a2742b0e811c7209ad86, type: 2}
+  - {fileID: 11400000, guid: 9ceea45f5fa5ffe44b8c3aed4bd9ff6a, type: 2}
+  - {fileID: 11400000, guid: 9838c997145d11f47aae9078c6bce560, type: 2}
+  - {fileID: 11400000, guid: 4eb3893d7a1a0e441aad92bf635b847d, type: 2}
+  - {fileID: 11400000, guid: e4c6505281b9c0b4bb7aceecd8610d59, type: 2}
+  - {fileID: 11400000, guid: 6355a4eaf33c44f4ab9ea6446db2388f, type: 2}
+  - {fileID: 11400000, guid: 4fa951210ccd4ac488d5796b6b02ff22, type: 2}
+  - {fileID: 11400000, guid: 69e6cf40bcd662d4cbef44c7425365f8, type: 2}
+  - {fileID: 11400000, guid: 10b6f1c8fcdb51d49966b63cece3fd5a, type: 2}
+  - {fileID: 11400000, guid: 5d4ee7c1fead3d9428d399ac77f168b8, type: 2}
+  - {fileID: 11400000, guid: ca75b1e0eb3d89b4ab9dfbf4481e1423, type: 2}
+  - {fileID: 11400000, guid: aace6c3f1ae31424a868850a11b558e9, type: 2}

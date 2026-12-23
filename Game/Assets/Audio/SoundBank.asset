@@ -28,10 +28,20 @@ MonoBehaviour:
   - id: blinker_on
     clips:
     - {fileID: 8300000, guid: f47bad09ae598584b9500a3e22df1705, type: 3}
+  - id: bullet_by
+    clips:
+    - {fileID: 8300000, guid: 0f5af9d7c9bf45a48ac77d4eb52cffba, type: 3}
+    - {fileID: 8300000, guid: 0a11aec6c35fdcc4e82e110f16d0864c, type: 3}
   - id: bump
     clips:
     - {fileID: 8300000, guid: 42de0cb89f592c14c8c02a98bff7031b, type: 3}
     - {fileID: 8300000, guid: f0ea03ef99800d9429794fe8ab509d9a, type: 3}
+  - id: cash
+    clips:
+    - {fileID: 8300000, guid: 0547f1dd386926b43a0757b93220c8b9, type: 3}
+  - id: caught
+    clips:
+    - {fileID: 8300000, guid: ae527952bed514445a336188d88eb433, type: 3}
   - id: crash_heavy
     clips:
     - {fileID: 8300000, guid: f15be8a51b8a1ee4c8196ac3a8397148, type: 3}
@@ -48,9 +58,71 @@ MonoBehaviour:
   - id: door_open
     clips:
     - {fileID: 8300000, guid: 73765954a84a5d3439173c09f5c0f88f, type: 3}
+  - id: down
+    clips:
+    - {fileID: 8300000, guid: 0ece196cf8201124896b3e94aba6d6f0, type: 3}
+  - id: gear_grind
+    clips:
+    - {fileID: 8300000, guid: 0aa6bc4242494a4498552b20f8f1dfe0, type: 3}
+    - {fileID: 8300000, guid: 7c03005065a5e964289241908e4fd552, type: 3}
+  - id: gear_shift
+    clips:
+    - {fileID: 8300000, guid: ab35fea60dc4778418649c173b2f453b, type: 3}
+    - {fileID: 8300000, guid: 7aca67f3ac93f8c4990cf4e1ac2c7ca8, type: 3}
+    - {fileID: 8300000, guid: 451816a23409bf04497c67ea0799d0c3, type: 3}
   - id: glass
     clips:
     - {fileID: 8300000, guid: 29680fc95f99b16418f3ec2808a12511, type: 3}
+  - id: gun_empty
+    clips:
+    - {fileID: 8300000, guid: 886440f7726c95648be4d452e30cbdc3, type: 3}
+  - id: gun_pistol
+    clips:
+    - {fileID: 8300000, guid: a2ef760c4fb1757468aecbfc931d7b29, type: 3}
+    - {fileID: 8300000, guid: 37aecbbc25d747742ba4387a9a0082f8, type: 3}
+    - {fileID: 8300000, guid: 423fc145eb01559499670c0a3c5d0daf, type: 3}
+  - id: gun_pump
+    clips:
+    - {fileID: 8300000, guid: 5a0b0534801213446ac07e55017b1f5a, type: 3}
+  - id: gun_reload_pistol
+    clips:
+    - {fileID: 8300000, guid: 364dac4d9cc36e1408b694280c951861, type: 3}
+  - id: gun_reload_rifle
+    clips:
+    - {fileID: 8300000, guid: efa65a1d561bce949af0b2b8414d2030, type: 3}
+  - id: gun_rifle
+    clips:
+    - {fileID: 8300000, guid: 33e7395a19f5bc7419e4a41c5a517b63, type: 3}
+    - {fileID: 8300000, guid: bc4c224d997d4434c9cef2b2c75568c6, type: 3}
+    - {fileID: 8300000, guid: 7c5fa537cce5d3d4c83e65713beaba32, type: 3}
+  - id: gun_shell
+    clips:
+    - {fileID: 8300000, guid: a1d4a713f207ca24f90ed696e0639730, type: 3}
+  - id: gun_shotgun
+    clips:
+    - {fileID: 8300000, guid: 9627014f78fb3c24db8e12bb03c0b3a5, type: 3}
+    - {fileID: 8300000, guid: 2450b0c7647466a498ef156ed50bc978, type: 3}
+    - {fileID: 8300000, guid: 582747ae53eb99d48ad6eed5c9253377, type: 3}
+  - id: gun_smg
+    clips:
+    - {fileID: 8300000, guid: 3bae617b05829e54c82245fc70780c34, type: 3}
+    - {fileID: 8300000, guid: 6e02885a42eccb04eaee1248e8531a81, type: 3}
+    - {fileID: 8300000, guid: 21a49e35379ce584285bfa855e72de3b, type: 3}
+  - id: hit_hard
+    clips:
+    - {fileID: 8300000, guid: c000ea7a30a276f428116190abd6b56c, type: 3}
+    - {fileID: 8300000, guid: b027b76b77ddc3a42acf0ec69ce86bd7, type: 3}
+    - {fileID: 8300000, guid: a189019c01a551c4ab7ddc263c2913d2, type: 3}
+  - id: hit_metal
+    clips:
+    - {fileID: 8300000, guid: 4fb4fd8458d9ff243bb599eb843cdeb1, type: 3}
+    - {fileID: 8300000, guid: 66579c972f104be45a67673065073b45, type: 3}
+    - {fileID: 8300000, guid: 55747740568ef1f40b91e83df40bc887, type: 3}
+  - id: hit_soft
+    clips:
+    - {fileID: 8300000, guid: fd82997fbd962614dbcbe1785ada179a, type: 3}
+    - {fileID: 8300000, guid: 1d31b3793f8955e4c86dc94417aad51d, type: 3}
+    - {fileID: 8300000, guid: 7cad26ea0e218244c910f35533d1ee12, type: 3}
   - id: horn_bus
     clips:
     - {fileID: 8300000, guid: 56a406253e310d549903b2620e4fd5d4, type: 3}
@@ -79,6 +151,12 @@ MonoBehaviour:
   - id: scrape
     clips:
     - {fileID: 8300000, guid: f4ed27afba4d2e049915ad5ec1ff3c37, type: 3}
+  - id: siren_wail
+    clips:
+    - {fileID: 8300000, guid: a5d7699948b85c34a9006e13fa6b20d4, type: 3}
+  - id: siren_yelp
+    clips:
+    - {fileID: 8300000, guid: a9f8474d13cdda64f967105a80b12c0e, type: 3}
   - id: skid_asphalt
     clips:
     - {fileID: 8300000, guid: cc4642f2dce16c942ae829368929b13c, type: 3}
@@ -115,6 +193,9 @@ MonoBehaviour:
   - id: ui_tap
     clips:
     - {fileID: 8300000, guid: 6209b054d9c954e448899b99b740d073, type: 3}
+  - id: wanted
+    clips:
+    - {fileID: 8300000, guid: d2caea9b591c7e843bd401bc036f0566, type: 3}
   - id: wind
     clips:
     - {fileID: 8300000, guid: e8eb8ca62d3d9314ea8e137372689ef0, type: 3}
@@ -197,6 +278,33 @@ MonoBehaviour:
     - {fileID: 8300000, guid: c648fcc8281e4824fa75a4b3387f554b, type: 3}
     start: {fileID: 8300000, guid: d00d528eb05787c459ba6680c6cf2c0e, type: 3}
     stop: {fileID: 8300000, guid: 9ed5305f616492e42aad484a770b0a7c, type: 3}
+  - id: i4_big
+    rpm:
+    - 850
+    - 1400
+    - 2100
+    - 3000
+    - 4100
+    - 5300
+    - 6500
+    on:
+    - {fileID: 8300000, guid: 567d32c825dbedc4db30db181321bdc5, type: 3}
+    - {fileID: 8300000, guid: a079e4f9afd68e84a9a31394e38d026d, type: 3}
+    - {fileID: 8300000, guid: e8850a83c59fa5d478dd6da966bc0aea, type: 3}
+    - {fileID: 8300000, guid: 28307f45b9ee18f46b54fe1f5f0dbe9a, type: 3}
+    - {fileID: 8300000, guid: 954646ca9a727e844a909b4a18fcfa8e, type: 3}
+    - {fileID: 8300000, guid: c510c5b1cf9593a4596ed8e02e7a99cf, type: 3}
+    - {fileID: 8300000, guid: f45c795d8e700c04a93ab74a6639eddc, type: 3}
+    off:
+    - {fileID: 8300000, guid: 03deed23fd394a64796282dcd85a55f8, type: 3}
+    - {fileID: 8300000, guid: c8bc04ec793164944bad37c3e02f977e, type: 3}
+    - {fileID: 8300000, guid: f3e0a5f341b463c4bb5f43b5af37373c, type: 3}
+    - {fileID: 8300000, guid: 18ad62e54297d3b4092aac8fc93f1303, type: 3}
+    - {fileID: 8300000, guid: bdb921de83f2f244d8949cb3d49a60ba, type: 3}
+    - {fileID: 8300000, guid: e4d180e139a35f2438596fa04b2a41d5, type: 3}
+    - {fileID: 8300000, guid: 339441ffa8278be4188815badc4413f6, type: 3}
+    start: {fileID: 8300000, guid: 33a86c650df4e5c48984ea06dbd8c5c0, type: 3}
+    stop: {fileID: 8300000, guid: c43d3a65f5406194186ab547c4419704, type: 3}
   - id: i4_lada
     rpm:
     - 850
@@ -278,4 +386,31 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 5cc89cc9ef7b0214f9cb5fdcdcd8ca90, type: 3}
     start: {fileID: 8300000, guid: 3247c8b84784abb4f996663aa36131bf, type: 3}
     stop: {fileID: 8300000, guid: 7b2eae2f5cee33e4d9e207653793141e, type: 3}
+  - id: i4_turbo
+    rpm:
+    - 850
+    - 1400
+    - 2100
+    - 3000
+    - 4100
+    - 5300
+    - 6500
+    on:
+    - {fileID: 8300000, guid: fcc9c7b062375824284525f8f9eca266, type: 3}
+    - {fileID: 8300000, guid: eafe0c55da60a5f4b86322219c56fa31, type: 3}
+    - {fileID: 8300000, guid: ea0045a954fbfb84f85f07ab59d1655e, type: 3}
+    - {fileID: 8300000, guid: 22f694de9f896ff468ebb1c746358345, type: 3}
+    - {fileID: 8300000, guid: c76ce3a9313885a4a8548479d1c5eb2c, type: 3}
+    - {fileID: 8300000, guid: 889825f31025d424caf654acb36a89d3, type: 3}
+    - {fileID: 8300000, guid: 3ff9889e75b51964abb8d7c295631537, type: 3}
+    off:
+    - {fileID: 8300000, guid: 42461e0edec5caa47ac58b6bd778a36d, type: 3}
+    - {fileID: 8300000, guid: 959e11a4c7c0988409f5747914d880f6, type: 3}
+    - {fileID: 8300000, guid: b03d1eba6f92dbd43ab184f645b4e19e, type: 3}
+    - {fileID: 8300000, guid: 6f5d2d74db018e043a9d89f5d8cf7d90, type: 3}
+    - {fileID: 8300000, guid: 25e44942aa43b2e43a3bf673cc1ca938, type: 3}
+    - {fileID: 8300000, guid: 5dea8f9a1855a764a89fb3a1bac5db87, type: 3}
+    - {fileID: 8300000, guid: 1e2d24f4a39fd5b45b222e0069d7b881, type: 3}
+    start: {fileID: 8300000, guid: 44e5292ba66ff014389a4789b5057e2b, type: 3}
+    stop: {fileID: 8300000, guid: d2466cb5801993c45b95315632a69ecb, type: 3}
   menuMusic: {fileID: 8300000, guid: d16f3eda3c89abb44ae0145b7a354a28, type: 3}

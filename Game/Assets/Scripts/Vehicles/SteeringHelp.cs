@@ -1,0 +1,80 @@
+using UnityEngine;
+
+/// What the steering help needs to know about the car. Angles in degrees, + = right.
+public struct SteerView
+{
+    public float speed;          // forward, m/s
+    public float frontDrift;     // direction in which the front axle really travels, seen from the car
+    public float rearDrift;      // the same for the rear axle: big = the tail is sliding
+    public float wheelbase, maxSteer, grip, bestSlip;     // metres, degrees, friction, degrees
+    public bool handbrake, loose;
+}
+
+/// Turns left / right buttons into the way a good driver turns the wheel:
+/// quick at walking pace, small and calm at speed, back to the middle when let go, and a bit of opposite lock in a skid.
+/// A short press steers gently, holding the button goes on to the limit of the tyres. The front tyres are never turned
+/// much further than the slip they can use, so the car does not plough straight on with squealing tyres.
+/// A real wheel, stick or tilt is followed directly. Plain class, no scene.
+public class SteeringHelp
+{
+    public float quickShare = 0.55f;                      // part of the steering that comes at once ...
+    public float quickSlow = 0.15f, quickFast = 0.22f;    // ... in this time (s), standing and at 120 km/h
+    public float restSlow = 0.35f, restFast = 0.60f;      // s for the rest while the button is held
+    public float backSlow = 0.38f, backFast = 0.22f;      // s from full steering back to the middle
+    public float driftStart = 3.2f, driftHelp = 0.7f;     // degrees of tail slide that need no help, and how much of the rest is met
+    public float deadzone = 0.05f, analogCurve = 1.45f;
+    public float sensitivity = 1f;                        // from the settings menu: quicker and a little more
+
+    float push, help;
+    public float Angle { get; private set; }
+
+    public void Reset() { push = help = Angle = 0f; }
+
+    /// Front wheel angle (degrees) that uses all the grip in a steady corner at this speed.
+    public static float Limit(in SteerView v)
+    {
+        float s = Mathf.Max(2f, Mathf.Abs(v.speed));
+        float bend = Mathf.Atan(v.wheelbase * v.grip * 9.3f / (s * s)) * Mathf.Rad2Deg;
+        return Mathf.Min(v.maxSteer, bend + v.bestSlip * (v.loose ? 0.95f : 0.52f));
+    }
+
+    public float Step(float wish, bool analog, in SteerView v, float dt)
+    {
+        float speed = Mathf.Abs(v.speed), fast = Mathf.Clamp01(speed / 33f);
+        float limit = Mathf.Min(v.maxSteer, Limit(v) * (0.6f + 0.4f * sensitivity));
+
+        // Opposite lock when the tail steps out.
+        float want = 0f, slide = Mathf.Abs(v.rearDrift);
+        if (v.speed > 4f && slide > driftStart)
+            want = Mathf.Sign(v.rearDrift) * Mathf.Min((slide - driftStart) * driftHelp, 24f) * (v.handbrake ? 0.25f : 1f) * Mathf.Clamp01((v.speed - 4f) / 4f);
+        help += (want - help) * (1f - Mathf.Exp(-dt / 0.07f));
+
+        float asked;
+        if (analog)
+        {
+            float m = Mathf.Clamp01((Mathf.Abs(wish) - deadzone) / (1f - deadzone));
+            push = Mathf.Sign(wish) * Mathf.Pow(m, analogCurve);
+            asked = push * limit * 1.1f;
+        }
+        else
+        {
+            bool back = wish == 0f || wish * push < 0f;
+            float a = Mathf.Abs(push), rate;
+            if (back) rate = 1f / Mathf.Lerp(backSlow, backFast, fast * 1.5f);
+            else if (a < quickShare) rate = quickShare / Mathf.Lerp(quickSlow, quickFast, fast);
+            else rate = (1f - quickShare) / Mathf.Lerp(restSlow, restFast, fast);
+            push = Mathf.MoveTowards(push, back ? 0f : wish, rate * sensitivity * dt);
+            asked = push * limit;
+        }
+
+        // Not further than the slip the front tyres can use (counted from where the front axle is going).
+        if (v.speed > 2f && asked != 0f)
+        {
+            float side = Mathf.Sign(asked), room = v.bestSlip * (v.loose ? 1.9f : 1.15f) + 40f * Mathf.Clamp01((4.5f - v.speed) / 2.5f);
+            float most = Mathf.Max(v.frontDrift * side + room, limit * 0.4f);
+            asked = side * Mathf.Min(Mathf.Abs(asked), most);
+        }
+        Angle = Mathf.Clamp(asked + help * (analog ? 0.7f : 1f), -v.maxSteer, v.maxSteer);
+        return Angle;
+    }
+}

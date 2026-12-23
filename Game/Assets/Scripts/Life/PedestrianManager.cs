@@ -1,0 +1,409 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+/// Puts NPC people on the pavements around the player: walkers, groups at bus stops and shops, drivers who lost their car.
+/// CrowdSim decides, this class owns the models: pool, spawning out of sight, height of the ground, animation.
+[DefaultExecutionOrder(-90)]
+public class PedestrianManager : MonoBehaviour
+{
+    public static PedestrianManager Instance { get; private set; }
+
+    public Person[] prefabs = new Person[0];
+    [Tooltip("Number of people. -1 = from the quality profile.")]
+    public int count = -1;
+    [Header("Where people appear (metres from the player)")]
+    public float nearest = 26f;
+    public float farthest = 95f;
+    [Range(0f, 1f)] public float standing = 0.3f;     // part of the people that stands at bus stops and shops
+
+    public CrowdSim Sim { get; private set; }
+    public int Count => bodies.Count;
+    /// Script time of the people in milliseconds per frame (smoothed).
+    public float FrameCost { get; private set; }
+
+    /// One person on the street: model and brain.
+    public class Body
+    {
+        public Person person; public Transform t; public Walker w;
+        public Person kind;                  // the prefab it was made from
+        public int look;
+        public CarEntry entry;               // busy with a car door: DoorLife moves it
+        internal WalkerState shown; internal StandStyle style; internal float ground;
+    }
+
+    readonly List<Body> bodies = new List<Body>(32);
+    readonly List<Body> pool = new List<Body>(32);
+    readonly List<int> nodes = new List<int>(64);
+    Transform poolRoot;
+    Camera cam;
+    Vector3 focus, lastFocus;
+    float fillUntil, nextManage;
+    int frame;
+    System.Random rnd;
+
+    int Wanted => count >= 0 ? count : Quality.Now.people;
+
+    void Awake()
+    {
+        Instance = this;
+        rnd = new System.Random(System.Environment.TickCount ^ 0x5bd1);
+        poolRoot = new GameObject("PeoplePool").transform;
+        poolRoot.SetParent(transform, false);
+        Physics.IgnoreLayerCollision(Layers.Car, Layers.Ped, true);     // CrowdSim handles hits: a person must not stop a car like a pole
+    }
+
+    void OnDestroy() { if (Instance == this) Instance = null; }
+
+    bool Prepare()
+    {
+        if (Sim != null) return true;
+        if (!Game.Roads || Game.Roads.walk.Length < 2 || prefabs.Length == 0) return false;
+        var traffic = TrafficManager.Instance;
+        if (traffic && traffic.isActiveAndEnabled && traffic.Sim == null) return false;      // starts a moment later
+        Sim = new CrowdSim(Game.Roads, traffic ? traffic.Sim : null, rnd.Next());
+        FillNow();
+        return true;
+    }
+
+    /// Lets people appear anywhere for a moment, also in view.
+    public void FillNow(float seconds = 1f) => fillUntil = Time.time + seconds;
+
+    // ======================================================================== for others
+    /// Tells the traffic about people on the road.
+    public void Report(TrafficSim traffic)
+    {
+        if (Sim != null)
+        {
+            Sim.Report(traffic.crossers);
+            foreach (var w in Sim.people)
+                if (w.active && w.OnRoad)
+                    traffic.obstacles.Add(new TrafficSim.Obstacle { pos = w.pos, dir = w.dir, vel = w.state == WalkerState.Cross || w.state == WalkerState.Errand ? w.dir * w.speed : Vector3.zero, halfLength = 0.3f, halfWidth = 0.3f, person = true });
+        }
+        if (Game.Mode == PlayerMode.OnFoot && Game.Focus)
+        {
+            Vector3 v = Game.FocusVelocity; v.y = 0f;
+            traffic.obstacles.Add(new TrafficSim.Obstacle { pos = Game.Focus.position, dir = Game.Focus.forward, vel = v.sqrMagnitude < 100f ? v : Vector3.zero, halfLength = 0.35f, halfWidth = 0.35f, person = true });
+        }
+    }
+
+    /// A random person who just stands there (idle or waving). Belongs to the caller, who destroys it.
+    public GameObject MakeStanding(Vector3 pos, float yaw)
+    {
+        var prefab = Pick(false);
+        if (!prefab) return null;
+        var p = Instantiate(prefab, pos, Quaternion.Euler(0f, yaw, 0f));
+        p.name = "StandingPerson";
+        p.SetLook(rnd.Next(100));
+        if (p.capsule) p.capsule.enabled = true;
+        p.Do(rnd.NextDouble() < 0.6 ? PersonAction.Wave : PersonAction.Idle, 0f, (float)rnd.NextDouble() * 2f);
+        return p.gameObject;
+    }
+
+    /// The person behind a number: always the same model. Used for drivers, so the one you see in the car is the one who gets out.
+    public Person KindOf(int look)
+    {
+        float sum = 0f, r = Mathf.Repeat(look * 0.61803399f, 1f);
+        foreach (var p in prefabs) if (p && !p.child) sum += p.share;
+        r *= sum;
+        foreach (var p in prefabs) { if (!p || p.child) continue; r -= p.share; if (r <= 0f) return p; }
+        return prefabs.Length > 0 ? prefabs[0] : null;
+    }
+
+    /// Puts this person somewhere, for example on a car seat. Moved by the caller until Release.
+    public Body Appear(int look, Vector3 pos, Vector3 dir)
+    {
+        if (!Prepare()) return null;
+        var b = Take(KindOf(look), look);
+        if (b == null) return null;
+        b.w = Sim.AddAt(pos, dir, b.person.pace, 0f);
+        if (b.w == null) { Recycle(b); return null; }
+        b.w.state = WalkerState.Errand; b.w.arrived = true;
+        Show(b, true);
+        return b;
+    }
+
+    /// A grown-up who walks along the pavement close to this place, or null. He belongs to the caller until Release.
+    public Body Borrow(Vector3 pos, float radius)
+    {
+        if (Sim == null) return null;
+        Body best = null; float bestD = radius * radius;
+        foreach (var b in bodies)
+        {
+            if (b.w == null || b.entry != null || b.person.child || b.w.state != WalkerState.Walk || b.w.hurry > 0f || b.w.path.Count > 0) continue;
+            float d = (b.w.pos - pos).sqrMagnitude;
+            if (d < bestD) { bestD = d; best = b; }
+        }
+        return best;
+    }
+
+    /// Back to normal life on the pavement.
+    public void Release(Body b)
+    {
+        b.entry = null;
+        if (b.w != null && b.w.active) { Sim.Release(b.w); b.shown = (WalkerState)255; }
+    }
+
+    /// Gone from the street, for example into a car.
+    public void Vanish(Body b) { b.entry = null; if (bodies.Contains(b)) Recycle(b); }
+
+    /// Everybody close by runs away.
+    public void Frighten(Vector3 pos, float radius)
+    {
+        if (Sim == null) return;
+        foreach (var w in Sim.people)
+            if (w.active && w.state <= WalkerState.Stand && (w.pos - pos).sqrMagnitude < radius * radius) w.hurry = 3f + (float)rnd.NextDouble() * 4f;
+    }
+
+    // ======================================================================== pool
+    Person Pick(bool grownUp)
+    {
+        float sum = 0f;
+        foreach (var p in prefabs) if (p && !(grownUp && p.child)) sum += p.share;
+        float r = (float)rnd.NextDouble() * sum;
+        foreach (var p in prefabs) { if (!p || (grownUp && p.child)) continue; r -= p.share; if (r <= 0f) return p; }
+        return prefabs.Length > 0 ? prefabs[0] : null;
+    }
+
+    /// kind = null: anybody.
+    Body Take(Person kind, int look)
+    {
+        Body b = null;
+        if (kind) { foreach (var x in pool) if (x.kind == kind) { b = x; break; } }
+        else if (pool.Count > 0 && bodies.Count + pool.Count >= Wanted) b = pool[rnd.Next(pool.Count)];
+        if (b != null) pool.Remove(b);
+        else
+        {
+            if (!kind) kind = Pick(false);
+            if (!kind) return null;
+            if (pool.Count > 10) { Destroy(pool[0].person.gameObject); pool.RemoveAt(0); }      // enough spare people
+            var p = Instantiate(kind, poolRoot);
+            b = new Body { person = p, t = p.transform, kind = kind };
+        }
+        b.look = look; b.entry = null;
+        b.person.gameObject.SetActive(true);
+        b.person.SetLook(look);
+        b.person.SetVisible(true);
+        bodies.Add(b);
+        return b;
+    }
+
+    void Recycle(Body b)
+    {
+        if (b.w != null) Sim.Remove(b.w);
+        b.w = null;
+        bodies.Remove(b);
+        b.person.gameObject.SetActive(false);
+        b.t.SetParent(poolRoot, true);
+        pool.Add(b);
+    }
+
+    // ======================================================================== spawning
+    static float Flat(Vector3 v) => Mathf.Sqrt(v.x * v.x + v.z * v.z);
+
+    bool Seen(Vector3 p, float distance)
+    {
+        if (!cam) return false;
+        Vector3 e = cam.transform.position, to = p + Vector3.up - e, local = cam.transform.InverseTransformDirection(to);
+        if (local.z < -1f || distance > cam.farClipPlane) return false;
+        float h = Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad), w = h * cam.aspect, z = Mathf.Max(0f, local.z);
+        if (Mathf.Abs(local.x) > z * w * 1.1f + 1.5f || Mathf.Abs(local.y) > z * h * 1.2f + 2f) return false;
+        return !Physics.Linecast(e, p + Vector3.up * 1.7f, 1 << Layers.Building, QueryTriggerInteraction.Ignore);
+    }
+
+    bool MayAppear(Vector3 p, bool filling)
+    {
+        float d = Flat(p - focus);
+        if (d > farthest || d < (filling ? 6f : 14f)) return false;
+        foreach (var b in bodies) if (b.w != null && (b.w.pos - p).sqrMagnitude < 0.8f) return false;
+        if (filling) return true;
+        return !Seen(p, d) ? d > (cam && Vector3.Dot(p - cam.transform.position, cam.transform.forward) < 0f ? 14f : nearest) : d > farthest * 0.82f;
+    }
+
+    void Manage()
+    {
+        nextManage = Time.time + 0.2f;
+        if (!cam) cam = Camera.main;
+        if ((focus - lastFocus).sqrMagnitude > 80f * 80f) FillNow();
+        lastFocus = focus;
+        bool filling = Time.time < fillUntil;
+        for (int i = bodies.Count - 1; i >= 0; i--)
+        {
+            var b = bodies[i];
+            if (!b.person) { if (b.w != null) Sim.Remove(b.w); bodies.RemoveAt(i); continue; }
+            if (b.entry != null) continue;
+            float d = Flat(b.w.pos - focus);
+            bool fast = Game.FocusVelocity.sqrMagnitude > 64f && Vector3.Dot(b.w.pos - focus, Game.FocusVelocity) < 0f;
+            bool extra = bodies.Count > Wanted && d > 20f;
+            if (d > farthest + 45f || ((d > farthest + 12f || (fast && d > 35f) || extra) && !Seen(b.w.pos, d))) Recycle(b);
+        }
+        for (int i = 0; i < (filling ? 5 : 1) && bodies.Count < Wanted; i++)
+        {
+            if (rnd.NextDouble() < standing && SpawnGroup(filling)) continue;
+            SpawnWalker(filling);
+        }
+    }
+
+    bool SpawnWalker(bool filling)
+    {
+        var net = Game.Roads;
+        net.WalkNodesNear(focus, farthest, nodes);
+        if (nodes.Count == 0) return false;
+        for (int t = 0; t < 8; t++)
+        {
+            int a = nodes[rnd.Next(nodes.Count)];
+            var links = net.walk[a].links;
+            if (links.Length == 0) continue;
+            int b = links[rnd.Next(links.Length)];
+            if (Sim.IsCrossing(a, b)) continue;                                    // never on the road
+            float k = (float)rnd.NextDouble();
+            Vector3 p = Vector3.Lerp(net.walk[a].pos, net.walk[b].pos, k);
+            Vector3 v = Game.FocusVelocity;
+            if (v.sqrMagnitude > 36f && rnd.NextDouble() < 0.8 && Vector3.Dot((p - focus).normalized, v.normalized) < 0.2f) continue;
+            if (!MayAppear(p, filling)) continue;
+            var body = Take(null, rnd.Next(1000));
+            if (body == null) return false;
+            body.w = Sim.Add(a, b, k, body.person.pace * (0.9f + 0.2f * (float)rnd.NextDouble()));
+            Show(body, true);
+            return true;
+        }
+        return false;
+    }
+
+    /// One to three people at a bus stop, a shop or another place with visitors.
+    bool SpawnGroup(bool filling)
+    {
+        var pois = Game.Roads.pois;
+        if (pois.Length == 0) return false;
+        for (int t = 0; t < 6; t++)
+        {
+            var poi = pois[rnd.Next(pois.Length)];
+            if (poi.type == PoiType.Garage || poi.type == PoiType.Fuel || poi.type == PoiType.Landmark) continue;
+            if (Flat(poi.pos - focus) > farthest || Near(poi.pos, 6f) > 0) continue;
+            int n = Mathf.Min(1 + rnd.Next(3), Wanted - bodies.Count);
+            Quaternion q = Quaternion.Euler(0f, poi.yaw, 0f);
+            Vector3 mid = poi.pos + q * new Vector3((float)rnd.NextDouble() * 3f - 1.5f, 0f, 1.2f);
+            int node = Sim.NearestNode(mid, 30f);
+            if (node < 0 || Mathf.Abs(Game.Roads.walk[node].pos.y - mid.y) > 1.5f || !MayAppear(mid, filling)) continue;
+            bool bus = poi.type == PoiType.BusStop;
+            float turn = (float)rnd.NextDouble() * 360f, time = 25f + 50f * (float)rnd.NextDouble();
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 p = bus ? mid + q * new Vector3((i - (n - 1) * 0.5f) * 1.1f, 0f, 0.3f * ((i * 5) % 3 - 1))
+                                : mid + Quaternion.Euler(0f, turn + i * 360f / n, 0f) * new Vector3(0f, 0f, n == 1 ? 0f : 0.62f);
+                Vector3 look = bus ? p + q * Vector3.forward * 5f + q * Vector3.right * (i % 2 == 0 ? 2f : -3f) : n == 1 ? p + q * Vector3.forward * 4f : mid;
+                var style = bus ? (i == 1 ? StandStyle.Phone : StandStyle.WaitBus) : n > 1 ? StandStyle.Chat : StandStyle.Phone;
+                var body = Take(null, rnd.Next(1000));
+                if (body == null) return i > 0;
+                body.w = Sim.AddStanding(p, look, style, time + i, body.person.pace);
+                if (body.w == null) { Recycle(body); return i > 0; }
+                Show(body, true);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    int Near(Vector3 p, float radius)
+    {
+        int n = 0;
+        foreach (var b in bodies) if (b.w != null && (b.w.pos - p).sqrMagnitude < radius * radius) n++;
+        return n;
+    }
+
+    // ======================================================================== every frame
+    void FixedUpdate()
+    {
+        if (!Prepare()) return;
+        // Cars that could hit somebody
+        Sim.threats.Clear();
+        if (TrafficManager.Instance) TrafficManager.Instance.Threats(Sim.threats);
+        else if (Game.PlayerCar.Alive() && Game.PlayerCar.Rig)
+        {
+            var c = Game.PlayerCar;
+            Sim.threats.Add(new CrowdSim.Threat { pos = c.transform.position, dir = c.transform.forward, vel = c.Body.linearVelocity, halfLength = c.Rig.bounds.extents.z, halfWidth = c.Rig.bounds.extents.x });
+        }
+    }
+
+    void Update()
+    {
+        if (Sim == null) return;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        Tick();
+        FrameCost = Mathf.Lerp(FrameCost, (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000f / System.Diagnostics.Stopwatch.Frequency, 0.05f);
+    }
+
+    void Tick()
+    {
+        focus = Game.Focus ? Game.Focus.position : cam ? cam.transform.position : Vector3.zero;
+        Sim.focus = focus; Sim.useFocus = true;
+        Sim.playerOnFoot = Game.Mode == PlayerMode.OnFoot && Game.Focus;
+        if (Sim.playerOnFoot) Sim.player = Game.Focus.position;
+        if (Time.time > nextManage) Manage();
+
+        frame++;
+        float dt = Mathf.Min(Time.deltaTime, 0.1f);
+        Vector3 eye = cam ? cam.transform.position : focus, look = cam ? cam.transform.forward : Vector3.forward;
+        for (int i = 0; i < bodies.Count; i++)
+        {
+            var b = bodies[i];
+            if (b.w == null || !b.person) continue;
+            if (b.entry != null) { b.w.pos = b.t.position; b.w.dir = b.t.forward; b.w.speed = 0f; b.w.carry = 0f; b.ground = b.w.pos.y; continue; }
+            Vector3 r = b.w.pos - eye;
+            float d2 = r.sqrMagnitude;
+            bool behind = Vector3.Dot(r, look) < -1f;
+            int every = d2 > 60f * 60f ? 4 : d2 > 28f * 28f || behind ? 2 : 1;
+            b.w.carry += dt;
+            if (every > 1 && (frame + i) % every != 0) continue;
+            float step = b.w.carry; b.w.carry = 0f;
+            Sim.Step(b.w, step);
+            Show(b, false, step, d2);
+        }
+        foreach (var h in Sim.hits) Struck(h);
+        Sim.hits.Clear();
+    }
+
+    void Show(Body b, bool now, float dt = 0f, float d2 = 0f)
+    {
+        var w = b.w; var p = b.person;
+        // Height of the ground: rays only close to the camera.
+        if (now || d2 < 45f * 45f)
+        {
+            bool hit = Physics.Raycast(w.pos + Vector3.up * 1.1f, Vector3.down, out var h, 2.6f, Layers.GroundMask, QueryTriggerInteraction.Ignore);
+            float y = hit ? h.point.y : w.pos.y;
+            b.ground = now ? y : Mathf.MoveTowards(b.ground, y, dt * 1.6f + Mathf.Abs(y - b.ground) * dt * 8f);
+        }
+        else b.ground = Mathf.MoveTowards(b.ground, w.pos.y, dt * 2f);
+        b.t.SetPositionAndRotation(new Vector3(w.pos.x, b.ground, w.pos.z), Quaternion.LookRotation(w.dir, Vector3.up));
+        if (now) { b.t.SetParent(null, true); b.shown = (WalkerState)255; }
+
+        if (p.capsule)
+        {
+            bool solid = Game.Mode == PlayerMode.OnFoot && w.state < WalkerState.Fallen && (w.pos - focus).sqrMagnitude < 64f;
+            if (p.capsule.enabled != solid) p.capsule.enabled = solid;
+        }
+        bool changed = b.shown != w.state || (w.state == WalkerState.Stand && b.style != w.stand);
+        b.shown = w.state; b.style = w.stand;
+        switch (w.state)
+        {
+            case WalkerState.Walk: case WalkerState.Cross: case WalkerState.WaitToCross: case WalkerState.Errand: p.Walk(w.speed, Mathf.Max(dt, 0.001f)); break;
+            case WalkerState.Stand:
+                if (!changed || w.speed > 0.15f) { if (w.speed > 0.15f) { p.Walk(w.speed, Mathf.Max(dt, 0.001f)); b.shown = (WalkerState)255; } break; }
+                p.Do(w.stand == StandStyle.Phone ? PersonAction.Phone : w.stand == StandStyle.LookAround ? PersonAction.LookAround : w.stand == StandStyle.WaitBus ? PersonAction.WaitBus :
+                     w.stand == StandStyle.Chat ? PersonAction.Chat : w.stand == StandStyle.Wave ? PersonAction.Wave : PersonAction.Idle, now ? 0f : 0.35f, (w.phase % 7f));
+                break;
+            case WalkerState.Dodge: if (changed) p.Do(PersonAction.Dodge, 0.08f); break;
+            case WalkerState.Fallen: if (changed) p.Do(w.fellForward ? PersonAction.Fall : PersonAction.FallBack, 0.06f); break;
+            case WalkerState.GetUp: if (changed) p.Do(w.fellForward ? PersonAction.GetUp : PersonAction.GetUpBack, 0.12f); break;
+        }
+    }
+
+    /// A car hit somebody: it loses a little speed, people around run.
+    void Struck(CrowdSim.Hit h)
+    {
+        Sfx.Play("bump", h.who.pos + Vector3.up, Mathf.Clamp01(h.speed / 12f + 0.3f));
+        Frighten(h.who.pos, 14f);
+        var c = Game.PlayerCar;
+        if (c.Alive() && c.Body && !c.Body.isKinematic && (c.transform.position - h.who.pos).sqrMagnitude < 25f)
+            c.Body.AddForce(-c.Body.linearVelocity.normalized * (60f * Mathf.Min(h.speed, 20f)), ForceMode.Impulse);
+    }
+}

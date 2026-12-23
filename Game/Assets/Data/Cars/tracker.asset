@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: tracker
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: tracker
+  brand: TULPOR
+  displayName: Burgut
+  blurb: 1.2 turbo, 133 ot kuchi. Baland va tez krossover.
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.6117647, g: 0.105882354, b: 0.105882354, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  trafficShare: 0.1
+  playable: 1
+  price: 0
+  manualShare: 0.15
+  mass: 1346
+  size: {x: 1.791, y: 1.626, z: 4.27}
+  wheelbase: 2.57
+  trackFront: 1.545
+  trackRear: 1.55
+  cogHeight: 0.62
+  frontWeight: 0.61
+  dragCd: 0.352
+  frontalArea: 2.33
+  idleRpm: 750
+  redlineRpm: 6000
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 88
+      inSlope: 0.07833333
+      outSlope: 0.07833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 135
+      inSlope: 0.09041667
+      outSlope: 0.09041667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1600
+      value: 176
+      inSlope: 0.07875
+      outSlope: 0.07875
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 198
+      inSlope: 0.0295
+      outSlope: 0.0295
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 202
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4000
+      value: 197
+      inSlope: -0.009500001
+      outSlope: -0.009500001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 183
+      inSlope: -0.02
+      outSlope: -0.02
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5500
+      value: 170
+      inSlope: -0.042999998
+      outSlope: -0.042999998
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6100
+      value: 134
+      inSlope: -0.082499996
+      outSlope: -0.082499996
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6900
+      value: 50
+      inSlope: -0.105
+      outSlope: -0.105
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.13
+  engineBrake: 38
+  drive: 0
+  gears:
+  - 4.449
+  - 2.908
+  - 1.893
+  - 1.446
+  - 1
+  - 0.742
+  reverseGear: 2.871
+  finalDrive: 3.14
+  shiftTime: 0.2
+  efficiency: 0.92
+  wheelRadius: 0.326
+  tyreWidth: 0.215
+  grip: 0.92
+  travel: 0.2
+  frequencyFront: 1.3
+  frequencyRear: 1.42
+  damping: 0.36
+  antiRollFront: 9000
+  antiRollRear: 4000
+  maxSteer: 36
+  brakeForce: 12600
+  brakeFront: 0.71
+  handbrakeForce: 5900
+  abs: 1
+  engineSound: i3_turbo
+  enginePitch: 1

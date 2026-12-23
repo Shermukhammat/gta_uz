@@ -7,6 +7,8 @@ public class AudioDirector : MonoBehaviour
     public SoundBank bank;
     public int voices = 14;
     [Range(0f, 1f)] public float cityVolume = 0.5f;
+    public AudioLowPassFilter cabin;          // on the listener: dulls the world when the camera sits inside the car
+    public bool Inside { get; set; }
 
     public static float Master { get => PlayerPrefs.GetFloat("vol_master", 1f); set { PlayerPrefs.SetFloat("vol_master", value); AudioListener.volume = value; } }
     public static float Music { get => PlayerPrefs.GetFloat("vol_music", 0.7f); set => PlayerPrefs.SetFloat("vol_music", value); }
@@ -25,11 +27,11 @@ public class AudioDirector : MonoBehaviour
         started = new float[voices];
         for (int i = 0; i < voices; i++) pool[i] = NewSource(transform, "Voice", 1f, 3f, 90f);
         flat = NewSource(transform, "Interface", 0f, 1f, 10f);
-        flat.ignoreListenerPause = true;
+        flat.ignoreListenerPause = true; flat.bypassListenerEffects = true;
         city = NewSource(transform, "City", 0f, 1f, 10f);
         city.loop = true; city.clip = bank ? bank.Pick("ambient_city") : null; city.volume = 0f; city.priority = 40;
         music = NewSource(transform, "Music", 0f, 1f, 10f);
-        music.loop = true; music.clip = bank ? bank.menuMusic : null; music.volume = 0f; music.ignoreListenerPause = true; music.priority = 0;
+        music.loop = true; music.clip = bank ? bank.menuMusic : null; music.volume = 0f; music.ignoreListenerPause = true; music.bypassListenerEffects = true; music.priority = 0;
         Sfx.At = PlayAt;
         Sfx.Flat = PlayFlat;
         playerCar = new GameObject("PlayerCarAudio").AddComponent<CarAudio>();
@@ -99,7 +101,14 @@ public class AudioDirector : MonoBehaviour
         duck = Mathf.MoveTowards(duck, 1f, dt * 0.8f);
         bool menu = Game.Mode == PlayerMode.Menu;
         // The city is quiet inside a car and clear on foot.
-        float want = menu ? 0.10f : Game.Mode == PlayerMode.OnFoot ? cityVolume : cityVolume * 0.35f;
+        bool inside = Inside && Game.Mode == PlayerMode.Driving;
+        playerCar.inside = inside;
+        if (cabin)
+        {
+            cabin.cutoffFrequency = Mathf.MoveTowards(cabin.cutoffFrequency, inside ? 3800f : 22000f, dt * 60000f);
+            cabin.enabled = cabin.cutoffFrequency < 21000f;
+        }
+        float want = menu ? 0.10f : Game.Mode == PlayerMode.OnFoot ? cityVolume : cityVolume * (inside ? 0.2f : 0.35f);
         Fade(city, want * duck, dt * 0.6f);
         Fade(music, menu ? Music : 0f, dt * (menu ? 0.5f : 0.8f));
         playerCar.duck = duck;

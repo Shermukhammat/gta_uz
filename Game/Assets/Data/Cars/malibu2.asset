@@ -1,0 +1,176 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: malibu2
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: malibu2
+  brand: TULPOR
+  displayName: Sulton 2
+  blurb: "2.0 turbo, 253 ot kuchi. Ko\u2018chaning sultoni."
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.3529412, g: 0.078431375, b: 0.1254902, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  trafficShare: 0.06
+  playable: 1
+  price: 0
+  manualShare: 0.15
+  mass: 1600
+  size: {x: 1.855, y: 1.461, z: 4.93}
+  wheelbase: 2.829
+  trackFront: 1.592
+  trackRear: 1.592
+  cogHeight: 0.54
+  frontWeight: 0.6
+  dragCd: 0.28
+  frontalArea: 2.28
+  idleRpm: 700
+  redlineRpm: 6400
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 130
+      inSlope: 0.14166667
+      outSlope: 0.14166667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 215
+      inSlope: 0.17708334
+      outSlope: 0.17708334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1600
+      value: 300
+      inSlope: 0.16875
+      outSlope: 0.16875
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 350
+      inSlope: 0.064
+      outSlope: 0.064
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 353
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4000
+      value: 352
+      inSlope: -0.0045000003
+      outSlope: -0.0045000003
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 344
+      inSlope: -0.0215
+      outSlope: -0.0215
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5400
+      value: 330
+      inSlope: -0.055
+      outSlope: -0.055
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6000
+      value: 285
+      inSlope: -0.0975
+      outSlope: -0.0975
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6500
+      value: 225
+      inSlope: -0.16357143
+      outSlope: -0.16357143
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7200
+      value: 80
+      inSlope: -0.20714286
+      outSlope: -0.20714286
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.17
+  engineBrake: 52
+  drive: 0
+  gears:
+  - 4.584
+  - 2.964
+  - 1.912
+  - 1.446
+  - 1
+  - 0.746
+  reverseGear: 2.94
+  finalDrive: 2.77
+  shiftTime: 0.2
+  efficiency: 0.88
+  wheelRadius: 0.339
+  tyreWidth: 0.245
+  grip: 0.98
+  travel: 0.17
+  frequencyFront: 1.28
+  frequencyRear: 1.4
+  damping: 0.4
+  antiRollFront: 16000
+  antiRollRear: 9000
+  maxSteer: 36
+  brakeForce: 16800
+  brakeFront: 0.68
+  handbrakeForce: 7400
+  abs: 1
+  engineSound: i4_turbo
+  enginePitch: 1

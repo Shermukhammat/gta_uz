@@ -80,8 +80,8 @@ layer Car, LODGroup; shader `UZ/CarPaint` with `_PaintColor`, `_LampsA` (head, h
   (real 4.516 x 1.662 x 1.393, wheelbase 2.52). The source is a smoothed mesh, so un-subdividing gives clean quads. Clean panels,
   crisp door gaps, real lamps (reflector and lens), grille, plates, mirrors, believable steel wheels with hubcaps, dark interior.
 - Clean, lightly used cars, not wrecks: repaint the dirty textures, keep a paint mask so any colour works, keep seams and trims.
-- Spark, Cobalt and Tracker: no clean source exists. Make our own designs (Sparky: small tall 5-door hatch, Kobolt: family sedan,
-  Treker: compact SUV) from the licensed meshes: new proportions, front, rear, lamps and wheels. Not copies of the GM cars, no badges.
+- Spark, Cobalt and Tracker: no clean source exists. Make our own designs (Chaqqon: small tall 5-door hatch, Sardor: family sedan,
+  Burgut: compact SUV) from the licensed meshes: new proportions, front, rear, lamps and wheels. Not copies of the GM cars, no badges.
 - LOD0 up to 35k triangles, LOD1 12k, LOD2 4k, LOD3 900; one body material plus glass (opaque dark glass from LOD1 on).
   Plates in Uzbek format with several numbers. Usual colours in Uzbekistan: mostly white, then silver, black, grey, dark blue, wine red.
 - Fill the `CarRig` fields. Check in the Showroom scene with ShotTool from the chase camera and close up, in white and in a dark colour.
@@ -153,3 +153,52 @@ Audio (`Assets/Audio`, `Scripts/Audio`), HUD, radar, menus, logo, icon, quality 
 - Player leaves the car at speed, beside a wall, in the canal or on the roof: always a valid place to stand.
 - Player blocks a junction for minutes: traffic queues, does not explode or pile up on the spawn point.
 - Low quality tier: no missing objects, only fewer and simpler ones.
+
+## Second version: what the owner asked for
+"The hero should find guns in the markets, a few types, and can use them. Police too, armed. No real Uzbek police (IIV) signs.
+Cars are bought or found in the city like in GTA, each with a gear lever or an automatic. If the player robs a car, the police
+notice and look for him." Shared contracts (Core, lead only): `Combat.cs` (`Shot`, `IHittable`, `Crime`, `Wanted`, `Health`, `Arrest`,
+`Sight`, `Wallet`), `Arsenal.cs`, `WeaponSpec.cs`, `GameInput` (`Aim`, `Fire` held; `ReloadDown`, `NextWeaponDown`), `PoiType.GunShop,
+CarDealer, Police, Hospital`. Rules for all of it: an action game for teenagers, no blood, no gore, people fall and later get up or are
+carried off by a fade; children (Person.child) are never hurt: bullets pass, they run away. Shops, makes, signs and guns are invented.
+
+## Task F: guns (`.work/guns`)
+Owns: `Assets/Guns/` (models, textures, materials, prefabs, effects), `Scripts/Guns/`, `Editor/Guns/`, `Data/Weapons/`,
+`Tests/EditMode/Guns/`, `Blender/guns/`, and `Scripts/ChaseCamera.cs` (task A is finished; keep everything it does now).
+
+Produces, exact names, other tasks build on them:
+- `Data/Weapons/{pistol,smg,shotgun,rifle}.asset` (`WeaponSpec`) with prefab, sounds and numbers; `WeaponBuilder.BuildAll` makes models,
+  prefabs and assets again. Names: To‘pponcha, Kichik avtomat, Ov miltig‘i, Miltiq.
+- `GunHold : MonoBehaviour` (`Scripts/Guns/GunHold.cs`), puts a gun into the hands of any `Person`, used by the player and by officers:
+  `static GunHold On(Person p)`, `void Take(WeaponSpec w)` (null = hands empty), `bool Raised`, `Vector3 Target` (world point, only
+  while Raised), `Transform Muzzle`, `bool Shoot(GameObject shooter, bool byPlayer, float extraSpread = 0f)` (one shot now with
+  everything that belongs to it, false = not ready yet), `void PlayReload(float seconds)`, `bool Busy`.
+- `Bullets.Fire(Vector3 from, Vector3 dir, WeaponSpec w, GameObject shooter, bool byPlayer)`: ray, damage, effects.
+- `PlayerGuns : MonoBehaviour` on the player: reads `GameInput` and `Arsenal`, writes `Sight`, drives `GunHold` and the camera.
+
+What it must do:
+- Four guns of our own design, generic shapes, no copy of a real model, no maker names or numbers: pistol, small automatic with folding
+  stock, wooden pump hunting shotgun, long hunting rifle with a box magazine. Up to 1500 triangles close, about 400 far, one material
+  and one 1024 atlas for all, worn metal and wood that look right 0.5 m from the camera in first person.
+  Grip at the origin, barrel +Z, child transforms `Muzzle`, `LeftHand`, `Eject`.
+- Carrying: gun in the right hand, low while walking and running, long guns with both hands. Raised: the body turns to where the
+  camera looks, arms and gun follow it up and down, the left hand stays on the gun, he walks forward, back and sideways slowly
+  (no running), legs keep walking right. Changing guns, reloading (hand to the magazine, sound in step) and recoil are visible.
+  Hands must hold the gun without gaps or going through it. Works for Bolta, Aziza and the other people.
+- First person on foot: gun and arms in view like in a good shooter, the raised gun comes to the eye, own near plane problems solved.
+- Camera: raised = over the right shoulder, about 1.6 m behind, field of view 48, crosshair in the middle of the screen, never
+  through a wall. Swiping turns slower while raised. Kick up per shot that settles back. A soft aim help for thumbs: when the gun
+  goes up, and while it stays up, the view is drawn a little to a target within 4 degrees and `range`.
+- `GameInput.Fire` without `Aim` raises the gun first and shoots when it is up. It comes down 1.2 s after the last shot.
+- Shots start at the camera ray, then go from the muzzle to that point, so a wall in front of the gun stops the bullet.
+  `spread`, `spreadMoving`, `pellets`, `perSecond`, `automatic`, `range` (damage falls to 40 % at the end) as in `WeaponSpec`.
+- Hits: `IHittable` on the collider or a parent gets `TakeHit`; `ICar` bodies get a push, sparks and a small dent mark that moves with
+  the car, tyres and glass only an effect; the world gets a dust puff in the colour of the ground and a bullet mark (pool of 40);
+  loose rigidbodies get a push. Tracer for every third bullet and every player shot, flash at the muzzle, empty shell with sound.
+  All pooled, no garbage per shot, effects cheap enough for a phone (about 6 draw calls in a fight).
+- `Crime.Report(CrimeKind.ShotsFired, place)` for player shots, at most twice a second. People who get frightened are not your task.
+- Not in cars, water, menus, while getting in or out, or while he lies on the ground (`PlayerOnFoot.Now` must be Walking).
+- Empty magazine: click and automatic reload if the pocket has rounds. The pump shotgun pumps after each shot.
+- Sounds exist: `Assets/Audio/Sfx/gun_*.wav, hit_*.wav, bullet_by_*.wav`, played with `Sfx.Play(name without the _1 number, position)`.
+- Tests for spread, damage over distance, ammunition, reload times, walls; a film or picture series of every gun raised, lowered, shooting,
+  reloading, from behind, from the side and in first person, with both heroes. The screen (buttons, crosshair, ammunition) is the lead's.

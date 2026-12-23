@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: tico
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: tico
+  brand: DEV
+  displayName: Chumoli
+  blurb: 0.8, 41 ot kuchi. 640 kilo, hamma joyga sig'adi.
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6117647, g: 0.105882354, b: 0.105882354, a: 1}
+  - {r: 0.49803922, g: 0.6392157, b: 0.7490196, a: 1}
+  - {r: 0.18039216, g: 0.2901961, b: 0.22745098, a: 1}
+  - {r: 0.7882353, g: 0.7490196, b: 0.64705884, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  trafficShare: 0.08
+  playable: 1
+  price: 0
+  manualShare: 1
+  mass: 715
+  size: {x: 1.4, y: 1.395, z: 3.34}
+  wheelbase: 2.335
+  trackFront: 1.22
+  trackRear: 1.2
+  cogHeight: 0.52
+  frontWeight: 0.61
+  dragCd: 0.36
+  frontalArea: 1.68
+  idleRpm: 900
+  redlineRpm: 6300
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 36
+      inSlope: 0.021666666
+      outSlope: 0.021666666
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 49
+      inSlope: 0.015833333
+      outSlope: 0.015833333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 57
+      inSlope: 0.0065
+      outSlope: 0.0065
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 60
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4000
+      value: 58.5
+      inSlope: -0.0025
+      outSlope: -0.0025
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 55
+      inSlope: -0.0047500003
+      outSlope: -0.0047500003
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5500
+      value: 52
+      inSlope: -0.009111111
+      outSlope: -0.009111111
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6400
+      value: 41
+      inSlope: -0.023611112
+      outSlope: -0.023611112
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7000
+      value: 20
+      inSlope: -0.035
+      outSlope: -0.035
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.075
+  engineBrake: 21
+  drive: 0
+  gears:
+  - 3.818
+  - 2.21
+  - 1.423
+  - 1.029
+  - 0.837
+  reverseGear: 3.583
+  finalDrive: 4.35
+  shiftTime: 0.3
+  efficiency: 0.9
+  wheelRadius: 0.253
+  tyreWidth: 0.135
+  grip: 0.83
+  travel: 0.16
+  frequencyFront: 1.45
+  frequencyRear: 1.6
+  damping: 0.31
+  antiRollFront: 5000
+  antiRollRear: 1500
+  maxSteer: 37
+  brakeForce: 5700
+  brakeFront: 0.73
+  handbrakeForce: 2900
+  abs: 0
+  engineSound: i3_tiny
+  enginePitch: 1

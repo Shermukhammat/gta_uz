@@ -9,12 +9,14 @@ public class CarSpec : ScriptableObject
     [Header("Identity")]
     public string id = "nexia2";              // file and prefab name, never shown
     public string brand = "";                 // invented make, shown small above the name
-    public string displayName = "Neksa 2";    // shown in the game
+    public string displayName = "Legenda 2";    // shown in the game
     [TextArea] public string blurb = "";      // one line for the car menu
     public GameObject prefab;                 // Assets/Prefabs/Cars/<id>.prefab
     public Color[] paints = { new Color(0.86f, 0.87f, 0.86f) };
     [Range(0f, 1f)] public float trafficShare = 0.1f;   // how common it is on the street
     public bool playable = true;
+    public int price;                         // so'm in the showroom, 0 = belongs to everybody
+    [Range(0f, 1f)] public float manualShare = 0.5f;    // how many of them in the city have a gear lever, 1 = never built as automatic
 
     [Header("Body")]
     public float mass = 1025f;                // kg with driver

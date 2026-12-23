@@ -70,6 +70,10 @@ public class Radar : MonoBehaviour
             case PoiType.Station: return "poi_station";
             case PoiType.Garage: return "home";               // the player's own home
             case PoiType.Service: return "poi_service";
+            case PoiType.GunShop: return "poi_guns";
+            case PoiType.CarDealer: return "poi_dealer";
+            case PoiType.Police: return "poi_police";
+            case PoiType.Hospital: return "poi_hospital";
             default: return "star";
         }
     }
@@ -79,6 +83,10 @@ public class Radar : MonoBehaviour
         switch (t)
         {
             case PoiType.Fuel: return new Color(1f, 0.55f, 0.25f);
+            case PoiType.GunShop: return new Color(1f, 0.42f, 0.20f);
+            case PoiType.CarDealer: return new Color(1f, 0.74f, 0.24f);
+            case PoiType.Police: return new Color(0.45f, 0.65f, 1f);
+            case PoiType.Hospital: return new Color(0.45f, 0.95f, 0.60f);
             case PoiType.Garage: return new Color(0.35f, 0.92f, 0.90f);
             case PoiType.Food: case PoiType.Bazaar: return new Color(1f, 0.78f, 0.32f);
             case PoiType.Mosque: return new Color(0.45f, 0.90f, 0.85f);

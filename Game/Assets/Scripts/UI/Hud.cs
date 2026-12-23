@@ -14,9 +14,13 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, taxiButton;
-    GameObject jobBox;
-    Text jobTitle, jobDetail;
+    TapButton enterButton, lightsButton, taxiButton, jumpButton, doorButton;
+    CombatHud combat;
+    Text doorText;
+    GameObject shifter, clutch;
+    bool manual;
+    GameObject jobBox, endBox;
+    Text jobTitle, jobDetail, endTitle, endDetail;
     Text speedText, gearText, streetText, toastText, fpsText, gpsText;
     RectTransform rpmFill;
     Image rpmPic;
@@ -39,15 +43,24 @@ public class Hud : MonoBehaviour
         Ui.Pic(orbit, "white", Color.clear, true);
         orbit.gameObject.AddComponent<CameraOrbitPad>().chaseCamera = chaseCamera;
 
+        Ui.TopShade(canvas.transform, 300, 0.42f);
         safe = Ui.Fill(canvas.transform, "Safe");
         info = Ui.Layer(safe, "Info", true).gameObject;
         drive = Ui.Layer(safe, "Drive", true).gameObject;
         walk = Ui.Layer(safe, "Walk", true).gameObject;
         BuildInfo(); BuildDrive(); BuildWalk();
+        combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
+        combat.Armed = MakeRoom; MakeRoom(Arsenal.Now);
+        var end = Ui.Fill(canvas.transform, "End"); endBox = end.gameObject;
+        Ui.Pic(end, "white", new Color(0.02f, 0.02f, 0.03f, 0.62f), true);
+        endTitle = Ui.Label(Ui.Box(end, "Title", Ui.Center, new Vector2(0, 40), new Vector2(1600, 160)), "", 132, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
+        endDetail = Ui.Label(Ui.Box(end, "Detail", Ui.Center, new Vector2(0, -70), new Vector2(1400, 60)), "", 42, Ui.Dim);
+        endBox.SetActive(false);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);
         Toast.Show = ShowToast;
         Settings.Changed += ApplySettings;
         Game.ModeChanged += OnMode;
+        Game.PlayerCarChanged += OnCar;
         ApplySettings();
         OnMode(Game.Mode);
     }
@@ -56,9 +69,23 @@ public class Hud : MonoBehaviour
     {
         Settings.Changed -= ApplySettings;
         Game.ModeChanged -= OnMode;
+        Game.PlayerCarChanged -= OnCar;
     }
 
-    void ApplySettings() => fpsText.gameObject.SetActive(Settings.ShowFps);
+    void ApplySettings()
+    {
+        fpsText.gameObject.SetActive(Settings.ShowFps);
+        var car = Game.PlayerCar;
+        manual = car != null && !Settings.AlwaysAutomatic && CarPapers.Of(car).manual;
+        shifter.SetActive(manual);
+        clutch.SetActive(manual && Settings.ClutchPedal);
+        // On a short screen the speed makes room for the gear lever.
+        bool tight = manual && ((RectTransform)canvas.transform).rect.width < 2150f;
+        speedBox.transform.localScale = Vector3.one * (tight ? 1f : 1.22f);
+        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(tight ? -50f : 0f, 26f);
+    }
+
+    void OnCar(ICar car) => ApplySettings();
 
     void OnMode(PlayerMode m)
     {
@@ -84,17 +111,19 @@ public class Hud : MonoBehaviour
         Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(88, -4), new Vector2(80, 30)), "km/soat", 25, Ui.Dim, TextAnchor.MiddleCenter);
         var gear = Ui.Box(box, "Gear", Ui.Center, new Vector2(88, 36), new Vector2(54, 46));
         Ui.Pic(gear, "chip", new Color(0, 0, 0, 0.45f));
-        gearText = Ui.Label(Ui.Fill(gear, "Text"), "N", 36, Ui.Accent, TextAnchor.MiddleCenter, Ui.Skin.title, false);
+        gearText = Ui.Label(Ui.Fill(gear, "Text"), "N", 36, Ui.White, TextAnchor.MiddleCenter, Ui.Skin.title, false);
         var bar = Ui.Box(box, "Revs", Ui.Bottom, new Vector2(0, 15), new Vector2(236, 9));
         Ui.Pic(bar, "white", new Color(1, 1, 1, 0.16f));
         rpmFill = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(236, 9), new Vector2(0, 0.5f));
-        rpmPic = Ui.Pic(rpmFill, "white", Ui.Accent);
+        rpmPic = Ui.Pic(rpmFill, "white", Ui.White);
 
         var s = Ui.Box(t, "Street", Ui.TopLeft, new Vector2(330, -52), new Vector2(700, 56), new Vector2(0, 0.5f));
         streetGroup = s.gameObject.AddComponent<CanvasGroup>(); streetGroup.alpha = 0;
         streetText = Ui.Label(Ui.Fill(s, "Text"), "", 42, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
-        gpsText = Ui.Label(Ui.Box(t, "GpsText", Ui.TopLeft, new Vector2(172, -332), new Vector2(200, 34)), "", 28, Ui.Warm);
-        var m = Ui.Box(t, "Toast", Ui.Top, new Vector2(0, -120), new Vector2(760, 74));
+        gpsText = Ui.Label(Ui.Box(t, "GpsText", Ui.TopLeft, new Vector2(172, -368), new Vector2(200, 34)), "", 28, Ui.Warm);
+        // messages have their own canvas: they also show in front of menus and shops
+        var front = Ui.RootCanvas("ToastCanvas", 60); front.transform.SetParent(transform, false);
+        var m = Ui.Box(front.transform, "Toast", Ui.Top, new Vector2(0, -124), new Vector2(820, 74));
         toastGroup = m.gameObject.AddComponent<CanvasGroup>(); toastGroup.alpha = 0; toastGroup.blocksRaycasts = false;
         Ui.Pic(Ui.Fill(m, "Back"), "panel", Ui.Glass);
         toastText = Ui.Label(Ui.Fill(m, "Text"), "", 34, Color.white);
@@ -112,6 +141,8 @@ public class Hud : MonoBehaviour
         var t = drive.transform;
         SteerControl.Create(t);
         PedalControl.Create(t);
+        shifter = ShifterControl.Create(t).gameObject;
+        clutch = ClutchControl.Create(t).gameObject;
         Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
@@ -126,8 +157,37 @@ public class Hud : MonoBehaviour
     {
         var t = walk.transform;
         WalkStick.Create(t);
-        Ui.Round(t, "jump", Ui.BottomRight, new Vector2(-170, 170), 158, () => GameInput.Touch.jump = true);
+        Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
+        jumpButton = Ui.Round(t, "jump", Ui.BottomRight, new Vector2(-170, 170), 158, () => GameInput.Touch.jump = true);
         enterButton = Ui.Round(t, "enter_car", Ui.BottomRight, new Vector2(-350, 262), 158, () => GameInput.Touch.enterExit = true, 0.62f);
+        doorButton = Ui.Round(t, "poi_shop", Ui.Bottom, new Vector2(0, 150), 150, () => DoorPressed?.Invoke(), 0.58f);
+        doorText = Ui.Label(Ui.Box(doorButton.transform, "Name", Ui.Bottom, new Vector2(0, -34), new Vector2(600, 44)), "", 36, Color.white);
+        ShowDoor(null, null);
+    }
+
+    /// With a gun in the hand the fire button takes the corner, jump and getting in move up and left.
+    void MakeRoom(bool armed)
+    {
+        ((RectTransform)jumpButton.transform).anchoredPosition = armed ? new Vector2(-140, 430) : new Vector2(-170, 170);
+        ((RectTransform)jumpButton.transform).sizeDelta = Vector2.one * (armed ? 124f : 158f);
+        ((RectTransform)enterButton.transform).anchoredPosition = armed ? new Vector2(-600, 250) : new Vector2(-350, 262);
+    }
+
+    /// Button at the door of a shop. null = no door here.
+    public Action DoorPressed;
+    public void ShowDoor(string icon, string name)
+    {
+        doorButton.gameObject.SetActive(icon != null);
+        if (icon == null) return;
+        doorButton.icon.sprite = Ui.Skin.Get(icon); doorText.text = name;
+    }
+
+    /// Big words over a dark screen: hurt, caught.
+    public void ShowEnd(string title, string detail)
+    {
+        endBox.SetActive(title != null);
+        if (title == null) return;
+        endTitle.text = title; endDetail.text = detail;
     }
 
     /// Line at the top while working as a taxi. null = hide.
@@ -187,11 +247,11 @@ public class Hud : MonoBehaviour
         {
             lastGear = gear;
             gearText.text = gear == -5 ? "P" : gear < 0 ? "R" : gear == 0 ? "N" : numbers[gear];
-            gearText.color = gear == -1 ? Ui.Red : gear == -5 ? Ui.Warm : Ui.Accent;
+            gearText.color = gear == -1 ? Ui.Red : gear == -5 ? Ui.Warm : Ui.White;
         }
         float red = car.Spec ? car.Spec.redlineRpm : 6000f, k = Mathf.Clamp01(car.Rpm / red);
         rpmFill.localScale = new Vector3(k, 1f, 1f);
-        var c = k > 0.92f ? Ui.Red : k > 0.78f ? Ui.Warm : Ui.Accent;
+        var c = k > 0.92f ? Ui.Red : k > 0.78f ? Ui.Warm : Ui.White;
         if (rpmPic.color != c) rpmPic.color = c;
         bool lit = car.Rig && (car.Rig.LampState & Lamps.Head) != 0;
         lightsButton.on = lit;

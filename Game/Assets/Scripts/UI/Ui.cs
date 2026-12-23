@@ -8,8 +8,8 @@ public static class Ui
 {
     public static UiSkin Skin;
 
-    public static readonly Color Accent = new Color(0.14f, 0.80f, 0.82f);      // tile turquoise
-    public static readonly Color Warm = new Color(1f, 0.68f, 0.20f);           // sun
+    public static readonly Color Accent = new Color(1f, 0.36f, 0.12f);         // the orange of the logo
+    public static readonly Color Warm = new Color(1f, 0.74f, 0.24f);           // money, route
     public static readonly Color Red = new Color(0.98f, 0.33f, 0.25f);
     public static readonly Color Glass = new Color(0.03f, 0.05f, 0.075f, 0.62f);
     public static readonly Color GlassDark = new Color(0.02f, 0.035f, 0.055f, 0.88f);
@@ -88,6 +88,7 @@ public static class Ui
     {
         var rt = Box(parent, icon, anchor, pos, new Vector2(size, size));
         Pic(rt, "glass", Color.white, true);
+        Pic(Fill(rt, "Back"), "disc", new Color(0.02f, 0.03f, 0.04f, 0.34f));      // readable in front of a bright sky
         var b = rt.gameObject.AddComponent<TapButton>();
         b.glow = Pic(Fill(rt, "Glow"), "disc", new Color(Accent.r, Accent.g, Accent.b, 0f));
         b.icon = Icon(rt, icon, Vector2.zero, size * iconScale, White);
@@ -99,14 +100,22 @@ public static class Ui
     public static TapButton Slant(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Action tap, bool main = false, string icon = null, int font = 0)
     {
         var rt = Box(parent, text, anchor, pos, size, new Vector2(anchor.x, 0.5f));
-        Pic(rt, "slant", main ? Warm : new Color(0.05f, 0.08f, 0.11f, 0.80f), true);
+        Pic(rt, "slant", main ? Accent : new Color(0.05f, 0.08f, 0.11f, 0.80f), true);
         var b = rt.gameObject.AddComponent<TapButton>();
         b.glow = Pic(Fill(rt, "Glow"), "slant", new Color(Accent.r, Accent.g, Accent.b, 0f));
         float left = icon != null ? size.y * 0.95f : size.y * 0.45f;
-        if (icon != null) b.icon = Pic(Box(rt, icon, Left, new Vector2(size.y * 0.62f, 0), Vector2.one * size.y * 0.5f), icon, main ? new Color(0.10f, 0.07f, 0.02f) : White);
-        b.label = Label(Fill(rt, "Text", left, 0, 20, 2), text, font > 0 ? font : Mathf.RoundToInt(size.y * 0.50f), main ? new Color(0.10f, 0.07f, 0.02f) : White, TextAnchor.MiddleLeft, Skin ? Skin.title : null, !main);
+        if (icon != null) b.icon = Pic(Box(rt, icon, Left, new Vector2(size.y * 0.62f, 0), Vector2.one * size.y * 0.5f), icon, White);
+        b.label = Label(Fill(rt, "Text", left, 0, 20, 2), text, font > 0 ? font : Mathf.RoundToInt(size.y * 0.50f), White, TextAnchor.MiddleLeft, Skin ? Skin.title : null, !main);
         b.Tapped = tap;
         return b;
+    }
+
+    /// Soft dark band along the top of the screen, so that white text reads well in front of the sky.
+    public static void TopShade(Transform parent, float height, float alpha)
+    {
+        var rt = Box(parent, "TopShade", Top, Vector2.zero, new Vector2(0, height), new Vector2(0.5f, 1f));
+        rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.sizeDelta = new Vector2(0, height);
+        Pic(rt, "fade_v", new Color(0.01f, 0.02f, 0.03f, alpha));
     }
 
     public static Canvas Layer(Transform parent, string name, bool touch)

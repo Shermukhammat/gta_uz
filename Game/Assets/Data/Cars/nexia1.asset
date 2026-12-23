@@ -1,0 +1,147 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: nexia1
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: nexia1
+  brand: DEV
+  displayName: Legenda 1
+  blurb: 1.5 8V, 75 ot kuchi. Oddiy va chidamli.
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.3529412, g: 0.078431375, b: 0.1254902, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  - {r: 0.7882353, g: 0.7490196, b: 0.64705884, a: 1}
+  trafficShare: 0.14
+  playable: 1
+  price: 0
+  manualShare: 1
+  mass: 1045
+  size: {x: 1.662, y: 1.394, z: 4.482}
+  wheelbase: 2.52
+  trackFront: 1.4
+  trackRear: 1.406
+  cogHeight: 0.53
+  frontWeight: 0.61
+  dragCd: 0.35
+  frontalArea: 1.93
+  idleRpm: 850
+  redlineRpm: 6000
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 70
+      inSlope: 0.046666667
+      outSlope: 0.046666667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 98
+      inSlope: 0.03333333
+      outSlope: 0.03333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 114
+      inSlope: 0.01375
+      outSlope: 0.01375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3200
+      value: 123
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4400
+      value: 112
+      inSlope: -0.0118333325
+      outSlope: -0.0118333325
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5400
+      value: 97.5
+      inSlope: -0.0219375
+      outSlope: -0.0219375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6200
+      value: 74
+      inSlope: -0.0421875
+      outSlope: -0.0421875
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7000
+      value: 30
+      inSlope: -0.055
+      outSlope: -0.055
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.14
+  engineBrake: 38
+  drive: 0
+  gears:
+  - 3.545
+  - 1.952
+  - 1.276
+  - 0.892
+  - 0.707
+  reverseGear: 3.333
+  finalDrive: 3.72
+  shiftTime: 0.3
+  efficiency: 0.9
+  wheelRadius: 0.279
+  tyreWidth: 0.175
+  grip: 0.86
+  travel: 0.18
+  frequencyFront: 1.28
+  frequencyRear: 1.4
+  damping: 0.32
+  antiRollFront: 6000
+  antiRollRear: 2500
+  maxSteer: 36
+  brakeForce: 8500
+  brakeFront: 0.72
+  handbrakeForce: 4600
+  abs: 0
+  engineSound: i4_small
+  enginePitch: 0.98

@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: labo
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: labo
+  brand: DEV
+  displayName: Mehnatkash
+  blurb: "0.8, 38 ot kuchi, orqa yuritma. Yukni ko\u2018p ko\u2018tarib, kam gapiradi."
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.49803922, g: 0.6392157, b: 0.7490196, a: 1}
+  - {r: 0.11372549, g: 0.17254902, b: 0.2901961, a: 1}
+  trafficShare: 0.07
+  playable: 1
+  price: 0
+  manualShare: 1
+  mass: 830
+  size: {x: 1.4, y: 1.79, z: 3.495}
+  wheelbase: 1.84
+  trackFront: 1.21
+  trackRear: 1.2
+  cogHeight: 0.62
+  frontWeight: 0.55
+  dragCd: 0.44
+  frontalArea: 2.1
+  idleRpm: 900
+  redlineRpm: 6000
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 38
+      inSlope: 0.025
+      outSlope: 0.025
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 53
+      inSlope: 0.0175
+      outSlope: 0.0175
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 61
+      inSlope: 0.0065
+      outSlope: 0.0065
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 64
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4000
+      value: 60
+      inSlope: -0.0052500004
+      outSlope: -0.0052500004
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 53.5
+      inSlope: -0.009500001
+      outSlope: -0.009500001
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5600
+      value: 46
+      inSlope: -0.014583334
+      outSlope: -0.014583334
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6200
+      value: 36
+      inSlope: -0.025000002
+      outSlope: -0.025000002
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6800
+      value: 16
+      inSlope: -0.033333335
+      outSlope: -0.033333335
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.075
+  engineBrake: 21
+  drive: 1
+  gears:
+  - 3.428
+  - 2.109
+  - 1.379
+  - 1
+  - 0.795
+  reverseGear: 3.6
+  finalDrive: 5.125
+  shiftTime: 0.3
+  efficiency: 0.92
+  wheelRadius: 0.27
+  tyreWidth: 0.155
+  grip: 0.75
+  travel: 0.17
+  frequencyFront: 1.55
+  frequencyRear: 1.85
+  damping: 0.33
+  antiRollFront: 11000
+  antiRollRear: 0
+  maxSteer: 38
+  brakeForce: 5900
+  brakeFront: 0.68
+  handbrakeForce: 3300
+  abs: 0
+  engineSound: i3_tiny
+  enginePitch: 0.96

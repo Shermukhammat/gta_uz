@@ -146,7 +146,7 @@ public class SteerControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
 /// Right thumb: gas, brake and handbrake. The thumb can slide between them.
 public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
 {
-    class Pedal { public RectTransform rt; public Image glow; public float grow; public bool held; }
+    class Pedal { public RectTransform rt; public Image glow; public float grow; public bool held; public float push; }
     RectTransform area;
     Pedal gas, brake, hand;
     readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
@@ -199,17 +199,24 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
 
     void Update()
     {
-        gas.held = brake.held = hand.held = false;
+        gas.held = brake.held = hand.held = false; gas.push = brake.push = 0f;
         foreach (var f in fingers.Values)
         {
             float g = Distance(gas, f), b = Distance(brake, f), h = Distance(hand, f);
             var best = g <= b && g <= h ? gas : b <= h ? brake : hand;
-            if (Mathf.Min(g, Mathf.Min(b, h)) < 90f) best.held = true;
+            if (Mathf.Min(g, Mathf.Min(b, h)) < 90f) { best.held = true; best.push = Mathf.Max(best.push, Push(best, f)); }
         }
-        GameInput.Touch.throttle = gas.held ? 1f : 0f;
-        GameInput.Touch.brake = brake.held ? 1f : 0f;
+        GameInput.Touch.throttle = gas.push;
+        GameInput.Touch.brake = brake.push;
         GameInput.Touch.handbrake = hand.held;
         Animate(gas, true); Animate(brake, true); Animate(hand, false);
+    }
+
+    /// Finger on the lower edge = light foot, from the middle upwards = pedal to the floor.
+    static float Push(Pedal p, Vector2 screen)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(p.rt, screen, null, out var l);
+        return Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-0.52f, -0.02f, l.y / p.rt.sizeDelta.y));
     }
 
     static void Animate(Pedal p, bool tip)

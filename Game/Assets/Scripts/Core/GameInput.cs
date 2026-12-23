@@ -15,10 +15,14 @@ public static class GameInput
     public static float Brake { get; private set; }
     public static bool Handbrake { get; private set; }
     public static bool Horn { get; private set; }
+    public static int Gear { get; private set; }               // place of the gear lever (manual gearbox): -1 reverse, 0 neutral, 1..
+    public static float Clutch { get; private set; }           // clutch pedal, 1 = pressed
 
     // ---- walking
     public static Vector2 Move { get; private set; }           // x right, y forward, length <= 1
     public static bool Run { get; private set; }
+    public static bool Aim { get; private set; }               // held
+    public static bool Fire { get; private set; }              // held
 
     // ---- pressed this frame
     public static bool EnterExitDown { get; private set; }
@@ -27,6 +31,8 @@ public static class GameInput
     public static bool LightsDown { get; private set; }
     public static bool ResetDown { get; private set; }
     public static bool PauseDown { get; private set; }
+    public static bool ReloadDown { get; private set; }
+    public static bool NextWeaponDown { get; private set; }
 
     /// Written by the on-screen controls. The "press" flags are cleared by Poll().
     public static class Touch
@@ -36,12 +42,19 @@ public static class GameInput
         public static bool handbrake, horn, run;
         public static Vector2 move;
         public static bool enterExit, jump, camera, lights, reset, pause;
+        public static float clutch;
+        public static bool gearUp, gearDown;
+        public static bool aim, fire, reload, nextWeapon;
 
         public static void Release()
         {
-            steer = throttle = brake = 0f; steerAnalog = handbrake = horn = run = false; move = Vector2.zero;
+            steer = throttle = brake = clutch = 0f; steerAnalog = handbrake = horn = run = aim = fire = false; move = Vector2.zero;
         }
     }
+
+    /// The gear lever was moved to this place (on-screen lever, or a new car: neutral).
+    public static void SetGear(int gear) => Gear = Mathf.Clamp(gear, -1, TopGear);
+    public static int TopGear = 5;                             // forward gears of the car being driven
 
     /// Test scripts set this to play inputs through Touch before each Poll.
     public static Action Scripted;
@@ -51,6 +64,8 @@ public static class GameInput
     {
         Touch.Release();
         Scripted = null;
+        Gear = 0; Clutch = 0f; TopGear = 5;
+        Aim = Fire = ReloadDown = NextWeaponDown = false;
         Steer = Throttle = Brake = 0f; Move = Vector2.zero;
         SteerIsAnalog = Handbrake = Horn = Run = false;
         EnterExitDown = JumpDown = CameraDown = LightsDown = ResetDown = PauseDown = false;
@@ -64,6 +79,9 @@ public static class GameInput
         bool analog = Touch.steerAnalog, hand = Touch.handbrake, horn = Touch.horn, run = Touch.run;
         Vector2 move = Touch.move;
         bool enter = Touch.enterExit, jump = Touch.jump, cam = Touch.camera, lights = Touch.lights, reset = Touch.reset, pause = Touch.pause;
+        bool up = Touch.gearUp, down = Touch.gearDown; float clutch = Touch.clutch;
+        bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon;
+        Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = false;
         Touch.enterExit = Touch.jump = Touch.camera = Touch.lights = Touch.reset = Touch.pause = false;
 
 #if ENABLE_INPUT_SYSTEM
@@ -83,7 +101,12 @@ public static class GameInput
             enter |= k.fKey.wasPressedThisFrame; cam |= k.cKey.wasPressedThisFrame;
             lights |= k.lKey.wasPressedThisFrame; reset |= k.rKey.wasPressedThisFrame;
             pause |= k.escapeKey.wasPressedThisFrame;
+            up |= k.eKey.wasPressedThisFrame; down |= k.qKey.wasPressedThisFrame;
+            if (k.leftCtrlKey.isPressed) clutch = 1f;
+            load |= k.rKey.wasPressedThisFrame; next |= k.tabKey.wasPressedThisFrame;
         }
+        var m = Mouse.current;
+        if (m != null && Application.isEditor) { aim |= m.rightButton.isPressed; fire |= m.rightButton.isPressed && m.leftButton.isPressed; }
         var g = Gamepad.current;
         if (g != null)
         {
@@ -92,13 +115,17 @@ public static class GameInput
             if (ls.sqrMagnitude > 0.02f) move = ls;
             thr = Mathf.Max(thr, g.rightTrigger.ReadValue()); brk = Mathf.Max(brk, g.leftTrigger.ReadValue());
             hand |= g.buttonSouth.isPressed; jump |= g.buttonSouth.wasPressedThisFrame; run |= g.leftStickButton.isPressed;
-            enter |= g.buttonNorth.wasPressedThisFrame; cam |= g.rightStickButton.wasPressedThisFrame; horn |= g.leftShoulder.isPressed;
+            enter |= g.buttonNorth.wasPressedThisFrame; cam |= g.rightStickButton.wasPressedThisFrame; horn |= g.dpad.up.isPressed;
+            up |= g.rightShoulder.wasPressedThisFrame; down |= g.leftShoulder.wasPressedThisFrame;
             pause |= g.startButton.wasPressedThisFrame;
         }
 #endif
         Steer = Mathf.Clamp(steer, -1f, 1f); SteerIsAnalog = analog;
         Throttle = Mathf.Clamp01(thr); Brake = Mathf.Clamp01(brk);
         Handbrake = hand; Horn = horn; Run = run;
+        Clutch = Mathf.Clamp01(clutch); Aim = aim; Fire = fire; ReloadDown = load; NextWeaponDown = next;
+        if (up) SetGear(Gear + 1);
+        if (down) SetGear(Gear - 1);
         Move = Vector2.ClampMagnitude(move, 1f);
         EnterExitDown = enter; JumpDown = jump; CameraDown = cam; LightsDown = lights; ResetDown = reset; PauseDown = pause;
     }

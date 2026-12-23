@@ -147,6 +147,70 @@ def _(c): rr(c,26,12,48,58,12); c.fill(); cut(c); rr(c,33,24,34,20,4); c.fill();
 def _(c): c.set_line_width(13); c.move_to(30,72); c.line_to(58,44); c.stroke(); c.arc(66,34,20,0,7); c.fill(); cut(c); poly(c,(66,34),(74,8),(96,26)); c.fill(); over(c)
 @icon('poi_bazaar',96)
 def _(c): poly(c,(16,20),(84,20),(92,42),(8,42)); c.fill(); [(c.new_sub_path(),c.arc(18.5+i*21,42,10.5,0,P),c.fill()) for i in range(4)]; c.rectangle(18,56,64,28); c.fill(); cut(c); c.rectangle(28,62,18,22); c.fill(); over(c)
+# ------------------------------------------------------------------ guns, police, health
+@icon('aim',160)
+def _(c):
+    c.set_line_width(7); c.arc(50,50,25,0,2*P); c.stroke()
+    for a in range(4): c.move_to(50+17*math.cos(a*P/2),50+17*math.sin(a*P/2)); c.line_to(50+38*math.cos(a*P/2),50+38*math.sin(a*P/2)); c.stroke()
+    c.arc(50,50,4,0,7); c.fill()
+def bullet(c,s=1.0):
+    c.move_to(-11*s,8*s); c.line_to(-11*s,-10*s); c.curve_to(-11*s,-26*s,-4*s,-34*s,0,-38*s); c.curve_to(4*s,-34*s,11*s,-26*s,11*s,-10*s); c.line_to(11*s,8*s); c.close_path(); c.fill()
+    rr(c,-11*s,12*s,22*s,20*s,2*s); c.fill(); rr(c,-13.5*s,34*s,27*s,6*s,2*s); c.fill()
+@icon('fire',192)
+def _(c): c.save(); c.translate(50,49); c.rotate(P/4); bullet(c,1.0); c.restore()
+@icon('reload')
+def _(c):
+    c.set_line_width(8); c.arc(50,50,34,-P*.30,P*1.18); c.stroke(); poly(c,(66,8),(70,34),(92,20)); c.fill_preserve(); c.set_line_width(3); c.stroke()
+    c.save(); c.translate(50,50); bullet(c,.50); c.restore()
+@icon('swap')
+def _(c):
+    c.set_line_width(8); poly(c,(16,36),(80,36),close=False); c.stroke(); poly(c,(64,18),(82,36),(64,54),close=False); c.stroke()
+    poly(c,(84,66),(20,66),close=False); c.stroke(); poly(c,(36,48),(18,66),(36,84),close=False); c.stroke()
+def star5(c,R,r=.46):
+    for i in range(10): a=-P/2+i*P/5; q=R if i%2==0 else R*r; (c.move_to if i==0 else c.line_to)(50+q*math.cos(a),53+q*math.sin(a))
+    c.close_path()
+@icon('wanted',96)
+def _(c): star5(c,38); c.fill_preserve(); c.set_line_width(7); c.stroke()
+@icon('wanted_line',96)
+def _(c): star5(c,38); c.set_line_width(6); c.stroke()
+@icon('heart',96)
+def _(c): c.move_to(50,84); c.curve_to(6,54,10,18,34,18); c.curve_to(44,18,50,28,50,32); c.curve_to(50,28,56,18,66,18); c.curve_to(90,18,94,54,50,84); c.close_path(); c.fill()
+@icon('key')
+def _(c): c.arc(32,50,19,0,7); c.set_line_width(11); c.stroke(); c.move_to(51,50); c.line_to(90,50); c.move_to(74,50); c.line_to(74,66); c.move_to(88,50); c.line_to(88,64); c.stroke()
+@icon('poi_guns',96)
+def _(c): c.save(); c.translate(6,20); c.scale(.33,.50); pistol(c); c.restore()
+@icon('poi_dealer',96)
+def _(c): carfront(c,50,62,.98); c.set_line_width(5); c.move_to(50,8); c.line_to(50,24); c.stroke(); rr(c,34,8,32,16,4); c.fill()
+@icon('poi_police',96)
+def _(c):
+    c.move_to(50,8); c.curve_to(62,16,74,19,86,19); c.curve_to(88,54,74,78,50,92); c.curve_to(26,78,12,54,14,19); c.curve_to(26,19,38,16,50,8); c.close_path(); c.fill(); cut(c); c.save(); c.translate(50,49); c.scale(.58,.58); c.translate(-50,-53); star5(c,38); c.fill(); c.restore(); over(c)
+@icon('poi_hospital',96)
+def _(c): rr(c,37,12,26,76,5); c.fill(); rr(c,12,37,76,26,5); c.fill()
+# guns from the side, 300 x 130
+def pistol(c):
+    poly(c,(58,30),(236,30),(240,34),(240,62),(58,62)); c.fill(); c.rectangle(222,24,8,8); c.fill(); c.rectangle(64,24,12,8); c.fill(); poly(c,(66,60),(212,60),(212,74),(66,74)); c.fill()
+    poly(c,(62,60),(122,60),(106,124),(48,124),(56,96)); c.fill(); c.set_line_width(7); c.move_to(118,72); c.curve_to(118,104,164,104,164,72); c.stroke(); c.move_to(136,74); c.line_to(130,88); c.set_line_width(5); c.stroke()
+    cut(c); c.set_line_width(2.5); c.set_line_cap(C.LINE_CAP_BUTT)
+    for x in range(70,100,7): c.move_to(x,36); c.line_to(x,56); c.stroke()
+    c.rectangle(152,34,34,10); c.fill(); over(c)
+def smg(c):
+    poly(c,(72,36),(214,36),(214,70),(72,70)); c.fill(); c.rectangle(214,46,42,11); c.fill(); c.rectangle(250,42,10,19); c.fill(); rr(c,14,44,60,9,3); c.fill(); poly(c,(14,40),(26,40),(26,86),(16,86)); c.fill()
+    poly(c,(100,68),(130,68),(122,114),(94,114)); c.fill(); poly(c,(164,68),(190,68),(190,126),(166,126)); c.fill(); rr(c,104,26,60,8,3); c.fill(); c.rectangle(110,30,6,8); c.fill(); c.rectangle(152,30,6,8); c.fill()
+    c.set_line_width(6); c.move_to(128,70); c.curve_to(128,94,160,94,160,70); c.stroke(); cut(c); c.rectangle(176,44,30,6); c.fill(); over(c)
+def rifle(c):
+    poly(c,(6,52),(84,44),(84,68),(56,70),(10,88)); c.fill(); poly(c,(82,40),(176,40),(176,68),(82,68)); c.fill(); poly(c,(174,44),(238,46),(238,63),(174,65)); c.fill(); c.rectangle(236,50,58,7); c.fill(); poly(c,(266,50),(270,34),(276,34),(280,50)); c.fill(); rr(c,284,47,12,13,2); c.fill()
+    poly(c,(100,66),(122,66),(110,102),(90,102)); c.fill(); c.move_to(138,66); c.line_to(164,66); c.curve_to(164,90,172,104,182,116); c.line_to(158,124); c.curve_to(146,108,138,92,138,66); c.close_path(); c.fill()
+    c.set_line_width(5); c.move_to(120,68); c.curve_to(120,88,142,88,142,68); c.stroke(); c.rectangle(150,34,14,8); c.fill(); cut(c); [ (c.rectangle(184+i*13,51,7,5),c.fill()) for i in range(4)]; over(c)
+def shotgun(c):
+    poly(c,(4,62),(86,44),(112,44),(112,64),(66,72),(8,94)); c.fill(); poly(c,(104,40),(166,40),(172,46),(172,66),(104,66)); c.fill(); c.rectangle(166,42,130,8); c.fill(); c.rectangle(166,53,104,8); c.fill(); rr(c,190,49,58,18,5); c.fill(); c.rectangle(288,37,5,6); c.fill()
+    c.set_line_width(5); c.move_to(104,64); c.curve_to(104,86,134,86,134,64); c.stroke(); cut(c); c.set_line_width(2.5); c.set_line_cap(C.LINE_CAP_BUTT); [(c.move_to(198+i*8,53),c.line_to(198+i*8,63),c.stroke()) for i in range(6)]; c.rectangle(126,45,28,8); c.fill(); over(c)
+for _n,_f in (('gun_pistol',pistol),('gun_smg',smg),('gun_rifle',rifle),('gun_shotgun',shotgun)):
+    def _p(c,w,h,_f=_f): c.set_source_rgb(1,1,1); c.set_line_join(C.LINE_JOIN_ROUND); c.set_line_cap(C.LINE_CAP_ROUND); _f(c)
+    ITEMS.append((_n,300,130,_p,0))
+@icon('gun_none',128)
+def _(c):                                                # a fist: nothing in the hand
+    for i in range(4): rr(c,20+i*15,26,13.5,34,6.5); c.fill()
+    rr(c,20,44,60,36,13); c.fill(); cut(c); rr(c,42,54,42,6,3); c.fill(); over(c); rr(c,40,50,42,15,7.5); c.fill(); rr(c,28,78,42,12,4); c.fill()
 # ------------------------------------------------------------------ surfaces
 @item('glass',256)
 def _(c,w,h):
@@ -173,6 +237,10 @@ def _(c,w,h): c.set_line_join(C.LINE_JOIN_ROUND); poly(c,(26,8),(w-8,8),(w-26,h-
 def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,0,h,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
 @item('fade_h',256,8)
 def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,w,0,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
+@item('vignette',256,144)     # clear in the middle, full at the edges: the player gets hurt
+def _(c,w,h):
+    a=np.zeros((h,w,4),np.uint8); y,x=np.mgrid[0:h,0:w]; d=np.sqrt(((x+.5)/w*2-1)**2*.86+((y+.5)/h*2-1)**2*.86); v=np.clip((d-.52)/.62,0,1)**1.7*255
+    a[...]=v[...,None].astype(np.uint8); s=C.ImageSurface.create_for_data(bytearray(a.tobytes()),C.FORMAT_ARGB32,w,h,w*4); c.set_source_surface(s,0,0); c.paint()
 @item('white',8)
 def _(c,w,h): c.rectangle(0,0,w,h); c.set_source_rgb(1,1,1); c.fill()
 @item('knob',96)

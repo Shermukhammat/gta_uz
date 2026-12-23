@@ -1,0 +1,292 @@
+using UnityEngine;
+
+/// Numbers of all cars, from real data. CarSpecBuilder writes them to Assets/Data/Cars/<id>.asset.
+/// Sources (read December 2026):
+///   auto-data.net      Nexia 1.5 8V, Nexia 1.6 16V, Spark 1.2, Ravon R2 1.25, Tracker 1.2T, Tico 0.8, Damas 0.8
+///   drom.ru, zr.ru     Nexia R3 1.5 (12.2 s, 180 km/h)        favorit-motors.ru  Cobalt 1.5 (11.7 s, 170 km/h)
+///   autoentusiastas.com.br  Tracker 1.2T, Cobalt AT6, Onix Plus: gear ratios, Cx, frontal area, 9.4 s
+///   kun.uz, spot.uz    Onix 1.2T: 132 hp, AT6, 10.9 s (maker)  auto-data.net  Onix II sedan 1.2T: sizes, 1117 kg, 190 Nm
+///   vazbook.ru         VAZ-2104: gear ratios, 17 s, 143 km/h  opelbook.ru  F16 gearbox ratios used in the Nexia
+///   chevrolet.uz       Damas: 100 km/h                         mercedes-benz-bus.com  Conecto 12 m: 220 kW, 1200 Nm, sizes
+/// Not published, so chosen by us: centre of gravity, springs, anti-roll bars, brakes, and the gear ratios of Spark, Cobalt,
+/// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed).
+public static class CarSpecLibrary
+{
+    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox" };
+
+    /// What the real car does. zeroTo = seconds to "sprint" km/h, top = km/h.
+    public struct Real { public float sprint, zeroTo, top; public string source; }
+
+    public static Real RealOf(string id)
+    {
+        switch (id)
+        {
+            case "nexia1": return new Real { sprint = 100, zeroTo = 12.5f, top = 163, source = "auto-data.net" };
+            case "nexia2": return new Real { sprint = 100, zeroTo = 11.0f, top = 185, source = "auto-data.net" };
+            case "nexia3": return new Real { sprint = 100, zeroTo = 12.2f, top = 180, source = "zr.ru, drom.ru" };
+            case "spark": return new Real { sprint = 100, zeroTo = 12.1f, top = 164, source = "auto-data.net" };
+            case "cobalt": return new Real { sprint = 100, zeroTo = 11.7f, top = 170, source = "favorit-motors.ru" };
+            case "onix": return new Real { sprint = 100, zeroTo = 10.9f, top = 185, source = "kun.uz, spot.uz (maker); top speed autoentusiastas.com.br for the 1.0T" };
+            case "tracker": return new Real { sprint = 100, zeroTo = 9.4f, top = 185, source = "autoentusiastas.com.br" };
+            case "tico": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "auto-data.net" };
+            case "damas": return new Real { sprint = 100, zeroTo = 24.5f, top = 115, source = "auto-data.net; top speed not published, maker says 100" };
+            case "labo": return new Real { sprint = 100, zeroTo = 23.0f, top = 118, source = "same engine as Damas, 90 kg lighter; not published" };
+            case "lacetti": return new Real { sprint = 100, zeroTo = 10.7f, top = 187, source = "auto-data.net, 1.6 16V" };
+            case "gentra": return new Real { sprint = 100, zeroTo = 12.2f, top = 180, source = "drom.ru, 1.5" };
+            case "malibu1": return new Real { sprint = 100, zeroTo = 9.9f, top = 205, source = "auto-data.net, 2.4" };
+            case "malibu2": return new Real { sprint = 100, zeroTo = 7.0f, top = 235, source = "auto-data.net, 2.0 turbo" };
+            case "equinox": return new Real { sprint = 100, zeroTo = 9.4f, top = 205, source = "auto-data.net, 1.5 turbo" };
+            case "vaz2104": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "vazbook.ru" };
+            default: return new Real { sprint = 60, zeroTo = 19.0f, top = 85, source = "typical 12 m city bus, limiter" };
+        }
+    }
+
+    /// Smooth curve through (rpm, Nm) points.
+    static AnimationCurve Curve(params float[] p)
+    {
+        int n = p.Length / 2;
+        var k = new Keyframe[n];
+        for (int i = 0; i < n; i++)
+        {
+            float before = i > 0 ? (p[i * 2 + 1] - p[i * 2 - 1]) / (p[i * 2] - p[i * 2 - 2]) : 0f;
+            float after = i < n - 1 ? (p[i * 2 + 3] - p[i * 2 + 1]) / (p[i * 2 + 2] - p[i * 2]) : before;
+            if (i == 0) before = after;
+            float t = before * after <= 0f ? 0f : (before + after) * 0.5f;
+            k[i] = new Keyframe(p[i * 2], p[i * 2 + 1], t, t);
+        }
+        return new AnimationCurve(k);
+    }
+
+    static Color C(int hex) => new Color((hex >> 16) / 255f, (hex >> 8 & 255) / 255f, (hex & 255) / 255f);
+    static readonly Color White = C(0xE9EAE8), Silver = C(0xA9ADB1), Black = C(0x16171A), Grey = C(0x5B5F64), Blue = C(0x1D2C4A), Wine = C(0x5A1420),
+        Beige = C(0xC9BFA5), Green = C(0x2E4A3A), Red = C(0x9C1B1B), Sky = C(0x7FA3BF), BusGreen = C(0x1E8A4C);
+
+    public static void Fill(CarSpec s, string id)
+    {
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel;
+        switch (id)
+        {
+            case "nexia1":
+                s.brand = "DEV"; s.displayName = "Legenda 1"; s.blurb = "1.5 8V, 75 ot kuchi. Oddiy va chidamli.";
+                s.paints = new[] { White, Silver, Wine, Blue, Beige }; s.trafficShare = 0.14f;
+                s.mass = 1045; s.size = new Vector3(1.662f, 1.394f, 4.482f); s.wheelbase = 2.52f; s.trackFront = 1.400f; s.trackRear = 1.406f;
+                s.cogHeight = 0.53f; s.frontWeight = 0.61f; s.dragCd = 0.35f; s.frontalArea = 1.93f;
+                s.idleRpm = 850; s.redlineRpm = 6000; s.engineInertia = 0.14f; s.engineBrake = 38;
+                s.torque = Curve(600, 70, 1200, 98, 2000, 114, 3200, 123, 4400, 112, 5400, 97.5f, 6200, 74, 7000, 30);
+                s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.72f;
+                s.wheelRadius = 0.279f; s.tyreWidth = 0.175f; s.grip = 0.86f;
+                s.travel = 0.18f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.32f; s.antiRollFront = 6000; s.antiRollRear = 2500;
+                s.maxSteer = 36; s.brakeForce = 8500; s.brakeFront = 0.72f; s.handbrakeForce = 4600;
+                s.engineSound = "i4_small"; s.enginePitch = 0.98f;
+                break;
+            case "nexia2":
+                s.brand = "DEV"; s.displayName = "Legenda 2"; s.blurb = "1.6 16V, 109 ot kuchi. Toshkent ko'chalarining qiroli.";
+                s.paints = new[] { White, Silver, Black, Grey, Blue, Wine }; s.trafficShare = 0.16f;
+                s.mass = 1100; s.size = new Vector3(1.662f, 1.393f, 4.516f); s.wheelbase = 2.52f; s.trackFront = 1.400f; s.trackRear = 1.406f;
+                s.cogHeight = 0.52f; s.frontWeight = 0.61f; s.dragCd = 0.34f; s.frontalArea = 1.93f;
+                s.idleRpm = 830; s.redlineRpm = 6400; s.engineInertia = 0.13f; s.engineBrake = 41;
+                s.torque = Curve(600, 76, 1200, 106, 2000, 124, 3000, 138, 4000, 148, 5000, 141, 5800, 131, 6500, 106, 7300, 45);
+                s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.72f;
+                s.wheelRadius = 0.281f; s.tyreWidth = 0.185f; s.grip = 0.90f;
+                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.43f; s.damping = 0.34f; s.antiRollFront = 7000; s.antiRollRear = 3000;
+                s.maxSteer = 36; s.brakeForce = 9500; s.brakeFront = 0.72f; s.handbrakeForce = 4900;
+                s.engineSound = "i4_small"; s.enginePitch = 1f;
+                break;
+            case "nexia3":
+                s.brand = "TULPOR"; s.displayName = "Legenda 3"; s.blurb = "1.5, 107 ot kuchi. Zamonaviyroq oilaviy sedan.";
+                s.paints = new[] { White, Silver, Black, Grey, Blue, Wine }; s.trafficShare = 0.12f;
+                s.mass = 1190; s.size = new Vector3(1.690f, 1.505f, 4.330f); s.wheelbase = 2.48f; s.trackFront = 1.450f; s.trackRear = 1.430f;
+                s.cogHeight = 0.55f; s.frontWeight = 0.61f; s.dragCd = 0.33f; s.frontalArea = 2.10f;
+                s.idleRpm = 800; s.redlineRpm = 6400; s.engineInertia = 0.13f; s.engineBrake = 40;
+                s.torque = Curve(600, 74, 1200, 105, 2000, 122, 3000, 136, 3800, 141, 5000, 135, 5800, 129, 6500, 106, 7300, 45);
+                s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.94f;
+                s.wheelRadius = 0.283f; s.tyreWidth = 0.185f; s.grip = 0.90f;
+                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.45f; s.damping = 0.35f; s.antiRollFront = 7500; s.antiRollRear = 3000;
+                s.maxSteer = 37; s.brakeForce = 10700; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
+                s.engineSound = "i4_small"; s.enginePitch = 1.02f;
+                break;
+            case "spark":
+                s.brand = "TULPOR"; s.displayName = "Chaqqon"; s.blurb = "1.25, 85 ot kuchi. Kichkina, yengil, shaharga mos.";
+                s.paints = new[] { White, Silver, Red, Sky, Black, Grey }; s.trafficShare = 0.16f;
+                s.mass = 1015; s.size = new Vector3(1.597f, 1.522f, 3.640f); s.wheelbase = 2.375f; s.trackFront = 1.410f; s.trackRear = 1.417f;
+                s.cogHeight = 0.55f; s.frontWeight = 0.62f; s.dragCd = 0.35f; s.frontalArea = 2.05f;
+                s.idleRpm = 780; s.redlineRpm = 6700; s.engineInertia = 0.10f; s.engineBrake = 34;
+                s.torque = Curve(600, 58, 1200, 84, 2000, 98, 3000, 107, 4200, 113, 5400, 104, 6400, 93, 7000, 74, 7700, 30);
+                s.gears = new[] { 3.538f, 1.864f, 1.242f, 0.974f, 0.780f }; s.reverseGear = 3.333f; s.finalDrive = 4.35f;
+                s.wheelRadius = 0.277f; s.tyreWidth = 0.155f; s.grip = 0.87f;
+                s.travel = 0.17f; s.frequencyFront = 1.35f; s.frequencyRear = 1.48f; s.damping = 0.35f; s.antiRollFront = 6000; s.antiRollRear = 2500;
+                s.maxSteer = 38; s.brakeForce = 8900; s.brakeFront = 0.73f; s.handbrakeForce = 4300; s.abs = true;
+                s.engineSound = "i4_light"; s.enginePitch = 1.04f;
+                break;
+            case "cobalt":
+                s.brand = "TULPOR"; s.displayName = "Sardor"; s.blurb = "1.5, 106 ot kuchi. Katta yukxona, yumshoq yurish.";
+                s.paints = new[] { White, Silver, Black, Grey, Blue, Wine }; s.trafficShare = 0.18f;
+                s.mass = 1205; s.size = new Vector3(1.735f, 1.514f, 4.479f); s.wheelbase = 2.620f; s.trackFront = 1.507f; s.trackRear = 1.506f;
+                s.cogHeight = 0.56f; s.frontWeight = 0.60f; s.dragCd = 0.33f; s.frontalArea = 2.26f;
+                s.idleRpm = 780; s.redlineRpm = 6300; s.engineInertia = 0.13f; s.engineBrake = 40;
+                s.torque = Curve(600, 74, 1200, 106, 2000, 124, 3000, 137, 3800, 141, 5000, 136, 5800, 129, 6400, 108, 7200, 45);
+                s.gears = new[] { 3.727f, 1.960f, 1.323f, 0.946f, 0.756f }; s.reverseGear = 3.308f; s.finalDrive = 4.18f;
+                s.wheelRadius = 0.307f; s.tyreWidth = 0.190f; s.grip = 0.89f;
+                s.travel = 0.19f; s.frequencyFront = 1.24f; s.frequencyRear = 1.38f; s.damping = 0.33f; s.antiRollFront = 7000; s.antiRollRear = 2500;
+                s.maxSteer = 37; s.brakeForce = 10800; s.brakeFront = 0.72f; s.handbrakeForce = 5300; s.abs = true;
+                s.engineSound = "i4_small"; s.enginePitch = 0.97f;
+                break;
+            case "onix":
+                s.brand = "TULPOR"; s.displayName = "Lochin"; s.blurb = "1.2 turbo, 132 ot kuchi, avtomat. Yengil va o'ynoqi.";
+                s.paints = new[] { White, Grey, Black, Silver, Blue, Red }; s.trafficShare = 0.12f;
+                s.mass = 1192; s.size = new Vector3(1.730f, 1.471f, 4.474f); s.wheelbase = 2.600f; s.trackFront = 1.506f; s.trackRear = 1.510f;
+                s.cogHeight = 0.54f; s.frontWeight = 0.61f; s.dragCd = 0.32f; s.frontalArea = 2.10f; s.efficiency = 0.79f; s.shiftTime = 0.28f;
+                s.idleRpm = 750; s.redlineRpm = 6000; s.engineInertia = 0.12f; s.engineBrake = 37;
+                s.torque = Curve(600, 85, 1200, 130, 1600, 168, 2000, 190, 3000, 192, 4000, 189, 5000, 178, 5500, 168.5f, 6100, 132, 6900, 50);
+                s.gears = new[] { 4.449f, 2.908f, 1.893f, 1.446f, 1.000f, 0.742f }; s.reverseGear = 2.871f; s.finalDrive = 3.14f;
+                s.wheelRadius = 0.303f; s.tyreWidth = 0.190f; s.grip = 0.91f;
+                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.45f; s.damping = 0.35f; s.antiRollFront = 9000; s.antiRollRear = 4000;
+                s.maxSteer = 37; s.brakeForce = 10900; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
+                s.engineSound = "i3_turbo"; s.enginePitch = 1.04f;
+                break;
+            case "tracker":
+                s.brand = "TULPOR"; s.displayName = "Burgut"; s.blurb = "1.2 turbo, 133 ot kuchi. Baland va tez krossover.";
+                s.paints = new[] { White, Black, Grey, Silver, Red, Blue }; s.trafficShare = 0.10f;
+                s.mass = 1346; s.size = new Vector3(1.791f, 1.626f, 4.270f); s.wheelbase = 2.570f; s.trackFront = 1.545f; s.trackRear = 1.550f;
+                s.cogHeight = 0.62f; s.frontWeight = 0.61f; s.dragCd = 0.352f; s.frontalArea = 2.33f; s.efficiency = 0.92f; s.shiftTime = 0.20f;
+                s.idleRpm = 750; s.redlineRpm = 6000; s.engineInertia = 0.13f; s.engineBrake = 38;
+                s.torque = Curve(600, 88, 1200, 135, 1600, 176, 2000, 198, 3000, 202, 4000, 197, 5000, 183, 5500, 170, 6100, 134, 6900, 50);
+                s.gears = new[] { 4.449f, 2.908f, 1.893f, 1.446f, 1.000f, 0.742f }; s.reverseGear = 2.871f; s.finalDrive = 3.14f;
+                s.wheelRadius = 0.326f; s.tyreWidth = 0.215f; s.grip = 0.92f;
+                s.travel = 0.20f; s.frequencyFront = 1.30f; s.frequencyRear = 1.42f; s.damping = 0.36f; s.antiRollFront = 9000; s.antiRollRear = 4000;
+                s.maxSteer = 36; s.brakeForce = 12600; s.brakeFront = 0.71f; s.handbrakeForce = 5900; s.abs = true;
+                s.engineSound = "i3_turbo"; s.enginePitch = 1f;
+                break;
+            case "tico":
+                s.brand = "DEV"; s.displayName = "Chumoli"; s.blurb = "0.8, 41 ot kuchi. 640 kilo, hamma joyga sig'adi.";
+                s.paints = new[] { White, Red, Sky, Green, Beige, Silver }; s.trafficShare = 0.08f;
+                s.mass = 715; s.size = new Vector3(1.400f, 1.395f, 3.340f); s.wheelbase = 2.335f; s.trackFront = 1.220f; s.trackRear = 1.200f;
+                s.cogHeight = 0.52f; s.frontWeight = 0.61f; s.dragCd = 0.36f; s.frontalArea = 1.68f;
+                s.idleRpm = 900; s.redlineRpm = 6300; s.engineInertia = 0.075f; s.engineBrake = 21;
+                s.torque = Curve(600, 36, 1200, 49, 2000, 57, 3000, 60, 4000, 58.5f, 5000, 55, 5500, 52, 6400, 41, 7000, 20);
+                s.gears = new[] { 3.818f, 2.210f, 1.423f, 1.029f, 0.837f }; s.reverseGear = 3.583f; s.finalDrive = 4.35f;
+                s.wheelRadius = 0.253f; s.tyreWidth = 0.135f; s.grip = 0.83f;
+                s.travel = 0.16f; s.frequencyFront = 1.45f; s.frequencyRear = 1.60f; s.damping = 0.31f; s.antiRollFront = 5000; s.antiRollRear = 1500;
+                s.maxSteer = 37; s.brakeForce = 5700; s.brakeFront = 0.73f; s.handbrakeForce = 2900;
+                s.engineSound = "i3_tiny"; s.enginePitch = 1f;
+                break;
+            case "damas":
+                s.brand = "DEV"; s.displayName = "Karvon"; s.blurb = "0.8, 38 ot kuchi, orqa yuritma. Bozorning ishchi oti."; s.efficiency = 0.92f;
+                s.paints = new[] { White, White, Silver, Sky, Beige }; s.trafficShare = 0.14f; s.drive = DriveType.RearWheel;
+                s.mass = 895; s.size = new Vector3(1.400f, 1.920f, 3.485f); s.wheelbase = 1.840f; s.trackFront = 1.210f; s.trackRear = 1.200f;
+                s.cogHeight = 0.66f; s.frontWeight = 0.52f; s.dragCd = 0.43f; s.frontalArea = 2.25f;
+                s.idleRpm = 900; s.redlineRpm = 6000; s.engineInertia = 0.075f; s.engineBrake = 21;
+                s.torque = Curve(600, 38, 1200, 53, 2000, 61, 3000, 64, 4000, 60, 5000, 53.5f, 5600, 46, 6200, 36, 6800, 16);
+                s.gears = new[] { 3.428f, 2.109f, 1.379f, 1.000f, 0.795f }; s.reverseGear = 3.600f; s.finalDrive = 5.125f;
+                s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.76f;
+                s.travel = 0.17f; s.frequencyFront = 1.55f; s.frequencyRear = 1.75f; s.damping = 0.33f; s.antiRollFront = 11000; s.antiRollRear = 0;
+                s.maxSteer = 38; s.brakeForce = 6400; s.brakeFront = 0.66f; s.handbrakeForce = 3700;
+                s.engineSound = "i3_tiny"; s.enginePitch = 0.94f;
+                break;
+            case "vaz2104":
+                s.displayName = "To‘rtlik"; s.blurb = "1.5, 71 ot kuchi, orqa yuritma. Eski do'st.";
+                s.paints = new[] { White, Beige, Green, Red, Sky, Blue }; s.trafficShare = 0.06f; s.drive = DriveType.RearWheel;
+                s.mass = 1130; s.size = new Vector3(1.620f, 1.443f, 4.115f); s.wheelbase = 2.424f; s.trackFront = 1.365f; s.trackRear = 1.321f;
+                s.cogHeight = 0.56f; s.frontWeight = 0.52f; s.dragCd = 0.50f; s.frontalArea = 1.90f; s.shiftTime = 0.36f;
+                s.idleRpm = 850; s.redlineRpm = 6000; s.engineInertia = 0.17f; s.engineBrake = 38;
+                s.torque = Curve(600, 60, 1200, 82, 2000, 96, 3400, 104, 4400, 99, 5600, 89.5f, 6100, 74, 6800, 32);
+                s.gears = new[] { 3.670f, 2.100f, 1.360f, 1.000f, 0.820f }; s.reverseGear = 3.530f; s.finalDrive = 4.10f;
+                s.wheelRadius = 0.282f; s.tyreWidth = 0.175f; s.grip = 0.84f;
+                s.travel = 0.20f; s.frequencyFront = 1.25f; s.frequencyRear = 1.40f; s.damping = 0.28f; s.antiRollFront = 10500; s.antiRollRear = 0;
+                s.maxSteer = 36; s.brakeForce = 8800; s.brakeFront = 0.67f; s.handbrakeForce = 5200;
+                s.engineSound = "i4_lada"; s.enginePitch = 0.95f;
+                break;
+            case "labo":
+                s.brand = "DEV"; s.displayName = "Mehnatkash"; s.blurb = "0.8, 38 ot kuchi, orqa yuritma. Yukni ko‘p ko‘tarib, kam gapiradi."; s.efficiency = 0.92f;
+                s.paints = new[] { White, White, Silver, Sky, Blue }; s.trafficShare = 0.07f; s.drive = DriveType.RearWheel;
+                s.mass = 830; s.size = new Vector3(1.400f, 1.790f, 3.495f); s.wheelbase = 1.840f; s.trackFront = 1.210f; s.trackRear = 1.200f;
+                s.cogHeight = 0.62f; s.frontWeight = 0.55f; s.dragCd = 0.44f; s.frontalArea = 2.10f;
+                s.idleRpm = 900; s.redlineRpm = 6000; s.engineInertia = 0.075f; s.engineBrake = 21;
+                s.torque = Curve(600, 38, 1200, 53, 2000, 61, 3000, 64, 4000, 60, 5000, 53.5f, 5600, 46, 6200, 36, 6800, 16);
+                s.gears = new[] { 3.428f, 2.109f, 1.379f, 1.000f, 0.795f }; s.reverseGear = 3.600f; s.finalDrive = 5.125f;
+                s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.75f;
+                s.travel = 0.17f; s.frequencyFront = 1.55f; s.frequencyRear = 1.85f; s.damping = 0.33f; s.antiRollFront = 11000; s.antiRollRear = 0;
+                s.maxSteer = 38; s.brakeForce = 5900; s.brakeFront = 0.68f; s.handbrakeForce = 3300;
+                s.engineSound = "i3_tiny"; s.enginePitch = 0.96f;
+                break;
+            case "lacetti":
+                s.brand = "DEV"; s.displayName = "Jayron"; s.blurb = "1.6 16V, 109 ot kuchi. Yengil qadam, keng salon.";
+                s.paints = new[] { Silver, White, Black, Grey, Blue, Beige }; s.trafficShare = 0.10f;
+                s.mass = 1245; s.size = new Vector3(1.725f, 1.445f, 4.500f); s.wheelbase = 2.600f; s.trackFront = 1.480f; s.trackRear = 1.480f;
+                s.cogHeight = 0.54f; s.frontWeight = 0.61f; s.dragCd = 0.33f; s.frontalArea = 2.09f;
+                s.idleRpm = 800; s.redlineRpm = 6400; s.engineInertia = 0.14f; s.engineBrake = 41;
+                s.torque = Curve(600, 78, 1200, 112, 2000, 130, 3000, 143, 4000, 150, 5000, 144, 5800, 132, 6500, 104, 7200, 42);
+                s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.971f, 0.763f }; s.reverseGear = 3.333f; s.finalDrive = 4.176f;
+                s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.91f;
+                s.travel = 0.18f; s.frequencyFront = 1.30f; s.frequencyRear = 1.42f; s.damping = 0.34f; s.antiRollFront = 9000; s.antiRollRear = 5000;
+                s.maxSteer = 37; s.brakeForce = 11400; s.brakeFront = 0.70f; s.handbrakeForce = 5600; s.abs = true;
+                s.engineSound = "i4_small"; s.enginePitch = 1.02f;
+                break;
+            case "gentra":
+                s.brand = "DEV"; s.displayName = "Safar"; s.blurb = "1.5, 107 ot kuchi. Uzoq yo‘lga eng yaxshi hamroh.";
+                s.paints = new[] { White, White, Silver, Black, Grey, Wine }; s.trafficShare = 0.16f;
+                s.mass = 1290; s.size = new Vector3(1.725f, 1.445f, 4.520f); s.wheelbase = 2.600f; s.trackFront = 1.480f; s.trackRear = 1.480f;
+                s.cogHeight = 0.54f; s.frontWeight = 0.60f; s.dragCd = 0.33f; s.frontalArea = 2.09f;
+                s.idleRpm = 780; s.redlineRpm = 6200; s.engineInertia = 0.14f; s.engineBrake = 40;
+                s.torque = Curve(600, 74, 1200, 106, 2000, 124, 3000, 137, 3800, 141, 5000, 137, 5800, 130, 6400, 106, 7100, 42);
+                s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 4.18f;
+                s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.90f;
+                s.travel = 0.18f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.34f; s.antiRollFront = 8500; s.antiRollRear = 4500;
+                s.maxSteer = 37; s.brakeForce = 11600; s.brakeFront = 0.70f; s.handbrakeForce = 5700; s.abs = true;
+                s.engineSound = "i4_small"; s.enginePitch = 0.97f;
+                break;
+            case "malibu1":
+                s.brand = "TULPOR"; s.displayName = "Sulton 1"; s.blurb = "2.4, 167 ot kuchi. Katta, og‘ir va sokin.";
+                s.paints = new[] { Black, White, Silver, Grey, Blue }; s.trafficShare = 0.05f;
+                s.mass = 1620; s.size = new Vector3(1.855f, 1.465f, 4.865f); s.wheelbase = 2.737f; s.trackFront = 1.574f; s.trackRear = 1.577f;
+                s.cogHeight = 0.55f; s.frontWeight = 0.61f; s.dragCd = 0.30f; s.frontalArea = 2.28f; s.efficiency = 0.86f; s.shiftTime = 0.26f;
+                s.idleRpm = 700; s.redlineRpm = 6500; s.engineInertia = 0.18f; s.engineBrake = 58;
+                s.torque = Curve(600, 118, 1200, 165, 2000, 195, 3000, 213, 4600, 225, 5400, 215, 5900, 200, 6500, 165, 7200, 65);
+                s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.943f; s.finalDrive = 2.89f;
+                s.wheelRadius = 0.335f; s.tyreWidth = 0.225f; s.grip = 0.94f;
+                s.travel = 0.18f; s.frequencyFront = 1.18f; s.frequencyRear = 1.30f; s.damping = 0.37f; s.antiRollFront = 13000; s.antiRollRear = 7000;
+                s.maxSteer = 36; s.brakeForce = 15600; s.brakeFront = 0.69f; s.handbrakeForce = 7200; s.abs = true;
+                s.engineSound = "i4_big"; s.enginePitch = 1.0f;
+                break;
+            case "malibu2":
+                s.brand = "TULPOR"; s.displayName = "Sulton 2"; s.blurb = "2.0 turbo, 253 ot kuchi. Ko‘chaning sultoni.";
+                s.paints = new[] { White, Black, Grey, Silver, Wine, Blue }; s.trafficShare = 0.06f;
+                s.mass = 1600; s.size = new Vector3(1.855f, 1.461f, 4.930f); s.wheelbase = 2.829f; s.trackFront = 1.592f; s.trackRear = 1.592f;
+                s.cogHeight = 0.54f; s.frontWeight = 0.60f; s.dragCd = 0.28f; s.frontalArea = 2.28f; s.efficiency = 0.88f; s.shiftTime = 0.20f;
+                s.idleRpm = 700; s.redlineRpm = 6400; s.engineInertia = 0.17f; s.engineBrake = 52;
+                s.torque = Curve(600, 130, 1200, 215, 1600, 300, 2000, 350, 3000, 353, 4000, 352, 5000, 344, 5400, 330, 6000, 285, 6500, 225, 7200, 80);
+                s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.940f; s.finalDrive = 2.77f;
+                s.wheelRadius = 0.339f; s.tyreWidth = 0.245f; s.grip = 0.98f;
+                s.travel = 0.17f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.40f; s.antiRollFront = 14500; s.antiRollRear = 8000;
+                s.maxSteer = 36; s.brakeForce = 16800; s.brakeFront = 0.68f; s.handbrakeForce = 7400; s.abs = true;
+                s.engineSound = "i4_turbo"; s.enginePitch = 1.0f;
+                break;
+            case "equinox":
+                s.brand = "TULPOR"; s.displayName = "Qoplon"; s.blurb = "1.5 turbo, 172 ot kuchi, to‘rt g‘ildirak yuritma. Tog‘ ham, shahar ham.";
+                s.paints = new[] { White, Black, Grey, Silver, Blue, Red }; s.trafficShare = 0.05f; s.drive = DriveType.AllWheel;
+                s.mass = 1690; s.size = new Vector3(1.843f, 1.661f, 4.652f); s.wheelbase = 2.725f; s.trackFront = 1.584f; s.trackRear = 1.588f;
+                s.cogHeight = 0.64f; s.frontWeight = 0.58f; s.dragCd = 0.34f; s.frontalArea = 2.58f; s.efficiency = 0.86f; s.shiftTime = 0.22f;
+                s.idleRpm = 720; s.redlineRpm = 6200; s.engineInertia = 0.15f; s.engineBrake = 46;
+                s.torque = Curve(600, 105, 1200, 180, 1600, 245, 2000, 274, 3000, 275, 4500, 268, 5600, 216, 6200, 175, 7000, 65);
+                s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.943f; s.finalDrive = 3.53f;
+                s.wheelRadius = 0.355f; s.tyreWidth = 0.225f; s.grip = 0.93f;
+                s.travel = 0.21f; s.frequencyFront = 1.22f; s.frequencyRear = 1.35f; s.damping = 0.37f; s.antiRollFront = 15000; s.antiRollRear = 8000;
+                s.maxSteer = 35; s.brakeForce = 16200; s.brakeFront = 0.68f; s.handbrakeForce = 7300; s.abs = true;
+                s.engineSound = "i4_turbo"; s.enginePitch = 1.10f;
+                break;
+            case "bus":
+                s.displayName = "Avtobus"; s.blurb = "12 metr, 300 ot kuchi, 13 tonna. Shoshilmaydi.";
+                s.paints = new[] { White, BusGreen }; s.trafficShare = 0.04f; s.drive = DriveType.RearWheel;
+                s.mass = 14800; s.size = new Vector3(2.550f, 3.120f, 12.134f); s.wheelbase = 5.900f; s.trackFront = 2.100f; s.trackRear = 1.850f;
+                s.cogHeight = 1.12f; s.frontWeight = 0.38f; s.dragCd = 0.62f; s.frontalArea = 7.4f; s.efficiency = 0.79f; s.shiftTime = 0.60f;
+                s.idleRpm = 600; s.redlineRpm = 2300; s.engineInertia = 1.6f; s.engineBrake = 360;
+                s.torque = Curve(400, 320, 800, 680, 1200, 1080, 1600, 1100, 2000, 980, 2200, 910, 2400, 640, 2700, 200);
+                s.gears = new[] { 3.364f, 1.909f, 1.421f, 1.000f, 0.720f }; s.reverseGear = 4.235f; s.finalDrive = 6.45f;
+                s.wheelRadius = 0.465f; s.tyreWidth = 0.300f; s.grip = 0.70f;
+                s.travel = 0.22f; s.frequencyFront = 1.15f; s.frequencyRear = 1.20f; s.damping = 0.30f; s.antiRollFront = 110000; s.antiRollRear = 130000;
+                s.maxSteer = 48; s.brakeForce = 82000; s.brakeFront = 0.50f; s.handbrakeForce = 52000; s.abs = true;
+                s.engineSound = "bus"; s.enginePitch = 1f;
+                break;
+        }
+    }
+}

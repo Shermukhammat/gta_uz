@@ -1,0 +1,29 @@
+<b>UZ DRIVE</b>
+Toshkentga o‘xshatib yasalgan o‘yin shahri. Barcha mashina, do‘kon va kompaniya nomlari o‘ylab topilgan.
+
+<b>Mashinalar</b>
+Quyidagi 3D modellar asosida qayta ishlangan (CC BY 4.0, o‘zgartirilgan):
+Legenda 1 va To‘rtlik: sMoKi, sketchfab.com/vsevolod_smoki (90006f59fd594d2b95f1469f651491f1, ba563a31b4754a66a5f0e7f893145922)
+Legenda 2: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f)
+Legenda 3: creativelion (0b2cf39c664043ccbdb5fa0261ae5644)
+Chumoli va Karvon: Jamshidbek (d9c29cddd29847b49682be539fa79cfc, 35c6a1c8e09a4b18a122fc50841c9ff0)
+Avtobus: own.guest (14fe03d792914d51b6c6250b393c44fd)
+Havola: sketchfab.com/models/ va qavs ichidagi raqam. Litsenziya: creativecommons.org/licenses/by/4.0
+
+<b>Shahar</b>
+Uylar, yodgorliklar, daraxtlar va belgilar shu o‘yin uchun yasalgan.
+Panel uylarning beton fotosi: Colin.Greenall (sketchfab.com/models/05229ac1d1f94e6c8cacaad91110c602), CC BY 4.0, o‘zgartirilgan.
+Teksturalar: ambientCG va Poly Haven (CC0).
+
+<b>Odamlar</b>
+Tana, kiyim va soch asosi: MakeHuman va uning hamjamiyati (CC0).
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+<b>Ovoz va musiqa</b>
+Hammasi shu o‘yin uchun yaratilgan.
+
+<b>Shriftlar</b>
+Barlow Condensed, Red Hat Display, Poppins, Anton, Montserrat, Roboto, Lora (SIL Open Font License)
+
+<b>Dvijok</b>
+Unity

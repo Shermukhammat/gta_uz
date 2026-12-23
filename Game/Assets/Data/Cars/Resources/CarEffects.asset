@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f65083cba67d5b46aadb926d497b49a, type: 3}
+  m_Name: CarEffects
+  m_EditorClassIdentifier: UZ.Game::CarEffectAssets
+  skid: {fileID: 2100000, guid: 81ff66b35e7008e42b85492a64207084, type: 2}
+  smoke: {fileID: 2100000, guid: 43c45f71b32c46a47b125329bd4cf241, type: 2}
+  shadow: {fileID: 2100000, guid: c126e427427bf4641915f82095ae814d, type: 2}

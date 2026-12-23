@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: spark
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: spark
+  brand: TULPOR
+  displayName: Chaqqon
+  blurb: 1.25, 85 ot kuchi. Kichkina, yengil, shaharga mos.
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.6117647, g: 0.105882354, b: 0.105882354, a: 1}
+  - {r: 0.49803922, g: 0.6392157, b: 0.7490196, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  trafficShare: 0.16
+  playable: 1
+  price: 0
+  manualShare: 0.45
+  mass: 1015
+  size: {x: 1.597, y: 1.522, z: 3.64}
+  wheelbase: 2.375
+  trackFront: 1.41
+  trackRear: 1.417
+  cogHeight: 0.55
+  frontWeight: 0.62
+  dragCd: 0.35
+  frontalArea: 2.05
+  idleRpm: 780
+  redlineRpm: 6700
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 58
+      inSlope: 0.043333333
+      outSlope: 0.043333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 84
+      inSlope: 0.030416667
+      outSlope: 0.030416667
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 98
+      inSlope: 0.01325
+      outSlope: 0.01325
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 107
+      inSlope: 0.0069999998
+      outSlope: 0.0069999998
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 4200
+      value: 113
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5400
+      value: 104
+      inSlope: -0.00925
+      outSlope: -0.00925
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6400
+      value: 93
+      inSlope: -0.021333333
+      outSlope: -0.021333333
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7000
+      value: 74
+      inSlope: -0.047261905
+      outSlope: -0.047261905
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7700
+      value: 30
+      inSlope: -0.06285714
+      outSlope: -0.06285714
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.1
+  engineBrake: 34
+  drive: 0
+  gears:
+  - 3.538
+  - 1.864
+  - 1.242
+  - 0.974
+  - 0.78
+  reverseGear: 3.333
+  finalDrive: 4.35
+  shiftTime: 0.3
+  efficiency: 0.9
+  wheelRadius: 0.277
+  tyreWidth: 0.155
+  grip: 0.87
+  travel: 0.17
+  frequencyFront: 1.35
+  frequencyRear: 1.48
+  damping: 0.35
+  antiRollFront: 6000
+  antiRollRear: 2500
+  maxSteer: 38
+  brakeForce: 8900
+  brakeFront: 0.73
+  handbrakeForce: 4300
+  abs: 1
+  engineSound: i4_light
+  enginePitch: 1.04

@@ -1,78 +1,476 @@
+using System;
 using UnityEngine;
 
-/// Third-person follow camera.
-/// - Follows behind the car with smooth yaw, no positional lag; FOV and distance grow with speed.
-/// - Orbit: swipe on empty screen (CameraOrbitPad) or mouse-drag in the editor to look around the car.
-///   After release it waits a moment, then glides back behind the car.
-/// - Pinch (or mouse wheel) zooms between minDistance and maxDistance.
-/// - A sphere cast keeps the camera out of the ground and walls.
+/// The views in the car, in the order of the camera button.
+public enum CameraView { Near, Far, Driver, Bonnet }
+
+/// The player's camera, in the car and on foot.
+/// - Chase near / far: behind the car without lag; turns a little later than the car, looks into a slide, leans on the
+///   road slope, moves back when the car pulls away and closer when it brakes. Distance and height fit the size of the car.
+/// - Driver: through the driver's eyes. The head leans in bends, nods under braking and over bumps, and looks a little into the bend.
+/// - Bonnet: fixed to the car, so you feel roll and dive.
+/// - On foot: free orbit around the person, or through the person's eyes.
+/// - Swipe on empty screen (CameraOrbitPad) looks around, pinch or mouse wheel zooms, a sphere cast keeps it out of walls.
+/// Follow() starts it, Release() leaves the camera to somebody else (menu). GameInput.CameraDown changes the view; the choice
+/// is kept on the device, one for the car and one for walking.
 [RequireComponent(typeof(Camera))]
+[DefaultExecutionOrder(200)]
 public class ChaseCamera : MonoBehaviour
 {
+    [Tooltip("Old prototype scene only. New code calls Follow().")]
     public CarController car;
+    public CameraView view = CameraView.Near;
 
-    [Header("Follow")]
-    public float distance = 3.9f;
+    [Header("Chase (numbers for a 4.5 m sedan, other sizes are worked out)")]
+    public float distance = 4.5f;
     public float height = 1.45f;
     public float lookHeight = 0.95f;
-    [Tooltip("Aim this far in front of the car, so the car sits low in the frame (Forza-style).")]
+    [Tooltip("Aim this far in front of the car, so the car sits low in the frame.")]
     public float lookAhead = 3.5f;
-    public float yawSmooth = 5f;
+    public float farDistance = 6.6f, farHeight = 2.15f;
+    public float yawSmooth = 5.5f;
     public float fovMin = 56f, fovMax = 68f, fovAtKmh = 150f;
-    public float extraDistanceAtTop = 1.2f;
+    public float extraDistanceAtTop = 1.1f;
+    [Range(0f, 1f)] public float slideLook = 0.4f;     // how much the view follows the way the car slides
+
+    [Header("Driver's eye (place: CarRig.driverEye)")]
+    public float eyeFov = 62f;
+    public float eyeTilt = 4f;                         // looks this much down, degrees
+    public float eyeSide = 100f, eyeUp = 25f, eyeDown = 35f;      // how far a swipe turns the head
+    [Range(0f, 2f)] public float headMove = 1f;        // lean, nod and look into the bend
+
+    [Header("Bonnet")]
+    public float bonnetFov = 62f;
+
+    [Header("On foot")]
+    public float walkDistance = 3.1f, walkHeight = 1.5f, walkFov = 58f;
+    [Tooltip("Through the person's eyes: the eyes or the head bone. Empty = eyeHeight above the feet.")]
+    public Transform eye;
+    public float eyeHeight = 1.62f, eyeWalkFov = 66f, eyeWalkPitch = 75f;
 
     [Header("Orbit (swipe)")]
-    public float degreesPerScreenHeight = 220f;   // swipe the full screen height = 220 degrees
-    public float minPitch = -5f, maxPitch = 40f;  // total camera pitch limits
-    public float returnDelay = 1.5f;              // at standstill
-    public float returnDelayAtSpeed = 0.5f;       // at fovAtKmh and above
-    public float returnSmooth = 2.5f;
+    public float degreesPerScreenHeight = 220f;        // swipe the full screen height = 220 degrees
+    public float minPitch = -5f, maxPitch = 42f;
+    public float walkMinPitch = -28f, walkMaxPitch = 60f;
+    public float returnDelay = 1.5f, returnDelayAtSpeed = 0.5f, returnSmooth = 2.5f;
 
     [Header("Zoom (pinch / wheel)")]
-    public float minDistance = 3f, maxDistance = 9f;
+    public float minZoom = -1.2f, maxZoom = 4.5f;      // metres added to the distance
 
-    [Header("Collision")]
+    [Header("Life")]
+    [Range(0f, 2f)] public float shake = 1f;
     public float collisionRadius = 0.25f;
-    public LayerMask collisionMask = ~(1 << 2);   // everything except "Ignore Raycast" (the car lives there)
-    public bool logCollisions = true;
-    float nextLog;
+    [Tooltip("Keep the chosen views on the device. Off in test scenes.")]
+    public bool remember = true;
+
+    const string CarKey = "camera.car", WalkKey = "camera.walk";
+    const float HeadClip = 0.06f, BonnetClip = 0.08f;       // near plane: the dashboard or the bonnet is only a hand away
+    const float NeckToEye = 0.09f;
 
     Camera cam;
-    Rigidbody carBody;
-    Vector3 dir;
-    float orbitYaw, orbitPitch;
-    float userDistance;
-    float releaseTimer;
+    Transform target;
+    ICar ride;
+    bool onFoot, following, placed, walkInHead;
+    float carLength = 4.5f, carHeight = 1.39f, frontAxle = 1.2f;
+
+    Vector3 dir = Vector3.forward, lastTarget;
+    float orbitYaw, orbitPitch, zoom, releaseTimer, slope, pivotY, pull, lastSpeed, clear = 99f, knock, walkYaw, walkPitch = 12f;
     int dragging;
+    float nearClip = 0.2f;
+    Vector3 slowSpeed, head;                               // driver: pull on the head in car axes, m/s2. On foot: eyes from the feet, m
+    float bend;                                            // degrees the driver looks into the bend
     readonly RaycastHit[] hits = new RaycastHit[8];
+
+    // running blend from an older pose
+    float blend = 1f, blendTime = 1f, fromFov;
+    bool fromWorld, straight;
+    Vector3 fromPos; Quaternion fromRot;
+
+    struct Pose { public Vector3 pos; public Quaternion rot; public float fov; }
+
+    public bool Following => following && target;
+    public bool OnFoot => onFoot;
+    public Transform Target => target;
+
+    /// The camera sits in the head of the player, in the car or on foot: that head must not be drawn.
+    public bool FirstPerson { get; private set; }
+    public event Action<bool> FirstPersonChanged;
+
+    /// On foot: through the person's eyes.
+    public bool WalkInHead => walkInHead;
+    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver);
 
     void Awake()
     {
-        cam = GetComponent<Camera>();
-        userDistance = distance;
+        if (cam) return;
+        cam = GetComponent<Camera>(); nearClip = cam.nearClipPlane;
+        if (!remember) return;
+        view = (CameraView)Mathf.Clamp(PlayerPrefs.GetInt(CarKey, (int)view), 0, (int)CameraView.Bonnet);
+        walkInHead = PlayerPrefs.GetInt(WalkKey, 0) == 1;
     }
 
     void Start()
     {
-        if (car)
-        {
-            dir = Flat(car.transform.forward);
-            carBody = car.GetComponent<Rigidbody>();
-            // Car on "Ignore Raycast" so the camera's collision check never hits the car itself.
-            foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.layer = 2;
-        }
+        if (car && !target) Follow(car.transform, false);
         EnsureOrbitPad();
     }
 
-    /// Adds the invisible swipe area behind the touch buttons if the scene doesn't have one yet,
-    /// so the orbit camera works without re-running Prototype > Setup All.
+    void OnDestroy() { if (ride != null) ride.Impact -= Hit; }
+
+    // ------------------------------------------------------------------ used by the game
+    /// Follow a car (onFoot false) or a person (true). Glides from where the camera is now.
+    public void Follow(Transform newTarget, bool walking)
+    {
+        if (!newTarget || (following && target == newTarget && onFoot == walking)) return;
+        Awake();
+        bool wasFree = !following, wasInHead = InHead, near = (transform.position - newTarget.position).sqrMagnitude < 200f * 200f;
+        if (ride != null) ride.Impact -= Hit;
+
+        target = newTarget; onFoot = walking; following = true;
+        ride = walking ? null : newTarget.GetComponent<ICar>();
+        if (ride != null)
+        {
+            ride.Impact += Hit;
+            var spec = ride.Spec; var rig = ride.Rig;
+            carLength = rig && rig.bounds.size.z > 1f ? rig.bounds.size.z : spec ? spec.size.z : 4.5f;
+            carHeight = rig && rig.bounds.size.y > 0.5f ? rig.bounds.size.y : spec ? spec.size.y : 1.39f;
+            frontAxle = spec ? spec.wheelbase * 0.5f : 1.2f;
+        }
+        walkYaw = placed ? transform.eulerAngles.y : newTarget.eulerAngles.y; walkPitch = walkInHead ? eyeTilt : 12f;
+        Settle();
+        // Into or out of a head the picture cuts: a glide would fly through the roof of the car or through a face.
+        if (placed && near && InHead == wasInHead) StartBlend(wasFree ? 1f : 0.65f, true); else blend = 1f;
+        placed = true;
+        Announce();
+    }
+
+    /// Stop moving the camera, for a menu or a film. The next Follow glides back from wherever it is then.
+    public void Release() { following = false; placed = true; Announce(); }
+
+    /// The view in the car. Also valid while walking or in a menu: it counts from the next drive on.
+    public void SetView(CameraView v)
+    {
+        if (v == view) return;
+        bool wasInHead = InHead;
+        view = v; Keep(CarKey, (int)v);
+        if (Following && !onFoot) Switch(wasInHead);
+    }
+
+    /// The view on foot: true = through the person's eyes.
+    public void SetWalkView(bool inHead)
+    {
+        if (inHead == walkInHead) return;
+        bool wasInHead = InHead;
+        walkInHead = inHead; Keep(WalkKey, inHead ? 1 : 0);
+        if (!Following || !onFoot) return;
+        walkPitch = inHead ? eyeTilt : 12f;
+        Switch(wasInHead);
+    }
+
+    /// What the camera button does.
+    public void NextView()
+    {
+        if (onFoot) SetWalkView(!walkInHead);
+        else SetView((CameraView)(((int)view + 1) % 4));
+    }
+
+    void Switch(bool wasInHead)
+    {
+        if (InHead == wasInHead) StartBlend(0.45f, false); else blend = 1f;
+        Settle();
+        Announce();
+    }
+
+    void Keep(string key, int value)
+    {
+        if (!remember) return;
+        PlayerPrefs.SetInt(key, value); PlayerPrefs.Save();
+    }
+
+    void Announce()
+    {
+        bool on = InHead;
+        if (on == FirstPerson) return;
+        FirstPerson = on;
+        FirstPersonChanged?.Invoke(on);
+    }
+
+    // ---- called by CameraOrbitPad -------------------------------------------------
+    public void BeginOrbit() { dragging++; }
+    public void EndOrbit() { dragging = Mathf.Max(0, dragging - 1); releaseTimer = 0f; }
+
+    public void Orbit(Vector2 screenDelta)
+    {
+        float k = degreesPerScreenHeight / Mathf.Max(1f, Screen.height);
+        releaseTimer = 0f;
+        if (onFoot)
+        {
+            walkYaw = Mathf.Repeat(walkYaw + screenDelta.x * k, 360f);
+            walkPitch = Mathf.Clamp(walkPitch - screenDelta.y * k, walkInHead ? -eyeWalkPitch : walkMinPitch, walkInHead ? eyeWalkPitch : walkMaxPitch);
+            return;
+        }
+        orbitYaw += screenDelta.x * k; orbitPitch -= screenDelta.y * k;
+        if (view == CameraView.Driver) LimitHead(); else orbitYaw = Mathf.Repeat(orbitYaw + 180f, 360f) - 180f;
+    }
+
+    void LimitHead()
+    {
+        orbitYaw = Mathf.Clamp(orbitYaw, -eyeSide, eyeSide); orbitPitch = Mathf.Clamp(orbitPitch, -eyeUp, eyeDown);
+    }
+
+    /// Positive = move the camera further away (metres).
+    public void Zoom(float metres) { if (!InHead) zoom = Mathf.Clamp(zoom + metres, minZoom, maxZoom); }
+
+    // ------------------------------------------------------------------ every frame
+    void LateUpdate() => Step(Time.deltaTime);
+
+    /// One picture. Tests call it themselves.
+    public void Step(float dt)
+    {
+        if (!following) return;
+        if (!target) { following = false; Announce(); return; }
+        MouseWheel();
+        if (GameInput.CameraDown && !Game.Paused) NextView();
+        if ((target.position - lastTarget).sqrMagnitude > 15f * 15f) Settle();       // the target was moved to another place
+        lastTarget = target.position;
+        if (dragging == 0) releaseTimer += dt;
+
+        Pose p = onFoot ? (walkInHead ? WalkEyes(dt) : Walk(dt)) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
+        if (blend < 1f) p = Glide(p, dt);
+        transform.SetPositionAndRotation(p.pos, p.rot);
+        cam.fieldOfView = p.fov;
+        float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && view == CameraView.Bonnet ? BonnetClip : nearClip);
+        if (cam.nearClipPlane != clip) cam.nearClipPlane = clip;
+    }
+
+    /// From the old pose to the new one on an arc around the target, not through it, with the target in view on the way.
+    Pose Glide(Pose to, float dt)
+    {
+        blend = Mathf.Min(1f, blend + dt / blendTime);
+        float k = blend * blend * (3f - 2f * blend);
+        Quaternion yaw = Quaternion.Euler(0f, target.eulerAngles.y, 0f);
+        Vector3 centre = target.position, a = fromWorld ? fromPos - centre : yaw * fromPos, b = to.pos - centre;
+        Quaternion r = fromWorld ? fromRot : yaw * fromRot;
+        if (straight) return new Pose { pos = centre + Vector3.Lerp(a, b, k), rot = Quaternion.Slerp(r, to.rot, k), fov = Mathf.Lerp(fromFov, to.fov, k) };
+
+        float angleA = Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, turn = Mathf.DeltaAngle(angleA, Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg);
+        float reach = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, k), angle = (angleA + turn * k) * Mathf.Deg2Rad;
+        Vector3 pos = Mathf.Abs(turn) < 25f ? centre + Vector3.Lerp(a, b, k)
+            : centre + new Vector3(Mathf.Sin(angle) * reach, Mathf.Lerp(a.y, b.y, k), Mathf.Cos(angle) * reach);
+
+        Quaternion rot = Quaternion.Slerp(r, to.rot, k);
+        float watch = Mathf.Sin(k * Mathf.PI) * Mathf.Clamp01((Mathf.Abs(turn) - 25f) / 50f);
+        if (watch > 0f) rot = Quaternion.Slerp(rot, Quaternion.LookRotation(centre + Vector3.up * lookHeight - pos, Vector3.up), watch);
+        return new Pose { pos = pos, rot = rot, fov = Mathf.Lerp(fromFov, to.fov, k) };
+    }
+
+    static float Ease(float speed, float dt) => 1f - Mathf.Exp(-speed * dt);
+
+    static Vector3 Flat(Vector3 v) { v.y = 0f; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward; }
+
+    /// Forget all smoothing: used when the target is new or was moved.
+    void Settle()
+    {
+        dir = Flat(target.forward); slope = 0f; pivotY = target.position.y; pull = 0f; clear = 99f; knock = 0f;
+        lastSpeed = ride != null ? ride.ForwardSpeed : 0f; lastTarget = target.position; orbitYaw = orbitPitch = 0f;
+        bend = 0f; head = onFoot ? EyesFromFeet() : Vector3.zero;
+        slowSpeed = ride != null ? ride.Body.GetPointVelocity(target.TransformPoint(DriverEye)) : Vector3.zero;
+    }
+
+    void StartBlend(float seconds, bool world)
+    {
+        blend = 0f; blendTime = Mathf.Max(0.05f, seconds); fromWorld = world; straight = InHead; fromFov = cam.fieldOfView;
+        if (world) { fromPos = transform.position; fromRot = transform.rotation; return; }
+        Quaternion back = Quaternion.Inverse(Quaternion.Euler(0f, target.eulerAngles.y, 0f));
+        fromPos = back * (transform.position - target.position); fromRot = back * transform.rotation;
+    }
+
+    void ReturnOrbit(float dt, float speedK)
+    {
+        if (dragging > 0 || releaseTimer <= Mathf.Lerp(returnDelay, returnDelayAtSpeed, speedK)) return;
+        float a = Ease(returnSmooth, dt);
+        orbitYaw = Mathf.LerpAngle(orbitYaw, 0f, a); orbitPitch = Mathf.Lerp(orbitPitch, 0f, a);
+    }
+
+    Pose Chase(float dt)
+    {
+        float kmh = ride != null ? ride.SpeedKmh : 0f, speedK = Mathf.Clamp01(kmh / fovAtKmh), speed = kmh / 3.6f;
+        Vector3 ahead = Flat(target.forward);
+
+        // In a slide look partly where the car is going, not only where it points.
+        Vector3 look = ahead;
+        if (ride != null && ride.ForwardSpeed > 3f)
+        {
+            Vector3 way = Flat(ride.Body.linearVelocity);
+            look = Vector3.Slerp(ahead, way, slideLook * Mathf.Clamp01((speed - 3f) / 6f) * Mathf.Clamp01(Vector3.Dot(ahead, way) * 2f));
+        }
+        dir = Vector3.Slerp(dir, look, Ease(yawSmooth, dt)).normalized;
+        ReturnOrbit(dt, speedK);
+
+        // Slope of the road, slowly: dive and squat of the body stay visible.
+        slope = Mathf.Lerp(slope, Mathf.Asin(Mathf.Clamp(target.forward.y, -0.5f, 0.5f)) * Mathf.Rad2Deg, Ease(1.8f, dt));
+
+        // The camera feels the pull: back when accelerating, closer when braking.
+        if (dt > 0f && ride != null)
+        {
+            // Measured against a slow copy of the speed: the physics runs at 50 Hz, so a frame to frame difference would tremble.
+            lastSpeed = Mathf.Lerp(lastSpeed, ride.ForwardSpeed, Ease(5f, dt));
+            float a = Mathf.Clamp((ride.ForwardSpeed - lastSpeed) * 5f, -11f, 7f);
+            pull = Mathf.Lerp(pull, a * 0.05f, Ease(4f, dt));
+        }
+
+        // Kerbs and bumps reach the camera softened.
+        float y = target.position.y;
+        pivotY = Mathf.Clamp(Mathf.Lerp(pivotY, y, Ease(13f, dt)), y - 0.3f, y + 0.3f);
+
+        bool far = view == CameraView.Far;
+        float longer = (carLength - 4.5f) * 0.5f, taller = carHeight - 1.39f, huge = Mathf.Max(0f, taller - 0.6f);      // huge: a bus, look over its roof
+        float back = (far ? farDistance : distance) + longer + taller * 0.9f + huge * 2.4f + zoom + extraDistanceAtTop * speedK + pull;
+        float up = (far ? farHeight : height) + taller * 0.8f + huge * 1.1f + zoom * 0.12f, eye = lookHeight + taller * 0.7f;
+        back = Mathf.Max(back, carLength * 0.5f + 1f);
+
+        float rise = up - eye, radius = Mathf.Sqrt(back * back + rise * rise);
+        float basePitch = Mathf.Atan2(rise, back) * Mathf.Rad2Deg;
+        float pitch = Mathf.Clamp(basePitch + orbitPitch, minPitch, maxPitch);
+        orbitPitch = pitch - basePitch;                       // the offset does not wind up past the limits
+
+        Vector3 pivot = new Vector3(target.position.x, pivotY + eye, target.position.z);
+        float orbit = Mathf.Clamp01(Mathf.Abs(orbitYaw) / 25f + Mathf.Abs(orbitPitch) / 15f);
+        Quaternion rot = Quaternion.AngleAxis(orbitYaw, Vector3.up) * Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(pitch - slope * 0.75f * (1f - orbit), 0f, 0f);
+        Vector3 outward = rot * Vector3.back;
+        radius = KeepClear(pivot, outward, radius, dt);
+
+        Vector3 pos = pivot + outward * radius;
+        // Aim ahead of the car, fading out while looking around so the car stays in the middle.
+        Vector3 flat = Flat(pivot - pos);
+        Vector3 aim = pivot + (flat + Vector3.up * Mathf.Tan(slope * 0.75f * Mathf.Deg2Rad)) * (lookAhead * (1f - orbit));
+        return new Pose
+        {
+            pos = pos, rot = Quaternion.LookRotation(aim - pos, Vector3.up) * Shake(dt, kmh, 1f),
+            fov = Mathf.Lerp(fovMin, fovMax, speedK * (0.6f + 0.4f * speedK))
+        };
+    }
+
+    Vector3 DriverEye => ride != null && ride.Rig ? ride.Rig.driverEye : new Vector3(-0.36f, carHeight * 0.8f, 0f);
+
+    /// A head keeps part of the roll of the car away. Not when the car lies on its side or roof.
+    Quaternion Upright(float roll) => Quaternion.Slerp(Quaternion.LookRotation(target.forward, Vector3.up), target.rotation,
+        Mathf.Lerp(roll, 1f, Mathf.InverseLerp(12f, 40f, Vector3.Angle(target.up, Vector3.up))));
+
+    Pose DriverEyes(float dt)
+    {
+        float kmh = ride != null ? ride.SpeedKmh : 0f;
+        if (kmh > 6f) ReturnOrbit(dt, 1f);                   // eyes back on the road when driving; a parked driver looks where he likes
+        LimitHead();
+
+        Vector3 eyes = DriverEye;
+        if (dt > 0f && ride != null)
+        {
+            // What pulls at the head, measured against a slow copy of the speed: the physics runs at 50 Hz, so the difference
+            // from picture to picture would tremble.
+            Vector3 v = ride.Body.GetPointVelocity(target.TransformPoint(eyes));
+            slowSpeed = Vector3.Lerp(slowSpeed, v, Ease(7f, dt));
+            Vector3 tug = Quaternion.Inverse(target.rotation) * (v - slowSpeed) * 7f;
+            head = Vector3.Lerp(head, Vector3.ClampMagnitude(tug, 13f), Ease(9f, dt));
+            bend = Mathf.Lerp(bend, ride.ForwardSpeed < -0.5f ? 0f : Mathf.Clamp(ride.SteerAngle * 0.3f, -9f, 9f), Ease(3.5f, dt));
+        }
+        float look = bend * headMove * (1f - Mathf.Clamp01(Mathf.Abs(orbitYaw) / 40f));
+        Vector3 h = head * headMove;
+        Quaternion turn = Quaternion.Euler(0f, orbitYaw + look, 0f);
+        // The head turns on the neck, a hand behind the eyes, and lags behind the car like a weight on a spring.
+        eyes += (turn * Vector3.forward - Vector3.forward) * NeckToEye - new Vector3(h.x * 0.0042f, h.y * 0.0030f, h.z * 0.0042f);
+        Quaternion rot = Upright(0.6f) * turn * Quaternion.Euler(eyeTilt + orbitPitch - h.z * 0.10f, 0f, -h.x * 0.14f);
+        return new Pose { pos = target.TransformPoint(eyes), rot = rot * Shake(dt, kmh, 0.45f), fov = eyeFov + 4f * Mathf.Clamp01(kmh / fovAtKmh) };
+    }
+
+    Pose Bonnet(float dt)
+    {
+        float kmh = ride != null ? ride.SpeedKmh : 0f;
+        ReturnOrbit(dt, 1f);
+        orbitPitch = Mathf.Clamp(orbitPitch, -25f, 30f); orbitYaw = Mathf.Clamp(orbitYaw, -130f, 130f);
+        bool flatNose = carHeight > 1.8f;                     // van, bus: at the windscreen
+        Vector3 local = flatNose ? new Vector3(0f, carHeight * 0.62f, carLength * 0.5f + 0.08f) : new Vector3(0f, carHeight * 0.80f, frontAxle + 0.05f);
+        Quaternion rot = Upright(0.65f) * Quaternion.Euler(orbitPitch + 4.5f, orbitYaw, 0f);
+        return new Pose { pos = target.TransformPoint(local), rot = rot * Shake(dt, kmh, 0.8f), fov = bonnetFov + 6f * Mathf.Clamp01(kmh / fovAtKmh) };
+    }
+
+    /// Where the eyes are, seen from the feet. Never far to the side, so they stay out of walls.
+    Vector3 EyesFromFeet()
+    {
+        Vector3 d = eye ? eye.position - target.position : Vector3.up * eyeHeight;
+        Vector2 side = Vector2.ClampMagnitude(new Vector2(d.x, d.z), 0.35f);
+        return new Vector3(side.x, d.y, side.y);
+    }
+
+    Pose WalkEyes(float dt)
+    {
+        head = Vector3.Lerp(head, EyesFromFeet(), Ease(10f, dt));      // the steps of the walk, softened
+        Quaternion yaw = Quaternion.Euler(0f, walkYaw, 0f);
+        return new Pose { pos = target.position + head + yaw * Vector3.forward * NeckToEye, rot = yaw * Quaternion.Euler(walkPitch, 0f, 0f), fov = eyeWalkFov };
+    }
+
+    Pose Walk(float dt)
+    {
+        // After a while without a swipe the view turns slowly the way the person walks, but never when walking towards it.
+        Vector2 stick = GameInput.Move;
+        if (dragging == 0 && releaseTimer > 1.2f && stick.sqrMagnitude > 0.1f)
+            walkYaw = Mathf.Repeat(walkYaw + stick.x * 55f * Mathf.Clamp01(stick.y + 0.6f) * dt, 360f);
+
+        float y = target.position.y;
+        pivotY = Mathf.Clamp(Mathf.Lerp(pivotY, y, Ease(11f, dt)), y - 0.5f, y + 0.5f);
+        Quaternion rot = Quaternion.Euler(walkPitch, walkYaw, 0f);
+        Vector3 pivot = new Vector3(target.position.x, pivotY + walkHeight, target.position.z) + rot * Vector3.right * 0.22f;
+        float want = Mathf.Max(1.2f, walkDistance + zoom * 0.6f) * (walkPitch < 0f ? Mathf.Lerp(1f, 0.55f, walkPitch / walkMinPitch) : 1f);
+        float radius = KeepClear(pivot, rot * Vector3.back, want, dt);
+        return new Pose { pos = pivot + rot * Vector3.back * radius, rot = rot, fov = walkFov };
+    }
+
+    /// Distance at which the camera does not touch a wall or the ground: in at once, out slowly.
+    float KeepClear(Vector3 pivot, Vector3 outward, float want, float dt)
+    {
+        int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, outward, hits, want, Layers.CameraMask, QueryTriggerInteraction.Ignore);
+        float free = want;
+        for (int i = 0; i < n; i++) if (hits[i].distance > 0f && hits[i].distance < free) free = hits[i].distance;
+        clear = free < clear ? free : Mathf.Min(free, clear + dt * 5f);
+        return Mathf.Max(onFoot ? 0.6f : 1.2f, clear);
+    }
+
+    // ------------------------------------------------------------------ shake
+    void Hit(CarImpact i) => knock = Mathf.Clamp(knock + (i.speed - 1f) * 0.12f, 0f, 1.5f);
+
+    /// Small and never in the way: a tremble at high speed, rough ground, and a jolt when the car hits something.
+    Quaternion Shake(float dt, float kmh, float amount)
+    {
+        knock = Mathf.Lerp(knock, 0f, Ease(5.5f, dt));
+        if (shake <= 0f || ride == null) return Quaternion.identity;
+        float rough = 0f;
+        for (int i = 0; i < ride.WheelCount; i++) { var w = ride.GetWheel(i); if (w.grounded) rough = Mathf.Max(rough, Surfaces.Bumps(w.surface)); }
+        float fast = Mathf.Clamp01((kmh - 85f) / 90f);
+        float a = fast * fast * 0.10f + Mathf.Max(0f, rough - 0.0025f) * 13f * Mathf.Clamp01(kmh / 45f) + knock * 1.3f;
+        a *= shake * amount;
+        if (a < 0.001f) return Quaternion.identity;
+        float t = Time.time * (knock > 0.1f ? 17f : 10f);
+        return Quaternion.Euler((Mathf.PerlinNoise(t, 0.3f) - 0.5f) * 2f * a, (Mathf.PerlinNoise(0.7f, t) - 0.5f) * 1.4f * a, (Mathf.PerlinNoise(t, t * 0.6f) - 0.5f) * 1.2f * a);
+    }
+
+    // ------------------------------------------------------------------ input helpers
+    void MouseWheel()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var m = UnityEngine.InputSystem.Mouse.current;
+        if (m == null) return;
+        float wheel = m.scroll.ReadValue().y;
+        if (Mathf.Abs(wheel) > 0.01f) Zoom(-Mathf.Sign(wheel) * 0.5f);
+#endif
+    }
+
+    /// Adds the invisible swipe area behind the touch buttons when the HUD does not bring its own.
     void EnsureOrbitPad()
     {
         var existing = FindAnyObjectByType<CameraOrbitPad>();
         if (existing) { if (!existing.chaseCamera) existing.chaseCamera = this; return; }
-
         var canvas = FindAnyObjectByType<Canvas>();
-        if (!canvas) { Debug.LogWarning("[Camera] no Canvas found, swipe orbit disabled"); return; }
+        if (!canvas) return;
 
         var go = new GameObject("CameraOrbitPad", typeof(RectTransform));
         var rt = (RectTransform)go.transform;
@@ -85,110 +483,5 @@ public class ChaseCamera : MonoBehaviour
         img.color = new Color(0f, 0f, 0f, 0f);
         img.raycastTarget = true;
         go.AddComponent<CameraOrbitPad>().chaseCamera = this;
-        Debug.Log("[Camera] swipe orbit pad added at runtime");
-    }
-
-    static Vector3 Flat(Vector3 v)
-    {
-        v.y = 0f;
-        return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward;
-    }
-
-    // ---- called by CameraOrbitPad -------------------------------------------------
-    public void BeginOrbit() { dragging++; }
-    public void EndOrbit() { dragging = Mathf.Max(0, dragging - 1); releaseTimer = 0f; }
-
-    public void Orbit(Vector2 screenDelta)
-    {
-        float k = degreesPerScreenHeight / Mathf.Max(1f, Screen.height);
-        orbitYaw = Mathf.Repeat(orbitYaw + screenDelta.x * k + 180f, 360f) - 180f;
-        orbitPitch -= screenDelta.y * k;
-        releaseTimer = 0f;
-    }
-
-    /// Positive = move camera further away (metres).
-    public void Zoom(float metres)
-    {
-        userDistance = Mathf.Clamp(userDistance + metres, minDistance, maxDistance);
-    }
-
-    void EditorMouseInput()
-    {
-#if ENABLE_INPUT_SYSTEM
-        var m = UnityEngine.InputSystem.Mouse.current;
-        if (m == null) return;
-        float wheel = m.scroll.ReadValue().y;
-        if (Mathf.Abs(wheel) > 0.01f) Zoom(-Mathf.Sign(wheel) * 0.5f);
-#endif
-    }
-
-    void LateUpdate()
-    {
-        if (!car) return;
-        float dt = Time.deltaTime;
-        Transform t = car.transform;
-        EditorMouseInput();
-
-        // Follow direction behind the car.
-        dir = Vector3.Slerp(dir, Flat(t.forward), 1f - Mathf.Exp(-yawSmooth * dt)).normalized;
-
-        float speedK = Mathf.Clamp01(car.SpeedKmh / fovAtKmh);
-
-        // Return behind the car after the finger is released.
-        if (dragging == 0)
-        {
-            releaseTimer += dt;
-            if (releaseTimer > Mathf.Lerp(returnDelay, returnDelayAtSpeed, speedK))
-            {
-                float a = 1f - Mathf.Exp(-returnSmooth * dt);
-                orbitYaw = Mathf.LerpAngle(orbitYaw, 0f, a);
-                orbitPitch = Mathf.Lerp(orbitPitch, 0f, a);
-            }
-        }
-
-        // Spherical placement around a pivot above the car.
-        float d = userDistance + extraDistanceAtTop * speedK;
-        float rise = height - lookHeight;
-        float radius = Mathf.Sqrt(d * d + rise * rise);
-        float basePitch = Mathf.Atan2(rise, d) * Mathf.Rad2Deg;
-        float pitch = Mathf.Clamp(basePitch + orbitPitch, minPitch, maxPitch);
-        orbitPitch = pitch - basePitch;   // don't let the offset wind up past the limits
-
-        Vector3 pivot = t.position + Vector3.up * lookHeight;
-        // Yaw around world up, then pitch around the camera's own right axis.
-        Quaternion rot = Quaternion.AngleAxis(orbitYaw, Vector3.up) * Quaternion.LookRotation(dir, Vector3.up) * Quaternion.Euler(pitch, 0f, 0f);
-        Vector3 back = rot * Vector3.back;
-
-        radius = CollisionDistance(pivot, back, radius);
-        transform.position = pivot + back * radius;
-        // Aim ahead of the car (along the view direction), fading out while orbiting so the car stays centred.
-        float orbitAmount = Mathf.Clamp01(Mathf.Abs(orbitYaw) / 25f + Mathf.Abs(orbitPitch) / 15f);
-        Vector3 viewFlat = Flat(pivot - transform.position);
-        Vector3 aim = pivot + viewFlat * (lookAhead * (1f - orbitAmount));
-        transform.rotation = Quaternion.LookRotation(aim - transform.position, Vector3.up);
-
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, Mathf.Lerp(fovMin, fovMax, speedK), 1f - Mathf.Exp(-3f * dt));
-    }
-
-    float CollisionDistance(Vector3 pivot, Vector3 dirOut, float maxDist)
-    {
-        int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, dirOut, hits, maxDist, collisionMask, QueryTriggerInteraction.Ignore);
-        float best = maxDist;
-        for (int i = 0; i < n; i++)
-        {
-            var c = hits[i].collider;
-            if (carBody && c.attachedRigidbody == carBody) continue;   // ignore the car itself
-            if (hits[i].distance <= 0f) continue;                      // started inside: ignore
-            if (hits[i].distance < best)
-            {
-                best = hits[i].distance;
-                if (logCollisions && Time.unscaledTime > nextLog)
-                {
-                    nextLog = Time.unscaledTime + 1f;
-                    Debug.Log($"[Camera] pulled in to {best:F2} m by '{c.name}' (layer {LayerMask.LayerToName(c.gameObject.layer)})");
-                }
-            }
-        }
-        return Mathf.Max(1.2f, best);
     }
 }

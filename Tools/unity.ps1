@@ -10,7 +10,7 @@ param(
   [Parameter(Mandatory=$true)][string]$Project,
   [string]$Method = '', [string]$Tests = '', [string]$Filter = '',
   [string]$Log = 'run', [string[]]$Extra = @(),
-  [switch]$NoQuit, [int]$TimeoutMin = 45, [int]$MaxLines = 60
+  [switch]$NoQuit, [switch]$Alone, [int]$TimeoutMin = 45, [int]$MaxLines = 60
 )
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe'
 $Project = (Resolve-Path $Project).Path
@@ -20,18 +20,36 @@ $logFile = "$Project\Logs\$Log.log"; $xml = "$Project\Logs\$Log.xml"
 if (Test-Path $logFile) { Clear-Content $logFile }
 
 # One of two slots. A slot whose owner died is taken over.
+# The main project goes first: while it waits, runs of the helper copies under .work hold back.
+$main = $Project -notmatch '\\\.work\\'; $flag = "$env:TEMP\gtauz_main_waits"
 $slot = $null; $t0 = Get-Date
 while (-not $slot) {
-  foreach ($i in 1, 2) {
+  if ($main) { Set-Content $flag 'waiting' }
+  $hold = -not $main -and (Test-Path $flag) -and ((Get-Item $flag).LastWriteTime -gt (Get-Date).AddSeconds(-20))
+  if (-not $hold) { foreach ($i in 1, 2) {
     $m = New-Object System.Threading.Mutex($false, "gtauz_unity_slot_$i")
     try { $got = $m.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $got = $true }
-    if ($got) { $slot = $m; break } else { $m.Dispose() }
-  }
+    if ($got) { $slot = $m; $mine = $i; break } else { $m.Dispose() }
+  } }
   if (-not $slot) {
     if (((Get-Date) - $t0).TotalMinutes -gt 60) { 'gave up waiting for a Unity slot'; exit 90 }
     Start-Sleep 3
   }
 }
+if ($Alone) {                                        # building the app needs all the memory: wait until the other slot is free too
+  $other = $null
+  while (-not $other) {
+    Set-Content $flag 'waiting'
+    foreach ($i in 1, 2) {
+      $m = New-Object System.Threading.Mutex($false, "gtauz_unity_slot_$i")
+      if ($i -eq $mine) { $m.Dispose(); continue }
+      try { $got = $m.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $got = $true }
+      if ($got) { $other = $m } else { $m.Dispose() }
+    }
+    if (-not $other) { Start-Sleep 3 }
+  }
+}
+if ($main) { Set-Content $flag 'running'; (Get-Item $flag).LastWriteTime = (Get-Date).AddHours(-1) }
 try {
   $a = @('-batchmode', '-projectPath', "`"$Project`"", '-buildTarget', 'Android', '-logFile', "`"$logFile`"")
   if ($Tests) { $a += @('-runTests', '-testPlatform', $Tests, '-testResults', "`"$xml`""); if ($Filter) { $a += @('-testFilter', $Filter) } }
@@ -53,4 +71,4 @@ try {
   }
   "EXIT $code  ($([math]::Round(((Get-Date)-$t0).TotalMinutes,1)) min)"
   exit $code
-} finally { $slot.ReleaseMutex(); $slot.Dispose() }
+} finally { $slot.ReleaseMutex(); $slot.Dispose(); if ($other) { $other.ReleaseMutex(); $other.Dispose() } }

@@ -9,6 +9,11 @@ public struct CarInput
     public float steer;       // -1 left .. 1 right
     public bool handbrake;
     public bool horn;
+
+    public bool manual;       // the driver changes gears himself (false = automatic gearbox)
+    public int gear;          // wanted gear when manual: -1 reverse, 0 neutral, 1.. forward
+    public bool clutchPedal;  // the driver works the clutch too, letting it go too fast stalls the engine (false = the car does it)
+    public float clutch;      // clutch pedal 0..1, 1 = pressed
 }
 
 public interface ICarDriver

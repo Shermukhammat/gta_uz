@@ -9,6 +9,7 @@ public class CarAudio : MonoBehaviour
     [Range(0f, 1f)] public float tyreVolume = 0.7f;
     [Range(0f, 1f)] public float roadVolume = 0.5f;
     [HideInInspector] public float duck = 1f;
+    [HideInInspector] public bool inside;                  // first person view: less wind and tyre, closer engine
 
     ICar car;
     SoundBank.EngineSet set;
@@ -38,7 +39,7 @@ public class CarAudio : MonoBehaviour
 
     public void Attach(ICar next)
     {
-        if (car != null) car.Impact -= OnImpact;
+        if (CarRegistry.Alive(car)) car.Impact -= OnImpact;
         car = next;
         if (car == null) { wasOn = false; return; }        // loops fade out in Update
         car.Impact += OnImpact;
@@ -74,7 +75,7 @@ public class CarAudio : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
-        bool active = car != null && car.transform;
+        bool active = CarRegistry.Alive(car);
         if (active) transform.position = car.transform.position;
         Engine(active, dt);
         Tyres(active, dt);
@@ -148,7 +149,7 @@ public class CarAudio : MonoBehaviour
         float rolling = Mathf.Pow(Mathf.Clamp01(v / 130f), 0.8f) * grounded * roadVolume;
         Set(roll, rolling * (1f - looseShare), 0.65f + 0.6f * fast, dt * 3f);
         Set(rollLoose, Mathf.Clamp01(v / 45f) * looseShare * roadVolume * 1.2f, 0.75f + 0.5f * fast, dt * 4f);
-        Set(wind, Mathf.Pow(Mathf.Clamp01((v - 35f) / 115f), 1.5f) * 0.65f, 0.8f + 0.45f * fast, dt * 2f);
+        Set(wind, Mathf.Pow(Mathf.Clamp01((v - 35f) / 115f), 1.5f) * (inside ? 0.40f : 0.65f), 0.8f + 0.45f * fast, dt * 2f);
     }
 
     void Blinker()

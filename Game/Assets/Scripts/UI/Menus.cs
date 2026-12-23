@@ -5,17 +5,19 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// Start menu, car choice, settings, pause, full map and credits. The 3D scene stays visible behind it.
-public class Menus : MonoBehaviour
+public partial class Menus : MonoBehaviour
 {
     public CarCatalog catalog;
     public Action StartPressed, ToMenuPressed;
     public Action<CarSpec, int> CarPreview;      // the menu shows this car in this colour
+    public Action<int> HeroPreview;              // the menu shows this hero, -1 = the car again
     public Action<float> Turned;                 // finger dragged across the car, degrees
     public bool OnCarsPage => page == Page.Cars;
+    public bool OnHeroPage => page == Page.Hero;
     public bool Covers => page != Page.None;     // the driving screen is hidden behind a page
     public CarSpec Current { get; private set; }
 
-    enum Page { None, Home, Cars, Settings, Credits, Pause, Map }
+    enum Page { None, Home, Cars, Hero, Settings, Credits, Pause, Map, Guns }
     Page page = Page.None, back = Page.Home;
     readonly Dictionary<Page, GameObject> pages = new Dictionary<Page, GameObject>();
     RectTransform root;
@@ -35,10 +37,10 @@ public class Menus : MonoBehaviour
         var canvas = Ui.RootCanvas("MenuCanvas", 10);
         canvas.transform.SetParent(transform, false);
         dim = Ui.Pic(Ui.Fill(canvas.transform, "Dim"), "white", new Color(0.01f, 0.02f, 0.03f, 0f), true);
-        dim.gameObject.AddComponent<DragArea>().Dragged = d => { if (page == Page.Home || page == Page.Cars) Turned?.Invoke(d.x * 0.18f); };
+        dim.gameObject.AddComponent<DragArea>().Dragged = d => { if (page == Page.Home || page == Page.Cars || page == Page.Hero) Turned?.Invoke(d.x * 0.18f); };
         root = Ui.Fill(canvas.transform, "Pages");
         Current = catalog ? catalog.Find(Settings.CarId) : null;
-        BuildHome(); BuildCars(); BuildSettings(); BuildCredits(); BuildPause(); BuildMap();
+        BuildHome(); BuildCars(); BuildHero(); BuildSettings(); BuildCredits(); BuildPause(); BuildMap();
         foreach (var p in pages.Values) p.SetActive(false);
         Go(Page.None);
     }
@@ -51,6 +53,8 @@ public class Menus : MonoBehaviour
 #if UNITY_EDITOR
     void GoCars() => Go(Page.Cars);             // UiPreview
     void GoSettings() => Go(Page.Settings);
+    void GoHero() => Go(Page.Hero);
+    void GoHome() => Go(Page.Home);
 #endif
 
     /// Android back button / Escape.
@@ -62,6 +66,8 @@ public class Menus : MonoBehaviour
             case Page.Pause: Hide(); break;
             case Page.Map: if (back == Page.None) Hide(); else Go(back); break;
             case Page.Home: break;
+            case Page.Cars: LeaveCars(); break;
+            case Page.Guns: Hide(); break;
             case Page.Settings: Go(back); break;
             default: Go(Page.Home); break;
         }
@@ -70,11 +76,13 @@ public class Menus : MonoBehaviour
     void Go(Page p)
     {
         if (pages.TryGetValue(page, out var old)) old.SetActive(false);
+        if (page == Page.Hero && p != Page.Hero) HeroPreview?.Invoke(-1);
         page = p;
         if (pages.TryGetValue(p, out var now)) now.SetActive(true);
         dim.color = new Color(0.01f, 0.02f, 0.03f, p == Page.Pause ? 0.60f : p == Page.Settings || p == Page.Credits ? 0.55f : p == Page.Map ? 0.92f : 0f);
         dim.raycastTarget = p != Page.None;
         if (p == Page.Home || p == Page.Cars) ShowCar();
+        if (p == Page.Hero) { hero = Settings.Hero; ShowHero(); }
     }
 
     GameObject NewPage(Page p)
@@ -88,7 +96,7 @@ public class Menus : MonoBehaviour
     {
         var s = Ui.Box(t, "Scrim", Ui.Left, Vector2.zero, new Vector2(1150, 0), new Vector2(0, 0.5f));
         s.anchorMin = new Vector2(0, 0); s.anchorMax = new Vector2(0, 1); s.sizeDelta = new Vector2(1150, 0);
-        Ui.Pic(s, "fade_h", new Color(0.01f, 0.025f, 0.04f, 0.86f));
+        Ui.Pic(s, "fade_h", new Color(0.01f, 0.025f, 0.04f, 0.93f));
     }
 
     static Image Logo(Transform t, Texture2D tex, Vector2 anchor, Vector2 pos, float height)
@@ -101,20 +109,27 @@ public class Menus : MonoBehaviour
 
     TapButton BackButton(Transform t, Action a) => Ui.Round(t, "back", Ui.TopLeft, new Vector2(92, -88), 104, a);
 
-    static Text Title(Transform t, string s, float x = 180) =>
-        Ui.Label(Ui.Box(t, "Title", Ui.TopLeft, new Vector2(x, -88), new Vector2(900, 90), new Vector2(0, 0.5f)), s, 72, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
+    static Text Title(Transform t, string s, float x = 180)
+    {
+        var shade = t.Find("Scrim");
+        if (!shade) { Ui.TopShade(t, 300, 0.60f); t.GetChild(t.childCount - 1).SetAsFirstSibling(); }
+        return Ui.Label(Ui.Box(t, "Title", Ui.TopLeft, new Vector2(x, -88), new Vector2(900, 90), new Vector2(0, 0.5f)), s, 72, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
+    }
 
     // ------------------------------------------------------------------ home
     void BuildHome()
     {
         var t = NewPage(Page.Home).transform;
         Scrim(t);
-        Logo(t, Ui.Skin.logoWide, Ui.TopLeft, new Vector2(88, -184), 172);
-        Ui.Slant(t, "BOSHLASH", Ui.TopLeft, new Vector2(96, -412), new Vector2(520, 124), () => { Go(Page.None); StartPressed?.Invoke(); }, true, "play", 66);
-        Ui.Slant(t, "MASHINALAR", Ui.TopLeft, new Vector2(96, -554), new Vector2(470, 100), () => Go(Page.Cars), false, "car");
-        Ui.Slant(t, "SOZLAMALAR", Ui.TopLeft, new Vector2(96, -668), new Vector2(470, 100), () => { back = Page.Home; Go(Page.Settings); }, false, "settings");
-        Ui.Slant(t, "MUALLIFLAR", Ui.TopLeft, new Vector2(96, -782), new Vector2(470, 100), () => Go(Page.Credits), false, "info");
-        Ui.Slant(t, "CHIQISH", Ui.TopLeft, new Vector2(96, -896), new Vector2(470, 100), Application.Quit, false, "exit_game");
+        Logo(t, Ui.Skin.logoStacked, Ui.TopLeft, new Vector2(64, -180), 292);
+        Ui.Slant(t, "BOSHLASH", Ui.TopLeft, new Vector2(96, -384), new Vector2(520, 124), () => { Go(Page.None); StartPressed?.Invoke(); }, true, "play", 66);
+        var entries = new (string text, string icon, Action act)[]
+        {
+            ("MASHINALAR", "car", () => Go(Page.Cars)), ("QAHRAMON", "walk", () => Go(Page.Hero)),
+            ("SOZLAMALAR", "settings", () => { back = Page.Home; Go(Page.Settings); }),
+            ("MUALLIFLAR", "info", () => Go(Page.Credits)), ("CHIQISH", "exit_game", Application.Quit)
+        };
+        for (int i = 0; i < entries.Length; i++) Ui.Slant(t, entries[i].text, Ui.TopLeft, new Vector2(96, -514 - i * 104), new Vector2(470, 92), entries[i].act, false, entries[i].icon);
         homeMoney = Ui.Label(Ui.Box(t, "Money", Ui.TopRight, new Vector2(-80, -84), new Vector2(500, 60), new Vector2(1, 0.5f)), "", 44, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
         homeBrand = Ui.Label(Ui.Box(t, "Brand", Ui.BottomRight, new Vector2(-84, 142), new Vector2(500, 40), new Vector2(1, 0.5f)), "", 32, Ui.Accent, TextAnchor.MiddleRight, Ui.Skin.title);
         homeCar = Ui.Label(Ui.Box(t, "Car", Ui.BottomRight, new Vector2(-80, 80), new Vector2(700, 90), new Vector2(1, 0.5f)), "", 70, Color.white, TextAnchor.MiddleRight, Ui.Skin.title);
@@ -128,8 +143,8 @@ public class Menus : MonoBehaviour
         var bottom = Ui.Box(t, "Shade", Ui.Bottom, Vector2.zero, new Vector2(0, 520), new Vector2(0.5f, 0));
         bottom.anchorMin = new Vector2(0, 0); bottom.anchorMax = new Vector2(1, 0); bottom.sizeDelta = new Vector2(0, 520);
         var up = Ui.Pic(bottom, "fade_v", new Color(0.01f, 0.025f, 0.04f, 0.88f)); up.rectTransform.localScale = new Vector3(1, -1, 1); up.rectTransform.pivot = new Vector2(0.5f, 1);
-        BackButton(t, () => Go(Page.Home));
-        Title(t, "MASHINALAR");
+        BackButton(t, LeaveCars);
+        carsTitle = Title(t, "MASHINALAR");
         Ui.Round(t, "back", Ui.Left, new Vector2(96, 30), 132, () => StepCar(-1));
         Ui.Round(t, "next", Ui.Right, new Vector2(-96, 30), 132, () => StepCar(1));
         carName = Ui.Label(Ui.Box(t, "Name", Ui.BottomLeft, new Vector2(110, 268), new Vector2(900, 100), new Vector2(0, 0.5f)), "", 96, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
@@ -146,7 +161,34 @@ public class Menus : MonoBehaviour
             stat[i] = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(330, 14), new Vector2(0, 0.5f));
             Ui.Pic(stat[i], "white", Ui.Accent);
         }
-        pick = Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), () => { Settings.CarId = Current.id; Go(Page.Home); }, true, "check", 62);
+        Ui.Label(Ui.Box(t, "GearboxName", Ui.BottomRight, new Vector2(-94, 318), new Vector2(430, 40), new Vector2(1, 0.5f)), "Uzatmalar qutisi", 32, Ui.Dim, TextAnchor.MiddleRight, Ui.Skin.text);
+        for (int i = 0; i < 2; i++)
+        {
+            bool byHand = i == 1;
+            var b = gearbox[i] = Chip(t, byHand ? "Mexanika" : "Avtomat", Ui.BottomRight, new Vector2(-90 - (1 - i) * 222, 250), new Vector2(212, 78));
+            b.Tapped = () => { if (byHand || Current.manualShare < 1f) { Settings.SetManual(Current.id, byHand); ShowCar(); } };
+        }
+        pick = Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), PickCar, true, "check", 62);
+        BuildPrice(t);
+    }
+
+    readonly TapButton[] gearbox = new TapButton[2];
+    void MarkGearbox()
+    {
+        if (Current.manualShare >= 1f && !Settings.IsManual(Current.id)) Settings.SetManual(Current.id, true);      // never built as automatic
+        bool m = Settings.IsManual(Current.id);
+        gearbox[0].on = !m; gearbox[1].on = m;
+        gearbox[0].gameObject.SetActive(Current.manualShare < 1f);
+    }
+
+    static TapButton Chip(Transform p, string text, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        var rt = Ui.Box(p, text, anchor, pos, size, new Vector2(anchor.x, 0.5f));
+        Ui.Pic(rt, "chip", new Color(0.05f, 0.08f, 0.11f, 0.80f), true);
+        var b = rt.gameObject.AddComponent<TapButton>();
+        b.glow = Ui.Pic(Ui.Fill(rt, "Glow"), "chip", new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, 0));
+        b.label = Ui.Label(Ui.Fill(rt, "Text"), text, 36, Color.white);
+        return b;
     }
 
     void StepCar(int d)
@@ -156,6 +198,28 @@ public class Menus : MonoBehaviour
         ShowCar();
     }
 
+    // ------------------------------------------------------------------ hero
+    int hero;
+    Text heroName;
+
+    void BuildHero()
+    {
+        var t = NewPage(Page.Hero).transform;
+        BackButton(t, () => Go(Page.Home));
+        Title(t, "QAHRAMON");
+        Ui.Round(t, "back", Ui.Left, new Vector2(96, 30), 132, () => { hero = (hero + PlayerOnFoot.HeroNames.Length - 1) % PlayerOnFoot.HeroNames.Length; ShowHero(); });
+        Ui.Round(t, "next", Ui.Right, new Vector2(-96, 30), 132, () => { hero = (hero + 1) % PlayerOnFoot.HeroNames.Length; ShowHero(); });
+        heroName = Ui.Label(Ui.Box(t, "Name", Ui.BottomLeft, new Vector2(110, 130), new Vector2(900, 120), new Vector2(0, 0.5f)), "", 116, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
+        Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), () => { Settings.Hero = hero; Go(Page.Home); }, true, "check", 62);
+    }
+
+    void ShowHero()
+    {
+        heroName.text = PlayerOnFoot.HeroNames[hero];
+        HeroPreview?.Invoke(hero);
+    }
+
+    // ------------------------------------------------------------------ cars, continued
     /// Bars compare the cars of the game with each other, from the real numbers in the specs.
     static float[] Stats(CarSpec s)
     {
@@ -175,7 +239,7 @@ public class Menus : MonoBehaviour
         if (!Current) return;
         homeCar.text = carName.text = Current.displayName;
         homeBrand.text = carBrand.text = Current.brand;
-        homeMoney.text = TaxiJob.Money > 0 ? TaxiJob.Som(TaxiJob.Money) : "";
+        homeMoney.text = Wallet.Money > 0 ? TaxiJob.Som(Wallet.Money) : "";
         carBlurb.text = Current.blurb;
         var v = Stats(Current);
         for (int i = 0; i < 4; i++) stat[i].localScale = new Vector3(Mathf.Clamp(v[i], 0.06f, 1f), 1, 1);
@@ -192,6 +256,7 @@ public class Menus : MonoBehaviour
             var tap = b.gameObject.AddComponent<TapButton>();
             tap.Tapped = () => { Settings.SetPaint(Current.id, k); ShowCar(); };
         }
+        MarkGearbox(); MarkPrice();
         CarPreview?.Invoke(Current, paint);
     }
 
@@ -202,10 +267,12 @@ public class Menus : MonoBehaviour
         BackButton(t, () => Go(back));
         Title(t, "SOZLAMALAR");
         var p = Ui.Panel(t, "Panel", Ui.Center, new Vector2(0, -50), new Vector2(1420, 800), Ui.GlassDark);
-        float y = 310;
+        float y = 332;
         Choice(p, ref y, "Grafika", new[] { "Avto", "Past", "O‘rta", "Yuqori" },
             () => Quality.IsAutomatic ? 0 : (int)Quality.Tier + 1, i => Quality.Choose(i == 0 ? (QualityTier?)null : (QualityTier)(i - 1)));
         Choice(p, ref y, "Boshqaruv", new[] { "Tugmalar", "Rul", "Qiyalik" }, () => (int)Settings.Steer, i => Settings.Steer = (SteerMode)i);
+        Choice(p, ref y, "Uzatmalar", new[] { "Mashinaga qarab", "Doim avtomat" }, () => Settings.AlwaysAutomatic ? 1 : 0, i => Settings.AlwaysAutomatic = i == 1);
+        Choice(p, ref y, "Ssepleniye pedali", new[] { "Yo‘q", "Ha" }, () => Settings.ClutchPedal ? 1 : 0, i => Settings.ClutchPedal = i == 1);
         Range(p, ref y, "Rul sezgirligi", 0.6f, 1.6f, () => Settings.SteerSensitivity, v => Settings.SteerSensitivity = v);
         Range(p, ref y, "Ovoz", 0f, 1f, () => AudioDirector.Master, v => AudioDirector.Master = v);
         Range(p, ref y, "Musiqa", 0f, 1f, () => AudioDirector.Music, v => AudioDirector.Music = v);
@@ -232,7 +299,7 @@ public class Menus : MonoBehaviour
             b.Tapped = () => { set(k); Mark(); };
         }
         Mark();
-        y -= 124;
+        y -= 95;
     }
 
     static void Range(Transform p, ref float y, string name, float min, float max, Func<float> get, Action<float> set)
@@ -249,7 +316,7 @@ public class Menus : MonoBehaviour
         s.transition = Selectable.Transition.None; s.navigation = new Navigation { mode = Navigation.Mode.None };
         s.fillRect = fill; s.handleRect = knob; s.minValue = min; s.maxValue = max; s.value = get();
         s.onValueChanged.AddListener(v => set(v));
-        y -= 124;
+        y -= 95;
     }
 
     // ------------------------------------------------------------------ credits

@@ -1,0 +1,246 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+/// Puts the finished parts together in Assets/Scenes/City.unity and builds the Android app.
+///   Tools/unity.ps1 -Method GameBuilder.BuildScene    after a change of cars, people, interface or sounds
+///   Tools/unity.ps1 -Method GameBuilder.BuildApk      writes Builds/UZDrive.apk
+/// Everything it adds sits under one object called GAME, so it can be thrown away and made again.
+public static class GameBuilder
+{
+    public const string ScenePath = "Assets/Scenes/City.unity";
+    const string CatalogPath = "Assets/Data/CarCatalog.asset";
+    const string Apk = "Builds/UZDrive.apk";
+    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "tico", "damas", "labo", "vaz2104", "bus" };
+
+    /// Names in the game. All invented: Uzbek words that do not sound like the real cars. Price in thousand so'm.
+    static readonly Dictionary<string, (string name, string make, int price)> Names = new()
+    {
+        ["nexia1"] = ("Legenda 1", "DEV", 2400), ["nexia2"] = ("Legenda 2", "DEV", 4200), ["nexia3"] = ("Legenda 3", "TULPOR", 6800),
+        ["spark"] = ("Chaqqon", "TULPOR", 4900), ["cobalt"] = ("Sardor", "TULPOR", 8200), ["onix"] = ("Lochin", "TULPOR", 11500), ["tracker"] = ("Burgut", "TULPOR", 14500),
+        ["tico"] = ("Chumoli", "DEV", 1500), ["damas"] = ("Karvon", "DEV", 3100), ["labo"] = ("Mehnatkash", "DEV", 2900),
+        ["lacetti"] = ("Jayron", "DEV", 5400), ["gentra"] = ("Safar", "DEV", 7100),
+        ["malibu1"] = ("Sulton 1", "TULPOR", 13000), ["malibu2"] = ("Sulton 2", "TULPOR", 22000), ["equinox"] = ("Qoplon", "TULPOR", 24000),
+        ["vaz2104"] = ("To‘rtlik", "", 1800), ["bus"] = ("Avtobus", "", 0)
+    };
+    /// Until the showroom is open every car belongs to the player.
+    static bool ShopsOpen => AssetDatabase.LoadAssetAtPath<RoadNetwork>("Assets/Data/City/Roads.asset") is { } r && r.pois.Any(p => p.type == PoiType.CarDealer);
+    static readonly string[] Guns = { "pistol", "smg", "shotgun", "rifle" };
+
+    [MenuItem("UZ Drive/1. Rebuild game scene")]
+    public static void BuildScene()
+    {
+        var skin = UiSkinBuilder.Build();
+        ReadRadar(skin);
+        SoundBankBuilder.Build();
+        var bank = AssetDatabase.LoadAssetAtPath<SoundBank>(SoundBankBuilder.BankPath);
+        var catalog = Catalog();
+
+        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        foreach (var g in scene.GetRootGameObjects())
+            if (g.name == "GAME" || g.GetComponentInChildren<Camera>(true) || g.name == "EventSystem") Object.DestroyImmediate(g);
+        var game = new GameObject("GAME").transform;
+        var roads = AssetDatabase.LoadAssetAtPath<RoadNetwork>("Assets/Data/City/Roads.asset");
+        var root = Object.FindAnyObjectByType<GameRoot>(FindObjectsInactive.Include);
+        if (!root) root = New<GameRoot>(game, "GameRoot");
+        root.roads = roads;
+
+        // camera
+        var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+        camGo.transform.SetParent(game, false);
+        var cam = camGo.AddComponent<Camera>();
+        cam.nearClipPlane = 0.25f; cam.farClipPlane = 1400f; cam.fieldOfView = 55f;
+        camGo.AddComponent<AudioListener>();
+        var extra = cam.GetUniversalAdditionalCameraData();
+        extra.renderPostProcessing = true; extra.antialiasing = AntialiasingMode.None; extra.renderShadows = true;
+        var chase = camGo.AddComponent<ChaseCamera>();
+        var menuCam = camGo.AddComponent<MenuCamera>();
+
+        // sounds, people and traffic
+        var sound = New<AudioDirector>(game, "Audio"); sound.bank = bank;
+        sound.cabin = camGo.AddComponent<AudioLowPassFilter>(); sound.cabin.enabled = false;
+        var life = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/People/LifeSystems.prefab"), game);
+        var traffic = life.GetComponentInChildren<TrafficManager>(true);
+        traffic.catalog = catalog.cars.Where(c => c.trafficShare > 0f && c.prefab).ToList();
+        var person = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/People/Player.prefab"), game);
+
+        // interface: sleeps until UiBoot has handed out the skin
+        var ui = new GameObject("UI"); ui.transform.SetParent(game, false); ui.SetActive(false);
+        var hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase;
+        var menus = ui.AddComponent<Menus>(); menus.catalog = catalog;
+        var boot = New<UiBoot>(game, "UiBoot"); boot.skin = skin; boot.wake = ui;
+
+        // the player's home from the city: start place, garage and door
+        var glow = MarkerMaterial();
+        var house = Resources.FindObjectsOfTypeAll<Transform>().FirstOrDefault(x => x.name == "home_garage" && x.gameObject.scene == scene);
+        Transform Part(string n) => house ? house.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == n) : null;
+        var spot = Part("MenuSpot");
+        if (!spot)
+        {
+            Debug.LogWarning("[Builder] no home_garage in the city: the game starts on the street");
+            spot = new GameObject("MenuSpot").transform; spot.SetParent(game, false);
+            spot.SetPositionAndRotation(roads.playerSpawn, Quaternion.Euler(0f, roads.playerSpawnYaw, 0f));
+        }
+        HomeGarage home = null;
+        if (house && Part("Spot1") && Part("Door"))
+        {
+            home = New<HomeGarage>(game, "HomeGarage");
+            home.catalog = catalog; home.markerMaterial = glow; home.door = Part("Door");
+            home.spots = new[] { Part("Spot1"), Part("Spot2"), Part("Spot3") };
+        }
+
+        var flow = New<GameFlow>(game, "GameFlow");
+        flow.catalog = catalog; flow.hud = hud; flow.menus = menus; flow.cam = cam; flow.chase = chase; flow.menuCamera = menuCam;
+        flow.player = person.GetComponent<PlayerOnFoot>(); flow.menuSpot = spot;
+        flow.taxi = New<TaxiJob>(game, "TaxiJob"); flow.taxi.markerMaterial = glow; flow.home = home; flow.sound = sound;
+        flow.guns = Guns.Select(g => AssetDatabase.LoadAssetAtPath<WeaponSpec>($"Assets/Data/Weapons/{g}.asset")).Where(g => g).ToArray();
+        flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
+        flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.home = spot;
+        New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[Builder] game scene ready: {catalog.cars.Length} cars, {roads.lanes.Length} lanes, {roads.pois.Length} places");
+    }
+
+    static T New<T>(Transform parent, string name) where T : Component
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        return go.AddComponent<T>();
+    }
+
+    /// See-through glow with vertex colours. Saved as an asset so the phone build keeps the shader variant.
+    static Material MarkerMaterial()
+    {
+        const string path = "Assets/UI/Marker.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_Cull", 0f); m.SetFloat("_ZWrite", 0f);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent");
+        m.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static CarCatalog Catalog()
+    {
+        CarSpecBuilder.BuildAll();
+        var engines = AssetDatabase.LoadAssetAtPath<SoundBank>(SoundBankBuilder.BankPath).engines;
+        var list = new List<CarSpec>();
+        foreach (var id in Order)
+        {
+            var s = AssetDatabase.LoadAssetAtPath<CarSpec>($"Assets/Data/Cars/{id}.asset");
+            if (!s) { Debug.Log("[Builder] no spec yet for " + id); continue; }
+            s.prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Cars/{id}.prefab");
+            if (!s.prefab) Debug.Log("[Builder] no prefab yet for " + id);
+            if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = ShopsOpen && id != "nexia2" ? n.price * 1000 : 0; }
+            s.manualShare = id is "nexia1" or "tico" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
+            if (engines.All(e => e.id != s.engineSound)) Debug.LogError($"[Builder] {id} wants the engine sound {s.engineSound}, the bank does not have it");
+            EditorUtility.SetDirty(s);
+            list.Add(s);
+        }
+        var c = AssetDatabase.LoadAssetAtPath<CarCatalog>(CatalogPath);
+        if (!c) { c = ScriptableObject.CreateInstance<CarCatalog>(); AssetDatabase.CreateAsset(c, CatalogPath); }
+        c.cars = list.ToArray();
+        EditorUtility.SetDirty(c);
+        return c;
+    }
+
+    [System.Serializable] class RadarFile { public float x0, z0, width, depth; }
+
+    static void ReadRadar(UiSkin skin)
+    {
+        var t = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Data/City/Radar.json");
+        if (!t) { Debug.LogWarning("[Builder] no Radar.json"); return; }
+        var r = JsonUtility.FromJson<RadarFile>(t.text);
+        skin.radarWorld = new Rect(r.x0, r.z0, r.width, r.depth);
+        EditorUtility.SetDirty(skin);
+    }
+
+    // ------------------------------------------------------------------ Android app
+    [MenuItem("UZ Drive/2. Build Android APK")]
+    public static void BuildApk() => Build(BuildOptions.None);
+
+    /// With the profiler and draw call numbers in [PERF] lines.
+    [MenuItem("UZ Drive/3. Build test APK (profiler)")]
+    public static void BuildTestApk() => Build(BuildOptions.Development);
+
+    static void Build(BuildOptions options)
+    {
+        AppSettings();
+        Directory.CreateDirectory("Builds");
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { ScenePath }, locationPathName = Apk, target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, options = options
+        });
+        var s = r.summary;
+        Debug.Log($"[Builder] {s.result}: {Apk} {new FileInfo(Apk).Length / 1048576f:F1} MB, {s.totalErrors} errors, {s.totalTime.TotalMinutes:F1} min");
+        foreach (var p in r.packedAssets.SelectMany(p => p.contents).GroupBy(c => c.sourceAssetPath).Select(g => (path: g.Key, size: g.Sum(c => (long)c.packedSize))).OrderByDescending(x => x.size).Take(25))
+            Debug.Log($"[Size] {p.size / 1048576f:F1} MB {p.path}");
+        if (s.result != BuildResult.Succeeded && Application.isBatchMode) EditorApplication.Exit(2);
+    }
+
+    public static void AppSettings()
+    {
+        var a = NamedBuildTarget.Android;
+        PlayerSettings.companyName = "BIRGroup";
+        PlayerSettings.productName = "UZ Drive";
+        PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
+        PlayerSettings.bundleVersion = "0.2.0";
+        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
+        PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
+        PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);
+        PlayerSettings.SetManagedStrippingLevel(a, ManagedStrippingLevel.Medium);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+        PlayerSettings.Android.optimizedFramePacing = true;
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.colorSpace = ColorSpace.Linear;
+        PlayerSettings.gcIncremental = true;
+        PlayerSettings.enableFrameTimingStats = true;                 // SmoothKeeper reads how long the picture takes
+        PlayerSettings.stripEngineCode = true;
+        PlayerSettings.bakeCollisionMeshes = true;                    // the city's colliders are ready made, the phone does not cook them
+        PlayerSettings.SetMobileMTRendering(a, true);
+        EditorUserBuildSettings.buildAppBundle = false;
+        EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+
+        var back = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/icon_bg.png");
+        var front = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/icon_fg.png");
+        var whole = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/icon_1024.png");
+        foreach (var kind in PlayerSettings.GetSupportedIconKinds(a))
+        {
+            var icons = PlayerSettings.GetPlatformIcons(a, kind);
+            foreach (var i in icons)
+                if (i.maxLayerCount >= 2) i.SetTextures(back, front); else i.SetTexture(whole);
+            PlayerSettings.SetPlatformIcons(a, kind, icons);
+        }
+
+        const string splash = "Assets/UI/Brand/splash.png";
+        if (!File.Exists(splash)) AssetDatabase.CopyAsset("Assets/UI/Brand/logo_stacked.png", splash);
+        if (AssetImporter.GetAtPath(splash) is TextureImporter t && t.textureType != TextureImporterType.Sprite)
+        {
+            t.textureType = TextureImporterType.Sprite; t.spriteImportMode = SpriteImportMode.Single; t.mipmapEnabled = false; t.maxTextureSize = 1024;
+            t.SaveAndReimport();
+        }
+        PlayerSettings.SplashScreen.show = true;
+        PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.SplashScreen.backgroundColor = new Color32(9, 17, 24, 255);
+        PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2f, AssetDatabase.LoadAssetAtPath<Sprite>(splash)) };
+        AssetDatabase.SaveAssets();
+    }
+}

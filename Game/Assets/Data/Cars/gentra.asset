@@ -1,0 +1,157 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2f45b075d0e7a8489bf63a45e8c8029, type: 3}
+  m_Name: gentra
+  m_EditorClassIdentifier: UZ.Game::CarSpec
+  id: gentra
+  brand: DEV
+  displayName: Safar
+  blurb: "1.5, 107 ot kuchi. Uzoq yo\u2018lga eng yaxshi hamroh."
+  prefab: {fileID: 0}
+  paints:
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
+  - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
+  - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
+  - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}
+  - {r: 0.3529412, g: 0.078431375, b: 0.1254902, a: 1}
+  trafficShare: 0.16
+  playable: 1
+  price: 0
+  manualShare: 0.45
+  mass: 1290
+  size: {x: 1.725, y: 1.445, z: 4.52}
+  wheelbase: 2.6
+  trackFront: 1.48
+  trackRear: 1.48
+  cogHeight: 0.54
+  frontWeight: 0.6
+  dragCd: 0.33
+  frontalArea: 2.09
+  idleRpm: 780
+  redlineRpm: 6200
+  torque:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 600
+      value: 74
+      inSlope: 0.053333335
+      outSlope: 0.053333335
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1200
+      value: 106
+      inSlope: 0.037916668
+      outSlope: 0.037916668
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 2000
+      value: 124
+      inSlope: 0.01775
+      outSlope: 0.01775
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3000
+      value: 137
+      inSlope: 0.009
+      outSlope: 0.009
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 3800
+      value: 141
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5000
+      value: 137
+      inSlope: -0.0060416665
+      outSlope: -0.0060416665
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 5800
+      value: 130
+      inSlope: -0.024375
+      outSlope: -0.024375
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 6400
+      value: 106
+      inSlope: -0.065714285
+      outSlope: -0.065714285
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 7100
+      value: 42
+      inSlope: -0.09142857
+      outSlope: -0.09142857
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  engineInertia: 0.14
+  engineBrake: 40
+  drive: 0
+  gears:
+  - 3.545
+  - 1.952
+  - 1.276
+  - 0.892
+  - 0.707
+  reverseGear: 3.333
+  finalDrive: 4.18
+  shiftTime: 0.3
+  efficiency: 0.9
+  wheelRadius: 0.298
+  tyreWidth: 0.195
+  grip: 0.9
+  travel: 0.18
+  frequencyFront: 1.28
+  frequencyRear: 1.4
+  damping: 0.34
+  antiRollFront: 8500
+  antiRollRear: 4500
+  maxSteer: 37
+  brakeForce: 11600
+  brakeFront: 0.7
+  handbrakeForce: 5700
+  abs: 1
+  engineSound: i4_small
+  enginePitch: 0.97

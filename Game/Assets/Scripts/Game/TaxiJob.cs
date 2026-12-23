@@ -12,7 +12,6 @@ public class TaxiJob : MonoBehaviour
     public Action<string, string> Show;               // title and detail on the screen, null = hide
     public Action<bool> Changed;
 
-    public static int Money { get => PlayerPrefs.GetInt("money", 0); private set => PlayerPrefs.SetInt("money", value); }
     public bool On => stage != Stage.Off;
 
     enum Stage { Off, ToClient, GettingIn, Riding, GettingOut, Wait }
@@ -158,10 +157,10 @@ public class TaxiJob : MonoBehaviour
                 if (timer < 1.2f && !person) person = MakePassenger?.Invoke(kerb, kerbYaw + 180f);
                 if ((timer -= dt) > 0f) break;
                 int pay = Mathf.RoundToInt((6000f + 2500f * metres / 1000f) * (stars > 4.6f ? 1.2f : stars < 3f ? 0.8f : 1f) / 500f) * 500;
-                Money += pay;
+                Wallet.Add(pay);
                 Sfx.Play2D("ui_ok");
                 Toast.Say($"+{Som(pay)}   Baho: {stars:0.0}");
-                Show?.Invoke("Yangi buyurtma qidirilmoqda", Som(Money));
+                Show?.Invoke("Yangi buyurtma qidirilmoqda", Som(Wallet.Money));
                 stage = Stage.Wait; timer = 3.5f;
                 break;
             case Stage.Wait:
@@ -175,7 +174,7 @@ public class TaxiJob : MonoBehaviour
         stage = next; timer = seconds; doorOpened = doorClosed = false;
         marker.Show(false);
         Radar.Gps.Clear();
-        Show?.Invoke(next == Stage.GettingIn ? "Mijoz o‘tirmoqda" : "Yetib keldik", Som(Money));
+        Show?.Invoke(next == Stage.GettingIn ? "Mijoz o‘tirmoqda" : "Yetib keldik", Som(Wallet.Money));
     }
 
     void Doors()

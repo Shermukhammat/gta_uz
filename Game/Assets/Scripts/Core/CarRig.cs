@@ -9,6 +9,7 @@ public enum Lamps { None = 0, Head = 1, High = 2, Tail = 4, Brake = 8, Reverse =
 ///     Body        everything that leans on the suspension: LOD0..3, glass, interior
 ///     Wheel_FL, Wheel_FR, Wheel_RL, Wheel_RR   pivot in the wheel centre, +X = right
 ///     Colliders   box or convex colliders, layer Car
+///   Driver's door (front left) and steering wheel are own transforms inside Body, see the fields below.
 public class CarRig : MonoBehaviour
 {
     public Transform body;
@@ -20,6 +21,10 @@ public class CarRig : MonoBehaviour
     public float wheelRadius = 0.288f;
     public Vector3 driverSeat = new Vector3(-0.36f, 0.45f, 0.1f);   // hip point, local
     public Vector3 driverDoor = new Vector3(-1.35f, 0f, 0.25f);     // where a person stands to get in, local
+    public Vector3 driverEye = new Vector3(-0.36f, 1.12f, 0.02f);   // camera of the first person view, local
+    public Transform door;                          // driver's door with glass and mirror, pivot on the hinge, null = does not open
+    public float doorAngle = 62f;                   // degrees when fully open, turns around its local up axis
+    public Transform steeringWheel;                 // turns around its local forward axis (the column), may be null
     public Vector3[] headLamps, tailLamps;          // local, for light cones and glow
     public Vector3 exhaust;
 
@@ -30,6 +35,7 @@ public class CarRig : MonoBehaviour
     Color paint = Color.white;
     Lamps lamps;
     Vector3[] wheelRest;
+    Quaternion doorRest, steerRest;
 
     public Color Paint => paint;
     public Lamps LampState => lamps;
@@ -41,6 +47,8 @@ public class CarRig : MonoBehaviour
         if (wheelRest != null) return;
         wheelRest = new Vector3[wheels.Length];
         for (int i = 0; i < wheels.Length; i++) if (wheels[i]) wheelRest[i] = wheels[i].localPosition;
+        if (door) doorRest = door.localRotation;
+        if (steeringWheel) steerRest = steeringWheel.localRotation;
     }
 
     /// Wheel position as modelled (car standing still on flat ground), local space.
@@ -54,6 +62,22 @@ public class CarRig : MonoBehaviour
         if (!w) return;
         w.localPosition = wheelRest[i] + new Vector3(0f, up, 0f);
         w.localRotation = Quaternion.Euler(0f, steer, 0f) * Quaternion.Euler(spin, 0f, 0f);
+    }
+
+    /// 0 = closed, 1 = open.
+    public float DoorOpen { get; private set; }
+    public void SetDoor(float open)
+    {
+        CacheRest();
+        DoorOpen = Mathf.Clamp01(open);
+        if (door) door.localRotation = doorRest * Quaternion.Euler(0f, doorAngle * DoorOpen, 0f);
+    }
+
+    /// Steering wheel in degrees, + = right.
+    public void TurnSteeringWheel(float degrees)
+    {
+        CacheRest();
+        if (steeringWheel) steeringWheel.localRotation = steerRest * Quaternion.Euler(0f, 0f, -degrees);
     }
 
     public void SetPaint(Color c) { paint = c; Push(); }
