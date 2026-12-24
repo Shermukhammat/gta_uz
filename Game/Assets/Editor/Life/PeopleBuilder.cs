@@ -58,6 +58,7 @@ public static class PeopleBuilder
             if (w == "WalkF") o["Idle"] = clips["IdleF"];
             AssetDatabase.CreateAsset(o, path); controllers[w] = o;
         }
+        kinds.RemoveAll(k => k.child);                                                  // people can be shot at in this game: only grown-ups
         foreach (var k in kinds) Prefab(k, bones, parents, controllers[k.walk], clips, speeds);
         AssetDatabase.SaveAssets();
         LifePrefabs.BuildAll();

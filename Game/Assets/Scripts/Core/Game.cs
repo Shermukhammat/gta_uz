@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-public enum PlayerMode { Menu, OnFoot, Driving }
+public enum PlayerMode { Menu, OnFoot, Driving, Flying }
 
 /// Who and where the player is. Systems listen to the events instead of searching the scene.
 public static class Game
@@ -35,6 +35,12 @@ public static class Game
     public static void Walk(Transform person)
     {
         PlayerCar = null; Focus = person; Mode = PlayerMode.OnFoot;
+        PlayerCarChanged?.Invoke(null); ModeChanged?.Invoke(Mode);
+    }
+
+    public static void Fly(Transform jet)
+    {
+        PlayerCar = null; Focus = jet; Mode = PlayerMode.Flying;
         PlayerCarChanged?.Invoke(null); ModeChanged?.Invoke(Mode);
     }
 

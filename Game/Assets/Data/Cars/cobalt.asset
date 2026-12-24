@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Sardor
   blurb: 1.5, 106 ot kuchi. Katta yukxona, yumshoq yurish.
-  prefab: {fileID: 0}
+  prefab: {fileID: 3019966928199954418, guid: bf715140eb0244f4ca681e5ce0dbe2cb, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}

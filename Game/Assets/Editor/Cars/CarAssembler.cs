@@ -37,7 +37,7 @@ public static class CarAssembler
     {
         var ids = Directory.GetFiles(Models, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToArray();
         Directory.CreateDirectory(Mats); Directory.CreateDirectory(Prefabs);
-        var glass = Glass(); cabin = Textured("Cabin", "cabin"); cabin.SetFloat("_Fill", 2.1f); cabin.SetFloat("_Dirt", 0f); EditorUtility.SetDirty(cabin);
+        var glass = Glass(); cabin = Textured("Cabin", "cabin"); cabin.SetFloat("_Fill", 2.6f); cabin.SetFloat("_Dirt", 0f); EditorUtility.SetDirty(cabin);
         int ok = 0;
         foreach (var id in ids)
         {

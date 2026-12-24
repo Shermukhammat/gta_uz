@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: DEV
   displayName: Jayron
   blurb: 1.6 16V, 109 ot kuchi. Yengil qadam, keng salon.
-  prefab: {fileID: 0}
+  prefab: {fileID: 7825146037738596916, guid: b53439b684af2d749b13f3df393f10b7, type: 3}
   paints:
   - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}

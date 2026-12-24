@@ -9,7 +9,8 @@ public enum CameraView { Near, Far, Driver, Bonnet }
 ///   road slope, moves back when the car pulls away and closer when it brakes. Distance and height fit the size of the car.
 /// - Driver: through the driver's eyes. The head leans in bends, nods under braking and over bumps, and looks a little into the bend.
 /// - Bonnet: fixed to the car, so you feel roll and dive.
-/// - On foot: free orbit around the person, or through the person's eyes.
+/// - On foot: free orbit around the person, or through the person's eyes. With a raised gun (Aiming) close over the right
+///   shoulder, the crosshair is the middle of the picture. Kick() is the recoil, Turn() the help for the thumb.
 /// - Swipe on empty screen (CameraOrbitPad) looks around, pinch or mouse wheel zooms, a sphere cast keeps it out of walls.
 /// Follow() starts it, Release() leaves the camera to somebody else (menu). GameInput.CameraDown changes the view; the choice
 /// is kept on the device, one for the car and one for walking.
@@ -48,6 +49,16 @@ public class ChaseCamera : MonoBehaviour
     public Transform eye;
     public float eyeHeight = 1.62f, eyeWalkFov = 66f, eyeWalkPitch = 75f;
 
+    [Header("On foot with a raised gun")]
+    public float aimDistance = 1.6f;
+    public float aimSide = 0.44f;                      // over the right shoulder
+    public float aimBelowEyes = 0.07f;
+    public float aimFov = 48f, eyeAimFov = 50f;
+    public float aimTime = 0.22f;                      // seconds to get there
+    [Range(0.1f, 1f)] public float aimSwipe = 0.5f;    // swipes turn slower
+    public float aimMinPitch = -50f, aimMaxPitch = 62f;
+    public float kickBack = 7.5f;                      // how fast the recoil settles
+
     [Header("Orbit (swipe)")]
     public float degreesPerScreenHeight = 220f;        // swipe the full screen height = 220 degrees
     public float minPitch = -5f, maxPitch = 42f;
@@ -76,6 +87,7 @@ public class ChaseCamera : MonoBehaviour
     Vector3 dir = Vector3.forward, lastTarget;
     float orbitYaw, orbitPitch, zoom, releaseTimer, slope, pivotY, pull, lastSpeed, clear = 99f, knock, walkYaw, walkPitch = 12f;
     int dragging;
+    float aim; Vector2 kick, kickGoal;                     // 0..1 over the shoulder; recoil up and right, degrees
     float nearClip = 0.2f;
     Vector3 slowSpeed, head;                               // driver: pull on the head in car axes, m/s2. On foot: eyes from the feet, m
     float bend;                                            // degrees the driver looks into the bend
@@ -98,12 +110,20 @@ public class ChaseCamera : MonoBehaviour
 
     /// On foot: through the person's eyes.
     public bool WalkInHead => walkInHead;
+
+    /// On foot: the gun is raised. Set by PlayerGuns.
+    public bool Aiming { get; set; }
+    /// 0..1, how far the camera is on its way over the shoulder.
+    public float AimBlend => aim;
+    /// A finger turns the view right now.
+    public bool Dragging => dragging > 0;
     bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver);
 
     void Awake()
     {
         if (cam) return;
         cam = GetComponent<Camera>(); nearClip = cam.nearClipPlane;
+        if (!GetComponent<CameraClear>()) gameObject.AddComponent<CameraClear>();
         if (!remember) return;
         view = (CameraView)Mathf.Clamp(PlayerPrefs.GetInt(CarKey, (int)view), 0, (int)CameraView.Bonnet);
         walkInHead = PlayerPrefs.GetInt(WalkKey, 0) == 1;
@@ -127,6 +147,7 @@ public class ChaseCamera : MonoBehaviour
         if (ride != null) ride.Impact -= Hit;
 
         target = newTarget; onFoot = walking; following = true;
+        if (!walking) { Aiming = false; aim = 0f; kick = kickGoal = Vector2.zero; }
         ride = walking ? null : newTarget.GetComponent<ICar>();
         if (ride != null)
         {
@@ -195,6 +216,19 @@ public class ChaseCamera : MonoBehaviour
         FirstPersonChanged?.Invoke(on);
     }
 
+    /// Recoil: throws the view up and to the side, in degrees. It settles back by itself.
+    public void Kick(float up, float right) { kickGoal += new Vector2(up, right); kickGoal.x = Mathf.Min(kickGoal.x, 9f); }
+
+    /// Turns the view on foot by degrees, like a swipe but without its rules. Used by the aim help.
+    public void Turn(float right, float down)
+    {
+        if (!onFoot) return;
+        walkYaw = Mathf.Repeat(walkYaw + right, 360f); walkPitch = LimitPitch(walkPitch + down);
+    }
+
+    float LimitPitch(float p) => walkInHead ? Mathf.Clamp(p, -eyeWalkPitch, eyeWalkPitch)
+        : Mathf.Clamp(p, Mathf.Lerp(walkMinPitch, aimMinPitch, aim), Mathf.Lerp(walkMaxPitch, aimMaxPitch, aim));
+
     // ---- called by CameraOrbitPad -------------------------------------------------
     public void BeginOrbit() { dragging++; }
     public void EndOrbit() { dragging = Mathf.Max(0, dragging - 1); releaseTimer = 0f; }
@@ -205,8 +239,9 @@ public class ChaseCamera : MonoBehaviour
         releaseTimer = 0f;
         if (onFoot)
         {
+            k *= Mathf.Lerp(1f, aimSwipe, aim);
             walkYaw = Mathf.Repeat(walkYaw + screenDelta.x * k, 360f);
-            walkPitch = Mathf.Clamp(walkPitch - screenDelta.y * k, walkInHead ? -eyeWalkPitch : walkMinPitch, walkInHead ? eyeWalkPitch : walkMaxPitch);
+            walkPitch = LimitPitch(walkPitch - screenDelta.y * k);
             return;
         }
         orbitYaw += screenDelta.x * k; orbitPitch -= screenDelta.y * k;
@@ -235,6 +270,8 @@ public class ChaseCamera : MonoBehaviour
         lastTarget = target.position;
         if (dragging == 0) releaseTimer += dt;
 
+        aim = Mathf.MoveTowards(aim, onFoot && Aiming ? 1f : 0f, dt / Mathf.Max(0.02f, aimTime));
+        kickGoal *= Mathf.Exp(-kickBack * dt); kick = Vector2.Lerp(kick, kickGoal, Ease(30f, dt));
         Pose p = onFoot ? (walkInHead ? WalkEyes(dt) : Walk(dt)) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
         if (blend < 1f) p = Glide(p, dt);
         transform.SetPositionAndRotation(p.pos, p.rot);
@@ -406,33 +443,48 @@ public class ChaseCamera : MonoBehaviour
     {
         head = Vector3.Lerp(head, EyesFromFeet(), Ease(10f, dt));      // the steps of the walk, softened
         Quaternion yaw = Quaternion.Euler(0f, walkYaw, 0f);
-        return new Pose { pos = target.position + head + yaw * Vector3.forward * NeckToEye, rot = yaw * Quaternion.Euler(walkPitch, 0f, 0f), fov = eyeWalkFov };
+        return new Pose { pos = target.position + head + yaw * Vector3.forward * NeckToEye, rot = yaw * Quaternion.Euler(walkPitch - kick.x, kick.y, 0f), fov = Mathf.Lerp(eyeWalkFov, eyeAimFov, Smooth(aim)) };
     }
+
+    static float Smooth(float k) => k * k * (3f - 2f * k);
 
     Pose Walk(float dt)
     {
+        float near = Smooth(aim);
+        if (aim < 0.5f) walkPitch = Mathf.MoveTowards(walkPitch, Mathf.Clamp(walkPitch, walkMinPitch, walkMaxPitch), 90f * dt);     // the gun went down while looking far up
         // After a while without a swipe the view turns slowly the way the person walks, but never when walking towards it.
         Vector2 stick = GameInput.Move;
-        if (dragging == 0 && releaseTimer > 1.2f && stick.sqrMagnitude > 0.1f)
+        if (dragging == 0 && releaseTimer > 1.2f && stick.sqrMagnitude > 0.1f && !Aiming)
             walkYaw = Mathf.Repeat(walkYaw + stick.x * 55f * Mathf.Clamp01(stick.y + 0.6f) * dt, 360f);
 
         float y = target.position.y;
         pivotY = Mathf.Clamp(Mathf.Lerp(pivotY, y, Ease(11f, dt)), y - 0.5f, y + 0.5f);
-        Quaternion rot = Quaternion.Euler(walkPitch, walkYaw, 0f);
-        Vector3 pivot = new Vector3(target.position.x, pivotY + walkHeight, target.position.z) + rot * Vector3.right * 0.22f;
+        Quaternion rot = Quaternion.Euler(walkPitch - kick.x, walkYaw + kick.y, 0f);
+        float high = Mathf.Lerp(walkHeight, (eye ? EyesFromFeet().y : eyeHeight) - aimBelowEyes, near);
+        Vector3 pivot = new Vector3(target.position.x, pivotY + high, target.position.z);
+        pivot += rot * Vector3.right * (near > 0f ? SideClear(pivot, rot * Vector3.right, Mathf.Lerp(0.22f, aimSide, near)) : 0.22f);
         float want = Mathf.Max(1.2f, walkDistance + zoom * 0.6f) * (walkPitch < 0f ? Mathf.Lerp(1f, 0.55f, walkPitch / walkMinPitch) : 1f);
-        float radius = KeepClear(pivot, rot * Vector3.back, want, dt);
-        return new Pose { pos = pivot + rot * Vector3.back * radius, rot = rot, fov = walkFov };
+        float radius = KeepClear(pivot, rot * Vector3.back, Mathf.Lerp(want, aimDistance, near), dt);
+        return new Pose { pos = pivot + rot * Vector3.back * radius, rot = rot, fov = Mathf.Lerp(walkFov, aimFov, near) };
+    }
+
+    /// How far the camera may go over the shoulder when there is a wall on that side.
+    float SideClear(Vector3 from, Vector3 side, float want)
+    {
+        const float round = 0.17f;
+        int n = Physics.SphereCastNonAlloc(from, round, side, hits, want, Layers.CameraMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (hits[i].distance > 0f && hits[i].distance < want) want = hits[i].distance;
+        return want;
     }
 
     /// Distance at which the camera does not touch a wall or the ground: in at once, out slowly.
     float KeepClear(Vector3 pivot, Vector3 outward, float want, float dt)
     {
-        int n = Physics.SphereCastNonAlloc(pivot, collisionRadius, outward, hits, want, Layers.CameraMask, QueryTriggerInteraction.Ignore);
+        int n = Physics.SphereCastNonAlloc(pivot, Mathf.Lerp(collisionRadius, 0.17f, onFoot ? aim : 0f), outward, hits, want, Layers.CameraMask, QueryTriggerInteraction.Ignore);
         float free = want;
         for (int i = 0; i < n; i++) if (hits[i].distance > 0f && hits[i].distance < free) free = hits[i].distance;
         clear = free < clear ? free : Mathf.Min(free, clear + dt * 5f);
-        return Mathf.Max(onFoot ? 0.6f : 1.2f, clear);
+        return Mathf.Max(onFoot ? Mathf.Lerp(0.6f, 0.12f, aim) : 1.2f, clear);
     }
 
     // ------------------------------------------------------------------ shake

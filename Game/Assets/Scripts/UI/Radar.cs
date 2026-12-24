@@ -99,6 +99,7 @@ public class Radar : MonoBehaviour
     void MakeBlips(RoadNetwork net)
     {
         builtFor = net;
+        PlaneMark.Fields(move, net);
         foreach (var b in blips) Destroy(b.rt.gameObject);
         blips.Clear();
         foreach (var p in net.pois)
@@ -106,8 +107,8 @@ public class Radar : MonoBehaviour
             if (p.type == PoiType.BusStop || p.type == PoiType.Shop) continue;      // too many for the small map
             var rt = Ui.Box(turn, p.name, Ui.Center, Vector2.zero, new Vector2(34, 34));
             Ui.Pic(rt, "disc", new Color(0.04f, 0.07f, 0.09f, 0.85f));
-            Ui.Icon(rt, IconFor(p.type), Vector2.zero, 24, ColorFor(p.type));
-            blips.Add(new Blip { rt = rt, pos = p.pos, always = p.type == PoiType.Garage });
+            if (!PlaneMark.On(rt, p.type, 26)) Ui.Icon(rt, IconFor(p.type), Vector2.zero, 24, ColorFor(p.type));
+            blips.Add(new Blip { rt = rt, pos = p.pos, always = p.type == PoiType.Garage || p.type == PoiType.AirBase || p.type == PoiType.Airport });
         }
     }
 
@@ -123,6 +124,7 @@ public class Radar : MonoBehaviour
 
         float kmh = Game.PlayerCar != null ? Game.PlayerCar.SpeedKmh : 0f;
         float want = Mathf.Lerp(1.05f, 0.52f, Mathf.Clamp01(kmh / 110f));
+        if (Game.Mode == PlayerMode.Flying) want = 0.2f;
         pxPerMetre = Mathf.Lerp(pxPerMetre, want, 1f - Mathf.Exp(-1.2f * Time.unscaledDeltaTime));
         turn.localRotation = Quaternion.Euler(0, 0, yaw);
         move.localScale = Vector3.one * pxPerMetre;

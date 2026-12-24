@@ -49,6 +49,10 @@ public class Person : MonoBehaviour
         return h;
     }
 
+    /// A switched off animator forgets what it was playing and starts again in Idle. Without this a person from the pool
+    /// still counted as walking, so nobody started the walk and he slid along the pavement on stiff legs.
+    void OnDisable() { action = PersonAction.Idle; shownSpeed = 0f; }
+
     // ---- what it looks like ------------------------------------------------------------------
     /// Shows the person in one of its colour sets.
     public void SetLook(int i) { look = Mathf.Abs(i); Dress(); }

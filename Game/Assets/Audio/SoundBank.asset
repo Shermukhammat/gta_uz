@@ -22,6 +22,10 @@ MonoBehaviour:
   - id: ambient_park
     clips:
     - {fileID: 8300000, guid: ec868e055d271aa469fdb25f23442f05, type: 3}
+  - id: bin
+    clips:
+    - {fileID: 8300000, guid: 0cc9177fc6069a444916191a5e3c21e4, type: 3}
+    - {fileID: 8300000, guid: 91e0a8d19b3e40342889b92b67850c15, type: 3}
   - id: blinker_off
     clips:
     - {fileID: 8300000, guid: 58834f7548280cc4caf3042656aa1b78, type: 3}
@@ -36,6 +40,11 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 42de0cb89f592c14c8c02a98bff7031b, type: 3}
     - {fileID: 8300000, guid: f0ea03ef99800d9429794fe8ab509d9a, type: 3}
+  - id: bush
+    clips:
+    - {fileID: 8300000, guid: 948aa040f93482241b11a5b6cc5b6efe, type: 3}
+    - {fileID: 8300000, guid: 7420412e46c0c3544a05e74920de2993, type: 3}
+    - {fileID: 8300000, guid: 3d21f6df4ed8e0747b1a7172156f2a24, type: 3}
   - id: cash
     clips:
     - {fileID: 8300000, guid: 0547f1dd386926b43a0757b93220c8b9, type: 3}
@@ -61,6 +70,18 @@ MonoBehaviour:
   - id: down
     clips:
     - {fileID: 8300000, guid: 0ece196cf8201124896b3e94aba6d6f0, type: 3}
+  - id: explosion
+    clips:
+    - {fileID: 8300000, guid: 3cc4ff8f038ce204ba0ccba1243ec218, type: 3}
+    - {fileID: 8300000, guid: 79490e1cd037a3141a960de54cb242a5, type: 3}
+  - id: fence
+    clips:
+    - {fileID: 8300000, guid: fcafb998e31af3f4facf7ad2848f0318, type: 3}
+    - {fileID: 8300000, guid: aa6761b6381d3ec458aba7dccf7e32ca, type: 3}
+    - {fileID: 8300000, guid: c0ec61595bf3315449d0c0fb02bb2188, type: 3}
+  - id: fire
+    clips:
+    - {fileID: 8300000, guid: 98ba048324fdfb84e8f8c96a1188d99b, type: 3}
   - id: gear_grind
     clips:
     - {fileID: 8300000, guid: 0aa6bc4242494a4498552b20f8f1dfe0, type: 3}
@@ -142,12 +163,31 @@ MonoBehaviour:
   - id: land
     clips:
     - {fileID: 8300000, guid: 6687b024e08a6154cb7071b474f4f523, type: 3}
+  - id: punch
+    clips:
+    - {fileID: 8300000, guid: a764a29e8d586da4ea9edb468b209910, type: 3}
+    - {fileID: 8300000, guid: 2440c9747b0cf7a4287a5f813dd59ce5, type: 3}
+    - {fileID: 8300000, guid: d68602ab0db0c314ea8ebb4aebbe96eb, type: 3}
   - id: roll_asphalt
     clips:
     - {fileID: 8300000, guid: e6d76eae703558d43987749293d73a20, type: 3}
+  - id: roll_grass
+    clips:
+    - {fileID: 8300000, guid: ae5619e4306ffed4f8f3f7832a569478, type: 3}
+  - id: roll_gravel
+    clips:
+    - {fileID: 8300000, guid: 184a1e5c3f57a864893f3b225f1e55af, type: 3}
   - id: roll_loose
     clips:
     - {fileID: 8300000, guid: e791b140d8397f54b9c503fcf776a592, type: 3}
+  - id: roll_paving
+    clips:
+    - {fileID: 8300000, guid: ba417f37eb4b08b48888cbcf794ec3c2, type: 3}
+  - id: rub
+    clips:
+    - {fileID: 8300000, guid: b0a56b44dc438fa449b9e25bb93d887d, type: 3}
+    - {fileID: 8300000, guid: 64972874c5e995e48b0b7b39ae892ae8, type: 3}
+    - {fileID: 8300000, guid: 19592f78006b1c844a099f140fd31799, type: 3}
   - id: scrape
     clips:
     - {fileID: 8300000, guid: f4ed27afba4d2e049915ad5ec1ff3c37, type: 3}
@@ -160,6 +200,9 @@ MonoBehaviour:
   - id: skid_asphalt
     clips:
     - {fileID: 8300000, guid: cc4642f2dce16c942ae829368929b13c, type: 3}
+  - id: skid_grass
+    clips:
+    - {fileID: 8300000, guid: a07beaad4e6552d45817350d171e4cc0, type: 3}
   - id: skid_loose
     clips:
     - {fileID: 8300000, guid: b402c28efef0a9b45993c97ec3fde65b, type: 3}
@@ -184,6 +227,10 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 21b86f1b514838d4c8e6ec7b3e63181f, type: 3}
     - {fileID: 8300000, guid: 8e4887c88df619f4b88cc017012db836, type: 3}
     - {fileID: 8300000, guid: 9e4470e5e89f69b4b81ba68f4bbb8f8b, type: 3}
+  - id: swing
+    clips:
+    - {fileID: 8300000, guid: b22758931bf9a2544b0ae7d1e85dc420, type: 3}
+    - {fileID: 8300000, guid: c352b94b763f9a649ba2413ffbf58c5e, type: 3}
   - id: ui_back
     clips:
     - {fileID: 8300000, guid: df6f7fe9e1362d84fa6c54179097b76f, type: 3}
@@ -199,6 +246,10 @@ MonoBehaviour:
   - id: wind
     clips:
     - {fileID: 8300000, guid: e8eb8ca62d3d9314ea8e137372689ef0, type: 3}
+  - id: wood_break
+    clips:
+    - {fileID: 8300000, guid: 9049763cb33313b48ae022c20d48b0a9, type: 3}
+    - {fileID: 8300000, guid: 53cb22fcf40b37a43825e836ce23fc63, type: 3}
   engines:
   - id: bus
     rpm:

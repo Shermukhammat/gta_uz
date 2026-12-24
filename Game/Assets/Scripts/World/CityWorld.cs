@@ -77,6 +77,15 @@ public class CityWorld : MonoBehaviour
         for (int i = 0; i < marks.Length; i++) marks[i] = landmarks[i] ? landmarks[i].GetComponentsInChildren<Renderer>(true) : Array.Empty<Renderer>();
     }
 
+    /// Takes one copy out of the picture, for things that a car knocked over (Breakables).
+    public void Hide(int copy, bool on)
+    {
+        if (gone == null || gone.Length != data.copies.Length) gone = new bool[data.copies.Length];
+        gone[copy] = on;
+    }
+    public bool Hidden(int copy) => gone != null && copy < gone.Length && gone[copy];
+    bool[] gone;
+
     static float Distance(Vector2 min, Vector2 max, Vector3 p)
     {
         float dx = Mathf.Max(0f, Mathf.Max(min.x - p.x, p.x - max.x)), dz = Mathf.Max(0f, Mathf.Max(min.y - p.z, p.z - max.y));
@@ -199,6 +208,7 @@ public class CityWorld : MonoBehaviour
     {
         for (int i = first; i < first + count; i++)
         {
+            if (gone != null && gone[i]) continue;
             Vector4 s = spheres[i];
             int mi = data.copies[i].model;
             var m = data.models[mi];

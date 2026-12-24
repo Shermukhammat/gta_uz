@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: DEV
   displayName: Legenda 1
   blurb: 1.5 8V, 75 ot kuchi. Oddiy va chidamli.
-  prefab: {fileID: 0}
+  prefab: {fileID: 3200427170342492235, guid: 61b284265e16553439205c55081b423a, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}

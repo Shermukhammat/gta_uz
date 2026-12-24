@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 public class SmoothKeeper : MonoBehaviour
 {
     public float window = 2.5f;               // seconds of driving that are judged together
-    public float slowMs = 21f, fastMs = 17.6f;
+    public float slowMs = 19f, fastMs = 17.6f;
     public float lowestScale = 0.5f;
     float time, busy, gpu; int frames, gpuFrames, slow, fast, raises;
     float scale;
@@ -17,7 +17,19 @@ public class SmoothKeeper : MonoBehaviour
     void OnEnable() { Quality.Changed += Restart; Restart(); }
     void OnDisable() => Quality.Changed -= Restart;
 
-    void Restart() { scale = Quality.Now.renderScale; time = busy = gpu = 0f; frames = gpuFrames = slow = fast = raises = 0; }
+    static string Key => "smooth_scale_" + (int)Quality.Tier;
+
+    /// Starts with the resolution that was right for this phone last time.
+    void Restart()
+    {
+        scale = Quality.Now.renderScale;
+        if (!Application.isEditor && PlayerPrefs.HasKey(Key))
+        {
+            scale = Mathf.Clamp(PlayerPrefs.GetFloat(Key), lowestScale, scale);
+            if (Rp) Rp.renderScale = scale;
+        }
+         time = busy = gpu = 0f; frames = gpuFrames = slow = fast = raises = 0;
+    }
 
     void Update()
     {
@@ -37,7 +49,7 @@ public class SmoothKeeper : MonoBehaviour
         {
             slow = 0;
             bool pictureIsTheProblem = gpuMs < 0f || gpuMs > 14f;
-            if (pictureIsTheProblem && scale > lowestScale + 0.01f) Set(Mathf.Max(lowestScale, scale - 0.08f), ms, gpuMs);
+            if (pictureIsTheProblem && scale > lowestScale + 0.01f) Set(Mathf.Max(lowestScale, Mathf.Min(scale - 0.05f, gpuMs > 14f ? scale * Mathf.Sqrt(14f / gpuMs) : scale - 0.08f)), ms, gpuMs);      // in one go, not in many small steps
             else if (Quality.IsAutomatic && Quality.Tier > QualityTier.Low)
             {
                 Debug.Log($"[PERF] {ms:F1} ms, picture {gpuMs:F1} ms: quality one step down");
@@ -53,7 +65,7 @@ public class SmoothKeeper : MonoBehaviour
 
     void Set(float s, float ms, float gpuMs)
     {
-        scale = s;
+        scale = s; PlayerPrefs.SetFloat(Key, s);
         if (Rp) Rp.renderScale = s;
         Debug.Log($"[PERF] {ms:F1} ms, picture {gpuMs:F1} ms: scale {s:F2}");
     }

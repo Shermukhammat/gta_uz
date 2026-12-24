@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Lochin
   blurb: 1.2 turbo, 132 ot kuchi, avtomat. Yengil va o'ynoqi.
-  prefab: {fileID: 0}
+  prefab: {fileID: 5134295908151902387, guid: bfbba77cfab6b2f47a5e38542c990dc5, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.35686275, g: 0.37254903, b: 0.39215687, a: 1}

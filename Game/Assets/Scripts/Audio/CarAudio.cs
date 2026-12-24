@@ -15,9 +15,11 @@ public class CarAudio : MonoBehaviour
     SoundBank.EngineSet set;
     AudioSource[] on, off;
     AudioSource oneShot, skid, skidLoose, roll, rollLoose, wind, horn, scrape;
-    float load, rpm, engineFade, wheelHit, scrapeAmount;
+    float loudness = 0.5f, load, rpm, engineFade, wheelHit, scrapeAmount;
     bool wasOn, blinkPhase;
     readonly float[] lastCompression = new float[8];
+    string rollId = "roll_asphalt", looseId = "roll_loose", slideId = "skid_loose";    // what the loops play now
+    float clod;                                            // s until the next soft knock on open ground
 
     void Awake()
     {
@@ -50,6 +52,7 @@ public class CarAudio : MonoBehaviour
             rollLoose.clip = bank.Pick("roll_loose"); wind.clip = bank.Pick("wind"); scrape.clip = bank.Pick("scrape");
         }
         var spec = car.Spec;
+        loudness = spec ? spec.EngineLoudness : 0.5f;
         string hornId = spec && spec.id == "bus" ? "horn_bus" : spec && spec.size.x < 1.5f ? "horn_small" : "horn_car";
         horn.clip = bank ? bank.Pick(hornId) : null;
         BuildEngine(bank ? bank.Engine(spec ? spec.engineSound : "") : null);
@@ -82,7 +85,7 @@ public class CarAudio : MonoBehaviour
         if (active) Blinker();
         Set(horn, active && car.Input.horn ? 0.55f : 0f, 1f, dt * 14f);
         scrapeAmount = Mathf.MoveTowards(scrapeAmount, 0f, dt * 5f);
-        Set(scrape, scrapeAmount * 0.6f, 0.9f + 0.2f * scrapeAmount, dt * 8f);
+        Set(scrape, scrapeAmount * 0.35f, 0.9f + 0.2f * scrapeAmount, dt * 8f);
     }
 
     void Engine(bool active, float dt)
@@ -92,7 +95,7 @@ public class CarAudio : MonoBehaviour
         if (run != wasOn && active)
         {
             var clip = run ? set.start : set.stop;
-            if (clip) oneShot.PlayOneShot(clip, engineVolume * 0.8f);
+            if (clip) oneShot.PlayOneShot(clip, engineVolume * loudness);
             wasOn = run;
         }
         // The starter clip already contains the first second of idling.
@@ -102,7 +105,7 @@ public class CarAudio : MonoBehaviour
         load = Mathf.Lerp(load, active ? car.Load : 0f, 1f - Mathf.Exp(-14f * dt));
         float pitchTrim = active && car.Spec ? car.Spec.enginePitch : 1f;
         float r = rpm * pitchTrim, top = set.rpm[set.rpm.Length - 1];
-        float gain = engineFade * engineVolume * duck * (0.42f + 0.33f * load + 0.30f * Mathf.Clamp01(rpm / top));
+        float gain = engineFade * engineVolume * loudness * duck * (0.42f + 0.33f * load + 0.30f * Mathf.Clamp01(rpm / top));
         float wOn = Mathf.Sqrt(load), wOff = Mathf.Sqrt(1f - load);
         for (int i = 0; i < set.rpm.Length; i++)
         {
@@ -118,7 +121,7 @@ public class CarAudio : MonoBehaviour
 
     void Tyres(bool active, float dt)
     {
-        float hard = 0f, loose = 0f, looseShare = 0f, grounded = 0f;
+        float hard = 0f, loose = 0f, looseShare = 0f, grounded = 0f, grass = 0f, gravel = 0f, paving = 0f;
         if (active)
         {
             int n = car.WheelCount;
@@ -129,6 +132,7 @@ public class CarAudio : MonoBehaviour
                 if (w.grounded)
                 {
                     grounded += 1f / n;
+                    if (w.surface == SurfaceType.Grass) grass += 1f / n; else if (w.surface == SurfaceType.Gravel) gravel += 1f / n; else if (w.surface == SurfaceType.Paving) paving += 1f / n;
                     if (isLoose) { loose = Mathf.Max(loose, w.skid); looseShare += 1f / n; } else hard = Mathf.Max(hard, w.skid);
                 }
                 // A fast jump in suspension travel is a kerb or a bump.
@@ -143,12 +147,25 @@ public class CarAudio : MonoBehaviour
             }
         }
         float v = active ? car.SpeedKmh : 0f, fast = Mathf.Clamp01(v / 110f);
-        float slide = Mathf.Clamp01((hard - 0.25f) / 0.6f) * Mathf.Clamp01(v / 14f);
-        Set(skid, slide * tyreVolume, 0.86f + 0.16f * fast + 0.08f * hard, dt * 7f);
-        Set(skidLoose, Mathf.Clamp01(loose * 1.4f) * Mathf.Clamp01(v / 10f) * tyreVolume, 0.85f + 0.3f * fast, dt * 7f);
+        float slide = Mathf.Clamp01((hard - 0.62f) / 0.38f) * Mathf.Clamp01(v / 14f);
+        Set(skid, slide * slide * tyreVolume * 0.34f * Mathf.Clamp01((v - 12f) / 38f), 0.78f + 0.16f * fast + 0.08f * hard, dt * 7f);
+        // Every ground has its own sound: grass brushes, gravel crackles, paving stones patter.
+        string ground = grass > 0f && grass >= looseShare * 0.5f ? "roll_grass" : gravel > 0f && gravel >= looseShare * 0.5f ? "roll_gravel" : "roll_loose";
+        bool onGrass = ground == "roll_grass";
+        if (looseShare <= 0f) { ground = looseId; onGrass = looseId == "roll_grass"; }                 // fades out as what it was
+        string slideOn = looseShare <= 0f ? slideId : onGrass ? "skid_grass" : "skid_loose";
+        Loop(skidLoose, ref slideId, slideOn, Mathf.Clamp01(loose * 1.4f) * Mathf.Clamp01(v / 10f) * tyreVolume * (onGrass ? 0.7f : 0.85f), 0.85f + 0.3f * fast, dt * 7f);
         float rolling = Mathf.Pow(Mathf.Clamp01(v / 130f), 0.8f) * grounded * roadVolume;
-        Set(roll, rolling * (1f - looseShare), 0.65f + 0.6f * fast, dt * 3f);
-        Set(rollLoose, Mathf.Clamp01(v / 45f) * looseShare * roadVolume * 1.2f, 0.75f + 0.5f * fast, dt * 4f);
+        float hardShare = Mathf.Max(0f, grounded - looseShare);
+        Loop(roll, ref rollId, hardShare <= 0f ? rollId : paving > hardShare * 0.5f ? "roll_paving" : "roll_asphalt", rolling * (1f - looseShare) * (rollId == "roll_paving" ? 1.35f : 1f), 0.65f + 0.6f * fast, dt * 3f);
+        Loop(rollLoose, ref looseId, ground, Mathf.Pow(Mathf.Clamp01(v / 50f), 0.7f) * looseShare * roadVolume * 1.25f, 0.72f + 0.55f * fast, dt * 4f);
+        clod -= dt;
+        if (looseShare > 0.4f && v > 12f && clod <= 0f)
+        {
+            clod = Random.Range(0.25f, 0.8f) * Mathf.Lerp(1.4f, 0.6f, fast);
+            var c = bank ? bank.Pick("bump") : null;
+            if (c) oneShot.PlayOneShot(c, Random.Range(0.06f, 0.16f) * Mathf.Clamp01(v / 40f) * tyreVolume);
+        }
         Set(wind, Mathf.Pow(Mathf.Clamp01((v - 35f) / 115f), 1.5f) * (inside ? 0.40f : 0.65f), 0.8f + 0.45f * fast, dt * 2f);
     }
 
@@ -169,6 +186,19 @@ public class CarAudio : MonoBehaviour
         if (dv < 0.35f) { scrapeAmount = Mathf.Max(scrapeAmount, Mathf.Clamp01(hit.speed / 9f)); return; }
         Sfx.Play(dv > 4.5f ? "crash_heavy" : "crash_light", hit.point, Mathf.Clamp01(0.25f + dv / 9f));
         if (dv > 8f) Sfx.Play("glass", hit.point, 0.7f);
+    }
+
+    /// A loop that can change to another sound: it fades out first, so nothing clicks.
+    void Loop(AudioSource s, ref string now, string want, float volume, float pitch, float step)
+    {
+        if (now != want)
+        {
+            if (s.volume > 0.02f) { Set(s, 0f, pitch, step * 2f); return; }
+            var c = bank ? bank.Pick(want) : null;
+            if (c) { s.Stop(); s.clip = c; }
+            now = want;
+        }
+        Set(s, volume, pitch, step);
     }
 
     static void Set(AudioSource s, float volume, float pitch, float step)

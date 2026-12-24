@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d93fddc196b2e44fbbc29fa20f22286, type: 3}
+  m_Name: shotgun
+  m_EditorClassIdentifier: UZ.Game::WeaponSpec
+  id: shotgun
+  displayName: "Ov miltig\u2018i"
+  blurb: Yaqindan juda kuchli, har otishdan keyin tortiladi
+  prefab: {fileID: 3097367884280062553, guid: 67c531f765cccf64c80a4cacbced7bb7, type: 3}
+  icon: {fileID: 21300000, guid: 4881eb01bfd486a42abed5a1ed47fce1, type: 3}
+  twoHands: 1
+  price: 1900000
+  ammoPrice: 80000
+  ammoPack: 12
+  magazine: 6
+  maxAmmo: 48
+  damage: 17
+  pellets: 8
+  perSecond: 1.4
+  automatic: 0
+  reload: 2.9
+  spread: 3.2
+  spreadMoving: 4.6
+  recoil: 3.4
+  range: 34
+  push: 9
+  shotSound: gun_shotgun
+  reloadSound: gun_shell

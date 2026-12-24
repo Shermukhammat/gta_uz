@@ -135,6 +135,11 @@ public class CrowdSim
     public void Step(Walker w, float dt)
     {
         w.hurry = Mathf.Max(0f, w.hurry - dt);
+        if (w.stagger > 0f && w.state < WalkerState.Fallen)
+        {
+            w.stagger -= dt; w.push = Vector3.MoveTowards(w.push, Vector3.zero, 6f * dt); w.pos += w.push * dt; w.speed = 0f;
+            return;
+        }
         if (w.state < WalkerState.Fallen && Danger(w, dt)) return;
         switch (w.state)
         {
@@ -148,7 +153,7 @@ public class CrowdSim
                 w.push = Vector3.MoveTowards(w.push, Vector3.zero, 7f * dt);
                 w.pos += w.push * dt; w.speed = w.push.magnitude;
                 w.timer -= dt;
-                if (w.timer <= 0f) { w.state = WalkerState.GetUp; w.timer = 2.2f; w.speed = 0f; }
+                if (w.timer <= 0f && !w.down) { w.state = WalkerState.GetUp; w.timer = 2.2f; w.speed = 0f; }
                 break;
             case WalkerState.GetUp:
                 w.timer -= dt;
@@ -451,6 +456,25 @@ public class CrowdSim
         w.dir = w.push.normalized * (w.fellForward ? 1f : -1f);                        // falls along the push, on the face or on the back
         w.state = WalkerState.Fallen; w.timer = Rnd(2.6f, 4.2f) + v * 0.08f; w.speed = w.push.magnitude;
         hits.Add(new Hit { who = w, threat = threat, speed = v });
+    }
+
+    /// Somebody is knocked over by a shot and stays where he falls.
+    public void Down(Walker w, Vector3 dir, float push)
+    {
+        dir = Flat(dir); dir = dir.sqrMagnitude > 1e-4f ? dir.normalized : -w.dir;
+        w.fellForward = Vector3.Dot(w.dir, dir) > 0f;
+        w.dir = w.fellForward ? dir : -dir; w.push = dir * push;
+        w.state = WalkerState.Fallen; w.timer = 0f; w.down = true; w.speed = push;
+    }
+
+    /// Runs away from this place for some seconds: turns round when the way leads towards it.
+    public void Flee(Walker w, Vector3 from, float seconds)
+    {
+        if (w.state > WalkerState.Stand) return;
+        w.hurry = Mathf.Max(w.hurry, seconds);
+        if (w.state == WalkerState.WaitToCross) { w.state = WalkerState.Walk; w.crosswalk = -1; w.to = w.from; }
+        Vector3 to = Flat(from - w.pos);
+        if (w.state == WalkerState.Walk && w.from != w.to && to.sqrMagnitude > 1f && Vector3.Dot(Flat(net.walk[w.to].pos - w.pos), to) > 0f) (w.from, w.to) = (w.to, w.from);
     }
 
     void Dodge(Walker w, float dt)

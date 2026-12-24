@@ -12,6 +12,9 @@ public class AutoGearbox : Gearbox
     float shift = -1f, pullBefore, soft = 1f, softFrom;           // s since the shift began (-1 = none), Nm, 0..1, Nm
     int from, target = 1;
     bool downshift, sound;
+    /// Part of the rev range used with the pedal on the floor. The player's gas button is always on the floor, so his car
+    /// shifts earlier: quiet and relaxed instead of screaming to the limit in every gear.
+    public float top = 0.97f;
 
     /// During a shift this is the new gear.
     public override int Gear => target;
@@ -76,7 +79,7 @@ public class AutoGearbox : Gearbox
     public float UpAt(float throttle)
     {
         float t = Mathf.Clamp01((throttle - 0.2f) / 0.75f);
-        return Mathf.Lerp(idle + 0.34f * (redline - idle), redline * 0.97f, t * t * (3f - 2f * t));
+        return Mathf.Lerp(idle + 0.34f * (redline - idle), redline * top, t * t * (3f - 2f * t));
     }
 
     /// wheelRpm: turns of the driven wheels as the road sees them (from the car speed, not from a spinning wheel).
@@ -99,9 +102,9 @@ public class AutoGearbox : Gearbox
         // up
         if (target < Count)
         {
-            bool go = rpm > up && sinceShift > 0.35f && brake < 0.05f && (!hold || rpm > redline * 0.86f);     // no shift in the middle of a bend, unless it screams
+            bool go = rpm > up && sinceShift > 0.35f && brake < 0.05f && (!hold || rpm > Mathf.Min(redline * 0.86f, redline * top * 1.12f));     // no shift in the middle of a bend, unless it screams
             if (throttle < 0.05f && mood > 0.3f) go = false;                      // just let go: keep the engine braking
-            if (hill > 0f && throttle > 0.5f && rpm < redline * 0.96f) go = false;
+            if (hill > 0f && throttle > 0.5f && rpm < redline * (top - 0.01f)) go = false;
             if (limitTime > 0.7f || rpm > redline * 1.03f) go = true;             // on the limiter for too long
             if (go) { Begin(target + 1, false); return; }
         }

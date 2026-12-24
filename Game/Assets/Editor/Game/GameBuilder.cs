@@ -51,6 +51,7 @@ public static class GameBuilder
         var root = Object.FindAnyObjectByType<GameRoot>(FindObjectsInactive.Include);
         if (!root) root = New<GameRoot>(game, "GameRoot");
         root.roads = roads;
+        CityPlaces.Prepare(roads); CityPlaces.Signs(roads, game);
 
         // camera
         var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -103,6 +104,9 @@ public static class GameBuilder
         flow.guns = Guns.Select(g => AssetDatabase.LoadAssetAtPath<WeaponSpec>($"Assets/Data/Weapons/{g}.asset")).Where(g => g).ToArray();
         flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.home = spot;
+        PoliceBuilder.Add(game);
+        var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
+        pilot.jets = CityBuilder.AddAirfields(game, scene, roads, glow);
         New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -179,6 +183,8 @@ public static class GameBuilder
 
     static void Build(BuildOptions options)
     {
+        // A component whose class sits in a file of another name is saved inside the scene ("!u!115"): fine here, but the phone closes the app.
+        if (File.ReadAllText(ScenePath).Contains("--- !u!115 ")) throw new BuildFailedException(ScenePath + ": a component's class is not in a file of its own name, the app would not open on a phone");
         AppSettings();
         Directory.CreateDirectory("Builds");
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions

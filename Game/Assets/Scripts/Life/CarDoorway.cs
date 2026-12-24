@@ -21,7 +21,7 @@ public static class CarDoorway
             var c = all[i];
             var t = c.transform;
             if (!t || !c.Rig || Mathf.Abs(t.position.y - pos.y) > 2f || (t.position - pos).sqrMagnitude > 100f) continue;
-            if (t.up.y < 0.6f || SpeedOf(c) > 6f || (DoorLife.Instance && DoorLife.Instance.AtTheDoor(c))) continue;
+            if (t.up.y < 0.6f || (c is CarController w && w.Wrecked) || SpeedOf(c) > 6f || (DoorLife.Instance && DoorLife.Instance.AtTheDoor(c))) continue;
             Vector3 l = t.InverseTransformPoint(pos);
             var b = c.Rig.bounds;
             float x = Mathf.Max(0f, Mathf.Abs(l.x - b.center.x) - b.extents.x), z = Mathf.Max(0f, Mathf.Abs(l.z - b.center.z) - b.extents.z);

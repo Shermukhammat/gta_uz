@@ -15,7 +15,8 @@ public class CombatHud : MonoBehaviour
     readonly Image[] aimPics = new Image[5];
     readonly Image[] cross = new Image[4];
     readonly Image[] stars = new Image[5];
-    GameObject fire, aim, reload, starRow;
+    GameObject fire, aim, reload, kick, starRow;
+    Image fireIcon;
     TapButton aimButton;
     Image gunPic, healthPic, hurt;
     Text ammo;
@@ -41,11 +42,13 @@ public class CombatHud : MonoBehaviour
 
         // on foot, right hand
         var f = Ui.Round(walk, "fire", Ui.BottomRight, new Vector2(-196, 214), FireSize, null, 0.58f);
-        f.sound = null; fire = f.gameObject;
+        f.sound = null; fire = f.gameObject; fireIcon = f.icon;
         var touch = fire.AddComponent<FireTouch>(); touch.view = view;
         aimButton = Ui.Round(walk, "aim", Ui.BottomRight, new Vector2(-420, 150), 150, () => GameInput.Touch.aim = !GameInput.Touch.aim, 0.62f);
         aim = aimButton.gameObject;
         reload = Ui.Round(walk, "reload", Ui.BottomRight, new Vector2(-398, 318), 118, () => GameInput.Touch.reload = true, 0.62f).gameObject;
+
+        kick = Ui.Round(walk, "kick", Ui.BottomRight, new Vector2(-420, 150), 150, () => GameInput.Touch.kick = true, 0.62f).gameObject;
 
         gunBox = Ui.Box(walk, "Gun", Ui.TopRight, new Vector2(-168, -84), new Vector2(330, 112), new Vector2(1, 0.5f));
         Ui.Pic(gunBox, "panel", new Color(0.02f, 0.035f, 0.05f, 0.50f), true);
@@ -97,8 +100,8 @@ public class CombatHud : MonoBehaviour
     {
         var w = Arsenal.Now;
         gunBox.gameObject.SetActive(Arsenal.Any);
-        fire.SetActive(w); aim.SetActive(w); reload.SetActive(Arsenal.CanReload);
-        if (!w) GameInput.Touch.aim = GameInput.Touch.fire = false;
+        aim.SetActive(w); kick.SetActive(!w); fireIcon.sprite = Ui.Skin.Get(w ? "fire" : "gun_none"); reload.SetActive(Arsenal.CanReload);
+        if (!w) GameInput.Touch.aim = false;
         gunPic.sprite = w && w.icon ? w.icon : Ui.Skin.Get(w ? "gun_" + w.id : "gun_none");
         if (w && (shownMag != Arsenal.Mag || shownSpare != Arsenal.Spare))
         {
@@ -107,7 +110,7 @@ public class CombatHud : MonoBehaviour
             ammo.color = shownMag == 0 ? Ui.Red : Ui.White;
         }
         if (!w) { ammo.text = ""; shownMag = -1; }
-        if (armed != (bool)w) { armed = w; Armed?.Invoke(armed); }
+        if (!armed) { armed = true; Armed?.Invoke(true); }          // fist or gun: the corner always belongs to this button
     }
 
     void ShowStars()
@@ -121,7 +124,7 @@ public class CombatHud : MonoBehaviour
     void ShowHealth()
     {
         float h = Health.Now;
-        if (h < lastHealth) hurtShown = Mathf.Clamp01(hurtShown + (lastHealth - h) * 0.03f + 0.15f);
+        if (h < lastHealth) hurtShown = Mathf.Clamp01(hurtShown + (lastHealth - h) * 0.02f + 0.15f);
         lastHealth = h;
         healthFill.localScale = new Vector3(Mathf.Clamp01(h / 100f), 1f, 1f);
         healthPic.color = h < 30f ? Ui.Red : Ui.White;
@@ -145,7 +148,7 @@ public class CombatHud : MonoBehaviour
         if (held) arrestFill.localScale = new Vector3(Arrest.Progress, 1f, 1f);
 
         hurtShown = Mathf.MoveTowards(hurtShown, Health.Now < 25f && !Health.Down ? 0.35f : 0f, dt * 0.9f);
-        if (Mathf.Abs(hurt.color.a - hurtShown * 0.75f) > 0.002f) { var c = hurt.color; c.a = hurtShown * 0.75f; hurt.color = c; }
+        if (Mathf.Abs(hurt.color.a - hurtShown * 0.5f) > 0.002f) { var c = hurt.color; c.a = hurtShown * 0.5f; hurt.color = c; }
         hurt.enabled = hurtShown > 0.003f;
 
         aimButton.on = GameInput.Touch.aim;

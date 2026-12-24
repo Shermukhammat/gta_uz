@@ -32,6 +32,8 @@ public class Walker
     public Vector3 look;                // Stand: point to face
     public Vector3 push;                // Dodge, Fallen: velocity over the ground
     public bool fellForward;
+    public bool down;                   // Fallen for good: does not get up again
+    public float stagger;               // seconds it still reels from a blow
     public float nextStop;              // seconds until it feels like standing somewhere
     public float carry;                 // time not yet simulated (far people are updated less often)
 
@@ -45,7 +47,7 @@ public class Walker
     public void Clear()
     {
         active = false; from = to = crosswalk = -1; at = speed = side = timer = hurry = carry = 0f;
-        state = WalkerState.Walk; stand = StandStyle.Idle; push = Vector3.zero; nextStop = 30f;
+        state = WalkerState.Walk; stand = StandStyle.Idle; push = Vector3.zero; down = false; stagger = 0f; nextStop = 30f;
         path.Clear(); step = 0; arrived = false;
     }
 }

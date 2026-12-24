@@ -7,7 +7,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-50)]
 public class PlayerOnFoot : MonoBehaviour
 {
-    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down }
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting }
 
     public static PlayerOnFoot Instance { get; private set; }
     public static readonly string[] HeroNames = { "Bolta", "Aziza" };
@@ -224,6 +224,7 @@ public class PlayerOnFoot : MonoBehaviour
             case State.Stopping: StopFirst(dt); break;
             case State.GettingOut: GetOut(dt); break;
             case State.Down: LieDown(dt); break;
+            case State.Sitting: if (GameInput.Move.magnitude > 0.35f || GameInput.JumpDown || GameInput.EnterExitDown) StandUp(); break;
         }
         if (visual && (Now == State.Walking || Now == State.Air || Now == State.ToDoor))
         {
@@ -239,7 +240,7 @@ public class PlayerOnFoot : MonoBehaviour
         if (!person || !shown || Now == State.Driving) return;
         float dt = Time.deltaTime;
         Vector3 feet = visual ? visual.position : transform.position, head = person.EyeNow();
-        bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down;
+        bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down || Now == State.Sitting;
         eyeInHead = Mathf.MoveTowards(eyeInHead, climbing ? 1f : 0f, dt * 5f);
         eyeBob = Mathf.Lerp(eyeBob, Mathf.Clamp(head.y - feet.y - person.eye.y, -0.12f, 0.08f), 1f - Mathf.Exp(-12f * dt));
         Vector3 calm = feet + new Vector3(0f, person.eye.y + eyeBob * 0.5f, 0f);
@@ -395,6 +396,26 @@ public class PlayerOnFoot : MonoBehaviour
             body.Move(new Vector3(side.x, 0f, side.z) * (Mathf.Min(x, z) + 0.02f));
         }
     }
+
+    /// On a bench: feet on the ground below the seat, looking to the front. Any move of the stick gets him up again.
+    public void SitOn(Vector3 pos, Vector3 front)
+    {
+        if (Now != State.Walking) return;
+        speed = fall = ease = sideways = 0f; slide = Vector3.zero; CanEnter = false; near = null;
+        PutAt(pos, Quaternion.LookRotation(front));
+        if (visual) { visual.localPosition = Vector3.zero; visual.localRotation = Quaternion.identity; }
+        Now = State.Sitting;
+        if (person) person.Do(PersonAction.Sit, 0.35f);
+    }
+
+    void StandUp()
+    {
+        PutAt(transform.position + transform.forward * 0.5f, transform.rotation);
+        StartWalking();
+    }
+
+    /// Thrown over by an explosion.
+    public void Blast(Vector3 push) { if (Now == State.Walking) Knock(push, 1.5f); }
 
     void Knock(Vector3 push, float seconds)
     {

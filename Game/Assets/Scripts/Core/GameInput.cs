@@ -33,6 +33,7 @@ public static class GameInput
     public static bool PauseDown { get; private set; }
     public static bool ReloadDown { get; private set; }
     public static bool NextWeaponDown { get; private set; }
+    public static bool KickDown { get; private set; }
 
     /// Written by the on-screen controls. The "press" flags are cleared by Poll().
     public static class Touch
@@ -44,7 +45,7 @@ public static class GameInput
         public static bool enterExit, jump, camera, lights, reset, pause;
         public static float clutch;
         public static bool gearUp, gearDown;
-        public static bool aim, fire, reload, nextWeapon;
+        public static bool aim, fire, reload, nextWeapon, kick;
 
         public static void Release()
         {
@@ -65,7 +66,7 @@ public static class GameInput
         Touch.Release();
         Scripted = null;
         Gear = 0; Clutch = 0f; TopGear = 5;
-        Aim = Fire = ReloadDown = NextWeaponDown = false;
+        Aim = Fire = ReloadDown = NextWeaponDown = KickDown = false;
         Steer = Throttle = Brake = 0f; Move = Vector2.zero;
         SteerIsAnalog = Handbrake = Horn = Run = false;
         EnterExitDown = JumpDown = CameraDown = LightsDown = ResetDown = PauseDown = false;
@@ -80,8 +81,8 @@ public static class GameInput
         Vector2 move = Touch.move;
         bool enter = Touch.enterExit, jump = Touch.jump, cam = Touch.camera, lights = Touch.lights, reset = Touch.reset, pause = Touch.pause;
         bool up = Touch.gearUp, down = Touch.gearDown; float clutch = Touch.clutch;
-        bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon;
-        Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = false;
+        bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon; KickDown = Touch.kick;
+        Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = Touch.kick = false;
         Touch.enterExit = Touch.jump = Touch.camera = Touch.lights = Touch.reset = Touch.pause = false;
 
 #if ENABLE_INPUT_SYSTEM

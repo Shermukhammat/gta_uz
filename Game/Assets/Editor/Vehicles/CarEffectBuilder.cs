@@ -18,6 +18,7 @@ public static class CarEffectBuilder
         a.skid = Mat("Skid", "UZ/CarDecal", Texture("skid", 64, 256, Tread, TextureWrapMode.Repeat));
         a.shadow = Mat("Shadow", "UZ/CarDecal", Texture("shadow", 256, 128, Shadow, TextureWrapMode.Clamp));
         a.smoke = Mat("Smoke", "UZ/CarSmoke", Texture("smoke", 128, 128, Puff, TextureWrapMode.Clamp));
+        a.fire = Mat("Fire", "UZ/CarFire", (Texture2D)a.smoke.GetTexture("_BaseMap"));
         EditorUtility.SetDirty(a);
         AssetDatabase.SaveAssets();
         Debug.Log("[Cars] effect assets in " + Folder);

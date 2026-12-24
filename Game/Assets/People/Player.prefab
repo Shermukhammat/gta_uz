@@ -11,6 +11,10 @@ GameObject:
   - component: {fileID: 5951486837410167588}
   - component: {fileID: 581829841512858174}
   - component: {fileID: 1301367082320022729}
+  - component: {fileID: 3191452898255860703}
+  - component: {fileID: 266961149881936798}
+  - component: {fileID: 2680335837136980172}
+  - component: {fileID: 803373609228498155}
   m_Layer: 11
   m_Name: Player
   m_TagString: Untagged
@@ -84,8 +88,66 @@ MonoBehaviour:
   braking: 14
   jumpSpeed: 4.4
   gravity: 14
-  reach: 2.2
+  reach: 2.8
   exitLimitKmh: 25
+--- !u!114 &3191452898255860703
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1847480159525612792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 999b8c1cbf93ecd4fb606e7d8520ef9c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UZ.Game::PlayerGuns
+  walkRaised: 1.55
+  lowerAfter: 1.2
+  hipsLeft: 38
+  hipsRight: 55
+  help: 1
+  helpDegrees: 4
+--- !u!114 &266961149881936798
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1847480159525612792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d27a7b1904741c4dba63dbc564f8d1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UZ.Game::PlayerHit
+  share: 0.28
+--- !u!114 &2680335837136980172
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1847480159525612792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77b15da767731824580727d1d066be89, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UZ.Game::PlayerFists
+  punch: 24
+  kick: 36
+  reach: 1.15
+--- !u!114 &803373609228498155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1847480159525612792}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed80809b3c976f84797fcfbb829511ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UZ.Game::Benches
 --- !u!1 &8649330967183031549
 GameObject:
   m_ObjectHideFlags: 0

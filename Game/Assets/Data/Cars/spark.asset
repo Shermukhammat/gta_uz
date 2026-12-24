@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Chaqqon
   blurb: 1.25, 85 ot kuchi. Kichkina, yengil, shaharga mos.
-  prefab: {fileID: 0}
+  prefab: {fileID: 5756983180158559473, guid: cf2776e6ed036584185c1c4b75c996a6, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}

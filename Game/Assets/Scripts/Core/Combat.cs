@@ -9,6 +9,7 @@ public struct Shot
     public float push;                // N s, for cars and loose things
     public GameObject shooter;        // null = unknown
     public bool byPlayer;
+    public bool byHand;               // a fist or a shoe, not a bullet
 }
 
 /// Everybody a bullet can hurt: city people, officers, the player. Sits on the collider's object or on a parent.
@@ -92,6 +93,8 @@ public static class Wallet
     public static event Action Changed;
     public static int Money { get => PlayerPrefs.GetInt("money", 0); private set { PlayerPrefs.SetInt("money", Mathf.Max(0, value)); Changed?.Invoke(); } }
     public static void Add(int som) => Money += som;
+    /// Once per phone: enough for a first gun.
+    public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(2000000); }
     public static bool Pay(int som) { if (Money < som) return false; Money -= som; return true; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Changed = null;
 }

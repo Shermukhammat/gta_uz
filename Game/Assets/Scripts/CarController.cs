@@ -50,6 +50,11 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     /// Physics details for tests and tuning tools.
     public CarDynamics Machine => machine;
 
+    /// 0 = healthy .. 1 = the engine hardly pulls any more. Set by CarDamage.
+    public float Weak { get; set; }
+    /// Burnt out: nobody can drive it again.
+    public bool Wrecked { get; set; }
+
     /// Lamps switched on from outside (indicators). Head, tail, brake and reverse lamps are added by the car.
     public Lamps ExtraLamps { get; set; }
 
@@ -60,6 +65,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         set
         {
             Init();
+            if (Wrecked) value = null;
             if (driver == value) return;
             driver = value;
             pedals.Reset(ForwardSpeed);
@@ -168,10 +174,12 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     {
         LegacyStart();
         if (!GetComponent<CarContactShadow>()) gameObject.AddComponent<CarContactShadow>();
+        if (!GetComponent<CarDamage>()) gameObject.AddComponent<CarDamage>();
         CarEffects.Wake();
     }
 
     // ------------------------------------------------------------------ physics step
+    int sweep;
     void FixedUpdate() => Tick(Time.fixedDeltaTime);
 
     /// One physics step before the physics engine moves the body.
@@ -180,12 +188,21 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (!simulated) { Follow(dt); return; }
         if (driver == null && !fresh && rb.IsSleeping()) { SpeedKmh = ForwardSpeed = 0f; return; }
 
+        if (++sweep >= 3 && SpeedKmh > 7f)                                  // bushes and flowers under the car
+        {
+            sweep = 0;
+            var size = rig ? rig.bounds.extents : new Vector3(0.85f, 0.7f, 2.2f);
+            float keep = Breakables.Sweep(rb.position, rb.rotation, size.x, size.z, rb.linearVelocity);
+            if (keep < 1f) rb.linearVelocity *= keep;
+        }
+
         Quaternion r = rb.rotation;
         var body = new BodyState
         {
             right = r * Vector3.right, up = r * Vector3.up, forward = r * Vector3.forward,
             velocity = rb.linearVelocity, angularVelocity = rb.angularVelocity
         };
+        before = body.velocity; spinBefore = body.angularVelocity;
         body.com = rb.position + r * machine.CentreOfMass;
         ForwardSpeed = Vector3.Dot(body.velocity, body.forward);
         SpeedKmh = body.velocity.magnitude * 3.6f;
@@ -195,7 +212,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         FindGround(body, dt);
 
         input = driver != null ? driver.Read(this, dt) : default;
-        float gas = Mathf.Clamp01(input.throttle), brake = Mathf.Clamp01(input.brake);
+        machine.gearbox.top = driver is PlayerDriver ? 0.70f : 0.97f;
+        float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
         controls.manual = input.manual; controls.gear = input.gear; controls.ownClutch = input.clutchPedal; controls.clutch = Mathf.Clamp01(input.clutch);
@@ -207,6 +225,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (float.IsNaN(push.x + push.y + push.z + twist.x + twist.y + twist.z)) { machine.Clear(); fresh = true; return; }      // never pass nonsense on
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
+        if (driver is PlayerDriver) Steady(body);
 
         int standing = 0;
         for (int i = 0; i < 4; i++) { turned[i] = machine.wheels[i].Turning * dt; if (machine.wheels[i].grounded) standing++; }
@@ -218,6 +237,20 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         Sounds(dt);
         Rest(dt);
         Safety(body, standing, dt);
+    }
+
+    /// Stability help for the player: when the tail swings round faster than the tyres can follow the bend, a soft push turns it
+    /// back, so a slide grows slowly and is easy to catch. With the handbrake pulled the car may drift, but not turn all the way round.
+    void Steady(in BodyState b)
+    {
+        if (ForwardSpeed < 5f || !machine.wheels[2].grounded || !machine.wheels[3].grounded) return;
+        float yaw = Vector3.Dot(b.angularVelocity, b.up), side = Vector3.Dot(b.velocity, b.right);
+        float drift = Mathf.Atan2(side - yaw * spec.wheelbase * spec.frontWeight, ForwardSpeed) * Mathf.Rad2Deg;       // of the rear axle
+        if (drift * yaw >= 0f) return;                                       // the tail is already coming back
+        float most = 9.8f * spec.grip / ForwardSpeed, extra = Mathf.Abs(yaw) - most * 0.75f;
+        float k = Mathf.Clamp01(input.handbrake ? (Mathf.Abs(drift) - 25f) / 20f : (Mathf.Abs(drift) - 4f) / 10f) * Mathf.Clamp01((ForwardSpeed - 5f) / 4f);
+        if (extra <= 0f || k <= 0f) return;
+        rb.AddTorque(b.up * (-Mathf.Sign(yaw) * Mathf.Min(extra * 5f, 3f) * k), ForceMode.Acceleration);
     }
 
     void FindGround(in BodyState b, float dt)
@@ -472,7 +505,26 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         }
     }
 
-    void OnCollisionEnter(Collision c) { Knock(c, 0.6f); WakeOther(c); }
+    Vector3 before, spinBefore;               // speed and turn at the start of the physics step
+
+    void OnCollisionEnter(Collision c)
+    {
+        if (BreaksIt(c)) return;
+        Knock(c, 0.6f); WakeOther(c);
+    }
+
+    /// Lamps, signs and trees give way to a fast car. The physics engine has just stopped the car as if they were walls,
+    /// so it gets back the speed it had, minus what the breaking takes.
+    bool BreaksIt(Collision c)
+    {
+        if (!simulated || c.rigidbody || c.contactCount == 0) return false;
+        var p = c.GetContact(0);
+        float into = Mathf.Abs(Vector3.Dot(before, p.normal));
+        if (!Breakables.Hit(c.collider, p.point, before, into, out float keep)) return false;
+        rb.linearVelocity = before * keep; rb.angularVelocity = spinBefore;
+        Impact?.Invoke(new CarImpact { point = p.point, normal = p.normal, impulse = rb.mass * before.magnitude * (1f - keep), speed = into, other = c.collider });
+        return true;
+    }
 
     /// A car moved by traffic code has endless weight for the physics engine, so running into it would feel like a wall.
     /// On a real hit it becomes a normal car in the same moment, and both cars share the push by their mass.
@@ -501,15 +553,17 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (c.contactCount == 0) return;
         var p = c.GetContact(0);
         float slide = Vector3.ProjectOnPlane(c.relativeVelocity, p.normal).magnitude;
-        if (slide > 1.5f) { scrapeWait = 0.18f; Sfx.Play("scrape", p.point, Mathf.Clamp01(slide * 0.08f)); }
+        if (slide > 1.5f) { scrapeWait = 0.18f; if (!ReferenceEquals(this, Game.PlayerCar)) Sfx.Play("rub", p.point, Mathf.Clamp01(slide * 0.03f)); }   // the player's car has a loop of its own in CarAudio
     }
 
     void Knock(Collision c, float least)
     {
         if (Impact == null || c.contactCount == 0) return;
         var p = c.GetContact(0);
+        Vector3 middle = Vector3.zero;
+        for (int i = 0; i < c.contactCount; i++) middle += c.GetContact(i).point / c.contactCount;
         float impulse = c.impulse.magnitude, speed = Mathf.Max(Mathf.Abs(Vector3.Dot(c.relativeVelocity, p.normal)), impulse / Mathf.Max(1f, rb.mass));
         if (speed < least) return;
-        Impact(new CarImpact { point = p.point, normal = p.normal, impulse = impulse, speed = speed, other = c.collider });
+        Impact(new CarImpact { point = middle, normal = p.normal, impulse = impulse, speed = speed, other = c.collider });
     }
 }

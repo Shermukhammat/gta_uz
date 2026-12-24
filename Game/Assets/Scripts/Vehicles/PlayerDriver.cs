@@ -46,7 +46,7 @@ public class PlayerDriver : ICarDriver
         };
         steering.sensitivity = sensitivity;
         float angle = steering.Step(GameInput.Steer, GameInput.SteerIsAnalog, view, dt);
-        foot.Step(GameInput.Throttle, GameInput.Brake, speed, driveSlip, spec.abs ? 0f : frontSlip, dt);
+        foot.Step(GameInput.Throttle, GameInput.Brake, speed, loose ? driveSlip * 0.55f : driveSlip, spec.abs ? 0f : frontSlip, dt);
         lever.throttle = foot.Gas; lever.brake = foot.Brake; lever.steer = angle / spec.maxSteer;
         lever.handbrake = GameInput.Handbrake; lever.horn = GameInput.Horn;
         return lever;

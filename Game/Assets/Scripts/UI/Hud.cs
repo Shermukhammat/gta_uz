@@ -11,10 +11,12 @@ public class Hud : MonoBehaviour
     public Action PausePressed, MapPressed, TaxiPressed;
 
     RectTransform safe;
+    /// Screen without the notch: other systems hang their own controls in here (JetHud).
+    public RectTransform Safe => safe;
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, taxiButton, jumpButton, doorButton;
+    TapButton enterButton, lightsButton, taxiButton, jumpButton, doorButton, seatButton;
     CombatHud combat;
     Text doorText;
     GameObject shifter, clutch;
@@ -50,7 +52,7 @@ public class Hud : MonoBehaviour
         walk = Ui.Layer(safe, "Walk", true).gameObject;
         BuildInfo(); BuildDrive(); BuildWalk();
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
-        combat.Armed = MakeRoom; MakeRoom(Arsenal.Now);
+        combat.Armed = MakeRoom; MakeRoom(true);
         var end = Ui.Fill(canvas.transform, "End"); endBox = end.gameObject;
         Ui.Pic(end, "white", new Color(0.02f, 0.02f, 0.03f, 0.62f), true);
         endTitle = Ui.Label(Ui.Box(end, "Title", Ui.Center, new Vector2(0, 40), new Vector2(1600, 160)), "", 132, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
@@ -61,6 +63,7 @@ public class Hud : MonoBehaviour
         Settings.Changed += ApplySettings;
         Game.ModeChanged += OnMode;
         Game.PlayerCarChanged += OnCar;
+        if (chaseCamera) chaseCamera.FirstPersonChanged += OnView;
         ApplySettings();
         OnMode(Game.Mode);
     }
@@ -70,20 +73,24 @@ public class Hud : MonoBehaviour
         Settings.Changed -= ApplySettings;
         Game.ModeChanged -= OnMode;
         Game.PlayerCarChanged -= OnCar;
+        if (chaseCamera) chaseCamera.FirstPersonChanged -= OnView;
     }
 
     void ApplySettings()
     {
         fpsText.gameObject.SetActive(Settings.ShowFps);
         var car = Game.PlayerCar;
-        manual = car != null && !Settings.AlwaysAutomatic && CarPapers.Of(car).manual;
+        manual = false;                       // every car is an automatic
         shifter.SetActive(manual);
-        clutch.SetActive(manual && Settings.ClutchPedal);
-        // On a short screen the speed makes room for the gear lever.
-        bool tight = manual && ((RectTransform)canvas.transform).rect.width < 2150f;
-        speedBox.transform.localScale = Vector3.one * (tight ? 1f : 1.22f);
-        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(tight ? -50f : 0f, 26f);
+        clutch.SetActive(false);
+        // On a short screen the speed makes room for the gear lever, in the driver's view for the dashboard.
+        float width = ((RectTransform)canvas.transform).rect.width;
+        bool tight = manual && width < 2150f, inside = chaseCamera && chaseCamera.FirstPerson;
+        speedBox.transform.localScale = Vector3.one * (tight || inside ? 1f : 1.22f);
+        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(inside ? Mathf.Min(-260f, 700f - width * 0.5f) : tight ? -50f : 0f, 26f);
     }
+
+    void OnView(bool inside) => ApplySettings();
 
     void OnCar(ICar car) => ApplySettings();
 
@@ -162,6 +169,8 @@ public class Hud : MonoBehaviour
         enterButton = Ui.Round(t, "enter_car", Ui.BottomRight, new Vector2(-350, 262), 158, () => GameInput.Touch.enterExit = true, 0.62f);
         doorButton = Ui.Round(t, "poi_shop", Ui.Bottom, new Vector2(0, 150), 150, () => DoorPressed?.Invoke(), 0.58f);
         doorText = Ui.Label(Ui.Box(doorButton.transform, "Name", Ui.Bottom, new Vector2(0, -34), new Vector2(600, 44)), "", 36, Color.white);
+        seatButton = Ui.Round(t, "seat", Ui.BottomRight, new Vector2(-600, 90), 130, () => { if (Benches.Instance) Benches.Instance.Sit(); }, 0.62f);
+        seatButton.gameObject.SetActive(false);
         ShowDoor(null, null);
     }
 
@@ -232,6 +241,8 @@ public class Hud : MonoBehaviour
         {
             bool can = CanEnterCar == null || CanEnterCar();
             if (enterButton.gameObject.activeSelf != can) enterButton.gameObject.SetActive(can);
+            bool seat = Benches.Instance && Benches.Instance.Near;
+            if (seatButton.gameObject.activeSelf != seat) seatButton.gameObject.SetActive(seat);
         }
         Street(dt);
         int g = Radar.Gps.Active ? Mathf.RoundToInt(Radar.Gps.Remaining / 10f) : -1;

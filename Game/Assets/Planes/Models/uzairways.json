@@ -1,0 +1,18 @@
+{
+ "title": "Boeing 767",
+ "jet": false,
+ "credit": "Uzbekistan Airways by UZBEK 3D (CC BY 4.0)",
+ "stand": 4.6,
+ "id": "uzairways",
+ "low": -4.6,
+ "min": {
+  "x": -23.140830441862228,
+  "y": -4.6,
+  "z": -27.45
+ },
+ "max": {
+  "x": 23.140830441862228,
+  "y": 11.010141888659083,
+  "z": 27.45
+ }
+}

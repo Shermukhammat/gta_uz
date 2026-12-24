@@ -33,20 +33,20 @@
   }
  ],
  "tris": {
-  "Body_LOD0": 20821,
+  "Body_LOD0": 20601,
   "Glass": 239,
-  "Door_LOD0": 2039,
+  "Door_LOD0": 1885,
   "DoorGlass": 37,
-  "Interior": 6119,
-  "SteeringWheel": 535,
+  "Interior": 6098,
+  "SteeringWheel": 521,
   "Wheel_FL_LOD0": 1428,
   "Wheel_FR_LOD0": 1428,
   "Wheel_FL_LOD1": 310,
   "Wheel_FR_LOD1": 310,
   "Door_LOD1": 745,
-  "Body_LOD1": 9644,
-  "Body_LOD2": 3733,
-  "Body_LOD3": 923,
+  "Body_LOD1": 9645,
+  "Body_LOD2": 3732,
+  "Body_LOD3": 916,
   "Shadow": 860
  },
  "plateStep": {
@@ -65,17 +65,17 @@
  "driverSeat": {
   "x": -0.36,
   "y": 0.5,
-  "z": -0.14
+  "z": -0.235
  },
  "driverDoor": {
   "x": -1.35,
   "y": 0.0,
-  "z": 0.15
+  "z": 0.055
  },
  "driverEye": {
   "x": -0.36,
   "y": 1.135,
-  "z": -0.06
+  "z": -0.155
  },
  "headLamps": [
   {

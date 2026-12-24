@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: DEV
   displayName: Karvon
   blurb: 0.8, 38 ot kuchi, orqa yuritma. Bozorning ishchi oti.
-  prefab: {fileID: 0}
+  prefab: {fileID: 7512683727051964894, guid: 833305bfa33cc3a4ea9e0984eb908228, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}

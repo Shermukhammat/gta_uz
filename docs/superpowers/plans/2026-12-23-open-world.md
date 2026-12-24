@@ -202,3 +202,39 @@ What it must do:
 - Sounds exist: `Assets/Audio/Sfx/gun_*.wav, hit_*.wav, bullet_by_*.wav`, played with `Sfx.Play(name without the _1 number, position)`.
 - Tests for spread, damage over distance, ammunition, reload times, walls; a film or picture series of every gun raised, lowered, shooting,
   reloading, from behind, from the side and in first person, with both heroes. The screen (buttons, crosshair, ammunition) is the lead's.
+
+## Task G: people react, police, stolen cars (`.work/life`, continues task E)
+Owns what task E owns, plus `Scripts/Police/`, `Editor/Police/`, `Tests/EditMode/Police/`. Uses `GunHold` and `Bullets` of task F
+(its copy: `.work/guns/Game/Assets/{Scripts/Guns,Guns,Data/Weapons}`), never changes them.
+
+- **Hit and hurt.** `Person` bodies of the city implement `IHittable` (capsule or a simple hit test that also works for people without a
+  walking capsule near the player). 100 damage = down: he falls (existing fall clips, both directions), lies some seconds, then
+  fades out after the player looked away or 12 s. Less damage: he stumbles, then runs. `Person.child` is never hit and never falls.
+  No blood. `Crime.Report(HurtPerson)` when the player did it, `HurtOfficer` for officers. A car of the player that knocks somebody down
+  reports `HurtPerson` too (once per person, not for a light touch under 12 km/h).
+- **Fear.** Shots (`Crime.Happened`, ShotsFired) within 45 m: people run away from the place for 10 to 20 s, some duck first, drivers
+  close by drive off fast or leave the car and run. A raised gun pointed at a driver at the window: he gets out with hands up and runs.
+- **Player health.** `PlayerOnFoot` implements `IHittable` and calls `Health.Hurt`; falls and car hits hurt too (a real fall from 3 m
+  about 20, a car at 50 km/h about 45). `Health.WentDown`: he falls and stays down until the lead's `Downfall` calls `BeginOnFoot`.
+  In a car: hits on the car body hurt the driver a little (10 % of the damage).
+- **PATRUL.** Invented police: dark blue trousers, light blue shirt, plain cap, "PATRUL" in small letters on the back, a plain
+  five-point star on the chest. Nothing from real Uzbek uniforms or signs. Two men and one woman from the existing people builder.
+  Cars: white car model of the city with a blue stripe, "PATRUL" on the doors, a blue light bar (own small mesh, blinking without real
+  lights, only a glow), siren `siren_wail` / `siren_yelp` as a loop with distance. Number and look by `Wanted.Stars`:
+  0 stars: 2 to 4 patrol cars drive in normal traffic, a pair of officers stands at each `PoiType.Police`.
+  1: officers come on foot or by car, order him to stop, arrest. No shooting unless he shoots first.
+  2: two cars chase and block. 3: they shoot (pistol), up to 3 cars. 4: faster, small automatics. 5: up to 5 cars, road blocks.
+- **Witness rule.** A crime gives stars only when an officer sees it (70 m, in front of him, line of sight), or people see it and
+  call: 4 to 8 s later. `StoleCar`: 1 star, only when somebody sat in it or it was parked in sight of an officer. ShotsFired 1 star
+  (2 when an officer is within 60 m), HurtPerson 2, HitPoliceCar 1 more, HurtOfficer 3 or 1 more. Never lower than now.
+- **Search.** Officers know the last seen place and the car (`ICar`, colour) he sat in. `Wanted.See(true, 0)` while one of them sees him.
+  Out of sight they drive there, look around, and `hidden` runs up: 20 s for 1 star, 12 s more for each further one. A change of car out of
+  sight doubles the speed. At 1 the stars are gone. The radar shows patrol cars as blue dots: `PoliceForce.Units` (positions, read by the lead).
+- **Arrest.** Officer within 2.2 m and the player slower than 1 m/s on foot, or in a car under 5 km/h: `Arrest.Set` runs to 1 in 2.5 s, else
+  falls back. Not while he is shooting.
+- **Driving of the police cars:** real physics near the player (`ICarDriver`), route over `RoadNetwork` lanes with a look ahead, they may
+  use the other side and drive through red, brake for people, push the player's car gently from behind or the side, get free when stuck,
+  never a pile of cars. At most 5 with physics. Far away they are normal traffic.
+- **Phone cost:** at most 6 officers on foot with full brains, brains at 5 to 10 Hz, no garbage per frame.
+- Tests: stars per crime, witness rule, search time, arrest, chase on a straight, round a block and through a junction without getting stuck,
+  a film of: stealing a car in front of an officer, chase with 2 stars, shooting with 3 stars, hiding, arrest on foot.

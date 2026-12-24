@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: DEV
   displayName: Safar
   blurb: "1.5, 107 ot kuchi. Uzoq yo\u2018lga eng yaxshi hamroh."
-  prefab: {fileID: 0}
+  prefab: {fileID: 3647037712612373720, guid: bb46dd7ee397f1e4da8d03ef21f41a13, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}

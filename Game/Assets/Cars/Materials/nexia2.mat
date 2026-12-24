@@ -33,6 +33,7 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Char: 0
     - _Dirt: 0.22
     - _Fill: 1
     - _Flake: 0.55
@@ -41,10 +42,18 @@ Material:
     - _Plate: 0
     - _Reflect: 1.35
     m_Colors:
+    - _Dent0: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent1: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent2: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent3: {r: 0, g: 0, b: 0, a: 0}
     - _DirtColor: {r: 0.4699999, g: 0.41999996, b: 0.34999996, a: 1}
     - _LampsA: {r: 0, g: 0, b: 0, a: 0}
     - _LampsB: {r: 0, g: 0, b: 0, a: 0}
     - _PaintColor: {r: 0.86, g: 0.87, b: 0.86, a: 1}
     - _PlateCells: {r: 0.25, g: 0.05859375, b: 4, a: 3}
+    - _Push0: {r: 0, g: 0, b: 0, a: 0}
+    - _Push1: {r: 0, g: 0, b: 0, a: 0}
+    - _Push2: {r: 0, g: 0, b: 0, a: 0}
+    - _Push3: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

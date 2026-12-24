@@ -70,23 +70,14 @@ public class GameFlow : MonoBehaviour
     void ApplySettings()
     {
         driver.sensitivity = Settings.SteerSensitivity;
-        var c = Game.PlayerCar;
-        bool was = driver.manual;
-        driver.manual = c != null && !Settings.AlwaysAutomatic && CarPapers.Of(c).manual;
-        if (driver.manual && !was) { GameInput.TopGear = c.Spec.gears.Length; GameInput.SetGear(c.Gear); }      // changed while driving
-        driver.clutchPedal = Settings.ClutchPedal;
     }
 
-    /// The hero sits in another car: its own gearbox choice, lever in neutral.
+    /// The hero sits in another car: say which one it is.
     void OnPlayerCar(ICar c)
     {
         ApplySettings();
         if (c == null) return;
-        GameInput.TopGear = c.Spec.gears.Length;
-        GameInput.SetGear(0);
-        var papers = CarPapers.Of(c);
-        if (driver.manual) Toast.Say($"{c.Spec.displayName}, mexanika. 1-uzatmani qo‘ying");
-        else if (!papers.mine) Toast.Say(c.Spec.displayName + ", avtomat");
+        if (!CarPapers.Of(c).mine) Toast.Say(c.Spec.displayName);
     }
 
     // ------------------------------------------------------------------ menu
@@ -102,7 +93,7 @@ public class GameFlow : MonoBehaviour
             car.Teleport(p, stand.rotation);
         }
         var papers = CarPapers.Of(car);
-        papers.mine = true; papers.manual = Settings.IsManual(spec.id);
+        papers.mine = true;
         if (spec.paints.Length > 0 && car.Rig) car.Rig.SetPaint(spec.paints[Mathf.Clamp(paint, 0, spec.paints.Length - 1)]);
         if (!menus.OnHeroPage) menuCamera.target = car.transform;
         menuCamera.distance = 3.6f + spec.size.z * 0.62f;
@@ -150,7 +141,7 @@ public class GameFlow : MonoBehaviour
 
     // ------------------------------------------------------------------ showroom
     /// The door of the showroom: the car page of the menu, with the car on the showroom's own place.
-    void EnterShowroom(RoadNetwork.Poi p)
+    public void EnterShowroom(RoadNetwork.Poi p)
     {
         showroom = p;
         if (stand == menuSpot) stand = new GameObject("ShowroomStand").transform;
@@ -193,7 +184,7 @@ public class GameFlow : MonoBehaviour
         if (!MyCars.Has(car.Spec)) ShowCar(FirstOwned(), 0);        // looked at a car he does not own yet
         player.BeginInCar(car);
         chase.Follow(car.transform, false);
-        if (!driver.manual) Toast.Say(PlayerPrefs.GetInt("been_here", 0) == 0 ? "Toshkentga xush kelibsiz! Garajingizga 3 ta mashina sig‘adi" : "Toshkentga xush kelibsiz!");
+        Toast.Say(PlayerPrefs.GetInt("been_here", 0) == 0 ? "Toshkentga xush kelibsiz! Garajingizga 3 ta mashina sig‘adi" : "Toshkentga xush kelibsiz!");
         PlayerPrefs.SetInt("been_here", 1);
     }
 
@@ -215,6 +206,7 @@ public class GameFlow : MonoBehaviour
         if (Game.Mode != PlayerMode.Driving || Game.Paused || Game.PlayerCar == null) { helpless = 0f; return; }
 
         var c = Game.PlayerCar;
+        if (Health.Down || c.Driver == null) { helpless = 0f; return; }          // blown up: Downfall takes over
         bool flipped = c.transform.up.y < 0.35f && c.SpeedKmh < 6f;
         bool fell = Game.Roads && c.transform.position.y < Game.Roads.bounds.min.y - 12f;
         helpless = flipped ? helpless + Time.deltaTime : 0f;
@@ -241,10 +233,17 @@ public class GameFlow : MonoBehaviour
         hud.Blink();
     }
 
+    System.DateTime leftAt;
+
     void OnApplicationPause(bool away)
     {
-        if (!away) return;
-        PlayerPrefs.Save();
-        if (Game.Mode != PlayerMode.Menu && !Game.Paused) menus.ShowPause();
+        // Phones cover a game for a blink while somebody plays: the two finger tool of Infinix, a panel, a dialog. Then the game just
+        // goes on. The pause menu only waits for a player who has really been away.
+        if (away) { leftAt = System.DateTime.UtcNow; PlayerPrefs.Save(); return; }
+        if (leftAt == default) return;
+        double seconds = (System.DateTime.UtcNow - leftAt).TotalSeconds;
+        leftAt = default;
+        Debug.Log($"[AWAY] {seconds:F2} s");
+        if (seconds > 2.5 && Game.Mode != PlayerMode.Menu && !Game.Paused) menus.ShowPause();
     }
 }

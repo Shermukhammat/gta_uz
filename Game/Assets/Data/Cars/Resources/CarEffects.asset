@@ -15,3 +15,4 @@ MonoBehaviour:
   skid: {fileID: 2100000, guid: 81ff66b35e7008e42b85492a64207084, type: 2}
   smoke: {fileID: 2100000, guid: 43c45f71b32c46a47b125329bd4cf241, type: 2}
   shadow: {fileID: 2100000, guid: c126e427427bf4641915f82095ae814d, type: 2}
+  fire: {fileID: 2100000, guid: 62ff63cbace4ec74b9391fbdb5966fa9, type: 2}

@@ -57,12 +57,18 @@ public partial class Menus : MonoBehaviour
     void GoHome() => Go(Page.Home);
 #endif
 
+    float lastBack = -9f;
+
     /// Android back button / Escape.
     public void Back()
     {
         switch (page)
         {
-            case Page.None: if (Game.Mode != PlayerMode.Menu) ShowPause(); break;
+            case Page.None:
+                if (Game.Mode == PlayerMode.Menu) break;
+                // A thumb that slides in from the edge of the screen is "back" for Android. While driving only the second one counts.
+                if (Game.Mode == PlayerMode.Driving && Time.unscaledTime > lastBack + 2f) { lastBack = Time.unscaledTime; Toast.Say("Pauza uchun yana bir marta bosing"); break; }
+                ShowPause(); break;
             case Page.Pause: Hide(); break;
             case Page.Map: if (back == Page.None) Hide(); else Go(back); break;
             case Page.Home: break;
@@ -161,24 +167,8 @@ public partial class Menus : MonoBehaviour
             stat[i] = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(330, 14), new Vector2(0, 0.5f));
             Ui.Pic(stat[i], "white", Ui.Accent);
         }
-        Ui.Label(Ui.Box(t, "GearboxName", Ui.BottomRight, new Vector2(-94, 318), new Vector2(430, 40), new Vector2(1, 0.5f)), "Uzatmalar qutisi", 32, Ui.Dim, TextAnchor.MiddleRight, Ui.Skin.text);
-        for (int i = 0; i < 2; i++)
-        {
-            bool byHand = i == 1;
-            var b = gearbox[i] = Chip(t, byHand ? "Mexanika" : "Avtomat", Ui.BottomRight, new Vector2(-90 - (1 - i) * 222, 250), new Vector2(212, 78));
-            b.Tapped = () => { if (byHand || Current.manualShare < 1f) { Settings.SetManual(Current.id, byHand); ShowCar(); } };
-        }
         pick = Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), PickCar, true, "check", 62);
         BuildPrice(t);
-    }
-
-    readonly TapButton[] gearbox = new TapButton[2];
-    void MarkGearbox()
-    {
-        if (Current.manualShare >= 1f && !Settings.IsManual(Current.id)) Settings.SetManual(Current.id, true);      // never built as automatic
-        bool m = Settings.IsManual(Current.id);
-        gearbox[0].on = !m; gearbox[1].on = m;
-        gearbox[0].gameObject.SetActive(Current.manualShare < 1f);
     }
 
     static TapButton Chip(Transform p, string text, Vector2 anchor, Vector2 pos, Vector2 size)
@@ -256,7 +246,7 @@ public partial class Menus : MonoBehaviour
             var tap = b.gameObject.AddComponent<TapButton>();
             tap.Tapped = () => { Settings.SetPaint(Current.id, k); ShowCar(); };
         }
-        MarkGearbox(); MarkPrice();
+        MarkPrice();
         CarPreview?.Invoke(Current, paint);
     }
 
@@ -271,8 +261,6 @@ public partial class Menus : MonoBehaviour
         Choice(p, ref y, "Grafika", new[] { "Avto", "Past", "O‘rta", "Yuqori" },
             () => Quality.IsAutomatic ? 0 : (int)Quality.Tier + 1, i => Quality.Choose(i == 0 ? (QualityTier?)null : (QualityTier)(i - 1)));
         Choice(p, ref y, "Boshqaruv", new[] { "Tugmalar", "Rul", "Qiyalik" }, () => (int)Settings.Steer, i => Settings.Steer = (SteerMode)i);
-        Choice(p, ref y, "Uzatmalar", new[] { "Mashinaga qarab", "Doim avtomat" }, () => Settings.AlwaysAutomatic ? 1 : 0, i => Settings.AlwaysAutomatic = i == 1);
-        Choice(p, ref y, "Ssepleniye pedali", new[] { "Yo‘q", "Ha" }, () => Settings.ClutchPedal ? 1 : 0, i => Settings.ClutchPedal = i == 1);
         Range(p, ref y, "Rul sezgirligi", 0.6f, 1.6f, () => Settings.SteerSensitivity, v => Settings.SteerSensitivity = v);
         Range(p, ref y, "Ovoz", 0f, 1f, () => AudioDirector.Master, v => AudioDirector.Master = v);
         Range(p, ref y, "Musiqa", 0f, 1f, () => AudioDirector.Music, v => AudioDirector.Music = v);
@@ -400,14 +388,14 @@ public class MapPage : MonoBehaviour, IDragHandler, IPointerClickHandler, IScrol
     {
         if (Game.Roads && built != Game.Roads)
         {
-            built = Game.Roads;
+            built = Game.Roads; PlaneMark.Fields(world, built);
             foreach (var m in marks) Destroy(m.gameObject);
             marks.Clear();
             foreach (var p in built.pois)
             {
                 var rt = Ui.Box(world, p.name, Ui.Center, new Vector2(p.pos.x, p.pos.z), new Vector2(46, 46));
                 Ui.Pic(rt, "disc", new Color(0.03f, 0.06f, 0.08f, 0.92f));
-                Ui.Icon(rt, Radar.IconFor(p.type), Vector2.zero, 32, Radar.ColorFor(p.type));
+                if (!PlaneMark.On(rt, p.type, 34)) Ui.Icon(rt, Radar.IconFor(p.type), Vector2.zero, 32, Radar.ColorFor(p.type));
                 if (p.type != PoiType.BusStop && p.type != PoiType.Shop)
                     Ui.Label(Ui.Box(rt, "Name", Ui.Bottom, new Vector2(0, -18), new Vector2(300, 30)), p.name, 25, Color.white, TextAnchor.MiddleCenter);
                 marks.Add(rt);

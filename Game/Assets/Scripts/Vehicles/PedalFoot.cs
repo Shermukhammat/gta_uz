@@ -6,7 +6,7 @@ using UnityEngine;
 public class PedalFoot
 {
     public float gasTime = 0.45f, brakeTime = 0.30f;      // s from the first bite to the floor
-    public float spinSlip = 0.35f, lockSlip = 0.24f;      // slip where the foot starts to lift
+    public float spinSlip = 0.09f, lockSlip = 0.24f;      // slip where the foot starts to lift
 
     float gas, brake, gasLift = 1f, brakeLift = 1f;
     public float Gas => gas * gasLift;
@@ -19,8 +19,10 @@ public class PedalFoot
         gas = Press(gas, wantGas, 0.35f, gasTime, dt);
         brake = Press(brake, wantBrake, 0.3f, brakeTime, dt);
 
-        bool spinning = spin > spinSlip && speed > 1f;
-        gasLift = Mathf.MoveTowards(gasLift, spinning ? 0.45f : 1f, dt * (spinning ? 3f : 1.6f));
+        // The gas button knows only on and off. Without this the front wheels spin all the way through first gear and the tyres
+        // squeal as if something rubs on them. The more they slip, the more the foot lifts: the car pulls away at its best grip.
+        float lift = Mathf.Lerp(1f, 0.3f, (spin - spinSlip) / 0.16f);
+        gasLift = Mathf.MoveTowards(gasLift, lift, dt * (lift < gasLift ? 6f : 1.8f));
         bool locking = locked > lockSlip && Mathf.Abs(speed) > 4f;
         brakeLift = Mathf.MoveTowards(brakeLift, locking ? 0.45f : 1f, dt * (locking ? 3.2f : 1.1f));
     }

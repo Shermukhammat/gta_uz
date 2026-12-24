@@ -31,6 +31,8 @@ public class TrafficManager : MonoBehaviour
     public float FrameCost { get; private set; }
 
     readonly List<TrafficCar> cars = new List<TrafficCar>(48);          // everything in use
+    /// Cars with physics that do not belong to the traffic but may bump into it: the police.
+    public readonly List<ICar> others = new List<ICar>(4);
     readonly List<TrafficCar> pool = new List<TrafficCar>(32);
     readonly HashSet<int> emptied = new HashSet<int>();                 // parking places the player took a car from
     KerbPlace[] kerb;                                                   // one per parking place, filled when needed
@@ -111,6 +113,7 @@ public class TrafficManager : MonoBehaviour
         c.rig.SetLamps(Lamps.None);
         c.ShowFullModel(true);
         cars.Remove(c);
+        if (driver) Crime.Report(CrimeKind.StoleCar, c.go.transform.position, car);
         return driver ? c.driverLook : -1;
     }
 
@@ -569,6 +572,8 @@ public class TrafficManager : MonoBehaviour
         int awake = 0;
         for (int i = 0; i < cars.Count; i++) if (cars[i].use == TrafficCar.Use.Physics || cars[i].use == TrafficCar.Use.Wreck) awake++;
         if (player.Alive() && player.Body) WakeAround(player.transform, player.Body.linearVelocity, player.Rig, null, ref awake);
+        foreach (var o in others)
+            if (o.Alive() && o.Body && o.Body.linearVelocity.sqrMagnitude > 4f) WakeAround(o.transform, o.Body.linearVelocity, o.Rig, null, ref awake);
         for (int i = 0; i < cars.Count; i++)
             if ((cars[i].use == TrafficCar.Use.Physics || cars[i].use == TrafficCar.Use.Wreck) && cars[i].body.linearVelocity.sqrMagnitude > 4f)
                 WakeAround(cars[i].go.transform, cars[i].body.linearVelocity, cars[i].rig, cars[i], ref awake);
@@ -620,6 +625,15 @@ public class TrafficManager : MonoBehaviour
         c.use = TrafficCar.Use.Physics;
         c.agent.physical = true;
         c.car.Driver = c;
+    }
+
+    /// An explosion next to it: the car gets its physics, the driver stops.
+    public void Shove(ICar car)
+    {
+        var c = Find(car);
+        if (c == null) { car.Simulated = true; return; }
+        if (!car.Simulated) Wake(c);
+        c.calm = 0f; c.shock = 5f; c.hazard = c.use == TrafficCar.Use.Physics;
     }
 
     /// Called by CarContact.

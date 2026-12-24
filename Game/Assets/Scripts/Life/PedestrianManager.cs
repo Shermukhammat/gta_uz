@@ -28,6 +28,9 @@ public class PedestrianManager : MonoBehaviour
         public Person kind;                  // the prefab it was made from
         public int look;
         public CarEntry entry;               // busy with a car door: DoorLife moves it
+        public float health = 100f;
+        internal bool flinch;                // already shows the blow it got
+        internal float downAt;               // Time.time when he was shot down
         internal WalkerState shown; internal StandStyle style; internal float ground;
     }
 
@@ -46,13 +49,14 @@ public class PedestrianManager : MonoBehaviour
     void Awake()
     {
         Instance = this;
+        Bullets.Flew += HeardShot;
         rnd = new System.Random(System.Environment.TickCount ^ 0x5bd1);
         poolRoot = new GameObject("PeoplePool").transform;
         poolRoot.SetParent(transform, false);
         Physics.IgnoreLayerCollision(Layers.Car, Layers.Ped, true);     // CrowdSim handles hits: a person must not stop a car like a pole
     }
 
-    void OnDestroy() { if (Instance == this) Instance = null; }
+    void OnDestroy() { Bullets.Flew -= HeardShot; if (Instance == this) Instance = null; }
 
     bool Prepare()
     {
@@ -151,7 +155,49 @@ public class PedestrianManager : MonoBehaviour
     {
         if (Sim == null) return;
         foreach (var w in Sim.people)
-            if (w.active && w.state <= WalkerState.Stand && (w.pos - pos).sqrMagnitude < radius * radius) w.hurry = 3f + (float)rnd.NextDouble() * 4f;
+            if (w.active && w.state <= WalkerState.Stand && (w.pos - pos).sqrMagnitude < radius * radius) Sim.Flee(w, pos, 3f + (float)rnd.NextDouble() * 4f);
+    }
+
+    // ======================================================================== shots
+    float heardAt = -9f;
+
+    /// Shots are heard a long way off: everybody around the gun and around the place it hits runs.
+    void HeardShot(Vector3 from, Vector3 to, bool byPlayer)
+    {
+        if (Time.time - heardAt < 0.25f) return;
+        heardAt = Time.time;
+        Frighten(from, 45f); Frighten(to, 14f);
+    }
+
+    /// A bullet of the player hit somebody. Other people's bullets only frighten.
+    public void Hit(Body b, in Shot shot)
+    {
+        if (Sim == null || b.w == null || b.w.down || b.entry != null) return;
+        if (!shot.byPlayer) { Sim.Flee(b.w, shot.from, 6f); return; }
+        bool first = b.health >= 100f;
+        b.health -= shot.damage;
+        if (first || b.health <= 0f) Crime.Report(CrimeKind.HurtPerson, b.w.pos);
+        if (b.health > 0f)
+        {
+            Sim.Flee(b.w, shot.from, 12f);
+            if (shot.byHand)                                                              // reels back before he runs
+            {
+                Vector3 d = shot.dir; d.y = 0f;
+                b.w.stagger = 0.75f; b.w.push = d.normalized * (shot.push * 0.03f); b.w.dir = -d.normalized; b.flinch = false;
+                Frighten(b.w.pos, 9f);
+            }
+            return;
+        }
+        b.downAt = Time.time;
+        Sim.Down(b.w, shot.dir, 1.2f);
+        if (b.person.capsule) b.person.capsule.enabled = false;
+    }
+
+    /// Is anybody up and close enough to see what happens there?
+    public bool AnyoneNear(Vector3 pos, float radius)
+    {
+        foreach (var b in bodies) if (b.w != null && !b.w.down && (b.w.pos - pos).sqrMagnitude < radius * radius) return true;
+        return false;
     }
 
     // ======================================================================== pool
@@ -178,8 +224,9 @@ public class PedestrianManager : MonoBehaviour
             if (pool.Count > 10) { Destroy(pool[0].person.gameObject); pool.RemoveAt(0); }      // enough spare people
             var p = Instantiate(kind, poolRoot);
             b = new Body { person = p, t = p.transform, kind = kind };
+            p.gameObject.AddComponent<CityPerson>().body = b;
         }
-        b.look = look; b.entry = null;
+        b.look = look; b.entry = null; b.health = 100f;
         b.person.gameObject.SetActive(true);
         b.person.SetLook(look);
         b.person.SetVisible(true);
@@ -232,6 +279,7 @@ public class PedestrianManager : MonoBehaviour
             if (!b.person) { if (b.w != null) Sim.Remove(b.w); bodies.RemoveAt(i); continue; }
             if (b.entry != null) continue;
             float d = Flat(b.w.pos - focus);
+            if (b.w.down && (Time.time - b.downAt > 60f || Time.time - b.downAt > 15f && !Seen(b.w.pos, d))) { Recycle(b); continue; }
             bool fast = Game.FocusVelocity.sqrMagnitude > 64f && Vector3.Dot(b.w.pos - focus, Game.FocusVelocity) < 0f;
             bool extra = bodies.Count > Wanted && d > 20f;
             if (d > farthest + 45f || ((d > farthest + 12f || (fast && d > 35f) || extra) && !Seen(b.w.pos, d))) Recycle(b);
@@ -351,7 +399,7 @@ public class PedestrianManager : MonoBehaviour
             Vector3 r = b.w.pos - eye;
             float d2 = r.sqrMagnitude;
             bool behind = Vector3.Dot(r, look) < -1f;
-            int every = d2 > 60f * 60f ? 4 : d2 > 28f * 28f || behind ? 2 : 1;
+            int every = behind || d2 > 75f * 75f ? 3 : d2 > 45f * 45f ? 2 : 1;
             b.w.carry += dt;
             if (every > 1 && (frame + i) % every != 0) continue;
             float step = b.w.carry; b.w.carry = 0f;
@@ -378,8 +426,14 @@ public class PedestrianManager : MonoBehaviour
 
         if (p.capsule)
         {
-            bool solid = Game.Mode == PlayerMode.OnFoot && w.state < WalkerState.Fallen && (w.pos - focus).sqrMagnitude < 64f;
+            float solidTo = Arsenal.Now ? 90f : 8f;                                       // bullets need something to hit
+            bool solid = Game.Mode == PlayerMode.OnFoot && w.state < WalkerState.Fallen && (w.pos - focus).sqrMagnitude < solidTo * solidTo;
             if (p.capsule.enabled != solid) p.capsule.enabled = solid;
+        }
+        if (w.stagger > 0f && w.state < WalkerState.Fallen)
+        {
+            if (!b.flinch) { b.flinch = true; p.Do(PersonAction.Dodge, 0.05f); }
+            b.shown = (WalkerState)255; return;
         }
         bool changed = b.shown != w.state || (w.state == WalkerState.Stand && b.style != w.stand);
         b.shown = w.state; b.style = w.stand;
@@ -404,6 +458,9 @@ public class PedestrianManager : MonoBehaviour
         Frighten(h.who.pos, 14f);
         var c = Game.PlayerCar;
         if (c.Alive() && c.Body && !c.Body.isKinematic && (c.transform.position - h.who.pos).sqrMagnitude < 25f)
+        {
             c.Body.AddForce(-c.Body.linearVelocity.normalized * (60f * Mathf.Min(h.speed, 20f)), ForceMode.Impulse);
+            if (h.speed > 6f) Crime.Report(CrimeKind.HurtPerson, h.who.pos, c);
+        }
     }
 }

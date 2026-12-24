@@ -71734,8 +71734,8 @@ MonoBehaviour:
     type: 9
     pos: {x: 851.97296, y: -1.8569043, z: -582.3288}
     yaw: -11.768275
-  - name: Avto ehtiyot qismlar
-    type: 9
+  - name: "Ovchi do\u2018koni"
+    type: 12
     pos: {x: 54.441986, y: 1.3649476, z: 576.8381}
     yaw: 179.51854
   - name: Non
@@ -71746,8 +71746,8 @@ MonoBehaviour:
     type: 3
     pos: {x: 102.8, y: 1.0131555, z: 772.3}
     yaw: -0
-  - name: Non
-    type: 3
+  - name: "Ovchi do\u2018koni"
+    type: 12
     pos: {x: -727.11444, y: -0.91905254, z: 195.25772}
     yaw: 85.29512
   - name: Oziq-ovqat
@@ -71794,8 +71794,8 @@ MonoBehaviour:
     type: 9
     pos: {x: 231.42325, y: 0.08573039, z: 513.9987}
     yaw: 85.914375
-  - name: Oziq-ovqat
-    type: 2
+  - name: Posbonlar
+    type: 14
     pos: {x: 201.29999, y: -0.77556115, z: 360.88}
     yaw: 180
   - name: Avto ehtiyot qismlar
@@ -71811,7 +71811,7 @@ MonoBehaviour:
     pos: {x: 456.7484, y: -0.28680724, z: 513.35657}
     yaw: 85.0729
   - name: Shifoxona
-    type: 9
+    type: 15
     pos: {x: 586.2097, y: 0.89597267, z: 537.08014}
     yaw: 0.97102183
   - name: Non
@@ -71822,8 +71822,8 @@ MonoBehaviour:
     type: 1
     pos: {x: 765.4353, y: 2.9452367, z: 776.1036}
     yaw: -0.13170016
-  - name: Avto ehtiyot qismlar
-    type: 9
+  - name: "Ovchi do\u2018koni"
+    type: 12
     pos: {x: 333.38312, y: -1.284059, z: -440.76007}
     yaw: -176.50136
   - name: Oziq-ovqat
@@ -71911,7 +71911,7 @@ MonoBehaviour:
     pos: {x: -748.6957, y: -3.9713247, z: -496.13425}
     yaw: 0.5494543
   - name: Shifoxona
-    type: 9
+    type: 15
     pos: {x: -567.93555, y: -3.3031337, z: -632.7588}
     yaw: -6.7098365
   - name: Amir Temur shoh bekati
@@ -72574,6 +72574,14 @@ MonoBehaviour:
     type: 7
     pos: {x: 492.79855, y: -2.0269854, z: -393.83054}
     yaw: -87.2737
+  - name: Toshkent aeroporti
+    type: 16
+    pos: {x: 200, y: -1.990712, z: -1080}
+    yaw: 0
+  - name: Harbiy baza
+    type: 17
+    pos: {x: 1180, y: 3.6002069, z: 160}
+    yaw: 270
   playerSpawn: {x: -726.4353, y: -0.12626572, z: 352.22803}
   playerSpawnYaw: -3.6748505
   bounds:

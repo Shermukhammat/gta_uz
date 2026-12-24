@@ -1,38 +1,38 @@
-# gta_uz: Unity driving game (environment notes)
+# gta_uz: UZ Drive (notes for working on it)
 
-Small open-world driving game set in Uzbekistan, Android first. Current focus: the car itself
-(look, physics, graphics, controls). The world is a flat test area for now.
+Open world driving game in a simplified Tashkent, Android first. Design: `docs/superpowers/specs/2026-12-23-open-world-design.md`,
+plan with the job of every part: `docs/superpowers/plans/2026-12-23-open-world.md`.
 
 ## Tools on this machine
 - Unity 6.3 LTS `6000.3.28f1`: `C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe`
 - Unity Hub is an MSIX app: `C:\Program Files\WindowsApps\UnityTechnologies.UnityHub_*\app\Unity Hub.exe`
 - adb: `C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe`
-- Blender 5.2: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (run headless with `-b --factory-startup --python`)
-- Test phone: Infinix X6855 (Helio G99, Mali-G57, Android 16, 2436x1080), connected over USB
+- Blender 5.2: `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe` (headless: `-b --factory-startup --python`)
+- Test phone: Infinix X6855 (Helio G99, Mali-G57, Android 16, 2436x1080)
 - Package id `com.birgroup.gtauz`, product name "UZ Drive"
 
 ## Layout
-- `Game/`: Unity project (URP, template "Universal 3D"). Scene `Assets/Scenes/DriveTest.unity`.
-- `Game/Assets/Editor/PrototypeBuilder.cs`: menu **Prototype > 1. Setup All** rebuilds scene, materials,
-  URP/Player settings; **Prototype > 2. Build Android APK** writes `Game/Builds/UZDrive.apk`.
-- `Game/Assets/Scripts/`: CarController (WheelCollider FWD car, handbrake), ChaseCamera (Forza-style +
-  swipe orbit), CameraOrbitPad, TouchButton, DriveHud + HudStyle + HudArt (HUD drawn in code), CarContactShadow.
-- `Blender/scripts/optimize_nexia.py`: turns the Sketchfab "nexia 2" (uzb_rx7, CC BY 4.0, credit required)
-  into the game car (~89k tris, smooth normals transferred, arch liners). Flags: `USE_CUSTOM_HUBCAP`, `ADD_PLATES`.
-  Output `Blender/nexia2/export/Nexia2.fbx` -> copy to `Game/Assets/Models/Nexia2.fbx`.
-- `Blender/scripts/make_plate.py`, `make_hubcap.py`: texture generators (currently unused in the car).
+- `Game/Assets/Scenes/City.unity`: the game. Everything under its `GAME` object is made by code: menu **UZ Drive > 1. Rebuild game scene**
+  (`Editor/Game/GameBuilder.cs`). Names, makes and prices of the cars are one table in that file.
+- `Scripts/Core`: small shared contracts (`ICar`, `CarSpec`, `RoadNetwork`, `Game`, `GameInput`, `Quality`, `Combat`, `Arsenal`). Other folders only
+  talk to each other through these. `Scripts/Game`: game flow, taxi, garage, shops. `Scripts/UI`: menus and HUD, all made in code.
+- `Scripts/CarController.cs` + `Scripts/Vehicles`: own ray-cast wheel physics, gearboxes, driver help. Numbers of each car:
+  `Editor/Vehicles/CarSpecLibrary.cs`. `CarBenchTests` compares every car with its real 0-100 and top speed.
+- `Scripts/Life`: traffic, people, the hero on foot, doors. `Scripts/Guns`: guns and shooting. `Scripts/World`: draws the city.
+- City: `Editor/City/CityPlan*.cs` holds the streets and places, `CityBuilder.BuildAll` makes meshes, road data and radar from it (2 to 3 minutes),
+  then the game scene must be rebuilt. Building kit: `Assets/Kit`, made by `Blender/kit`.
+- Cars: `Assets/Cars` + `Prefabs/Cars`, made by `Blender/cars` (one script per car). People: `Assets/People`.
+- `Tools/`: `unity.ps1` (Unity without a window), `audio/` (all sounds are calculated), `ui/` (logo, buttons).
 
 ## Workflow (what the user expects)
-- The user keeps the Unity editor open and previews live: after code/model changes they press
-  **Ctrl+R then Play**. The car in the scene is linked to the FBX, so model updates need no Setup All.
-  Only builder changes need **Prototype > 1. Setup All**.
-- Never build while the editor holds `Game/`. To build an APK without closing Unity: robocopy `Game/` to
-  `C:\Users\sher\Projects\gta_uz_build\Game` (exclude Temp, Logs, Builds, .utmp), then batch-build there with
-  `-executeMethod PrototypeBuilder.BuildApk`, then `adb install -r` and read `adb logcat -s Unity` for `[PERF]` lines.
-- Unity.exe is a GUI app: run it with `Start-Process -Wait -PassThru` and always pass `-logFile`.
-- Editor log for errors: `%LOCALAPPDATA%\Unity\Editor\Editor.log`.
-- Keep it fast on typical phones: Mobile URP asset (MSAA 2x, render scale 0.8, 1 shadow cascade, 25 m shadows).
-  Measure FPS on the phone, not in the editor (the editor uses the PC quality level).
-- Unity mesh compression must stay Off for the car (it makes glossy paint look dented).
-- Git: LFS for models/textures/.blend. Commit messages end with the Co-Authored-By line.
-- Inspiration for feel/style: Extreme Car Driving Simulator (controls, physics, clean bright look). Don't copy assets.
+- He keeps the Unity editor open and tries things live: after code changes **Ctrl+R then Play**. Only changes of cars, people, interface pictures,
+  sounds or builder code need **UZ Drive > 1. Rebuild game scene**.
+- Never run Unity on `Game/` while his editor has it open. Without a window: `Tools\unity.ps1 -Project <path> -Method GameBuilder.BuildApk`
+  (`-Alone` waits for enough memory). Output `Game/Builds/UZDrive.apk`, then `adb install -r`, then `adb logcat -s Unity` for `[PERF]` lines.
+- Test without hands: `PlayCaptureMenu.Run -NoQuit -Extra "-capture,<job>.json"` plays the scene with scripted input, saves pictures and sound.
+- Measure frame rate on the phone, not in the editor. Budgets are in the design document. `SmoothKeeper` lowers quality by itself.
+- Unity mesh compression stays Off for cars (glossy paint looks dented).
+- Names, makes, shops and police are invented. No real brand logos, no real Uzbek police (IIV) signs. Models by others need a line in
+  `Game/Assets/UI/credits.txt` (the "Mualliflar" page).
+- Interface texts are Uzbek (Latin) with ‘ in o‘ and g‘.
+- Git: LFS for models, textures, sounds and big meshes. Commit messages end with the Co-Authored-By line. Nothing is pushed without asking him.

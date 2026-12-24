@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Sulton 2
   blurb: "2.0 turbo, 253 ot kuchi. Ko\u2018chaning sultoni."
-  prefab: {fileID: 0}
+  prefab: {fileID: 5072052533922588930, guid: ca21713485d559d40a32819fd341de81, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}
@@ -165,8 +165,8 @@ MonoBehaviour:
   frequencyFront: 1.28
   frequencyRear: 1.4
   damping: 0.4
-  antiRollFront: 16000
-  antiRollRear: 9000
+  antiRollFront: 14500
+  antiRollRear: 8000
   maxSteer: 36
   brakeForce: 16800
   brakeFront: 0.68

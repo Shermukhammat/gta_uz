@@ -52,7 +52,7 @@ public static class PeopleSheet
         Shoot("people_lod2", new Vector3(0f, 1.35f, -9.4f), new Vector3(0f, 0.92f, 0f), 23f, 2400, 640);
         Clear();
         // Walking, step by step
-        int n = 12; string[] who = { "bolta", "aziza", "player", "f_atlas", "m_elder", "f_office", "k_girl", "m_suit" };
+        int n = 12; string[] who = { "bolta", "aziza", "player", "f_atlas", "m_elder", "f_office", "f_young", "m_suit" };
         foreach (var name in who)
         {
             var prefab = people.FirstOrDefault(p => p.name == name);

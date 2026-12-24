@@ -25,9 +25,18 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Char: 0
     - _Reflect: 1.5
     - _Smoothness: 0.97
     m_Colors:
+    - _Dent0: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent1: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent2: {r: 0, g: 0, b: 0, a: 0}
+    - _Dent3: {r: 0, g: 0, b: 0, a: 0}
+    - _Push0: {r: 0, g: 0, b: 0, a: 0}
+    - _Push1: {r: 0, g: 0, b: 0, a: 0}
+    - _Push2: {r: 0, g: 0, b: 0, a: 0}
+    - _Push3: {r: 0, g: 0, b: 0, a: 0}
     - _Tint: {r: 0.012, g: 0.018, b: 0.02, a: 0.62}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

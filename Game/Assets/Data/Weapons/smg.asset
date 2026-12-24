@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d93fddc196b2e44fbbc29fa20f22286, type: 3}
+  m_Name: smg
+  m_EditorClassIdentifier: UZ.Game::WeaponSpec
+  id: smg
+  displayName: Kichik avtomat
+  blurb: Tez otadi, uzoqqa kuchi yetmaydi
+  prefab: {fileID: 6214666302963360222, guid: 74731bf898c0662448b599eb09104ef6, type: 3}
+  icon: {fileID: 21300000, guid: 70e6471cf028b6648a86c46e5a0a354f, type: 3}
+  twoHands: 1
+  price: 2600000
+  ammoPrice: 110000
+  ammoPack: 60
+  magazine: 30
+  maxAmmo: 240
+  damage: 21
+  pellets: 1
+  perSecond: 11
+  automatic: 1
+  reload: 1.8
+  spread: 1.5
+  spreadMoving: 3.6
+  recoil: 0.55
+  range: 60
+  push: 4
+  shotSound: gun_smg
+  reloadSound: gun_reload_rifle

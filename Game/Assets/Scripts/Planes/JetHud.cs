@@ -1,0 +1,193 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// The flying panel: stick on the left, throttle, afterburner and brake on the right, speed and height below.
+public class JetHud : MonoBehaviour
+{
+    public Vector2 Stick => stick.Value;
+    public float Throttle => throttle.Value;
+    public bool Burner { get; private set; }
+    public bool Brake { get; private set; }
+    public Action<Vector2> Swiped;
+
+    JetPilot pilot;
+    JetStick stick; JetThrottle throttle;
+    TapButton burner, stunt, exit;
+    Text speed, height, hint;
+    RectTransform horizon;
+    int lastSpeed = -1, lastHeight = -1; string lastHint = "";
+
+    public static JetHud Create(Hud hud, JetPilot pilot)
+    {
+        var layer = Ui.Layer(hud.Safe, "Jet", true);
+        layer.transform.SetAsFirstSibling();                       // map and pause stay on top
+        var h = layer.gameObject.AddComponent<JetHud>(); h.pilot = pilot; h.Build(layer.transform);
+        layer.gameObject.SetActive(false);
+        return h;
+    }
+
+    void Build(Transform t)
+    {
+        var pad = Ui.Fill(t, "LookPad"); Ui.Pic(pad, "white", Color.clear, true);
+        pad.gameObject.AddComponent<JetLookPad>().Moved = d => Swiped?.Invoke(d);
+
+        stick = JetStick.Create(t);
+        throttle = JetThrottle.Create(t);
+        burner = Hold(t, "FORSAJ", new Vector2(-372, 150), 190, Ui.Accent, on => Burner = on);
+        Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) throttle.Value = 0f; });
+        stunt = Ui.Round(t, "reset", Ui.BottomRight, new Vector2(-560, 104), 116, () => { pilot.Stunt = !pilot.Stunt; Toast.Say(pilot.Stunt ? "Tryuk rejimi: aylana oling!" : "Oddiy parvoz"); });
+        Ui.Label(Ui.Box(stunt.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(160, 28)), "TRYUK", 24, Ui.White);
+        Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
+        exit = Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
+
+        var box = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(520, 128), new Vector2(0.5f, 0));
+        Ui.Pic(Ui.Fill(box, "Back"), "panel", new Color(0.02f, 0.035f, 0.05f, 0.5f));
+        speed = Number(box, -130, "TEZLIK, km/soat"); height = Number(box, 130, "BALANDLIK, m");
+        Ui.Pic(Ui.Box(box, "Split", Ui.Center, Vector2.zero, new Vector2(2, 84)), "white", Ui.Line);
+
+        // A thin line that stays level: shows how far the jet leans.
+        horizon = Ui.Box(t, "Horizon", Ui.Center, new Vector2(0, 0), new Vector2(10, 10));
+        foreach (float x in new[] { -150f, 150f }) Ui.Pic(Ui.Box(horizon, "Line", Ui.Center, new Vector2(x, 0), new Vector2(110, 4)), "white", new Color(1f, 1f, 1f, 0.5f));
+        hint = Ui.Label(Ui.Box(t, "Hint", Ui.Top, new Vector2(0, -210), new Vector2(1000, 60)), "", 42, Ui.Warm, TextAnchor.MiddleCenter, Ui.Skin.title);
+    }
+
+    static Text Number(RectTransform box, float x, string unit)
+    {
+        Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(x, -42), new Vector2(240, 28)), unit, 21, Ui.Dim);
+        return Ui.Label(Ui.Box(box, "Number", Ui.Center, new Vector2(x, 12), new Vector2(240, 80)), "0", 76, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
+    }
+
+    static TapButton Hold(Transform t, string name, Vector2 pos, float size, Color glow, Action<bool> held)
+    {
+        var rt = Ui.Box(t, name, Ui.BottomRight, pos, new Vector2(size, size));
+        Ui.Pic(rt, "glass", Color.white, true);
+        Ui.Pic(Ui.Fill(rt, "Back"), "disc", new Color(0.02f, 0.03f, 0.04f, 0.34f));
+        var b = rt.gameObject.AddComponent<TapButton>(); b.sound = null;
+        b.glow = Ui.Pic(Ui.Fill(rt, "Glow"), "disc", new Color(glow.r, glow.g, glow.b, 0f));
+        Ui.Pic(Ui.Fill(rt, "Edge"), "ring_thin", new Color(glow.r, glow.g, glow.b, 0.8f));
+        b.label = Ui.Label(Ui.Fill(rt, "Text"), name, Mathf.RoundToInt(size * 0.2f), Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
+        rt.gameObject.AddComponent<HoldTouch>().Held = held;
+        return b;
+    }
+
+    public void Reset() { throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = -1; }
+    void OnDisable() { Burner = Brake = false; }
+
+    void Update()
+    {
+        var j = pilot.Now; if (!j) return;
+        var f = j.Flight;
+        int v = Mathf.RoundToInt(f.Speed * 3.6f), h = Mathf.Max(0, Mathf.RoundToInt(j.Height));
+        if (v != lastSpeed) { lastSpeed = v; speed.text = v.ToString(); }
+        if (h != lastHeight) { lastHeight = h; height.text = h.ToString(); }
+        stunt.on = pilot.Stunt; burner.on = pilot.Input.burner;
+        horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
+        exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f);
+        string s = f.Stalling ? "TEZLIK PAST! Gaz bering"
+            : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
+            : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!" : "";
+        if (s != lastHint) { lastHint = s; hint.text = s; }
+    }
+}
+
+/// Swipes on the free part of the screen turn the camera.
+public class JetLookPad : MonoBehaviour, IDragHandler, IInitializePotentialDragHandler
+{
+    public Action<Vector2> Moved;
+    public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+    public void OnDrag(PointerEventData e) => Moved?.Invoke(e.delta);
+}
+
+/// Flying stick. Up = nose up, sideways = lean and turn. Appears where the thumb lands.
+public class JetStick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
+{
+    const float Radius = 135f;
+    public Vector2 Value { get; private set; }
+    RectTransform area, ring, knob;
+    int finger = -100;
+    readonly Vector2 home = new Vector2(280, 260);
+    Vector2 origin;
+
+    public static JetStick Create(Transform parent)
+    {
+        var rt = Ui.Box(parent, "JetStick", Ui.BottomLeft, Vector2.zero, new Vector2(760, 700), Vector2.zero);
+        Ui.Pic(rt, "white", Color.clear, true);
+        var s = rt.gameObject.AddComponent<JetStick>(); s.area = rt;
+        s.ring = Ui.Box(rt, "Ring", Ui.BottomLeft, s.home, Vector2.one * Radius * 2.3f);
+        Ui.Pic(s.ring, "glass", new Color(1, 1, 1, 0.75f));
+        Ui.Pic(Ui.Fill(s.ring, "Edge"), "ring_thin", new Color(1, 1, 1, 0.35f));
+        s.knob = Ui.Box(s.ring, "Knob", Ui.Center, Vector2.zero, Vector2.one * 132);
+        Ui.Pic(s.knob, "stick", Color.white);
+        return s;
+    }
+
+    Vector2 Local(PointerEventData e) { RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out var p); return p; }
+    public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (finger != -100) return;
+        finger = e.pointerId; origin = Vector2.Max(Local(e), new Vector2(170, 170));
+        ring.anchoredPosition = origin; Move(Local(e));
+    }
+    public void OnDrag(PointerEventData e) { if (e.pointerId == finger) Move(Local(e)); }
+    public void OnPointerUp(PointerEventData e) { if (e.pointerId == finger) Release(); }
+    void OnDisable() => Release();
+
+    void Move(Vector2 p)
+    {
+        Vector2 v = Vector2.ClampMagnitude((p - origin) / Radius, 1f);
+        knob.anchoredPosition = v * Radius * 0.72f;
+        Value = new Vector2(Curve(v.x), Curve(v.y));
+    }
+    /// Small movements stay small: easier to hold a line.
+    static float Curve(float x) { float a = Mathf.InverseLerp(0.08f, 0.95f, Mathf.Abs(x)); return Mathf.Sign(x) * (0.55f * a + 0.45f * a * a); }
+
+    void Release() { finger = -100; Value = Vector2.zero; if (knob) knob.anchoredPosition = Vector2.zero; if (ring) ring.anchoredPosition = home; }
+}
+
+/// Throttle lever: stays where the thumb leaves it.
+public class JetThrottle : MonoBehaviour, IPointerDownHandler, IDragHandler, IInitializePotentialDragHandler
+{
+    const float Travel = 400f;
+    RectTransform area, fill, grip;
+    Text percent;
+    float value;
+    public float Value { get => value; set { this.value = Mathf.Clamp01(value); Show(); } }
+
+    public static JetThrottle Create(Transform parent)
+    {
+        var rt = Ui.Box(parent, "Throttle", Ui.BottomRight, new Vector2(-150, 305), new Vector2(200, Travel + 130));
+        Ui.Pic(rt, "white", Color.clear, true);
+        var s = rt.gameObject.AddComponent<JetThrottle>(); s.area = rt;
+        var slot = Ui.Box(rt, "Slot", Ui.Center, Vector2.zero, new Vector2(74, Travel + 74));
+        Ui.Pic(slot, "panel", new Color(0.02f, 0.035f, 0.05f, 0.6f)); Ui.Pic(Ui.Fill(slot, "Edge"), "panel_line", Ui.Line);
+        s.fill = Ui.Box(slot, "Fill", Ui.Bottom, new Vector2(0, 14), new Vector2(46, 10), new Vector2(0.5f, 0f));
+        Ui.Pic(s.fill, "white", new Color(0.3f, 0.95f, 0.5f, 0.55f));
+        s.grip = Ui.Box(rt, "Grip", Ui.Center, Vector2.zero, new Vector2(150, 76));
+        Ui.Pic(s.grip, "panel", new Color(0.92f, 0.95f, 0.97f, 0.95f));
+        s.percent = Ui.Label(Ui.Fill(s.grip, "Text"), "", 38, new Color(0.05f, 0.08f, 0.1f), TextAnchor.MiddleCenter, Ui.Skin.title, false);
+        Ui.Label(Ui.Box(rt, "Name", Ui.Top, new Vector2(0, 14), new Vector2(200, 34)), "GAZ", 32, Ui.White, TextAnchor.MiddleCenter, Ui.Skin.title);
+        s.Value = 0f;
+        return s;
+    }
+
+    public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+    public void OnPointerDown(PointerEventData e) => Move(e);
+    public void OnDrag(PointerEventData e) => Move(e);
+    void Move(PointerEventData e)
+    {
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out var p);
+        float v = Mathf.Clamp01(p.y / Travel + 0.5f);
+        Value = v > 0.96f ? 1f : v < 0.04f ? 0f : v;
+    }
+
+    void Show()
+    {
+        if (!grip) return;
+        grip.anchoredPosition = new Vector2(0, (value - 0.5f) * Travel);
+        fill.sizeDelta = new Vector2(46, 23f + value * Travel);
+        percent.text = Mathf.RoundToInt(value * 100f) + "%";
+    }
+}

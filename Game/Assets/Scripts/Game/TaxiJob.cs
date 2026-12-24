@@ -156,11 +156,11 @@ public class TaxiJob : MonoBehaviour
                 Doors();
                 if (timer < 1.2f && !person) person = MakePassenger?.Invoke(kerb, kerbYaw + 180f);
                 if ((timer -= dt) > 0f) break;
-                int pay = Mathf.RoundToInt((6000f + 2500f * metres / 1000f) * (stars > 4.6f ? 1.2f : stars < 3f ? 0.8f : 1f) / 500f) * 500;
+                int pay = Mathf.RoundToInt((40000f + 90f * metres) * (stars > 4.6f ? 1.25f : stars < 3f ? 0.7f : 1f) / 1000f) * 1000;      // about ten rides for the first gun
                 Wallet.Add(pay);
                 Sfx.Play2D("ui_ok");
                 Toast.Say($"+{Som(pay)}   Baho: {stars:0.0}");
-                Show?.Invoke("Yangi buyurtma qidirilmoqda", Som(Wallet.Money));
+                Show?.Invoke("Mijoz qidirilmoqda", Som(Wallet.Money));
                 stage = Stage.Wait; timer = 3.5f;
                 break;
             case Stage.Wait:

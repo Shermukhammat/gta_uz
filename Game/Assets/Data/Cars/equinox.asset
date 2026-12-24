@@ -17,7 +17,7 @@ MonoBehaviour:
   displayName: Qoplon
   blurb: "1.5 turbo, 172 ot kuchi, to\u2018rt g\u2018ildirak yuritma. Tog\u2018 ham,
     shahar ham."
-  prefab: {fileID: 0}
+  prefab: {fileID: 7905033208580858140, guid: bad00a639b1062f4092ac81c423e7c68, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}

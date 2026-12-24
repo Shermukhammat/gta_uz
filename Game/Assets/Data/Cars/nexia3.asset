@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Legenda 3
   blurb: 1.5, 107 ot kuchi. Zamonaviyroq oilaviy sedan.
-  prefab: {fileID: 0}
+  prefab: {fileID: 5114650573522665441, guid: 24a6295086c520742ac9ea419074baa9, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.6627451, g: 0.6784314, b: 0.69411767, a: 1}

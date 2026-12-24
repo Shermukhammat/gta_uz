@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d93fddc196b2e44fbbc29fa20f22286, type: 3}
+  m_Name: pistol
+  m_EditorClassIdentifier: UZ.Game::WeaponSpec
+  id: pistol
+  displayName: "To\u2018pponcha"
+  blurb: "Yengil va aniq. Bir qo\u2018lda ham yuradi"
+  prefab: {fileID: 483861472992593482, guid: 9b9b2cae441e50b4584f356d43edc8b3, type: 3}
+  icon: {fileID: 21300000, guid: 65daab221a18ba647a8276ae92cde9ab, type: 3}
+  twoHands: 0
+  price: 900000
+  ammoPrice: 60000
+  ammoPack: 24
+  magazine: 12
+  maxAmmo: 120
+  damage: 34
+  pellets: 1
+  perSecond: 4.5
+  automatic: 0
+  reload: 1.3
+  spread: 0.9
+  spreadMoving: 2.6
+  recoil: 1.3
+  range: 70
+  push: 6
+  shotSound: gun_pistol
+  reloadSound: gun_reload_pistol

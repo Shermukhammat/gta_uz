@@ -26,9 +26,9 @@ public class HomeGarage : MonoBehaviour
     {
         cars = new ICar[spots.Length];
         marks = new Marker[spots.Length];
-        var turquoise = new Color(0.20f, 0.90f, 0.88f, 0.75f);
-        for (int i = 0; i < spots.Length; i++) { marks[i] = Marker.Make(transform, markerMaterial, 1.35f, 0.7f, turquoise); marks[i].Show(false); }
-        doorMark = Marker.Make(transform, markerMaterial, 0.6f, 1.1f, turquoise);
+        var glow = new Color(1f, 0.55f, 0.22f, 0.75f);
+        for (int i = 0; i < spots.Length; i++) { marks[i] = Marker.Make(transform, markerMaterial, 1.35f, 0.7f, glow); marks[i].Show(false); }
+        doorMark = Marker.Make(transform, markerMaterial, 0.6f, 1.1f, glow);
         doorMark.Put(door.position);
         Load();
     }
@@ -71,6 +71,7 @@ public class HomeGarage : MonoBehaviour
         }
         cars[i].Driver = null;
         cars[i].Teleport(spots[i].position, spots[i].rotation);
+        CarDamage.Of(cars[i])?.Repair();
         if (cars[i].Rig) cars[i].Rig.SetPaint(slots[i].paint);
         var papers = CarPapers.Of(cars[i]);
         papers.mine = true; papers.manual = slots[i].manual;
@@ -89,9 +90,13 @@ public class HomeGarage : MonoBehaviour
         var c = Game.PlayerCar;
         int at = -1;
         for (int i = 0; i < spots.Length; i++)
-            if (c != null && Flat(c.transform.position, spots[i].position) < 1.7f && cars[i] != c) at = i;
+            if (c != null && Flat(c.transform.position, spots[i].position) < 1.7f) at = i;
         still = at >= 0 && c.SpeedKmh < 1.5f ? still + Time.deltaTime : 0f;
-        if (still > 0.7f) { still = 0f; Keep(c, at); }
+        if (still <= 0.7f) return;
+        still = 0f;
+        var harm = CarDamage.Of(c);
+        if (harm && harm.Hurt && !harm.Burning) { harm.Repair(); Sfx.Play2D("ui_ok", 0.8f); Toast.Say(c.Spec.displayName + " ta’mirlandi"); }
+        if (cars[at] != c) Keep(c, at);
     }
 
     void Keep(ICar c, int i)

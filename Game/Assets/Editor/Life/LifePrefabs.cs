@@ -17,7 +17,7 @@ public static class LifePrefabs
     {
         Directory.CreateDirectory(PeopleDir);
         var people = AssetDatabase.FindAssets("t:Prefab", new[] { PeopleDir }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
-            .Select(AssetDatabase.LoadAssetAtPath<GameObject>).Select(g => g.GetComponent<Person>()).Where(p => p && p.name != "standin").ToList();
+            .Select(AssetDatabase.LoadAssetAtPath<GameObject>).Select(g => g.GetComponent<Person>()).Where(p => p && !p.child && p.name != "standin").ToList();
         if (people.Count == 0) people.Add(StandIn());
         var heroes = PlayerOnFoot.HeroNames.Select(n => people.FirstOrDefault(p => p.name == n.ToLowerInvariant())).Where(p => p).ToArray();
         var crowd = people.Where(p => !heroes.Contains(p)).ToArray();
@@ -36,7 +36,7 @@ public static class LifePrefabs
         var cc = root.AddComponent<CharacterController>();
         cc.height = 1.76f; cc.radius = 0.27f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.32f; cc.slopeLimit = 47f; cc.skinWidth = 0.03f; cc.minMoveDistance = 0f;
         var visual = new GameObject("Visual").transform; visual.SetParent(root.transform, false);
-        var player = root.AddComponent<PlayerOnFoot>(); player.visual = visual; player.heroes = new Person[heroes.Length];
+        var player = root.AddComponent<PlayerOnFoot>(); player.visual = visual; root.AddComponent<PlayerGuns>(); root.AddComponent<PlayerHit>(); root.AddComponent<PlayerFists>(); root.AddComponent<Benches>(); player.heroes = new Person[heroes.Length];
         for (int i = 0; i < heroes.Length; i++)
         {
             var model = (GameObject)PrefabUtility.InstantiatePrefab(heroes[i].gameObject);

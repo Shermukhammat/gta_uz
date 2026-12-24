@@ -3,13 +3,6 @@ using UnityEngine;
 
 public enum SurfaceType : byte { Asphalt, Concrete, Paving, Dirt, Grass, Gravel, Water, Metal }
 
-/// Put next to a collider to say what it is made of. No component = asphalt.
-[DisallowMultipleComponent]
-public class Surface : MonoBehaviour
-{
-    public SurfaceType type = SurfaceType.Asphalt;
-}
-
 /// Surface lookup and numbers shared by tyres, sounds, dust and footsteps.
 public static class Surfaces
 {

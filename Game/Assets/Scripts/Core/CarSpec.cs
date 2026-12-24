@@ -64,4 +64,14 @@ public class CarSpec : ScriptableObject
     [Header("Sound")]
     public string engineSound = "i4_small";   // Assets/Audio/Engine/<name>_*
     [Range(0.7f, 1.4f)] public float enginePitch = 1f;
+
+    /// How loud the engine is. Modern cars are well insulated: you hear them only when they pull.
+    public float EngineLoudness => id switch
+    {
+        "tracker" or "onix" or "malibu2" or "equinox" => 0.30f,
+        "nexia3" or "cobalt" or "spark" or "gentra" or "malibu1" => 0.38f,
+        "nexia2" or "lacetti" => 0.44f,
+        "bus" => 0.65f,
+        _ => 0.55f
+    };
 }

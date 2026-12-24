@@ -16,7 +16,7 @@ MonoBehaviour:
   brand: TULPOR
   displayName: Burgut
   blurb: 1.2 turbo, 133 ot kuchi. Baland va tez krossover.
-  prefab: {fileID: 0}
+  prefab: {fileID: 4860259838718417852, guid: 2f4252de9e8f54046b4958ec9a03d38b, type: 3}
   paints:
   - {r: 0.9137255, g: 0.91764706, b: 0.9098039, a: 1}
   - {r: 0.08627451, g: 0.09019608, b: 0.101960786, a: 1}

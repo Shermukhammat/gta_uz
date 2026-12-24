@@ -3,12 +3,19 @@ Toshkentga o‘xshatib yasalgan o‘yin shahri. Barcha mashina, do‘kon va komp
 
 <b>Mashinalar</b>
 Quyidagi 3D modellar asosida qayta ishlangan (CC BY 4.0, o‘zgartirilgan):
-Legenda 1 va To‘rtlik: sMoKi, sketchfab.com/vsevolod_smoki (90006f59fd594d2b95f1469f651491f1, ba563a31b4754a66a5f0e7f893145922)
-Legenda 2: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f)
-Legenda 3: creativelion (0b2cf39c664043ccbdb5fa0261ae5644)
-Chumoli va Karvon: Jamshidbek (d9c29cddd29847b49682be539fa79cfc, 35c6a1c8e09a4b18a122fc50841c9ff0)
-Avtobus: own.guest (14fe03d792914d51b6c6250b393c44fd)
+Legenda 1: sMoKi (90006f59fd594d2b95f1469f651491f1)
+Legenda 2, Lochin, Safar, Jayron: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f, bfd798c2695847b28ab681d42abc7056, 99f158337e2741ac9af2848675f9128a, d3c32dfa9aea435b838a907394e4f0d2)
+Legenda 3: cantonesemoviecarstuntscarcoll (d4aeb4b769654c1f8f28cf3b80e08523)
+Sardor: Q.SARDOR (f91cbef731444f939e263041400216ca)
+Karvon: own.guest (70f8556e4b3840e7b975f0e000b54757)
+Burgut, Chaqqon, Sulton 2, Qoplon: Ddiaz Design (43e7378889b34e9cabf23e6f386d4b87, 78557059b7194451a8ac2ad8f9a04d7d, 507a7761496748bb933cf7863f49a991, ffb97bdc35e44ce6a03cebc1eef7d025), CC BY-NC-SA 4.0, o‘zgartirilgan
 Havola: sketchfab.com/models/ va qavs ichidagi raqam. Litsenziya: creativecommons.org/licenses/by/4.0
+
+<b>Samolyotlar</b>
+Quyidagi 3D modellar asosida qayta ishlangan va qayta bo‘yalgan (CC BY 4.0, o‘zgartirilgan):
+J-10, Su-57, F-22, F-35: andertan (34f51c64fb0245aa8da8336e5346adcf, 09d546b4355c4fa6882ca46e05069bee, 7e7b3c372e374dda98e70208d09cfdcf, db911de503c74285a8d506951df786d6)
+Boeing 767: UZBEK 3D (f277d6c67fad472fa9c2d2142a7d7551)
+Boeing 787: Twardun (da562eeb72dc42b7b6b929ad2708ec4e)
 
 <b>Shahar</b>
 Uylar, yodgorliklar, daraxtlar va belgilar shu o‘yin uchun yasalgan.
