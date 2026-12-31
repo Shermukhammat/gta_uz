@@ -15,7 +15,7 @@ public static class CarAssembler
     static readonly string[] Corner = { "FL", "FR", "RL", "RR" };
 
     [Serializable] public class Box { public Vector3 c, s; }
-    [Serializable] public class Hand { public string kind; public Vector3 at; public float tilt, zero, full, top; }
+    [Serializable] public class Hand { public string kind; public Vector3 at; public float tilt, zero, full, top, size; }
     /// Written by Blender/cars/finish.py next to the FBX. Unity axes, metres.
     [Serializable] public class Info
     {
@@ -26,6 +26,7 @@ public static class CarAssembler
         public Vector3 driverSeat, driverDoor, driverEye, exhaust;
         public bool hasDoor; public Vector3 doorPivot, doorHinge;   // the door meshes are made around doorPivot, the door turns around doorHinge (Blender/cars/hinges.py)
         public Vector3 wheelHub; public float wheelTilt;        // steering wheel centre and column angle, 0 = none
+        public bool oldInside;                                  // <id>_cabin.fbx is the inside of the model with screens and hands added, not a new one
         public Hand[] needles = new Hand[0];                    // needles of the instruments, when the car has its own cabin (<id>_cabin.fbx)
         public Vector3[] headLamps, tailLamps;
         public Box[] colliders;
@@ -156,7 +157,7 @@ public static class CarAssembler
                 {
                     var r = Part("Needle" + i, gauges.transform, cabin); inner.Add(r);
                     r.transform.localPosition = h.at; r.transform.localRotation = Quaternion.Euler(h.tilt, 0f, 0f);
-                    return new CabinGauges.Needle { hand = r.transform, rpm = h.kind == "rpm", zero = h.zero, full = h.full, top = h.top, rest = r.transform.localRotation };
+                    return new CabinGauges.Needle { hand = r.transform, rpm = h.kind == "rpm", zero = h.zero, full = h.full, top = h.top, rest = r.transform.localRotation, figures = h.kind == "digits" ? h.size : 0f };
                 }).ToArray();
                 gauges.gameObject.SetActive(false);
             }
@@ -199,7 +200,7 @@ public static class CarAssembler
             group.size = size;
 
             rig.body = body; rig.lod = group;
-            rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinPaint = cab; rig.gauges = gauges;
+            rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinPaint = cab && !info.oldInside; rig.gauges = gauges;
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);
             rig.wheelRadius = info.wheelRadius;
             rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = info.driverEye; rig.exhaust = info.exhaust;

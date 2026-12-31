@@ -48,6 +48,9 @@ Game/Assets/Cars/Models/spark.fbx -filter -diff -merge -text
 Game/Assets/Cars/Models/onix.fbx -filter -diff -merge -text
 Game/Assets/Cars/Models/damas.fbx -filter -diff -merge -text
 Game/Assets/Cars/Models/nexia1.fbx -filter -diff -merge -text
+Game/Assets/Cars/Models/nexia2.fbx -filter -diff -merge -text
+Game/Assets/Cars/Models/nexia3.fbx -filter -diff -merge -text
+Game/Assets/Cars/Models/gentra.fbx -filter -diff -merge -text
 Game/Assets/UI/ui_atlas.png -filter -diff -merge -text
 Game/Assets/UI/Brand/*.png -filter -diff -merge -text
 

@@ -10,6 +10,7 @@ CELLS={27:((74,75,79),0,0,.26),28:((104,105,108),0,0,.30),29:((150,150,147),0,0,
 # pictures: name -> box in the atlas (x0,y0,x1,y1)
 BOX=dict(dial_spark=(612,564,804,756),lcd_spark=(812,564,956,664),gate=(964,564,1020,692),dials_n2=(2,772,432,922),radio_spark=(440,772,668,908),clima_spark=(440,914,668,984),
  radio_n2=(676,772,904,842),clima_n2=(676,848,904,930),vent=(912,772,1020,856),vent_round=(936,4,1020,88),speaker=(936,94,1020,178),windows=(936,184,1020,226),mirror=(2,928,178,976),
+ clus_tracker=(480,184,928,368),screen_map=(268,560,592,752),digits=(4,4,290,44),clus_cobalt=(4,48,424,190),clus_gentra=(4,194,444,338),clus_nexia1=(4,342,444,476),clus_modern=(478,4,930,154),clus_damas=(480,372,700,482),radio_2din=(704,372,932,490),radio_n1=(480,494,708,550),clima_slide=(712,494,932,550),
  seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),wheel_mark=(936,392,1000,456))
 W=(238,240,242)
 def main(A):
@@ -38,12 +39,12 @@ def main(A):
         def save(s):
             x0,y0,x1,y1=BOX[s.name];z=(s.w,s.h);q=lambda im:im.resize(z,Image.LANCZOS);al.paste(q(s.a),(x0,y0));ma.paste(Image.merge('RGBA',(Image.new('L',z,0),q(s.m),q(s.g),q(s.s))),(x0,y0))
     P=lambda cx,cy,r,deg:(cx+r*math.sin(math.radians(deg)),cy-r*math.cos(math.radians(deg)))      # 0 = up, clockwise
-    def dial(p,cx,cy,r,top,step,label,num,unit,red=None,a0=-128,a1=128,tint=W,minor=2,div=1,needle=False):
+    def dial(p,cx,cy,r,top,step,label,num,unit,red=None,a0=-128,a1=128,tint=W,minor=2,div=1,needle=False,lr=.62):
         n=round(top/step)
         for i in range(n*minor+1):
             v=i*step/minor;a=a0+(a1-a0)*v/top;big=i%minor==0;hot=red is not None and v>=red-1e-6;c=(255,60,40) if hot else tint
             p.line([P(cx,cy,r*(.80 if big else .87),a),P(cx,cy,r*.95,a)],c,1.7 if big else .9,glow=.85)
-            if big and i//minor%label==0: x,y=P(cx,cy,r*.62,a);p.text(x,y,str(round(v/div)),num,c)
+            if big and i//minor%label==0: x,y=P(cx,cy,r*lr,a);p.text(x,y,str(round(v/div)),num,c)
         if unit:p.text(cx,cy+r*.42,unit,num*.62,(170,174,180),.6,'Medium')
     # ---- Chaqqon: one big speedometer and a display beside it, like the instrument of a motorcycle
     p=Pic('dial_spark',(10,11,13),.6);p.disc(96,96,94,(17,19,23));p.disc(96,96,60,(12,13,16));p.ring(96,96,93,(150,205,240),1.6,glow=.75);dial(p,96,96,88,200,20,1,17,'km/h',tint=(226,240,250));p.ring(96,96,58,(60,86,104),.8,glow=.35);p.save()
@@ -116,6 +117,69 @@ def main(A):
     p=Pic('mirror',(120,150,185),.9);p.shade(0,0,176,24,(136,170,208),(196,210,222));p.shade(0,24,176,48,(96,98,96),(74,75,78))
     for x,w_,h in((4,18,12),(24,12,8),(40,22,15),(66,10,7),(118,16,10),(138,20,14),(160,14,9)):p.rect(x,25-h,x+w_,25,(128,134,142))
     p.poly([(82,25),(94,25),(150,48),(26,48)],(66,67,70));p.line([(88,26),(88,48)],(200,200,196),1);p.rect(0,42,176,48,(28,28,30));p.save()
+    # ---- figures of a digital speedometer (CabinGauges puts three of them side by side), the last place is empty
+    p=Pic('digits',(9,14,22),.9)
+    for i in range(10): p.text(13+i*26,20.5,str(i),43,(232,244,255),1)
+    p.save()
+    # ---- Sardor: rev counter with a hand, speed in figures on a display beside it
+    p=Pic('clus_cobalt',(12,13,15),.6);p.disc(74,71,69,(52,54,58),metal=.6,smooth=.7);p.disc(74,71,65,(15,16,19),metal=0,smooth=.55);p.ring(74,71,69,(196,199,204),2.2,metal=.9,smooth=.8);p.ring(74,71,42,(60,110,150),.8,glow=.4)
+    dial(p,74,71,63,8,1,1,17,'x1000 r/min',red=6.5,tint=(226,240,250),minor=2);b=(150,215,250);p.rect(156,8,412,134,(150,153,158),10,metal=.7,smooth=.6);p.rect(159,11,409,131,(9,14,22),8,smooth=.92,metal=0)
+    p.text(352,74,'km/h',18,b,.8,'Medium');p.text(172,28,'D',22,(235,248,255),.95);p.text(396,28,'12:40',20,b,.85,anchor='rm');p.text(284,28,'24°C',18,b,.75);p.line([(170,42),(398,42)],(40,70,90),1,glow=.4);p.line([(170,103),(398,103)],(40,70,90),1,glow=.4)
+    p.text(172,117,'38512 km',17,b,.8,anchor='lm');p.text(276,117,'E',14,b,.8);p.text(396,117,'F',14,b,.8)
+    for i in range(8):p.rect(286+i*12.4,110,296+i*12.4,124,b if i<6 else (24,62,84),1,glow=.8 if i<6 else .15)
+    p.save()
+    # ---- Safar and Jayron: rev counter, big speedometer, fuel and temperature, all in silver rings
+    p=Pic('clus_gentra',(13,13,15),.55)
+    for cx,r in((66,58),(220,69),(374,58)): p.disc(cx,72,r+2,(52,54,58),metal=.6,smooth=.7);p.disc(cx,72,r-1.5,(16,17,19),metal=0,smooth=.5);p.ring(cx,72,r+2,(196,199,204),2.2,metal=.9,smooth=.8)
+    g=(226,238,232);dial(p,66,72,55,8,1,1,14,'x1000',red=6.5,tint=g);dial(p,220,72,66,220,20,1,12.5,'km/h',tint=g,lr=.67);p.rect(196,112,244,125,(6,7,8),2,smooth=.8);p.text(220,118.5,'096420',12,(190,236,200),.8,'Medium')
+    for cy,l0,l1,ic in((58,'E','F','fuel'),(104,'C','H','temp')):
+        p.on(lambda d,f:d.arc(((374-30)*S,(cy-24)*S,(374+30)*S,(cy+36)*S),220,320,fill=f,width=int(1.8*S)),g,.8)
+        for a_ in(-50,-25,0,25,50):p.line([P(374,cy+6,24,a_),P(374,cy+6,30,a_)],(255,70,50) if (a_==50 and ic=='temp') or (a_==-50 and ic=='fuel') else g,1.4,glow=.8)
+        p.text(374-32,cy+2,l0,13,g);p.text(374+32,cy+2,l1,13,g);p.line([(374,cy+6),P(374,cy+6,26,18 if ic=='fuel' else -6)],(255,100,40),2,glow=.9);p.disc(374,cy+6,4,(40,41,44))
+    p.poly([(150,16),(139,9),(139,23)][::1],(20,70,36),glow=.08);p.poly([(290,16),(301,9),(301,23)],(20,70,36),glow=.08);p.save()
+    # ---- Legenda 1: flat black panel, white figures, no rings
+    p=Pic('clus_nexia1',(11,11,12),.5);p.frame(2,2,438,132,(40,41,43),1.5,8);g=(238,236,226)
+    dial(p,306,72,60,200,20,1,13.5,'km/h',tint=g);dial(p,150,72,60,8,1,1,15,'x1000 r/min',red=6,tint=g);p.rect(283,110,329,123,(6,6,7),2,smooth=.8);p.text(306,116.5,'231774',11.5,g,.7,'Medium')
+    for cx,l0,l1,t_,an in((44,'C','H','TEMP',-10),(402,'E','F','FUEL',14)):
+        for a_ in(-60,-30,0,30,60):p.line([P(cx,84,30,a_),P(cx,84,36,a_)],(255,70,50) if (a_==60 and t_=='TEMP') or (a_==-60 and t_=='FUEL') else g,1.5,glow=.8)
+        p.text(cx-26,92,l0,13,g);p.text(cx+26,92,l1,13,g);p.text(cx,108,t_,10,(150,150,146),.5,'Medium');p.line([(cx,84),P(cx,84,30,an)],(255,100,40),2,glow=.9);p.disc(cx,84,5,(40,41,44))
+    for i,c in enumerate(((60,14,12),(60,14,12),(58,44,8),(16,44,60))): p.rect(196+i*17,10,209+i*17,19,c,2,glow=.05)
+    p.save()
+    # ---- newer cars: two dials with a display between them, hands of its own
+    p=Pic('clus_modern',(9,10,12),.7);b=(120,190,240)
+    for cx in(78,374): p.disc(cx,77,72,(16,18,22));p.ring(cx,77,72,b,1.6,glow=.7);p.ring(cx,77,44,(40,66,88),.8,glow=.35)
+    dial(p,78,77,66,8,1,1,18,'x1000',red=6.5,tint=(230,240,250));dial(p,374,77,66,220,20,1,12.5,'km/h',tint=(230,240,250),lr=.67);p.rect(166,10,286,144,(13,19,27),6,smooth=.92);p.text(226,30,'12:40',22,W,.9);p.text(226,54,'24°C',18,b,.85);p.text(226,120,'38 512 km',15,W,.7,'Medium');p.text(226,78,'TOSHKENT',12,b,.7,'Medium')
+    for i in range(8):p.rect(182+i*11.4,94,191+i*11.4,104,(120,220,140) if i<6 else (30,40,46),1,glow=.7 if i<6 else .1)
+    p.save()
+    # ---- Burgut: the picture that its dashboard always had, without the painted hands (CabinGauges moves real ones)
+    p=Pic('clus_tracker',(8,9,11),.8);b=(150,205,235)
+    for cx in(96,351): p.disc(cx,97,76,(13,15,18));p.ring(cx,97,76,b,2.4,glow=.7)
+    dial(p,96,97,72,8,1,1,18,'x1000',red=6.5,tint=(232,242,250),lr=.66);dial(p,351,97,72,220,20,1,14,'km/h',tint=(232,242,250),lr=.68);p.rect(181,28,266,158,(12,18,26),4,smooth=.92);p.text(223.5,52,'12:40',22,W,.9);p.text(223.5,88,'24°C',20,b,.85);p.text(223.5,116,'38 512 km',14.5,W,.75,'Medium')
+    for i in range(8):p.rect(190+i*8.6,136,196.5+i*8.6,143,(120,220,140) if i<6 else (30,40,46),glow=.75 if i<6 else .1)
+    p.save()
+    # ---- Karvon: one round speedometer, fuel and temperature under it at the sides
+    p=Pic('clus_damas',(12,12,13),.45);p.frame(1.5,1.5,218.5,108.5,(38,39,41),1.5,7);g=(238,236,226);dial(p,110,58,50,140,20,1,14,'km/h',tint=g);p.rect(90,90,130,102,(6,6,7),2,smooth=.8);p.text(110,96,'184305',11,g,.7,'Medium')
+    for cx,l0,l1,t_,an in((30,'E','F','FUEL',10),(190,'C','H','TEMP',-12)):
+        for a_ in(-55,0,55):p.line([P(cx,66,20,a_),P(cx,66,26,a_)],(255,70,50) if (a_==55 and t_=='TEMP') or (a_==-55 and t_=='FUEL') else g,1.5,glow=.8)
+        p.text(cx-20,74,l0,12,g);p.text(cx+20,74,l1,12,g);p.text(cx,88,t_,9.5,(150,150,146),.5,'Medium');p.line([(cx,66),P(cx,66,21,an)],(255,100,40),2,glow=.9);p.disc(cx,66,4,(40,41,44))
+    p.save()
+    # ---- radios and heaters of the older cars
+    p=Pic('radio_2din',(120,122,126),.5,.45);p.shade(0,0,228,118,(150,152,156),(104,106,110));p.rect(12,8,216,42,(5,12,16),4,smooth=.95,metal=0,glow=.04);c=(120,225,190);p.text(22,19,'FM2   103.0',17,c,.9,anchor='lm');p.text(206,19,'12:40',17,c,.9,anchor='rm');p.text(22,34,'TOSHKENT  MP3',11,c,.7,'Medium','lm');p.rect(38,48,190,53,(4,4,5),2,metal=0)
+    for x in(30,198):p.disc(x,80,18,(12,12,13),metal=0);p.disc(x,80,16,(66,68,72),metal=.6,smooth=.6);p.disc(x,80,11,(34,35,38),metal=.1);p.line([P(x,80,4,-40),P(x,80,10,-40)],W,2,glow=.6)
+    for r_ in range(2):
+        for i in range(4):x=57+i*29;y=61+r_*25;p.rect(x,y,x+26,y+19,(44,45,48),3,smooth=.4,metal=0);p.text(x+13,y+9.5,(('1','2','3','4'),('AM','FM','CD','AS'))[r_][i],12,(214,232,226),.7,'Medium')
+    p.save()
+    p=Pic('radio_n1',(18,18,19),.55);p.frame(1,1,227,55,(62,63,66),1.2,3);p.rect(56,7,172,24,(6,14,8),2,smooth=.9,glow=.04);p.text(62,15.5,'FM 101.5',14,(120,235,130),.9,anchor='lm');p.text(166,15.5,'12:40',12,(120,235,130),.85,anchor='rm');p.rect(56,29,172,38,(3,3,4),1.5)
+    for x in(27,201):p.disc(x,24,17,(8,8,9));p.disc(x,24,14.5,(54,55,58),metal=.4,smooth=.6);p.line([P(x,24,5,-60),P(x,24,13,-60)],W,2,glow=.5)
+    for i in range(6):p.rect(58+i*19,42,74+i*19,51,(44,45,48),1.5);p.text(66+i*19,46.5,str(i+1),9.5,W,.7)
+    p.save()
+    p=Pic('clima_slide',(24,24,26),.35)
+    for y,cA,cB,k in((16,(70,130,235),(255,80,60),62),(38,(190,190,186),(190,190,186),34)):
+        p.rect(14,y-3,148,y+3,(5,5,6),2)
+        for i in range(9):p.line([(18+i*15.8,y+6),(18+i*15.8,y+10)],tuple(int(cA[j]+(cB[j]-cA[j])*i/8) for j in range(3)),1.6,glow=.7)
+        p.rect(14+k,y-7,24+k,y+7,(74,75,78),2,smooth=.5);p.line([(19+k,y-6),(19+k,y+6)],W,1.2,glow=.5)
+    for a_ in range(-90,91,45):p.line([P(186,30,22,a_),P(186,30,26,a_)],W,1.8,glow=.75)
+    p.text(186,50,'0 1 2 3 4',9,(160,160,156),.5,'Medium');p.disc(186,30,19,(12,12,13));p.disc(186,30,17,(48,49,52),smooth=.5);p.line([P(186,30,5,-45),P(186,30,16,-45)],W,2.2,glow=.6);p.save()
     im=Image.effect_noise((96*S//2,96*S//2),26).resize((96*S,96*S)).filter(ImageFilter.GaussianBlur(1.2))
     for name,base,l1,l2 in(('seat',(62,64,70),(92,96,106),(40,42,48)),('seat2',(140,140,138),(118,120,124),(166,165,160))):
         p=Pic(name,base,.04)
