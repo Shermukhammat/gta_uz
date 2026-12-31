@@ -10,7 +10,6 @@ public static class UiSkinBuilder
     public static UiSkin Build()
     {
         Picture("Assets/UI/ui_atlas.png", 2048);
-        Picture("Assets/UI/Brand/logo_wide.png", 1024);
         Picture("Assets/UI/Brand/logo_stacked.png", 1024);
         foreach (var n in new[] { "icon_1024", "icon_bg", "icon_fg" }) Picture($"Assets/UI/Brand/{n}.png", 1024, false);
         Data(EndPath + "end_tamom.png"); Data(EndPath + "end_qolga.png");
@@ -20,7 +19,6 @@ public static class UiSkinBuilder
         if (!s) { s = ScriptableObject.CreateInstance<UiSkin>(); AssetDatabase.CreateAsset(s, SkinPath); }
         s.atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/ui_atlas.png");
         s.rects = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/UI/ui_atlas.txt");
-        s.logoWide = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_wide.png");
         s.logoStacked = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_stacked.png");
         s.endDown = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_tamom.png");
         s.endCaught = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_qolga.png");
@@ -44,7 +42,7 @@ public static class UiSkinBuilder
     static void Data(string path)
     {
         if (!(AssetImporter.GetAtPath(path) is TextureImporter t)) { Debug.LogError("[UI] missing " + path); return; }
-        t.textureType = TextureImporterType.Default; t.sRGBTexture = false; t.alphaIsTransparency = false; t.mipmapEnabled = false;
+        t.textureType = TextureImporterType.Default; t.textureShape = TextureImporterShape.Texture2D; t.sRGBTexture = false; t.alphaIsTransparency = false; t.mipmapEnabled = false;
         t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.maxTextureSize = 2048;
         t.textureCompression = TextureImporterCompression.Uncompressed;
         t.SaveAndReimport();
@@ -53,7 +51,7 @@ public static class UiSkinBuilder
     static void Picture(string path, int max, bool alpha = true)
     {
         if (!(AssetImporter.GetAtPath(path) is TextureImporter t)) return;
-        t.textureType = TextureImporterType.Default;
+        t.textureType = TextureImporterType.Default; t.textureShape = TextureImporterShape.Texture2D;
         t.alphaIsTransparency = alpha;
         t.mipmapEnabled = false;
         t.npotScale = TextureImporterNPOTScale.None;

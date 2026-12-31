@@ -38,6 +38,18 @@ public class CarPrefabTests
         }
     }
 
+    /// Most insides share one picture. A car with its own (Han) shows it on the seats, while airbags and bare brake discs,
+    /// which are made for the shared one, still find that.
+    [Test]
+    public void InsideWearsTheRightPicture([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        var rig = Model(id).GetComponent<CarRig>();
+        string Picture(Material m) => m && m.GetTexture("_BaseMap") ? m.GetTexture("_BaseMap").name : "none";
+        string own = $"{id}_cabin_albedo", seats = System.IO.File.Exists($"Assets/Cars/Models/{own}.png") ? own : "cabin_albedo";
+        Assert.AreEqual("cabin_albedo", Picture(rig.cabinColours), "airbags and brake discs");
+        foreach (var r in rig.cabinRenderers) if (r) Assert.AreEqual(seats, Picture(r.sharedMaterial), r.name);
+    }
+
     [Test]
     public void ModelGetsOverKerbs([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id, [Values(8f, 25f, 45f)] float kmh)
     {

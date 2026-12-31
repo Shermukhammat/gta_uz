@@ -20,11 +20,11 @@ public static class WheelStub
         if (!off) { if (stub) stub.gameObject.SetActive(false); return; }
         if (!stub)
         {
-            if (rig.cabinRenderers == null || rig.cabinRenderers.Length == 0 || !rig.cabinRenderers[0]) return;
+            if (!rig.cabinColours) return;
             var g = new GameObject("Disc") { layer = Layers.Car }; stub = g.transform;
             stub.SetParent(wheel, false);
             g.AddComponent<MeshFilter>().sharedMesh = disc ? disc : disc = Make();
-            var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = rig.cabinRenderers[0].sharedMaterial; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = rig.cabinColours; r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
         float side = rig.WheelRest(i).x < 0f ? -1f : 1f, size = car.Machine.wheels[i].radius;         // the disc stands on the road
         stub.localScale = new Vector3(side, size, size); stub.localPosition = new Vector3(-side * 0.02f, 0f, 0f);

@@ -476,11 +476,16 @@ public class CarDynamics
         ClutchTorque = clutch;
         engine.Turn(engineTorque - clutch, h);
 
-        float drive = clutch * ratio * eff / drivenCount;
+        float drive = clutch * ratio * eff / drivenCount, front = 1f;
+        if (drivenCount == 4)                                                                   // all wheels pull: the axle that carries more gets more
+        {
+            float f = wheels[0].load + wheels[1].load, all = f + wheels[2].load + wheels[3].load;
+            if (all > 1f) front = 2f * Mathf.Clamp(f / all, 0.3f, 0.7f);
+        }
         for (int i = 0; i < 4; i++)
         {
             var w = wheels[i];
-            float t = (w.driven ? drive : 0f) - w.along * w.rolling;
+            float t = (w.driven ? drive * (w.front ? front : 2f - front) : 0f) - w.along * w.rolling;
             w.speed += t / w.inertia * h;
             // Brakes and rolling resistance can stop a wheel but never turn it backwards.
             float stop = (w.brakeTorque * AntiLock(w, h) + w.contact.rolling * rollingGrowth * w.load * w.rolling + 0.6f) / w.inertia * h;

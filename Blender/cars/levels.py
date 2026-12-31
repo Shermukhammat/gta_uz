@@ -83,10 +83,23 @@ def tidy(P,N,T,C):
     f=-f                                                                                    # in Unity's axes the corners run the other way round
     k=np.sort(np.unique(np.round(P.reshape(-1,3)*1e4).astype(np.int64),axis=0,return_inverse=True)[1].reshape(-1,3),1); good=(f[:,None]*N).sum(2).mean(1); o=np.lexsort((-good,k[:,2],k[:,1],k[:,0])); same=np.r_[False,(k[o][1:]==k[o][:-1]).all(1)]; keep=np.ones(len(P),bool); keep[o[same]]=False; P,N,T,C,f=(q[keep] for q in(P,N,T,C,f))
     l=np.linalg.norm(N,axis=2,keepdims=True); N=np.where(l<.5,f[:,None],N/np.maximum(l,1e-9)); d=(N*f[:,None]).sum(2,keepdims=True); N=np.where(d<.25,N+f[:,None]*(.6-d),N); N/=np.linalg.norm(N,axis=2,keepdims=True); return P,N,T,C
+def shades(X,V,I,S):
+    """shade of every corner of the simpler shape: what the near model has around it in the triangles that meet there, the large ones count most. One dark point at a gap would darken half a door"""
+    P,N,_,C=X; t=tree(P); F=drawn(P); F/=np.maximum(np.linalg.norm(F,axis=1,keepdims=True),1e-12); G=drawn(V[I]); a=np.linalg.norm(G,axis=1); G/=np.maximum(a[:,None],1e-12); sum_,w=np.zeros(len(V)),np.zeros(len(V))
+    for u in((.80,.10,.10),(.62,.28,.10),(.62,.10,.28),(.44,.28,.28)):
+        for j in range(3):
+            x=u[0]*V[I[:,j]]+u[1]*V[I[:,(j+1)%3]]+u[2]*V[I[:,(j+2)%3]]
+            for k in range(len(I)):
+                h=t.find_nearest(Vector(x[k]),.05)
+                if h[0] is None or F[h[2]]@G[k]<.5: continue
+                q=P[h[2]]; e,f,g=q[1]-q[0],q[2]-q[0],np.array(h[0])-q[0]; d00,d01,d11,d20,d21=e@e,e@f,f@f,g@e,g@f; d=d00*d11-d01*d01
+                if d<1e-16: continue
+                b=(d11*d20-d01*d21)/d; c=(d00*d21-d01*d20)/d; v=C[h[2],0,0]*(1-b-c)+C[h[2],1,0]*b+C[h[2],2,0]*c; i=I[k,j]; sum_[i]+=a[k]*v; w[i]+=a[k]
+    return np.where(w>0,sum_/np.maximum(w,1e-12),S)
 def thin(X,want,normal=.10,shade=.02,error=.06,options=mo.PRUNE|mo.PERMISSIVE):
     """about want triangles that look like X, each with the colour it had"""
     if len(X[0])<=want: return X,0.
-    M=weld(X); A=np.concatenate([M['N'],M['S'][:,:1],M['T']],1); I,e=mo.simplify(M['P'],M['F'],want,A,[normal]*3+[shade]+[.8,.8],lock=M['L'],error=error,options=options); C=np.concatenate([M['S'],M['B']],1); return tidy(M['P'][I],M['N'][I],M['T'][I],C[I]),e
+    M=weld(X); A=np.concatenate([M['N'],M['S'][:,:1],M['T']],1); I,e=mo.simplify(M['P'],M['F'],want,A,[normal]*3+[shade]+[.8,.8],lock=M['L'],error=error,options=options); S=M['S'].copy(); S[:,0]=shades(X,M['P'],I,S[:,0]); C=np.concatenate([S,M['B']],1); return tidy(M['P'][I],M['N'][I],M['T'][I],C[I]),e
 def coarse(X,want,look,grain=.014,normal=.05,colour=.10,error=.25,reach=.09):
     """much simpler: gaps between the panels close, the shape becomes one piece, then every triangle asks the near model for its colour. look = colour of each near triangle"""
     P,N,T,C=X; p=np.round(P.reshape(-1,3)/grain).astype(np.int64); _,g=np.unique(p,axis=0,return_inverse=True); g=g.reshape(-1); n=g.max()+1; cnt=np.bincount(g,minlength=n)[:,None]; mean=np.stack([np.bincount(g,P.reshape(-1,3)[:,j],n) for j in range(3)],1)/cnt; F=g.reshape(-1,3); ok=(F!=np.roll(F,1,1)).all(1); F,N1,look1=F[ok],N[ok],look[ok]

@@ -18,12 +18,12 @@ public static class GameBuilder
     public const string ScenePath = "Assets/Scenes/City.unity";
     const string CatalogPath = "Assets/Data/CarCatalog.asset";
     const string Apk = "Builds/UZDrive.apk";
-    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "tico", "damas", "labo", "vaz2104", "bus" };
+    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "tico", "damas", "labo", "vaz2104", "bus" };
 
     /// Names in the game. All invented: Uzbek words that do not sound like the real cars.
     /// Prices in thousand so'm are the real ones of the car behind it, looked up on 2026-12-31. Sold new: official price lists
-    /// (autostrada.uz: cobalt, onix, tracker, damas, labo). Only used: middle of the offers (zamin.uz after OLX, 2026-12-20: nexia2,
-    /// nexia3, spark, gentra, malibu1, malibu2; a-bozor.uz: nexia1, tico, equinox, k5, tesla; uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
+    /// (autostrada.uz: cobalt, onix, tracker, damas, labo; kursiv.media: chazor; spot.uz, October 2024: yuanup). Only used: middle of the offers (zamin.uz after OLX, 2026-12-20: nexia2,
+    /// nexia3, spark, gentra, malibu1, malibu2; a-bozor.uz: nexia1, tico, equinox, k5, tesla, han; uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
     static readonly Dictionary<string, (string name, string make, int price)> Names = new()
     {
         ["nexia1"] = ("Legenda 1", "DEV", 32000), ["nexia2"] = ("Legenda 2", "DEV", 62900), ["nexia3"] = ("Legenda 3", "TULPOR", 106100),
@@ -32,6 +32,7 @@ public static class GameBuilder
         ["lacetti"] = ("Jayron", "DEV", 73000), ["gentra"] = ("Safar", "DEV", 134600),
         ["malibu1"] = ("Sulton 1", "TULPOR", 145200), ["malibu2"] = ("Sulton 2", "TULPOR", 259400), ["equinox"] = ("Qoplon", "TULPOR", 290000),
         ["k5"] = ("Shahzoda", "KIYIK", 277000), ["tesla"] = ("Chaqmoq", "TOK", 269000),
+        ["yuanup"] = ("Yulduz", "ORZU", 266700), ["chazor"] = ("Bahor", "ORZU", 255900), ["han"] = ("Xoqon", "ORZU", 388000),
         ["vaz2104"] = ("To‘rtlik", "", 18000), ["bus"] = ("Avtobus", "", 350000)
     };
     /// People of the city who wear national clothes or caps. The user wants modern clothes on the streets.
@@ -161,7 +162,7 @@ public static class GameBuilder
             s.prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Cars/{id}.prefab");
             if (!s.prefab) Debug.Log("[Builder] no prefab yet for " + id);
             if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = id == FirstCar ? 0 : n.price * 1000; }
-            s.manualShare = id is "k5" or "tesla" ? 0f : id is "nexia1" or "tico" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
+            s.manualShare = s.electric || id == "k5" ? 0f : id is "nexia1" or "tico" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
             if (engines.All(e => e.id != s.engineSound)) Debug.LogError($"[Builder] {id} wants the engine sound {s.engineSound}, the bank does not have it");
             EditorUtility.SetDirty(s);
             list.Add(s);

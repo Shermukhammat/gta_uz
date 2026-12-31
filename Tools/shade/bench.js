@@ -42,7 +42,7 @@ const jobs = JSON.parse(read(jobsFile));
   const cars = new Set(jobs.map(j => j.car));
   for (const c of cars) {
     const d = { bin: read(`${meshes}/${c}.bin`).toString('base64'), info: JSON.parse(read(`${meshes}/${c}.json`)), tex: {} };
-    for (const t of ['albedo', 'mask']) { d.tex[c + '_' + t] = read(`${meshes}/${c}_${t}.png`).toString('base64'); d.tex['cabin_' + t] = read(`${meshes}/cabin_${t}.png`).toString('base64'); }
+    for (const t of ['albedo', 'mask']) { d.tex[c + '_' + t] = read(`${meshes}/${c}_${t}.png`).toString('base64'); d.tex['cabin_' + t] = read(`${meshes}/cabin_${t}.png`).toString('base64'); if (fs.existsSync(`${meshes}/${c}_cabin_${t}.png`)) d.tex[c + '_cabin_' + t] = read(`${meshes}/${c}_cabin_${t}.png`).toString('base64'); }
     await page.evaluate(async ({ c, d }) => {
       const raw = Uint8Array.from(atob(d.bin), x => x.charCodeAt(0)), v = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bufferData(gl.ARRAY_BUFFER, raw, gl.STATIC_DRAW); B[c] = { v, info: d.info };
       for (const k in d.tex) { if (T[k]) continue; const im = await createImageBitmap(await (await fetch('data:image/png;base64,' + d.tex[k])).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }); const t = T[k] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, k.endsWith('albedo') ? gl.SRGB8_ALPHA8 : gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); }
@@ -70,7 +70,7 @@ const jobs = JSON.parse(read(jobsFile));
       const mat = car.info.info, pl = { _PlateCells: [mat.plateStep.x, mat.plateStep.y, mat.plateCols, mat.plateRows], _PaintColor: [...(j.paint || [.86, .87, .86]), 1] }, val = { ...pl, ...j.values }, hide = new Set(j.hide || []), lv = j.level || 0, all = car.info.meshes.map(x => x.name).filter(x => !hide.has(x) && (/_LOD\d$/.test(x) ? x.endsWith(lv) : !lv));
       gl.disable(gl.BLEND);
       const cab = { _Fill: 2.6, _Dirt: 0, _Glow: 1.2, ...j.cabin };
-      for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n) || n.startsWith('Airbag'), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? 'cabin' : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
+      for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n) || n.startsWith('Airbag'), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? (T[j.car + '_cabin_albedo'] && !n.startsWith('Airbag') ? j.car + '_cabin' : 'cabin') : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
       for (const q of j.pieces || []) for (const n of ['Body_LOD0', 'Door_LOD0']) if (all.includes(n) || q.always) draw(n, 'paint', j.car, q.matrix, { ...val, _Cull: 0, _Back: 1, ...q.values, _Gone: 65535 - (q.parts || [q.part]).reduce((s, p) => s + 2 ** p, 0) }, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       for (const n of ['Glass', 'DoorGlass']) if (all.includes(n)) draw(n, 'glass', null, (j.move || {})[n] || I, { ...j.values, ...j.glass, ...(n == 'DoorGlass' ? j.doorGlass : {}) }, (j.glass || {})._Cull);

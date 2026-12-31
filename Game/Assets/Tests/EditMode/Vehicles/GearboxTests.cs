@@ -6,7 +6,7 @@ using UnityEngine;
 /// Changing gears like in a real car: with the clutch worked by the car, with a clutch pedal, and the automatic. Real Unity physics.
 public class GearboxTests
 {
-    public static readonly string[] Cars = System.Array.FindAll(CarSpecLibrary.Ids, id => id != "tesla");      // an electric car has nothing to change
+    public static readonly string[] Cars = System.Array.FindAll(CarSpecLibrary.Ids, id => System.Array.IndexOf(CarSpecLibrary.Electric, id) < 0);      // an electric car has nothing to change
     static string F(float v, string f = "F1") => v.ToString(f, CultureInfo.InvariantCulture);
     static float Pace(string id, float kmh) => id == "bus" ? kmh * 0.5f : id is "damas" or "labo" || id == "tico" ? kmh * 0.75f : kmh;
 

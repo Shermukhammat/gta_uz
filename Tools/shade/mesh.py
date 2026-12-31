@@ -22,7 +22,8 @@ def main(A,out,ids):
                     h,t=J['wheelHub'],np.radians(J['wheelTilt']); c,s=np.cos(t),np.sin(t); R=np.array([[1,0,0],[0,c,-s],[0,s,c]]); P=P@R.T+np.array([h[a] for a in 'xyz']); N=N@R.T
                 q=np.zeros(P.shape[0]*3,dtype=[('p','<f4',3),('n','<f4',3),('t','<f4',2),('c','u1',4)]); q['p']=P.reshape(-1,3); q['n']=N.reshape(-1,3); q['t']=T.reshape(-1,2); q['c']=np.clip(np.round(C.reshape(-1,4)*255),0,255); blob.append(q.tobytes()); L.append(dict(name=k,first=n,count=len(q))); n+=len(q)
         open(f'{out}/{i}.bin','wb').write(b''.join(blob)); json.dump(dict(meshes=L,info=J),open(f'{out}/{i}.json','w'))
-        for f in(i,'cabin'):
+        own=[i+'_cabin'] if os.path.exists(M+i+'_cabin_albedo.png') else []                   # a car with its own picture for the inside
+        for f in(i,'cabin',*own):
             for t in('albedo','mask'): shutil.copy(f'{M}{f}_{t}.png' if os.path.exists(f'{M}{f}_{t}.png') else f'{HERE}/../../Game/Assets/Cars/Models/{f}_{t}.png',f'{out}/{f}_{t}.png')
         print('MESH',i,n//3,[x['name'] for x in L],flush=True)
 if __name__=='__main__': main(sys.argv[1],sys.argv[2],sys.argv[3:])

@@ -304,7 +304,7 @@ public class CarBehaviourTests
     [Test]
     public void ShiftsUpOnceThroughTheGears([ValueSource(nameof(Cars))] string id)
     {
-        if (id == "tesla") Assert.Ignore("one gear");
+        if (System.Array.IndexOf(CarSpecLibrary.Electric, id) >= 0) Assert.Ignore("one gear");
         using (var b = new DriveBench(id))
         {
             b.Place(Vector3.zero); b.Run(1f); b.hands.gas = 1f;

@@ -14,8 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: UZ.Game::UiSkin
   atlas: {fileID: 2800000, guid: 09f7d072c22e8444381869d3afe55fb1, type: 3}
   rects: {fileID: 4900000, guid: 4ba875f8be881a845a102c701c895688, type: 3}
-  logoWide: {fileID: 2800000, guid: 03c3cfce82cd2704d8b06a41cc988f01, type: 3}
   logoStacked: {fileID: 2800000, guid: 1cac8195727ace648b91268caf8599c9, type: 3}
+  endDown: {fileID: 2800000, guid: 98f606524766b477727d53f168180f2d, type: 3}
+  endCaught: {fileID: 2800000, guid: c20b7fe52e57820ada4277d4a724f3ff, type: 3}
+  endWord: {fileID: 2100000, guid: 7db807269ae453774abadd3b7758e111, type: 2}
   text: {fileID: 12800000, guid: 584e43fe10a1421468ada85760ddd79a, type: 3}
   bold: {fileID: 12800000, guid: 3d39c4db212f4ac418f241abbf1263e4, type: 3}
   title: {fileID: 12800000, guid: 60e508bcc1a238942a75caee548772ca, type: 3}
@@ -30,12 +32,13 @@ MonoBehaviour:
   credits: "<b>UZ DRIVE</b>\nToshkentga o\u2018xshatib yasalgan o\u2018yin shahri.
     Barcha mashina, do\u2018kon va kompaniya nomlari o\u2018ylab topilgan.\n\n<b>Mashinalar</b>\nQuyidagi
     3D modellar asosida qayta ishlangan (CC BY 4.0, o\u2018zgartirilgan):\nLegenda
-    1: sMoKi (90006f59fd594d2b95f1469f651491f1)\nLegenda 2, Lochin, Safar, Jayron:
-    uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f, bfd798c2695847b28ab681d42abc7056,
-    99f158337e2741ac9af2848675f9128a, d3c32dfa9aea435b838a907394e4f0d2)\nLegenda
+    1, Legenda 2, Lochin, Safar, Jayron: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f,
+    bfd798c2695847b28ab681d42abc7056, 99f158337e2741ac9af2848675f9128a)\nLegenda
     3: cantonesemoviecarstuntscarcoll (d4aeb4b769654c1f8f28cf3b80e08523)\nSardor:
-    Q.SARDOR (f91cbef731444f939e263041400216ca)\nKarvon: own.guest (70f8556e4b3840e7b975f0e000b54757)\nBurgut,
-    Chaqqon, Sulton 2, Qoplon: Ddiaz Design (43e7378889b34e9cabf23e6f386d4b87, 78557059b7194451a8ac2ad8f9a04d7d,
+    Q.SARDOR (f91cbef731444f939e263041400216ca)\nKarvon: own.guest (70f8556e4b3840e7b975f0e000b54757)\nChumoli:
+    Jamshidbek (d9c29cddd29847b49682be539fa79cfc)\nShahzoda: ua1k (98b27f2c284146b7b64698f094c0f7d5)\nChaqmoq:
+    wintrez (3a602469d7874d1397efa67182198705)\nBurgut, Chaqqon, Sulton 2, Qoplon:
+    Ddiaz Design (43e7378889b34e9cabf23e6f386d4b87, 78557059b7194451a8ac2ad8f9a04d7d,
     507a7761496748bb933cf7863f49a991, ffb97bdc35e44ce6a03cebc1eef7d025), CC BY-NC-SA
     4.0, o\u2018zgartirilgan\nHavola: sketchfab.com/models/ va qavs ichidagi raqam.
     Litsenziya: creativecommons.org/licenses/by/4.0\n\n<b>Samolyotlar</b>\nQuyidagi

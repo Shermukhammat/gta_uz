@@ -41,7 +41,7 @@ public class Airbags : MonoBehaviour
             if ((which & kind) == 0 || (Of(car) & kind) != 0 || !Place(car.Rig, kind, out var parent, out var at, out var turn, out var size)) continue;
             var b = Take();
             b.car = car; b.kind = kind; b.size = size; b.age = empty ? 99f : 0f; b.still = false;
-            b.skin.sharedMaterial = car.Rig.cabinRenderers[0].sharedMaterial;
+            b.skin.sharedMaterial = car.Rig.cabinColours;
             b.t.SetParent(parent, false); b.t.localPosition = at; b.t.localRotation = turn; b.t.localScale = Vector3.one;
             b.skin.enabled = true; b.go.SetActive(true);
             open.Add(b);
@@ -113,7 +113,7 @@ public class Airbags : MonoBehaviour
     static bool Place(CarRig rig, Bags kind, out Transform parent, out Vector3 at, out Quaternion turn, out Vector3 size)
     {
         parent = rig.body ? rig.body : rig.transform; at = size = Vector3.zero; turn = Quaternion.identity;
-        if (rig.cabinRenderers == null || rig.cabinRenderers.Length == 0 || !rig.cabinRenderers[0]) return false;
+        if (!rig.cabinColours) return false;
         var wheel = rig.steeringWheel;
         Vector3 hub = wheel ? rig.transform.InverseTransformPoint(wheel.position) : new Vector3(rig.driverEye.x, rig.driverEye.y - 0.33f, rig.driverEye.z + 0.5f);
         float room = Mathf.Clamp(hub.z - rig.driverEye.z - 0.22f, 0.18f, 0.32f);            // it ends a hand in front of the chest

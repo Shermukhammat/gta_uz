@@ -7,11 +7,11 @@ public class EngineModel
     public const float ToRpm = 60f / (2f * Mathf.PI);
     const int Step = 100;                          // rpm between two table entries
     const float CutTime = 0.055f;                  // s without spark each time it hits the limiter: the stutter
-    const float BatteryTakes = 65000f;             // W an electric car can put back into its battery
+    const float BatteryTakes = 36.3f;              // W an electric car can put back into its battery, for each kg it weighs: a heavy one has a large battery
     const float LightFoot = 0.22f;                 // pedal of an electric car at which it neither pulls nor brakes
 
     float[] table;                                 // full-throttle torque
-    float idle, redline, inertia, brakeAtRedline;
+    float idle, redline, inertia, brakeAtRedline, most;
     float startTime, cut, sinceCut = 9f;
 
     public float Speed { get; private set; }       // rad/s
@@ -33,7 +33,7 @@ public class EngineModel
 
     public void Setup(CarSpec s)
     {
-        Electric = s.electric;
+        Electric = s.electric; most = BatteryTakes * s.mass;
         idle = Electric ? 0f : s.idleRpm; redline = s.redlineRpm; inertia = Mathf.Max(0.02f, s.engineInertia); brakeAtRedline = s.engineBrake;
         table = new float[Mathf.CeilToInt(redline * 1.2f / Step) + 2];
         MaxTorque = 1f;
@@ -69,7 +69,7 @@ public class EngineModel
 
     /// Braking of an electric motor: the same at every town speed, less on a fast road because the battery takes only so much, and it
     /// fades out just before the car stands.
-    float GiveBack(float rpm) => Mathf.Min(brakeAtRedline, BatteryTakes * ToRpm / Mathf.Max(rpm, 1f)) * Mathf.Clamp01((rpm - 90f) / 600f);
+    float GiveBack(float rpm) => Mathf.Min(brakeAtRedline, most * ToRpm / Mathf.Max(rpm, 1f)) * Mathf.Clamp01((rpm - 90f) / 600f);
 
     float Motor(float throttle)
     {

@@ -10,11 +10,17 @@ using UnityEngine;
 ///   chevrolet.uz       Damas: 100 km/h                         mercedes-benz-bus.com  Conecto 12 m: 220 kW, 1200 Nm, sizes
 ///   auto-data.net, autospot.ru, favorit-motors.ru  Kia K5 2.0: sizes, 150 hp, AT6, 10.6 s, 210 km/h
 ///   cars-data.com, tesla.com  Model 3 with rear motor: 420 Nm, 6.1 s, 225 km/h, 1701 kg, sizes, one gear 9:1
+///   auto-data.net, carnewschina.com  BYD Yuan Up: 130 kW, 290 Nm, 7.9 s, 160 km/h, 1540 kg, sizes
+///   auto-data.net, kursiv.media      BYD Chazor (Destroyer 05 DM-i): 132 kW, 316 Nm, 7.9 s, 185 km/h, 1515 kg, sizes. It drives with its motor, the petrol engine feeds it
+///   auto-data.net, daryo.uz, arenaev.com  BYD Han with two motors: 380 kW, 700 Nm, 3.9 s, 185 km/h, 2250 kg, sizes
 /// Not published, so chosen by us: centre of gravity, springs, anti-roll bars, brakes, and the gear ratios of Spark, Cobalt,
 /// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed).
 public static class CarSpecLibrary
 {
-    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla" };
+    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han" };
+
+    /// Cars that are driven by a motor: one gear, nothing to change.
+    public static readonly string[] Electric = { "tesla", "yuanup", "chazor", "han" };
 
     /// What the real car does. zeroTo = seconds to "sprint" km/h, top = km/h.
     public struct Real { public float sprint, zeroTo, top; public string source; }
@@ -40,6 +46,9 @@ public static class CarSpecLibrary
             case "equinox": return new Real { sprint = 100, zeroTo = 9.4f, top = 205, source = "auto-data.net, 1.5 turbo" };
             case "k5": return new Real { sprint = 100, zeroTo = 10.6f, top = 210, source = "autospot.ru, favorit-motors.ru, 2.0 with 150 hp" };
             case "tesla": return new Real { sprint = 100, zeroTo = 6.1f, top = 225, source = "cars-data.com, rear motor" };
+            case "yuanup": return new Real { sprint = 100, zeroTo = 7.9f, top = 160, source = "auto-data.net, carnewschina.com, 130 kW" };
+            case "chazor": return new Real { sprint = 100, zeroTo = 7.9f, top = 185, source = "auto-data.net, 132 kW" };
+            case "han": return new Real { sprint = 100, zeroTo = 3.9f, top = 185, source = "daryo.uz, arenaev.com, two motors" };
             case "vaz2104": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "vazbook.ru" };
             default: return new Real { sprint = 60, zeroTo = 19.0f, top = 85, source = "typical 12 m city bus, limiter" };
         }
@@ -51,7 +60,7 @@ public static class CarSpecLibrary
         switch (id)
         {
             case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": return 2;
-            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": return 6;
+            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": case "yuanup": case "chazor": case "han": return 6;
             default: return 0;
         }
     }
@@ -301,6 +310,45 @@ public static class CarSpecLibrary
                 s.travel = 0.18f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.36f; s.antiRollFront = 10000; s.antiRollRear = 5000;
                 s.maxSteer = 36; s.brakeForce = 18600; s.brakeFront = 0.64f; s.handbrakeForce = 8200; s.abs = true;
                 s.engineSound = "ev"; s.enginePitch = 1f;
+                break;
+            case "yuanup":
+                s.brand = "ORZU"; s.displayName = "Yulduz"; s.blurb = "Elektromotor, 177 ot kuchi. Shahar uchun qulay, baland va jimjit krossover.";
+                s.paints = new[] { White, Grey, Black, Sky, Green, Beige }; s.trafficShare = 0.08f; s.electric = true;
+                s.mass = 1620; s.size = new Vector3(1.830f, 1.675f, 4.310f); s.wheelbase = 2.620f; s.trackFront = 1.570f; s.trackRear = 1.570f;
+                s.cogHeight = 0.55f; s.frontWeight = 0.56f; s.dragCd = 0.29f; s.frontalArea = 2.55f; s.efficiency = 0.93f;
+                s.idleRpm = 0; s.redlineRpm = 13200; s.engineInertia = 0.045f; s.engineBrake = 70;
+                s.torque = Curve(0, 312, 2500, 312, 4200, 310, 5000, 267, 6000, 222, 7500, 178, 9000, 148, 10500, 127, 12000, 110, 12800, 74, 13300, 0, 14500, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = 10.4f;
+                s.wheelRadius = 0.344f; s.tyreWidth = 0.215f; s.grip = 0.91f;
+                s.travel = 0.20f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.35f; s.antiRollFront = 13500; s.antiRollRear = 7500;
+                s.maxSteer = 36; s.brakeForce = 16000; s.brakeFront = 0.67f; s.handbrakeForce = 7000; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = 1.06f;
+                break;
+            case "chazor":
+                s.brand = "ORZU"; s.displayName = "Bahor"; s.blurb = "Gibrid, 180 ot kuchi. Benzini kam ketadi, joyidan elektromobildek siljiydi.";
+                s.paints = new[] { White, Black, Grey, Silver, Blue, Wine }; s.trafficShare = 0.10f; s.electric = true;
+                s.mass = 1595; s.size = new Vector3(1.837f, 1.495f, 4.780f); s.wheelbase = 2.718f; s.trackFront = 1.580f; s.trackRear = 1.590f;
+                s.cogHeight = 0.52f; s.frontWeight = 0.59f; s.dragCd = 0.27f; s.frontalArea = 2.28f; s.efficiency = 0.93f;
+                s.idleRpm = 0; s.redlineRpm = 15200; s.engineInertia = 0.045f; s.engineBrake = 68;
+                s.torque = Curve(0, 325, 2200, 325, 3900, 323, 4700, 277, 6000, 217, 7500, 174, 9000, 145, 11000, 119, 13000, 100, 14600, 80, 15300, 0, 16500, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = 10.2f;
+                s.wheelRadius = 0.342f; s.tyreWidth = 0.215f; s.grip = 0.92f;
+                s.travel = 0.19f; s.frequencyFront = 1.14f; s.frequencyRear = 1.25f; s.damping = 0.34f; s.antiRollFront = 11500; s.antiRollRear = 6000;
+                s.maxSteer = 36; s.brakeForce = 15900; s.brakeFront = 0.68f; s.handbrakeForce = 7000; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = 0.98f;
+                break;
+            case "han":
+                s.brand = "ORZU"; s.displayName = "Xoqon"; s.blurb = "Ikki elektromotor, 517 ot kuchi, to‘rt g‘ildirak yuritma. Yuz kilometrga 3,9 soniyada chiqadi.";
+                s.paints = new[] { White, Black, Grey, Red, Blue, Green }; s.trafficShare = 0.03f; s.drive = DriveType.AllWheel; s.electric = true;
+                s.mass = 2330; s.size = new Vector3(1.910f, 1.495f, 4.995f); s.wheelbase = 2.920f; s.trackFront = 1.640f; s.trackRear = 1.650f;
+                s.cogHeight = 0.49f; s.frontWeight = 0.50f; s.dragCd = 0.233f; s.frontalArea = 2.36f; s.efficiency = 0.97f;
+                s.idleRpm = 0; s.redlineRpm = 14800; s.engineInertia = 0.080f; s.engineBrake = 104;
+                s.torque = Curve(0, 750, 2500, 750, 5300, 747, 6300, 640, 7300, 556, 8500, 478, 10000, 406, 12000, 338, 14000, 288, 14700, 124, 15100, 0, 16500, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.4f; s.finalDrive = 10.6f;
+                s.wheelRadius = 0.352f; s.tyreWidth = 0.245f; s.grip = 0.96f;
+                s.travel = 0.18f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.37f; s.antiRollFront = 16000; s.antiRollRear = 9500;
+                s.maxSteer = 36; s.brakeForce = 25000; s.brakeFront = 0.64f; s.handbrakeForce = 10800; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = 0.92f;
                 break;
             case "equinox":
                 s.brand = "TULPOR"; s.displayName = "Qoplon"; s.blurb = "1.5 turbo, 172 ot kuchi, to‘rt g‘ildirak yuritma. Tog‘ ham, shahar ham.";

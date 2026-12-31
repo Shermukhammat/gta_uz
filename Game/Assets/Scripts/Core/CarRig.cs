@@ -20,6 +20,7 @@ public class CarRig : MonoBehaviour
     public Renderer[] cabinRenderers = new Renderer[0];   // the inside: dials and screens glow with the ignition
     public Renderer[] glassRenderers = new Renderer[0];   // see-through windows of the near model: the body's, then the driver's
     public CarPiece[] pieces = new CarPiece[0];           // what can come off in a crash (CarPieces)
+    public Material cabinColours;                   // the picture that the insides of all cars share: airbags and bare brake discs take their colours from it
     public bool cabinPaint;                         // the inside was made by Blender/cars/cabin: its white cell takes the colour of the car
     public CabinGauges gauges;                      // moving needles, only while somebody looks through the driver's eyes, may be null
     public LODGroup lod;

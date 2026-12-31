@@ -41,7 +41,7 @@ public static class CarAssembler
     {
         var ids = Directory.GetFiles(Models, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToArray();
         Directory.CreateDirectory(Mats); Directory.CreateDirectory(Prefabs);
-        var glass = Glass(); cabin = Textured("Cabin", "cabin"); cabin.SetFloat("_Fill", 2.6f); cabin.SetFloat("_Dirt", 0f); cabin.SetFloat("_Glow", 1.2f); EditorUtility.SetDirty(cabin);
+        var glass = Glass(); cabin = Inside("Cabin", "cabin");
         int ok = 0;
         foreach (var id in ids)
         {
@@ -77,6 +77,12 @@ public static class CarAssembler
 
     static Material cabin;          // one interior texture for all cars
 
+    static Material Inside(string name, string files)
+    {
+        var m = Textured(name, files); m.SetFloat("_Fill", 2.6f); m.SetFloat("_Dirt", 0f); m.SetFloat("_Glow", 1.2f); EditorUtility.SetDirty(m);
+        return m;
+    }
+
     static Material Textured(string name, string files)
     {
         var m = Asset($"{Mats}/{name}.mat", () => new Material(Shader.Find("UZ/CarPaint")));
@@ -106,6 +112,8 @@ public static class CarAssembler
         var cab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{id}_cabin.fbx");
         if (cab) foreach (var f in cab.GetComponentsInChildren<MeshFilter>(true)) parts[f.name] = f;
         var mat = Paint(info);
+        // A model with a good picture of its own inside keeps it; the needles and figures are in the shared one.
+        var seats = File.Exists($"{Models}/{id}_cabin_albedo.png") ? Inside(id + "_Cabin", id + "_cabin") : cabin;
 
         var root = new GameObject(id) { layer = Layers.Car };
         try
@@ -132,7 +140,7 @@ public static class CarAssembler
             for (int l = 0; l < 4; l++) lods[l] = new List<Renderer> { Part($"Body_LOD{l}", body, mat) };
             var paint = lods.Select(l => l[0]).Where(r => r).ToList();
             var windows = new List<Renderer> { Part("Glass", body, glass) };
-            var inner = new List<Renderer> { Part("Interior", body, cabin) };
+            var inner = new List<Renderer> { Part("Interior", body, seats) };
             Transform door = null, steering = null;
             if (info.hasDoor)                               // own transform on the hinge; from LOD2 on it is part of the body
             {
@@ -142,13 +150,13 @@ public static class CarAssembler
                 var d0 = Leaf("Door_LOD0", mat, "LOD0"); var d1 = Leaf("Door_LOD1", mat, "LOD1");
                 lods[0].Add(d0); lods[1].Add(d1); paint.Add(d0); paint.Add(d1);
                 windows.Add(Leaf("DoorGlass", glass, "Glass"));
-                inner.Add(Leaf("DoorCard", cabin, "Card"));
+                inner.Add(Leaf("DoorCard", seats, "Card"));
             }
             if (info.wheelTilt > 0f)
             {
                 steering = Child(body, "SteeringWheel", info.wheelHub);
                 steering.localRotation = Quaternion.Euler(info.wheelTilt, 0f, 0f);      // +Z along the column, away from the driver
-                inner.Add(Part("SteeringWheel", steering, cabin, rename: "LOD0"));
+                inner.Add(Part("SteeringWheel", steering, seats, rename: "LOD0"));
             }
             CabinGauges gauges = null;
             if (cab && info.needles != null && info.needles.Length > 0)
@@ -202,7 +210,7 @@ public static class CarAssembler
             group.size = size;
 
             rig.body = body; rig.lod = group;
-            rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinPaint = cab && !info.oldInside; rig.gauges = gauges;
+            rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinColours = cabin; rig.cabinPaint = cab && !info.oldInside; rig.gauges = gauges;
             rig.glassRenderers = windows.ToArray();
             rig.pieces = CarPieceBuilder.Make(id, info.parts, info.doorPivot, parts);
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);

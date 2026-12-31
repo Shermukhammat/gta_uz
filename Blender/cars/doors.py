@@ -1,8 +1,10 @@
 """Repairs the driver's door of car models: gives the door what belongs to it and gives back what does not.
    python3 doors.py <Assets> <id> [<id> ...]      changes Cars/Models/<id>.fbx (Body_LOD0/1, Door_LOD0/1, DoorGlass)
-What belongs to the door is told by RULES: functions of the centres of the triangles (n,3) and of the connected parts, Unity axes.
+A corner of the windscreen or of its frame that swings out with the door goes back to the car by itself. What else belongs to the door is told by RULES: functions of the centres of the triangles (n,3) and of the connected parts, Unity axes.
 Run hinges.py afterwards."""
 import bpy,sys,os,json,numpy as np
+from scipy.spatial import cKDTree
+from mathutils.bvhtree import BVHTree
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import fbx
 def U(v): return np.stack([-v[...,0],v[...,2],-v[...,1]],-1)
@@ -52,6 +54,19 @@ def onix(P,c,lo,hi,mine):                             # the window frame, the fo
     return mine|within(lo,hi,(-1.03,-.55),(.93,1.45),(-.30,.95))|(within(lo,hi,(-.77,-.69),(.94,1.11),(-1.20,.71))&(c[:,2]>-.212))
 def damas(P,c,lo,hi,mine):                            # a mudflap and a wheel nut are not parts of the door
     return mine&~within(lo,hi,(-.73,-.50),(.10,.50),(.55,1.30))
+def far(P,ask):
+    """how far these places are from the triangles"""
+    t=BVHTree.FromPolygons([tuple(p) for p in P.reshape(-1,3)],[(3*n,3*n+1,3*n+2) for n in range(len(P))]);h=[t.find_nearest(tuple(p),.5) for p in ask];return np.array([q[3] if q[0] is not None else 9. for q in h])
+def windscreen(i,O):
+    """a corner of the windscreen in the window of the door, or a strip of its frame on the door, would swing out with it: both go back"""
+    g,w,b,d=O['Glass'],O['DoorGlass'],O['Body_LOD0'],O['Door_LOD0'];G,W=read(g),read(w);P=U(G[0]);lo,hi=boxes(P,parts(P));mid=(lo[:,0]<.12)&(hi[:,0]>-.12)&(hi[:,2]>.2);c=U(W[0]).mean(1)*[-1,1,1]
+    if not mid.any() or mid.all(): return
+    a=far(P[mid],c);q=(a<.004)&(a<far(P[~mid],c))                                 # where the other side of the car has the windscreen
+    if q.any() and not q.all():
+        print('door',i,'glass of the windscreen given back:',int(q.sum()),'of',len(q));V=G[0].reshape(-1,3);e,n=cKDTree(V).query(W[0]);W[0][q]=np.where(e[...,None]<.003,V[n],W[0])[q];G=join(G,tuple(a[q] for a in W));W=tuple(a[~q] for a in W);write(g,G);write(w,W)
+    P=U(G[0]);lo,hi=boxes(P,parts(P));mid=(lo[:,0]<.12)&(hi[:,0]>-.12)&(hi[:,2]>.2);D=read(d);Q=U(D[0]);k=parts(Q);c=Q.mean(1);r=np.linalg.norm(np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]),axis=1)+1e-9;s,z=far(P[mid],c),far(U(W[0]),c);q=np.zeros(len(Q),bool)
+    for n in np.unique(k): j=k==n;q[j]=np.average(s[j],weights=r[j])<.02 and np.average(z[j],weights=r[j])>.06
+    if q.any(): print('door',i,'frame of the windscreen given back:',int(q.sum()),'triangles',U(D[0][q]).reshape(-1,3).min(0).round(2),U(D[0][q]).reshape(-1,3).max(0).round(2));write(b,join(read(b),tuple(a[q] for a in D)));write(d,tuple(a[~q] for a in D))
 RULES=dict(spark=spark,onix=onix,damas=damas)
 def main(A,ids):
     for i in ids:
@@ -64,5 +79,6 @@ def main(A,ids):
             for w,q in(('to the door',new&~mine),('back to the body',mine&~new)):
                 for a in np.unique(k[q]): g=q&(k==a);print('   ',w,int(g.sum()),'of',int((k==a).sum()),'tris',*(f'{n} {P[g][...,j].min():.2f}..{P[g][...,j].max():.2f}' for j,n in enumerate('xyz')))
             print('door',i,l,'body',len(B[0]),'->',int((~new).sum()),'door',len(D[0]),'->',int(new.sum()));write(b,tuple(q[~new] for q in X));write(d,tuple(q[new] for q in X))
+        if 'Glass' in O and 'DoorGlass' in O: windscreen(i,O)
         fbx.save(f)
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])
