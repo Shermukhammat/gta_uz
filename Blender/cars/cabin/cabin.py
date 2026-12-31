@@ -9,7 +9,7 @@ import bpy,fbx
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from shape import *
-import cars
+import cars,trim,card
 # ------------------------------------------------------------------ the body of the car
 class Shell:
     """triangles of the body in Unity axes, and how much room there is inside"""
@@ -241,6 +241,7 @@ def doorw(sh,C,z0,z1):
     return W[key]
 def doorcard(B,sh,C,side,z0,z1,arm=True,front=True):
     """inside of a door: follows the skin of the body. side -1 left, z0 rear edge, z1 front edge"""
+    if C.get('card'): return card.doorcard(B,sh,C,side,z0,z1,front,doorw)
     ys=C['sill'];nz=9;Z=np.linspace(z1,z0,nz);belt=np.array([C['belt'](z) for z in Z]);K=[('lip',0,-.004),('b',-.004,.030),('b1',-.028,.044),('u',-.075,.050),('i0',-.105,.052),('i1',-.195,.054),('a',-.215,.060),('a1',-.27,.056),('l',-.36,.052),('l1',None,.058)]
     P=np.zeros((nz,len(K)+1,3))
     w=doorw(sh,C,z0,z1)
@@ -333,7 +334,7 @@ def save(sh,id_):
         s=open(sh.dir+id_+'.fbx.meta').read();open(out+'.meta','w',newline='\n').write(re.sub(r'^guid: \w+',"guid: "+hashlib.md5(('uzdrive cabin '+id_).encode()).hexdigest(),s,flags=re.M))
 def build(A,id_):
     sh=Shell(A,id_);C=cars.CARS[id_](sh);J=sh.J;print('==',id_);I=Bag();D=Bag();C['make'](I,D,sh,C);W=wheel(C['wheel']);column(I,C)
-    ey=V3(*C['eye']);liner(I,D,sh,C)
+    ey=V3(*C['eye']);trim.liner(I,D,sh,C,above,flat,calmroof,cover) if C.get('trim') else liner(I,D,sh,C)
     print('  parts: inside',I.tris(),'door',D.tris(),'wheel',W.tris())
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for q in list(bpy.data.meshes): bpy.data.meshes.remove(q)

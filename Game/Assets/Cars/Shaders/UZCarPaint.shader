@@ -153,6 +153,7 @@ Shader "UZ/CarPaint"
                 albedo *= lerp(half3(1, 1, 1), _PaintColor.rgb * (0.86h * lerp(1.0h, 0.45h + 0.85h * nv, flake)), paint);
 
                 half dust = saturate(i.ambient.w * _Dirt * 1.6h) * (1.0h - _Char);
+                dust *= max(paint, saturate(0.3h + 8.0h * albedo.g));          // tyres and black plastic stay dark, otherwise a tyre has the colour of the road and only the rim is seen
                 albedo = lerp(albedo, _DirtColor.rgb, dust);
                 half smooth = mask.a * (1.0h - 0.8h * dust);
                 // where the surface bends within a pixel or two (panel edges, far away trim) the shine is spread, so nothing sparkles

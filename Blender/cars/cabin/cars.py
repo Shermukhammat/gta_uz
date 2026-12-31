@@ -102,10 +102,12 @@ def spark(sh):
 def nexia2(sh):
     """After photos of the real car: one silver panel that runs from the left air vent around the instruments and swings down into the middle, black dashboard, manual gear lever with a leather boot, dark seats"""
     top=.902;hx=-.36;C=dict(eye=(-.36,1.135,-.155),hub=(-.36,.7942,.3844),tilt=24,seat=(-.36,.5,-.235),floor=.17,wall=1.06,back=-1.25,cowl=.60,sill=.27,cloth='seat_n2',carpet=32,plain=31,seatback=27,rear=(.47,-1.12,1.24),rooftop=1.36,wmax=.84,mirror=(0,1.258),pillar=29,
-        belt=lambda z:float(np.interp(z,[-1.2,-.8,0,.4,.62,.8],[.905,.892,.862,.842,.835,.86])),cardcells=[41,27,27,27,41,27,27,27,27,27],insert='seat_n2',armcell=27,pocket=27,vis=(1.288,.12,9),stackend=(.485,.53),concell=27,contop=.395,gear=.235,conback=-.42,floorw=.72,tunnel=(.11,.12),lever='manual',lflat=4.5,lgrid=(16,58,14))
+        belt=lambda z:float(np.interp(z,[-1.2,-.8,0,.4,.62,.8],[.905,.892,.862,.842,.835,.86])),cardcells=[41,27,27,27,41,27,27,27,27,27],insert='seat_n2',armcell=27,pocket=27,vis=(1.277,.150,17),stackend=(.485,.53),concell=27,contop=.395,gear=.235,conback=-.42,floorw=.72,tunnel=(.11,.12),lever='manual',lflat=4.5,lgrid=(16,58,14))
     C['doorz']=(.72,-.262,-1.10)
     C['dash']=dict(top=top,z=.655,wall=1.06,low=.55,sweep=.03,hz=.8,rise=.03,face=[(.034,-.016),(.075,-.024),(.125,-.020),(.168,-.008),(.174,.002),(.180,-.004),(.260,.004),(.325,.030),(.375,.09)],cells=[27,27,27,27,27,27,27,27,41,41,27,27,27,6])
-    C['linerline']=h=1.245;C['liner']=lambda m,n,h=h:30 if m[1]>h else 29
+    C['linerline']=1.245;C['liner']=lambda m,n:30;C['trim']=True;C['card']=dict(len=.97,cell=27,cloth=32,armcell=27,rise=(.026,.058),open=(.185,-.165),open2=(.155,-.165),
+        field=[(.10,-.165,.05),(.17,-.105,.05),(.93,-.100,.03),(.93,-.335,.03),(.62,-.375,.06),(.25,-.335,.08),(.13,-.235,.06)],arm=[(.27,-.235,.04),(.45,-.225,.05),(.80,-.262,.03),(.835,-.325,.04),(.74,-.352,.05),(.36,-.325,.05)],
+        field2=[(.09,-.105,.03),(.66,-.105,.04),(.60,-.27,.05),(.20,-.29,.05)],arm2=[(.24,-.235,.02),(.55,-.225,.03),(.52,-.32,.05),(.28,-.335,.05)],pocket=[(.10,-.385,.03),(.24,-.40,.05),(.88,-.475,.03),(.88,-.56,.02),(.10,-.56,.02)]);C['pillar']=27
     C['wheel']=dict(rim=.187,pad=(.088,.060),square=2.5,wide=.10,spokes=[(97,.098,.060,27),(263,.098,.060,27),(180,.082,.066,27)],mark=.006,switches=False,padcell=27)
     R=tilt(19);c=V3(hx,.852,.632);n=-R[:,2];w=.318;k=w/430;dial=lambda px,py,z=0.:c+R@V3((px-215)*k,(75-py)*k,z)
     C['needles']=[dict(kind='rpm',at=tuple(dial(84,108,-.003)),tilt=19,zero=-90,full=38,top=8000,len=.040),dict(kind='speed',at=tuple(dial(215,76,-.006)),tilt=19,zero=-110,full=110,top=200,len=.046)]

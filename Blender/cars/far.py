@@ -1,5 +1,6 @@
 """Makes the levels of a car that are seen from some distance: wheels with a picture instead of torn triangles, and a closed far body.
    python3 far.py <Assets> <id> [<id> ...]      changes Cars/Models/<id>.fbx (Wheel_*_LOD1, Body_LOD2, Body_LOD3), <id>_albedo.png, <id>_mask.png
+   python3 far.py --wheels <Assets> <id>...     only gives the simple wheels an inner side
 Run it last, after doors.py and strip.py. Level 1 is seen from 11 m, 2 from 34 m, 3 from 85 m."""
 import bpy,bmesh,sys,os,json,math,numpy as np
 from PIL import Image,ImageFilter
@@ -46,7 +47,35 @@ def disc(c,s,R,w,far,seg,rings,G=.36):
         j=(i+1)%seg;tri(np.array([pc,P[0][i],P[0][j]]),np.array([nc,N[0][i],N[0][j]]),np.array([tc,T[0][i],T[0][j]]))
         for k in range(n-1):
             for q in(((k,i),(k+1,i),(k+1,j)),((k,i),(k+1,j),(k,j))): tri(np.array([P[a_][b_] for a_,b_ in q]),np.array([N[a_][b_] for a_,b_ in q]),np.array([T[a_][b_] for a_,b_ in q]))
-    V=np.array(V);return back(V)[:,::-1],back(np.array(X))[:,::-1],np.array(Y)[:,::-1],np.tile(np.array([1.,G,8/255,1.]),(len(V),3,1))
+    V=np.array(V);return join((back(V)[:,::-1],back(np.array(X))[:,::-1],np.array(Y)[:,::-1],np.tile(np.array([1.,G,8/255,1.]),(len(V),3,1))),cap(c,s,R,w,seg,G))
+def cap(c,s,R,w,seg,G=.36):
+    """the inner side of such a wheel: a wall of rubber and a dark middle. Without it one looks through the wheel from behind."""
+    a=np.arange(seg)*2*np.pi/seg+np.pi/seg;x0,y0,x1,y1=BOX;ring=lambda x,r: np.stack([np.full(seg,c[0]+s*x),c[1]+np.sin(a)*R*r,c[2]+s*np.cos(a)*R*r],1)
+    t=np.stack([(x0+x1)/2/1024+np.cos(a)*.86*(x1-x0)/2048/1.01,1-(y0+y1)/2/1024+np.sin(a)*.86*(y1-y0)/2048/1.01],1);A,B,M=ring(-w*.38,1.),ring(-w*.41,.66),np.array([c[0]-s*w*.12,c[1],c[2]]);In=np.array([-s,0,0.]);V=[];Y=[];C=[]
+    def tri(p,y,o):
+        f=np.cross(p[1]-p[0],p[2]-p[0]);k=1 if f@In>0 else -1;V.append(np.array(p)[::k]);Y.append(np.array(y)[::k]);C.append(np.array([(q,G,8/255,1.) for q in o])[::k])
+    for i in range(seg):
+        j=(i+1)%seg
+        if seg<16: tri([A[i],A[j],M],[t[i],t[j],t[i]],(.85,.85,.12));continue
+        tri([A[i],A[j],B[j]],[t[i],t[j],t[j]],(.9,.9,.7));tri([A[i],B[j],B[i]],[t[i],t[j],t[i]],(.9,.7,.7));tri([B[i],B[j],M],[t[i],t[j],t[i]],(.30,.30,.10))
+    V=np.array(V);return back(V)[:,::-1],np.tile(back(In),(len(V),3,1)),np.array(Y)[:,::-1],np.array(C)[:,::-1]
+def open_behind(X,c,s,R):
+    """no inner side yet?"""
+    P=U(X[0]);g=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]);m=P.mean(1)-c;return np.abs(g[:,0]/2)[(U(X[1]).mean(1)[:,0]*s<-.5)&(np.hypot(m[:,1],m[:,2])<R*1.02)&(np.abs(m[:,0])<.2)].sum()<.5*math.pi*R*R
+def wheels(A,ids):
+    """only closes the wheels of the simple levels on their inner side"""
+    for i in ids:
+        f=A+'/Cars/Models/'+i+'.fbx';bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.fbx(filepath=f);O=bpy.data.objects;J=json.load(open(f[:-3]+'json'));bpy.context.view_layer.update();w=J['tyreWidth'];n=0
+        for level,seg in((2,14),(3,10)):
+            o=O[f'Body_LOD{level}'];X=read(o)
+            for k in('FL','FR','RL','RR'):
+                L0=read(O[f'Wheel_{k}_LOD0']);c,r=middle(U(L0[0]));s=1. if c[0]>0 else -1.;g=float(np.median(L0[3][...,1]))
+                if open_behind(X,c,s,r): X=join(X,cap(c,s,r,w,seg,g));n+=1
+            write(o,X)
+        for k in('FL','FR','RL','RR'):
+            L0=read(O[f'Wheel_{k}_LOD0']);c,r=middle(U(L0[0]));s=1. if c[0]>0 else -1.;o=O[f'Wheel_{k}_LOD1'];X=read(o)
+            if open_behind(X,c,s,r): write(o,join(X,cap(c,s,r,w,18,float(np.median(L0[3][...,1])))));n+=1
+        fbx.save(f);J['tris'].update({q:len(O[q].data.polygons) for q in O.keys() if q in J['tris']});json.dump(J,open(f[:-3]+'json','w'));print('WHEELS',i,'closed',n,'of 12')
 def pick(e,n):
     """rows of a table that show it best when the ones between are only drawn as straight lines"""
     s=[0,len(e)-1]
@@ -116,4 +145,4 @@ def main(A,ids):
         keep=tuple(q[~(gone|spike)] for q in b2);b3=simple(keep,900);dark=core(keep);write(O['Body_LOD2'],join(keep,dark,*W2));write(O['Body_LOD3'],join(b3,dark,*W3))
         fbx.save(f)
         T={n:len(O[n].data.polygons) for n in('Body_LOD0','Body_LOD1','Wheel_FL_LOD1','Body_LOD2','Body_LOD3')};print('FAR',i,'wheels out of level 2:',int(gone.sum()),'spikes:',int(spike.sum()),T);J['tris'].update({n:len(O[n].data.polygons) for n in O.keys() if n in J['tris']});json.dump(J,open(f[:-3]+'json','w'))
-if __name__=='__main__': main(sys.argv[1],sys.argv[2:])
+if __name__=='__main__': wheels(*(lambda a:(a[0],a[1:]))([x for x in sys.argv[1:] if x!='--wheels'])) if '--wheels' in sys.argv else main(sys.argv[1],sys.argv[2:])
