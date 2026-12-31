@@ -30,7 +30,7 @@ public static class CrashedCar
         {
             if (d.Pieces) d.Pieces.Step(0.02f);
             Airbags.Step(0.02f);
-            foreach (var p in CarDebris.All) if (p.Wheel.y > 0f) p.Balance();
+            foreach (var p in CarDebris.All) p.Step(0.02f);
             Physics.Simulate(0.02f);
         }
         foreach (var rb in held) if (rb) rb.isKinematic = false;

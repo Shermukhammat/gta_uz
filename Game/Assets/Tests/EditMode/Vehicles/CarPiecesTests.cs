@@ -114,17 +114,20 @@ public class CarPiecesTests
     {
         using (var b = Bench("nexia2"))
         {
-            var d = On(b); CarDebris.Sweep(); Wall(b, d, 54f); d.Repair(); Assert.GreaterOrEqual(CarDebris.Count, 1);
-            b.Place(new Vector3(0f, 0f, -30f)); b.car.Body.isKinematic = true; for (int i = 0; i < 150; i++) Physics.Simulate(0.02f); b.car.Body.isKinematic = false;       // it comes to rest
+            var d = On(b); CarDebris.Sweep(); b.SetSpeed(speed * 3.6f); float alone = speed;
+            for (float t = 0f; t < 4f / speed; t += DriveBench.Dt) { b.Step(); alone = Mathf.Min(alone, b.car.ForwardSpeed); }                                  // the same roll with nothing on the road
+            b.Place(Vector3.zero); b.Run(0.4f); Wall(b, d, 54f); d.Repair(); Assert.GreaterOrEqual(CarDebris.Count, 1);
+            void Parts() { foreach (var p in CarDebris.All) p.Step(DriveBench.Dt); }                                                                       // edit mode calls no FixedUpdate
+            b.Place(new Vector3(0f, 0f, -30f)); b.car.Body.isKinematic = true; for (int i = 0; i < 150; i++) { Parts(); Physics.Simulate(0.02f); } b.car.Body.isKinematic = false;       // it comes to rest
             var part = CarDebris.All[0]; Vector3 lies = part.transform.position;
             b.Place(new Vector3(lies.x, 0f, lies.z - 1.5f - b.car.Rig.bounds.max.z)); b.Run(0.3f); b.SetSpeed(speed * 3.6f); int kicked = 0; float slowest = speed, pressed = 0f;
             for (float t = 0f; t < 4f / speed; t += DriveBench.Dt)
             {
-                b.Step(); kicked += CarDebris.Brush(b.car); slowest = Mathf.Min(slowest, b.car.ForwardSpeed);
+                b.Step(); Parts(); kicked += CarDebris.Brush(b.car); slowest = Mathf.Min(slowest, b.car.ForwardSpeed);
                 Vector3 l = b.car.transform.InverseTransformPoint(part.transform.position); if (Mathf.Abs(l.x) < 0.5f && Mathf.Abs(l.z) < 1.2f) pressed += DriveBench.Dt;
             }
-            Debug.Log($"[KICK] at {speed} m/s: kicked {kicked} times, slowest {slowest:F2} m/s, {pressed:F2} s under the middle of the car, now {(part.transform.position - lies).magnitude:F1} m away");
-            Assert.Greater(kicked, 0); Assert.Greater(slowest, speed * 0.8f - 0.25f, "it held the car"); Assert.Greater((part.transform.position - lies).magnitude, 0.5f, "it moved");
+            Debug.Log($"[KICK] at {speed} m/s: kicked {kicked} times, slowest {slowest:F2} m/s ({alone:F2} on a free road), {pressed:F2} s under the middle of the car, now {(part.transform.position - lies).magnitude:F1} m away");
+            Assert.Greater(kicked, 0); Assert.Greater(slowest, alone - speed * 0.05f - 0.1f, "it held the car"); Assert.Greater((part.transform.position - lies).magnitude, 0.5f, "it moved");
             CarDebris.Sweep();
         }
     }
@@ -191,7 +194,7 @@ public class CarPiecesTests
     {
         using (var b = Bench(id))
         {
-            var d = On(b); CarDebris.Sweep(); float v = 34f; Vector3 rest = b.car.Rig.WheelRest(1); var box = b.car.Rig.bounds;
+            var d = On(b); CarDebris.Sweep(); float v = 34f; b.SetSpeed(v * 3.6f); b.Step(); Vector3 rest = b.car.Rig.WheelRest(1); var box = b.car.Rig.bounds;
             d.Hit(new CarImpact { point = b.car.transform.TransformPoint(new Vector3(box.max.x, rest.y, rest.z + 0.1f)), normal = b.car.transform.TransformDirection(new Vector3(-0.8f, 0f, -0.6f)), impulse = b.car.Body.mass * v, speed = v });
             Assert.AreEqual(1 << 1, b.car.WheelsOff, "the front right wheel, and only that one");
             var wheel = CarDebris.All.Single(p => p.Wheel != Vector2.zero);
@@ -199,12 +202,13 @@ public class CarPiecesTests
             b.car.Body.isKinematic = true; Vector3 from = wheel.transform.position; float far = 0f, high = 0f, rests = -1f;
             for (int i = 0; i < 50 * 14; i++)
             {
-                Physics.Simulate(0.02f); wheel.Balance(); Vector3 at = wheel.transform.position;
+                wheel.Step(0.02f); Physics.Simulate(0.02f); Vector3 at = wheel.transform.position;
                 far = Mathf.Max(far, (at - from).magnitude); high = Mathf.Max(high, at.y);
                 if (rests < 0f && wheel.Body.linearVelocity.magnitude < 0.1f && wheel.Body.angularVelocity.magnitude < 0.2f) rests = i * 0.02f; else if (wheel.Body.linearVelocity.magnitude > 0.3f) rests = -1f;
             }
             Debug.Log($"[WHEEL] {id}: rolled {far:F1} m, at most {high:F2} m high, rests after {rests:F1} s, axle {Mathf.Abs(wheel.transform.right.y):F2} upright");
             Assert.Greater(far, 3f, "it rolls away"); Assert.Less(high, 2.5f); Assert.Greater(rests, 0f, "it comes to rest"); Assert.That(wheel.transform.position.y, Is.InRange(0.02f, 0.5f));
+            Assert.Greater(wheel.transform.right.y * wheel.Face, 0.7f, "it lies with its rim on top");
             CarDebris.Sweep();
         }
     }

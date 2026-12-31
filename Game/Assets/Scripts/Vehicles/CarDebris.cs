@@ -72,6 +72,7 @@ public class CarDebris : MonoBehaviour
         look.t.SetParent(car.transform, false); look.t.SetPositionAndRotation(wheel.position + Vector3.up * Mathf.Max(0f, radius - car.Machine.wheels[i].radius), near.transform.rotation);
         Vector3 axle = car.transform.right; float roll = Vector3.Dot(speed, car.transform.forward) / radius;
         var d = Throw(look, 15f, speed, axle * roll + car.transform.forward * Random.Range(-0.6f, 0.6f) + Vector3.up * Random.Range(-0.7f, 0.7f), car, new Vector2(half, radius));
+        d.Face = Mathf.Sign(car.Rig.WheelRest(i).x * Vector3.Dot(d.transform.right, axle));
         return d;
     }
 

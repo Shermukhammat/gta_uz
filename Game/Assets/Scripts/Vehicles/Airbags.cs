@@ -121,7 +121,7 @@ public class Airbags : MonoBehaviour
         {
             case Bags.Driver:
                 size = new Vector3(0.60f, 0.60f, room);
-                if (wheel) { parent = wheel; at = new Vector3(0f, 0f, -0.03f); } else at = hub;
+                if (wheel) { parent = wheel; at = new Vector3(0f, -Mathf.Clamp(0.24f - (rig.driverEye.y - hub.y), 0f, 0.05f), -0.03f); } else at = hub;        // a high wheel: a little lower, so one still sees over it
                 return true;
             case Bags.Passenger:
                 at = new Vector3(-hub.x, hub.y + 0.03f, hub.z + 0.12f); size = new Vector3(0.52f, 0.54f, room + 0.16f); turn = Quaternion.Euler(8f, 0f, 0f);

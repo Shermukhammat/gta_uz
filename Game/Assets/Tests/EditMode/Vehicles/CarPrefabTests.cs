@@ -39,7 +39,7 @@ public class CarPrefabTests
     }
 
     /// Most insides share one picture. A car with its own (Han) shows it on the seats, while airbags and bare brake discs,
-    /// which are made for the shared one, still find that.
+    /// which are made for the shared one, still find that. So do the needles: their colours lie in the shared one.
     [Test]
     public void InsideWearsTheRightPicture([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
     {
@@ -47,7 +47,7 @@ public class CarPrefabTests
         string Picture(Material m) => m && m.GetTexture("_BaseMap") ? m.GetTexture("_BaseMap").name : "none";
         string own = $"{id}_cabin_albedo", seats = System.IO.File.Exists($"Assets/Cars/Models/{own}.png") ? own : "cabin_albedo";
         Assert.AreEqual("cabin_albedo", Picture(rig.cabinColours), "airbags and brake discs");
-        foreach (var r in rig.cabinRenderers) if (r) Assert.AreEqual(seats, Picture(r.sharedMaterial), r.name);
+        foreach (var r in rig.cabinRenderers) if (r && !r.name.StartsWith("Needle")) Assert.AreEqual(seats, Picture(r.sharedMaterial), r.name);
     }
 
     [Test]

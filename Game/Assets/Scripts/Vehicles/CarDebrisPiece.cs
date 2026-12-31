@@ -9,8 +9,11 @@ public class CarDebrisPiece : MonoBehaviour
     public PieceLook Look { get; private set; }
     /// Half the width and the radius of a wheel, zero = no wheel.
     public Vector2 Wheel { get; private set; }
+    /// The side with the rim, along its own X axis: that one ends up on top. 0 = as it falls.
+    public float Face { get; internal set; }
     BoxCollider box;
     MeshCollider round;
+    const float Drag = 1.8f;                            // m/s² a rolling wheel loses, on top of the air
     float free, quiet;                                  // s until a car may kick it, s until the next sound
     internal bool Ready => free <= 0f;
     static PhysicsMaterial metal, rubber;
@@ -31,7 +34,7 @@ public class CarDebrisPiece : MonoBehaviour
     /// wheel = half its width and its radius: it rolls around its X axis.
     internal void Begin(PieceLook look, float mass, Vector3 speed, Vector3 spin, Vector2 wheel = default)
     {
-        Look = look; Part = look.Of.part; Wheel = wheel;
+        Look = look; Part = look.Of.part; Wheel = wheel; Face = 0f;
         gameObject.SetActive(true); Shape(wheel);
         Vector3 at = look.t.TransformPoint(look.Of.center); Quaternion turn = look.t.rotation;
         transform.SetParent(null, false); transform.SetPositionAndRotation(at, turn);
@@ -76,12 +79,16 @@ public class CarDebrisPiece : MonoBehaviour
     }
 
     /// A turning wheel holds itself upright and follows its own lean. The physics engine leaves that out, so it is added while it is fast.
-    public void Balance()
+    /// The road wears its speed down; when it is slow it tips over, onto its inner side.
+    void Balance()
     {
         Vector3 axle = transform.right, v = Body.linearVelocity, way = Vector3.Cross(axle, Vector3.up);                  // where it rolls
         float turning = Mathf.Abs(Vector3.Dot(Body.angularVelocity, axle)) * Wheel.y, much = Mathf.Clamp01((turning - 1.6f) / 3.5f);
-        if (much <= 0f || way.sqrMagnitude < 0.25f || v.sqrMagnitude < 1f) return;
-        way.Normalize();
+        if (way.sqrMagnitude < 0.25f) return;                                                                            // it lies
+        way.Normalize(); v.y = 0f;
+        if (v.sqrMagnitude > 0.25f) Body.AddForce(v.normalized * -Drag, ForceMode.Acceleration);
+        if (much < 0.1f && Face != 0f) Body.AddTorque(way * (Face * 7f), ForceMode.Acceleration);
+        if (much <= 0f || v.sqrMagnitude < 1f) return;
         float lean = Mathf.Asin(Mathf.Clamp(axle.y, -1f, 1f)), leans = Vector3.Dot(Body.angularVelocity, way);
         Body.AddTorque(way * (much * (-lean * 55f - leans * 9f)) - Vector3.up * (much * lean * 2.5f * Mathf.Sign(Vector3.Dot(Body.angularVelocity, axle))), ForceMode.Acceleration);
     }
@@ -109,9 +116,15 @@ public class CarDebrisPiece : MonoBehaviour
 
     void FixedUpdate()
     {
-        quiet -= Time.fixedDeltaTime; free -= Time.fixedDeltaTime;
-        if (Wheel.y > 0f) Balance();
+        Step(Time.fixedDeltaTime);
         if (free <= 0f && Body.IsSleeping()) enabled = false;                // costs nothing until something touches it
+    }
+
+    /// One step of the physics engine. Pictures and tests outside of the game call it by themselves.
+    public void Step(float dt)
+    {
+        quiet -= dt; free -= dt;
+        if (Wheel.y > 0f) Balance();
     }
 
     void OnCollisionEnter(Collision c)
