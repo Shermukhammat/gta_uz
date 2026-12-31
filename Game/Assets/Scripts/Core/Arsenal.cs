@@ -5,7 +5,7 @@ using UnityEngine;
 /// The shooting code uses Fire and Refill, the shop Give and AddAmmo, the screen reads Now, Mag and Spare.
 public static class Arsenal
 {
-    class Slot { public bool own; public int mag, spare; }
+    class Slot { public bool own, held; public int mag, spare; }        // held: the police have it
 
     static Slot[] slots = new Slot[0];
     static int now = -1;
@@ -27,7 +27,7 @@ public static class Arsenal
         for (int i = 0; i < All.Length; i++)
         {
             string k = "gun." + All[i].id;
-            slots[i] = new Slot { own = PlayerPrefs.GetInt(k, 0) == 1, mag = PlayerPrefs.GetInt(k + ".mag", 0), spare = PlayerPrefs.GetInt(k + ".spare", 0) };
+            slots[i] = new Slot { own = PlayerPrefs.GetInt(k, 0) == 1, held = PlayerPrefs.GetInt(k + ".held", 0) == 1, mag = PlayerPrefs.GetInt(k + ".mag", 0), spare = PlayerPrefs.GetInt(k + ".spare", 0) };
         }
         Changed?.Invoke();
     }
@@ -40,7 +40,7 @@ public static class Arsenal
     {
         int i = Index(w);
         if (i < 0) return;
-        slots[i].own = true; slots[i].mag = w.magazine; slots[i].spare = Mathf.Min(w.maxAmmo, slots[i].spare + w.magazine);
+        slots[i].own = true; slots[i].held = false; slots[i].mag = w.magazine; slots[i].spare = Mathf.Min(w.maxAmmo, slots[i].spare + w.magazine);
         now = i; Save(i);
     }
 
@@ -79,11 +79,31 @@ public static class Arsenal
         slots[now].mag += n; slots[now].spare -= n; Save(now);
     }
 
-    /// The police take everything.
-    public static void Lose()
+    /// The police take everything. They keep the guns; the rounds are gone.
+    public static void Confiscate()
     {
-        for (int i = 0; i < slots.Length; i++) { slots[i].own = false; slots[i].mag = slots[i].spare = 0; Write(i); }
+        for (int i = 0; i < slots.Length; i++) { slots[i].held |= slots[i].own; slots[i].own = false; slots[i].mag = slots[i].spare = 0; Write(i); }
         now = -1; Changed?.Invoke();
+    }
+
+    /// Guns that lie at the police station.
+    public static int Held { get { int n = 0; foreach (var s in slots) if (s.held) n++; return n; } }
+
+    /// So'm to get all of them back: a third of what they cost in the shop.
+    public static long Ransom { get { long c = 0; for (int i = 0; i < slots.Length; i++) if (slots[i].held) c += All[i].price / 3; return c; } }
+
+    /// They are the player's again, with one magazine each.
+    public static void Return()
+    {
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var s = slots[i];
+            if (!s.held) continue;
+            s.held = false;
+            if (!s.own) { s.own = true; s.mag = All[i].magazine; }
+            Write(i);
+        }
+        Changed?.Invoke();
     }
 
     static int Index(WeaponSpec w) => w ? Array.IndexOf(All, w) : -1;
@@ -92,7 +112,8 @@ public static class Arsenal
     static void Write(int i)
     {
         string k = "gun." + All[i].id;
-        PlayerPrefs.SetInt(k, slots[i].own ? 1 : 0); PlayerPrefs.SetInt(k + ".mag", slots[i].mag); PlayerPrefs.SetInt(k + ".spare", slots[i].spare);
+        PlayerPrefs.SetInt(k, slots[i].own ? 1 : 0); PlayerPrefs.SetInt(k + ".held", slots[i].held ? 1 : 0);
+        PlayerPrefs.SetInt(k + ".mag", slots[i].mag); PlayerPrefs.SetInt(k + ".spare", slots[i].spare);
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

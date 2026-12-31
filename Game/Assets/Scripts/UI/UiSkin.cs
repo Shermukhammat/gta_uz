@@ -9,6 +9,7 @@ public class UiSkin : ScriptableObject
     public Texture2D atlas;
     public TextAsset rects;
     public Texture2D logoWide, logoStacked;
+    public Texture2D endDown, endCaught; public Material endWord;      // the big words at the end of a life or of a chase (EndWord)
     public Font text, bold, title;       // medium, semi-bold, extra-bold italic
     public Texture2D radarMap;           // top view of the city, north up
     public Rect radarWorld = new Rect(-1000, -1000, 2000, 2000);   // metres covered by radarMap (x, z)

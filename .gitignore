@@ -60,3 +60,4 @@ __pycache__/
 
 # compiled by Tools/audio/engines.py
 /Tools/audio/libeng.so
+Tools/audio/out/

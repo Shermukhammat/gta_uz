@@ -9,6 +9,8 @@ public class AudioDirector : MonoBehaviour
     [Range(0f, 1f)] public float cityVolume = 0.5f;
     public AudioLowPassFilter cabin;          // on the listener: dulls the world when the camera sits inside the car
     public bool Inside { get; set; }
+    /// 0..1: the world sounds far away, as under water (EndScene).
+    public static float Dull { get; set; }
 
     public static float Master { get => PlayerPrefs.GetFloat("vol_master", 1f); set { PlayerPrefs.SetFloat("vol_master", value); AudioListener.volume = value; } }
     public static float Music { get => PlayerPrefs.GetFloat("vol_music", 0.7f); set => PlayerPrefs.SetFloat("vol_music", value); }
@@ -22,7 +24,7 @@ public class AudioDirector : MonoBehaviour
 
     void Awake()
     {
-        AudioListener.volume = Master;
+        AudioListener.volume = Master; Dull = 0f;
         pool = new AudioSource[voices];
         started = new float[voices];
         for (int i = 0; i < voices; i++) pool[i] = NewSource(transform, "Voice", 1f, 3f, 90f);
@@ -105,7 +107,8 @@ public class AudioDirector : MonoBehaviour
         playerCar.inside = inside;
         if (cabin)
         {
-            cabin.cutoffFrequency = Mathf.MoveTowards(cabin.cutoffFrequency, inside ? 3800f : 22000f, dt * 60000f);
+            float open = Mathf.Min(inside ? 3800f : 22000f, Mathf.Lerp(22000f, 380f, Mathf.Sqrt(Dull)));
+            cabin.cutoffFrequency = Mathf.MoveTowards(cabin.cutoffFrequency, open, dt * 60000f);
             cabin.enabled = cabin.cutoffFrequency < 21000f;
         }
         float want = menu ? 0.10f : Game.Mode == PlayerMode.OnFoot ? cityVolume : cityVolume * (inside ? 0.2f : 0.35f);

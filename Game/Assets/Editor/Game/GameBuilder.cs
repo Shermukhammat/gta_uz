@@ -114,7 +114,7 @@ public static class GameBuilder
         flow.taxi = New<TaxiJob>(game, "TaxiJob"); flow.taxi.markerMaterial = glow; flow.home = home; flow.sound = sound;
         flow.guns = Guns.Select(g => AssetDatabase.LoadAssetAtPath<WeaponSpec>($"Assets/Data/Weapons/{g}.asset")).Where(g => g).ToArray();
         flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
-        flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.home = spot;
+        flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         PoliceBuilder.Add(game);
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
         pilot.jets = CityBuilder.AddAirfields(game, scene, roads, glow);

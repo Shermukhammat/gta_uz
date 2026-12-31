@@ -13,6 +13,7 @@ public static class UiSkinBuilder
         Picture("Assets/UI/Brand/logo_wide.png", 1024);
         Picture("Assets/UI/Brand/logo_stacked.png", 1024);
         foreach (var n in new[] { "icon_1024", "icon_bg", "icon_fg" }) Picture($"Assets/UI/Brand/{n}.png", 1024, false);
+        Data(EndPath + "end_tamom.png"); Data(EndPath + "end_qolga.png");
         if (AssetImporter.GetAtPath("Assets/World/radar.png")) Picture("Assets/World/radar.png", 2048);
 
         var s = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
@@ -21,6 +22,10 @@ public static class UiSkinBuilder
         s.rects = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/UI/ui_atlas.txt");
         s.logoWide = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_wide.png");
         s.logoStacked = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_stacked.png");
+        s.endDown = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_tamom.png");
+        s.endCaught = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_qolga.png");
+        s.endWord = AssetDatabase.LoadAssetAtPath<Material>(EndPath + "EndWord.mat");
+        if (!s.endWord) { s.endWord = new Material(AssetDatabase.LoadAssetAtPath<Shader>(EndPath + "EndWord.shader")); AssetDatabase.CreateAsset(s.endWord, EndPath + "EndWord.mat"); }
         s.text = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-Medium.ttf");
         s.bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-SemiBold.ttf");
         s.title = AssetDatabase.LoadAssetAtPath<Font>("Assets/UI/Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
@@ -31,6 +36,18 @@ public static class UiSkinBuilder
         AssetDatabase.SaveAssets();
         Debug.Log("[UI] skin ready");
         return s;
+    }
+
+    const string EndPath = "Assets/UI/End/";
+
+    /// Four masks in one picture (EndWord.shader): the numbers must stay as they are.
+    static void Data(string path)
+    {
+        if (!(AssetImporter.GetAtPath(path) is TextureImporter t)) { Debug.LogError("[UI] missing " + path); return; }
+        t.textureType = TextureImporterType.Default; t.sRGBTexture = false; t.alphaIsTransparency = false; t.mipmapEnabled = false;
+        t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear; t.maxTextureSize = 2048;
+        t.textureCompression = TextureImporterCompression.Uncompressed;
+        t.SaveAndReimport();
     }
 
     static void Picture(string path, int max, bool alpha = true)

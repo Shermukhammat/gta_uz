@@ -54,3 +54,5 @@ Game/Assets/Scenes/*/LightingData.asset -diff -merge -text
 Game/Assets/Audio/Sfx/airbag.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/ears.wav -filter -diff -merge -text
 Game/Assets/Audio/Engine/ev_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/end_*.wav -filter -diff -merge -text
+Game/Assets/UI/End/*.png -filter -diff -merge -text

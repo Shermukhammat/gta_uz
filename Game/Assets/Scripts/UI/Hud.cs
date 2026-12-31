@@ -21,8 +21,8 @@ public class Hud : MonoBehaviour
     Text doorText;
     GameObject shifter, clutch;
     bool manual;
-    GameObject jobBox, endBox;
-    Text jobTitle, jobDetail, endTitle, endDetail;
+    GameObject jobBox;
+    Text jobTitle, jobDetail;
     Text speedText, gearText, streetText, toastText, fpsText, gpsText;
     RectTransform rpmFill;
     Image rpmPic;
@@ -53,11 +53,6 @@ public class Hud : MonoBehaviour
         BuildInfo(); BuildDrive(); BuildWalk();
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
         combat.Armed = MakeRoom; MakeRoom(true);
-        var end = Ui.Fill(canvas.transform, "End"); endBox = end.gameObject;
-        Ui.Pic(end, "white", new Color(0.02f, 0.02f, 0.03f, 0.62f), true);
-        endTitle = Ui.Label(Ui.Box(end, "Title", Ui.Center, new Vector2(0, 40), new Vector2(1600, 160)), "", 132, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
-        endDetail = Ui.Label(Ui.Box(end, "Detail", Ui.Center, new Vector2(0, -70), new Vector2(1400, 60)), "", 42, Ui.Dim);
-        endBox.SetActive(false);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);
         Toast.Show = ShowToast;
         Settings.Changed += ApplySettings;
@@ -191,14 +186,6 @@ public class Hud : MonoBehaviour
         doorButton.gameObject.SetActive(icon != null);
         if (icon == null) return;
         doorButton.icon.sprite = Ui.Skin.Get(icon); doorText.text = name;
-    }
-
-    /// Big words over a dark screen: hurt, caught.
-    public void ShowEnd(string title, string detail)
-    {
-        endBox.SetActive(title != null);
-        if (title == null) return;
-        endTitle.text = title; endDetail.text = detail;
     }
 
     /// Line at the top while working as a taxi. null = hide.

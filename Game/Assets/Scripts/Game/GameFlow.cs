@@ -199,12 +199,11 @@ public class GameFlow : MonoBehaviour
     void Update()
     {
         if (Health.Now < 100f && !Health.Down && Time.time - Health.LastHit > 7f) Health.Heal(9f * Time.deltaTime);
-        bool covered = menus.Covers;
-        hud.Visible = !covered;
+        hud.Visible = !menus.Covers && !EndScene.Playing;
         menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;
         if (menus.OnHeroPage) menuCamera.distance = 3.4f;
-        if (GameInput.PauseDown) menus.Back();
+        if (GameInput.PauseDown && !EndScene.Playing) menus.Back();
         if (Game.Mode != PlayerMode.Driving || Game.Paused || Game.PlayerCar == null) { helpless = 0f; return; }
 
         var c = Game.PlayerCar;
@@ -246,6 +245,6 @@ public class GameFlow : MonoBehaviour
         double seconds = (System.DateTime.UtcNow - leftAt).TotalSeconds;
         leftAt = default;
         Debug.Log($"[AWAY] {seconds:F2} s");
-        if (seconds > 2.5 && Game.Mode != PlayerMode.Menu && !Game.Paused) menus.ShowPause();
+        if (seconds > 2.5 && Game.Mode != PlayerMode.Menu && !Game.Paused && !EndScene.Playing) menus.ShowPause();
     }
 }

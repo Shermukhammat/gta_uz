@@ -170,10 +170,18 @@ public class ChaseCamera : MonoBehaviour
         walkYaw = placed ? transform.eulerAngles.y : newTarget.eulerAngles.y; walkPitch = walkInHead ? eyeTilt : 12f;
         Settle();
         // Into or out of a head the picture cuts: a glide would fly through the roof of the car or through a face.
-        if (placed && near && InHead == wasInHead) StartBlend(wasFree ? 1f : 0.65f, true); else blend = 1f;
-        placed = true;
+        if (placed && near && InHead == wasInHead) StartBlend(arrive > 0f ? arrive : wasFree ? 1f : 0.65f, true); else blend = 1f;
+        placed = true; arrive = 0f;
         Announce();
     }
+
+    /// The next Follow starts from this place and takes so long to get to the player: the way into a new place.
+    public void Arrive(Vector3 pos, Quaternion rot, float seconds)
+    {
+        Release();
+        transform.SetPositionAndRotation(pos, rot); arrive = seconds;
+    }
+    float arrive;
 
     /// Stop moving the camera, for a menu or a film. The next Follow glides back from wherever it is then.
     public void Release() { following = false; placed = true; Announce(); }

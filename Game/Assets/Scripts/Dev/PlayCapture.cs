@@ -16,7 +16,7 @@ using UnityEngine.Rendering.Universal;
 /// "wav":true also records the sound into play.wav.
 /// Each key sets all held inputs until the next key. "press" is one of enterExit jump camera lights reset pause
 ///   in_<car id> (sits in a new car of this kind) watch watchin unwatch (a still camera at the driver's door) engine
-///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt caught (for the second version)
+///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt die caught
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   start (leave the menu) home cars hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
 /// "look":[right,up] turns the view by degrees, like a swipe.
@@ -59,7 +59,7 @@ public class PlayCapture : MonoBehaviour
         c.job = JsonUtility.FromJson<Job>(File.ReadAllText(f));
         Directory.CreateDirectory(c.job.@out);
         if (c.job.car != "") Settings.CarId = c.job.car;
-        Time.captureDeltaTime = c.job.step;
+        Time.captureDeltaTime = c.job.step; EndScene.FilmStep = c.job.step;
         GameInput.Scripted = c.Feed;
         if (c.job.wav) { AudioRenderer.Start(); c.sound = new List<float>(48000 * 2 * (int)(c.job.seconds + 1f)); }
     }
@@ -185,6 +185,7 @@ public class PlayCapture : MonoBehaviour
                     foreach (var q in Game.Roads.pois) if (q.type == kind && (q.pos - Game.Focus.position).sqrMagnitude < pd) { pd = (q.pos - Game.Focus.position).sqrMagnitude; pp = q; }
                     PlayerOnFoot.Instance.BeginOnFoot(pp.pos + Quaternion.Euler(0f, pp.yaw, 0f) * Vector3.forward * 7f, pp.yaw + 180f); Debug.Log($"[PLAY] {kind} {pp.name} {pp.pos}"); break;
                 case "caught": Arrest.Set(1f); break;
+                case "die": Health.Hurt(1000f); break;
                 case string s when s.StartsWith("jet_"):    // on foot beside this jet
                     foreach (var j in JetPilot.Instance.jets) if (j.id == s.Substring(4)) FindAnyObjectByType<PlayerOnFoot>().BeginOnFoot(j.transform.position - j.transform.right * 3.6f + j.transform.forward * 4f - Vector3.up * j.numbers.stand, j.transform.eulerAngles.y + 90f); break;
                 case "runway":                           // the jet to the start of the runway of the air base
@@ -250,7 +251,7 @@ public class PlayCapture : MonoBehaviour
 
     void LateUpdate()
     {
-        t += Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step;
+        t += EndScene.Playing || Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step;
         if (sound != null) Listen();
         foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (a.isPlaying && a.volume > 0.02f) { string id = a.clip ? a.clip.name : a.name; loud[id] = Mathf.Max(loud.TryGetValue(id, out float l) ? l : 0f, a.volume); }
@@ -287,20 +288,39 @@ public class PlayCapture : MonoBehaviour
         yield return null;
         var cam = Camera.main;
         if (!cam) { Debug.LogWarning("[PLAY] no main camera"); busy--; yield break; }
-        var changed = new List<Canvas>();
-        if (job.ui)
-            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay)
-                { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = cam.nearClipPlane + 0.05f; changed.Add(c); }
         var rt = new RenderTexture(job.width, job.height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
         rt.Create();
-        cam.targetTexture = rt;                 // canvas scalers read the size from here
+        cam.targetTexture = rt;
+        var changed = new List<Canvas>();
+        if (job.ui)
+        {
+            var over = Over(cam); over.targetTexture = rt;                 // canvas scalers read the size from here
+            foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay)
+                { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = over; c.planeDistance = 1f; changed.Add(c); }
+        }
         yield return null;
         // A body that was not on the screen the frame before is still drawn in its old pose, so the game draws a few frames first.
         if (job.real) for (int k = 0; k < 3; k++) yield return null;
         if (job.real) SaveReal(i, rt);          // what the game's own frame drew
         // The picture is taken in LateUpdate, after the camera has moved. Here it would still stand where it was one frame ago.
         render = () => { Render(i, cam, rt, changed); busy--; };
+    }
+
+    Camera over;
+    /// The interface is drawn over the finished picture by a camera of its own, like on the phone: colour changes of the game's camera do not touch it.
+    Camera Over(Camera game)
+    {
+        if (!over)
+        {
+            over = new GameObject("InterfaceCamera").AddComponent<Camera>(); DontDestroyOnLoad(over.gameObject);
+            over.cullingMask = 1 << 5; over.nearClipPlane = 0.1f; over.farClipPlane = 5f;
+            var d = over.GetUniversalAdditionalCameraData(); d.renderType = CameraRenderType.Overlay; d.renderPostProcessing = false; d.renderShadows = false;
+        }
+        var stack = game.GetUniversalAdditionalCameraData().cameraStack;
+        if (!stack.Contains(over)) stack.Add(over);
+        over.enabled = true;
+        return over;
     }
 
     void SaveReal(int i, RenderTexture rt)
@@ -318,8 +338,10 @@ public class PlayCapture : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         // Bodies are skinned once per frame, after LateUpdate. A picture taken before that needs the bones of now.
         foreach (var skin in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) skin.forceMatrixRecalculationPerRender = true;
-        var req = new UniversalRenderPipeline.SingleCameraRequest { destination = rt };
+        int sees = cam.cullingMask; if (job.ui) cam.cullingMask = sees & ~(1 << 5);
+        var req = new RenderPipeline.StandardRequest { destination = rt };          // with the camera of the interface on top
         if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req); else cam.Render();
+        cam.cullingMask = sees;
         RenderTexture.active = rt;
         var tex = new Texture2D(job.width, job.height, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, job.width, job.height), 0, 0);
@@ -328,6 +350,7 @@ public class PlayCapture : MonoBehaviour
         File.WriteAllBytes(Path.Combine(job.@out, $"play_{i:00}_{job.shots[i]:F1}s.png"), tex.EncodeToPNG());
         cam.targetTexture = null;
         foreach (var c in changed) if (c) c.renderMode = RenderMode.ScreenSpaceOverlay;
+        if (over) { over.targetTexture = null; over.enabled = false; }
         Destroy(tex); rt.Release(); Destroy(rt);
     }
 }
