@@ -149,19 +149,19 @@ public class CarPartsTests
         }
     }
 
-    static SteerView View(float kmh) => new SteerView { speed = kmh / 3.6f, wheelbase = 2.52f, maxSteer = 36f, grip = 0.9f, bestSlip = CarDynamics.FrontBestSlip };
+    static SteerView View(float kmh) => new SteerView { speed = kmh / 3.6f, wheelbase = 2.52f, maxSteer = 36f, grip = 0.9f * 1.9f, bestSlip = CarDynamics.FrontBestSlip };
 
     [Test]
     public void ButtonsSteerFastInTownAndCalmOnTheHighway()
     {
         float Hold(float kmh, float seconds) { var h = new SteeringHelp(); for (float t = 0f; t < seconds; t += 0.02f) h.Step(1f, false, View(kmh), 0.02f); return h.Angle; }
-        Assert.Greater(Hold(5f, 0.8f), 33f, "parking: full lock");
-        Assert.That(Hold(100f, 2f), Is.InRange(3f, 7f), "at 100 km/h");
-        Assert.Less(Hold(100f, 0.12f), 3f, "a tap at 100 km/h");
+        Assert.Greater(Hold(5f, 0.3f), 33f, "parking: full lock at once");
+        Assert.That(Hold(100f, 2f), Is.InRange(4f, 7f), "at 100 km/h");
+        Assert.Less(Hold(100f, 0.06f), 2f, "a tap at 100 km/h");
         var s = new SteeringHelp();
         for (int i = 0; i < 60; i++) s.Step(1f, false, View(50f), 0.02f);
-        for (int i = 0; i < 24; i++) s.Step(0f, false, View(50f), 0.02f);
-        Assert.AreEqual(0f, s.Angle, 0.01f, "back in the middle 0.48 s after letting go");
+        for (int i = 0; i < 16; i++) s.Step(0f, false, View(50f), 0.02f);
+        Assert.AreEqual(0f, s.Angle, 0.01f, "back in the middle 0.32 s after letting go");
     }
 
     [Test]
@@ -173,7 +173,7 @@ public class CarPartsTests
         var a = new SteeringHelp();
         float one = a.Step(0.5f, true, View(30f), 0.02f), two = a.Step(0.5f, true, View(30f), 0.02f);
         Assert.AreEqual(one, two, 0.001f, "no delay on a wheel or stick");
-        Assert.AreEqual(0f, a.Step(0.04f, true, View(30f), 0.02f), 0.001f, "deadzone");
+        Assert.AreEqual(0f, a.Step(0.02f, true, View(30f), 0.02f), 0.001f, "deadzone");
     }
 
     [Test]

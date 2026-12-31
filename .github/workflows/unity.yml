@@ -61,6 +61,13 @@ jobs:
         if: env.SIGNED_IN == 'true'
         run: docker pull -q "$IMAGE" && df -h / | tail -1
 
+      - name: Try the Unity sign-in
+        if: env.SIGNED_IN == 'true'
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh
+
       - name: Work
         if: env.SIGNED_IN == 'true'
         env:
@@ -75,13 +82,7 @@ jobs:
           path: Game/Library
           key: library-${{ github.run_id }}
 
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: out
-          path: ${{ runner.temp }}/out
-          retention-days: 14
-
+      # A draft release: only people who may write to this repository can see it. (Artifacts of a public repository are public.)
       - name: Put everything into a draft release
         if: always()
         env:

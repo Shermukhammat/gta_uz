@@ -1,5 +1,6 @@
 #!/bin/bash
 # Runs inside the Unity image on GitHub: unity.sh <jobs>, for example "scene test apk". Results go to /out.
+# Without jobs it only tries the sign-in.
 #   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures
 #   test   edit mode tests                                                   apk   the app
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json)
@@ -7,22 +8,37 @@ OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
 CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
 mkdir -p /usr/share/unity3d/config 2>/dev/null
 
+# Takes the account out of a log before anybody can read it. Without python the log is emptied instead.
+who=$UNITY_EMAIL; key=$UNITY_PASSWORD
+hide() {
+  WHO=$who KEY=$key python3 -c '
+import os, sys
+p = sys.argv[1]; s = open(p, errors="replace").read()
+for name in ("KEY", "WHO"):
+    if os.environ.get(name): s = s.replace(os.environ[name], "***")
+open(p, "w").write(s)' "$1" 2>/dev/null || {
+    if [ -n "$who" ] && grep -qF -e "$who" -e "$key" "$1"; then echo "(not shown: the account is in this log)" > "$1"; fi; }
+}
+
 back() { "$CLIENT" --return-ulf > /dev/null 2>&1; }              # give the licence seat back, also after an error
 trap back EXIT
 ok=; for i in 1 2 3 4 5 6; do
   "$CLIENT" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/lic.txt 2>&1; code=$?
-  grep -viE 'password|token|username' /tmp/lic.txt | tail -5
+  hide /tmp/lic.txt; echo "try $i: exit $code"; tail -8 /tmp/lic.txt
   [ $code = 0 ] && { ok=1; break; }
-  sleep $((i * 15))
+  grep -qiE 'invalid|incorrect|credential|unauthori|two.factor|2fa|terms' /tmp/lic.txt && break      # trying again does not help
+  sleep $((i * 10))
 done
-[ -n "$ok" ] || { echo "the Unity sign-in did not work" | tee $OUT/status.txt; exit 3; }
+[ -n "$ok" ] || { echo "the Unity sign-in did not work" | tee $OUT/status.txt; cp /tmp/lic.txt $OUT/sign-in.log; exit 3; }
+echo "the Unity sign-in works"
+unset UNITY_EMAIL UNITY_PASSWORD                                  # Unity itself does not need them
 
 run() {                                                           # run <log name> <arguments of Unity>
   local log=$1; shift; local t=$SECONDS
   echo "== $log"
   xvfb-run -a -s "-screen 0 2436x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath $P -buildTarget Android -logFile $P/Logs/$log.log "$@" > /dev/null 2>&1
   local code=$?
-  cp $P/Logs/$log.log $OUT/ 2>/dev/null
+  hide $P/Logs/$log.log; cp $P/Logs/$log.log $OUT/ 2>/dev/null
   grep -E 'error CS[0-9]+|Shader error|Exception:|^\[[A-Za-z]+\] |^\s+at .*Assets/|Aborting batchmode|No valid Unity Editor license' $P/Logs/$log.log \
     | grep -vE '^\[(Licensing|UnityMemory|Package Manager|Subsystems|Collab|ScriptCompilation|usbmuxd|Performance|MODES|Physics::Module)' | awk '!seen[$0]++' | head -80
   echo "== $log: exit $code, $(( (SECONDS - t) / 60 )) min"; echo "$log $code" >> $OUT/status.txt
@@ -40,5 +56,5 @@ for job in "$@"; do
     *)     echo "unknown job $job" ;;
   esac
 done
-chmod -R a+rwX $OUT $P/Library
+chmod -R a+rwX $OUT $P/Library 2>/dev/null
 exit $bad

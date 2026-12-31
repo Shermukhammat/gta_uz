@@ -99,6 +99,16 @@ public class CarDynamics
     public float SideG { get; private set; }              // smoothed side acceleration, + = pushed to the right
     public float ClutchTorque { get; private set; }
 
+    /// Easy driving for the player: how much better than real ones his tyres and brakes hold, 1 = like the real car. A phone has no
+    /// steering wheel and no seat to feel the car with. The springs feel only a part of the extra force, so the body leans and
+    /// dives like in a real car driven hard, and a tall van does not fall over. With help every car has anti-lock brakes.
+    public float help = 1f;
+    const float DiveFelt = 0.55f;                         // part of the extra force that the springs feel under braking
+    float leanFelt;                                       // the same in bends, less for tall and narrow cars
+
+    /// The help a player gets in this car. A bus stays a bus.
+    public static float HelpFor(CarSpec s) => Mathf.Lerp(1.9f, 1.3f, (s.mass - 2500f) / 8000f);
+
     CarSpec spec;
     float drag, clutchMax, held, behindClutch, restart, shudder;
     int drivenCount;
@@ -136,6 +146,8 @@ public class CarDynamics
         drag = 0.5f * AirDensity * s.dragCd * s.frontalArea;
         clutchMax = engine.MaxTorque * 1.6f;
         rearDriven = s.drive != DriveType.FrontWheel;
+        float tips = 0.25f * (s.trackFront + s.trackRear) / s.cogHeight;      // side acceleration (g) at which it would fall over
+        leanFelt = Mathf.Clamp((0.8f * tips / (0.86f * s.grip) - 1f) / (HelpFor(s) - 1f), 0f, 0.45f);
         drivenCount = s.drive == DriveType.AllWheel ? 4 : 2;
 
         float tyreMass = 1050f * radius * radius * s.tyreWidth;      // about 15 kg for a small car
@@ -265,7 +277,7 @@ public class CarDynamics
         float worst = 0f;
         foreach (var w in wheels) if (w.driven && w.grounded) worst = Mathf.Max(worst, Mathf.Abs(w.slipRatio));
         float wheelRpm = Mathf.Abs(roadSpeed) / wheels[0].rolling * EngineModel.ToRpm;
-        bool hold = Mathf.Abs(SideG) > 0.5f || worst > 0.3f || input.handbrake;
+        bool hold = Mathf.Abs(SideG) > 0.5f * help || worst > 0.3f || input.handbrake;
         if (byHand) manual.Step(dt, input.gear, input.ownClutch, input.clutch, roadSpeed, roadSpeed / wheels[0].rolling * EngineModel.ToRpm);
         else gearbox.Step(dt, wheelRpm, input.throttle, input.brake, hold, engine.Limiting);
         held = 0f;
@@ -288,9 +300,9 @@ public class CarDynamics
     {
         foreach (var w in wheels)
         {
-            float t = spec.brakeForce * 0.5f * (w.front ? spec.brakeFront : 1f - spec.brakeFront) * w.rolling * input.brake;
+            float t = spec.brakeForce * 0.5f * (w.front ? spec.brakeFront : 1f - spec.brakeFront) * w.rolling * input.brake * help;
             // Brake pressure valve: the light rear axle must not lock before the front one.
-            if (!w.front) t = Mathf.Min(t, 0.78f * w.tyre.grip * Mathf.Max(w.load, w.spring.load * 0.2f) * w.rolling);
+            if (!w.front) t = Mathf.Min(t, 0.78f * w.tyre.grip * help * Mathf.Max(w.load, w.spring.load * 0.2f) * w.rolling);
             if (!w.front && input.handbrake) t += spec.handbrakeForce * 0.5f * w.rolling;
             t += input.hold * 1.4f * w.spring.load * w.rolling;
             w.brakeTorque = t;
@@ -370,13 +382,17 @@ public class CarDynamics
         float rho = Mathf.Sqrt(sx * sx + sy * sy);
         if (rho > MaxRho) { float k = MaxRho / rho; sx *= k; sy *= k; w.twistLong *= k; w.twistSide *= k; rho = MaxRho; }
 
+        // With the handbrake pulled the rear tyres get no help: the tail shall swing round.
+        float boost = w.front || !input.handbrake ? help : 1f;
+        float lean = (1f + (boost - 1f) * leanFelt) / boost, dive = (1f + (boost - 1f) * DiveFelt) / boost;
+
         // Weight that goes through the suspension arms instead of the springs when the car corners.
         float track = Mathf.Abs(w.rest.x) * 2f;
         var other = wheels[w.front ? (w.left ? 1 : 0) : (w.left ? 3 : 2)];
-        float arms = (w.sidePrev + other.sidePrev) * w.rollCentre / track;
+        float arms = (w.sidePrev + other.sidePrev) * lean * w.rollCentre / track;
         float load = Mathf.Max(0f, w.load + (w.left ? arms : -arms));
 
-        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load;
+        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load * boost;
         float g = rho > 1e-3f ? TyreModel.Curve(rho, w.contact.loose) * most / rho : TyreModel.Stiffness(w.contact.loose) * most;
         float fx = -g * sx, fy = -g * sy;
 
@@ -393,9 +409,12 @@ public class CarDynamics
         }
         w.along = fx; w.side = fy; w.sidePrev = fy; w.vLong = vLong; w.vSide = vSide; w.rho = rho;
 
-        Vector3 low = n * w.load + ahead * (fx - w.load * w.contact.climb * 0.6f), high = across * fy;
-        force += low + high;
-        torque += Vector3.Cross(patch, low) + Vector3.Cross(patch + n * w.rollCentre, high);
+        // The help acts higher up, near the centre of mass: it moves the car but does not tip it.
+        float tall = -Vector3.Dot(patch, n);
+        Vector3 low = n * w.load - ahead * (w.load * w.contact.climb * 0.6f), pull = ahead * fx, high = across * fy;
+        force += low + pull + high;
+        torque += Vector3.Cross(patch, low) + Vector3.Cross(patch + n * (tall * (1f - dive)), pull)
+                + Vector3.Cross(patch + n * (w.rollCentre + (tall - w.rollCentre) * (1f - lean)), high);
     }
 
     /// Engine, clutch, gears, open differential, brakes: all the turning parts.
@@ -453,7 +472,7 @@ public class CarDynamics
     /// Anti-lock: lets the brake go when the tyre slips more than its best, then presses again.
     float AntiLock(Wheel w, float h)
     {
-        if (!spec.abs || input.brake < 0.05f || Mathf.Abs(w.vLong) < 2f || (input.handbrake && !w.front)) { w.absRelease = 1f; return 1f; }
+        if ((!spec.abs && help <= 1f) || input.brake < 0.05f || Mathf.Abs(w.vLong) < 2f || (input.handbrake && !w.front)) { w.absRelease = 1f; return 1f; }
         bool slipping = w.vLong * w.speed >= 0f && Mathf.Abs(w.speed * w.rolling) < Mathf.Abs(w.vLong) * (1f - w.tyre.peakRatio * TyreModel.SlipScale(w.contact.loose) * 1.25f);
         w.absRelease = Mathf.Clamp(w.absRelease + (slipping ? -28f : 9f) * h, 0.05f, 1f);
         return w.absRelease;

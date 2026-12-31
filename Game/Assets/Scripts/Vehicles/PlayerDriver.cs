@@ -23,12 +23,12 @@ public class PlayerDriver : ICarDriver
         var lever = new CarInput { manual = manual, gear = manual ? Mathf.Clamp(GameInput.Gear, -1, spec.gears.Length) : 0, clutchPedal = manual && clutchPedal, clutch = GameInput.Clutch };
         if (Game.Paused || Game.Mode != PlayerMode.Driving) { steering.Reset(); foot.Reset(); lever.clutch = 1f; return lever; }
 
-        bool loose = false; float frontSlip = 0f, driveSlip = 0f;
+        bool loose = false; float driveSlip = 0f;
         for (int i = 0; i < car.WheelCount; i++)
         {
             var w = car.GetWheel(i);
             if (!w.grounded) continue;
-            if (i < 2) { loose |= Surfaces.IsLoose(w.surface); frontSlip = Mathf.Max(frontSlip, -w.slipRatio); }
+            if (i < 2) loose |= Surfaces.IsLoose(w.surface);
             driveSlip = Mathf.Max(driveSlip, w.slipRatio);
         }
 
@@ -41,12 +41,12 @@ public class PlayerDriver : ICarDriver
         {
             speed = speed,
             frontDrift = Mathf.Atan2(side + turn * toFront, pace) * Mathf.Rad2Deg, rearDrift = Mathf.Atan2(side - turn * toRear, pace) * Mathf.Rad2Deg,
-            wheelbase = spec.wheelbase, maxSteer = spec.maxSteer, grip = spec.grip, bestSlip = CarDynamics.FrontBestSlip,
+            wheelbase = spec.wheelbase, maxSteer = spec.maxSteer, grip = spec.grip * CarDynamics.HelpFor(spec), bestSlip = CarDynamics.FrontBestSlip,
             handbrake = GameInput.Handbrake, loose = loose
         };
         steering.sensitivity = sensitivity;
         float angle = steering.Step(GameInput.Steer, GameInput.SteerIsAnalog, view, dt);
-        foot.Step(GameInput.Throttle, GameInput.Brake, speed, loose ? driveSlip * 0.55f : driveSlip, spec.abs ? 0f : frontSlip, dt);
+        foot.Step(GameInput.Throttle, GameInput.Brake, speed, loose ? driveSlip * 0.55f : driveSlip, dt);
         lever.throttle = foot.Gas; lever.brake = foot.Brake; lever.steer = angle / spec.maxSteer;
         lever.handbrake = GameInput.Handbrake; lever.horn = GameInput.Horn;
         return lever;

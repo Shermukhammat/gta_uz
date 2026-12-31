@@ -1,0 +1,55 @@
+// What a player feels, in numbers: sim measure [car ...]
+using System;
+using System.Linq;
+using UnityEngine;
+
+static class Measure
+{
+    static PlayerDriver Player(DriveBench b) { Game.Drive(b.car); Hands(0f, 0f, 0f, false, false); return new PlayerDriver(); }
+    static void Hands(float steer, float gas, float brake, bool hand, bool wheel)
+    {
+        GameInput.Touch.steer = steer; GameInput.Touch.steerAnalog = wheel; GameInput.Touch.throttle = gas; GameInput.Touch.brake = brake; GameInput.Touch.handbrake = hand; GameInput.Poll();
+    }
+    static DriveBench Rolling(string id, float kmh) { var b = new DriveBench(id); b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh); b.Run(0.3f, () => Hands(0f, b.Kmh < kmh ? 0.7f : 0f, 0f, false, false)); b.travelled = Vector3.zero; b.time = 0f; return b; }
+
+    public static int Run(string[] a)
+    {
+        string[] cars = a.Length > 0 ? a : new[] { "nexia2", "spark", "damas", "malibu2", "equinox" };
+        foreach (bool wheel in new[] { false, true })
+        {
+            Console.WriteLine(wheel ? "WHEEL (finger turns to the stop in 0.3 s, speed held)" : "ARROWS (held, speed held)");
+            Console.WriteLine($"{"car",-9}{"km/h",5} | {"turned after 0.3 s",19}{"0.5",6}{"1.0",6}{"1.5",6} | {"half rate, s",12} | {"radius m",8}{"g",6} | {"drift",6}{"roll",6} | {"straight again, s",17}");
+            foreach (string id in cars)
+                foreach (float kmh in new[] { 30f, 60f, 90f, 120f })
+                {
+                    if (id == "damas" && kmh > 100f) continue;
+                    using var b = Rolling(id, kmh); float head = 0f, h3 = 0f, h5 = 0f, h10 = 0f, h15 = 0f, drift = 0f, roll = 0f, half = -1f, most = 0f, g = 0f; var rate = new System.Collections.Generic.List<float>();
+                    b.Run(3f, () =>
+                    {
+                        Hands(wheel ? Mathf.Clamp01(b.time / 0.3f) : 1f, b.Kmh < kmh ? 0.8f : 0f, 0f, false, wheel); head += b.YawRate * DriveBench.Dt * Mathf.Rad2Deg; rate.Add(b.YawRate);
+                        if (h3 == 0f && b.time >= 0.299f) h3 = head; if (h5 == 0f && b.time >= 0.499f) h5 = head; if (h10 == 0f && b.time >= 0.999f) h10 = head; if (h15 == 0f && b.time >= 1.499f) h15 = head;
+                        drift = Mathf.Max(drift, Mathf.Abs(b.Drift)); roll = Mathf.Max(roll, Mathf.Abs(b.Roll));
+                    });
+                    float end = rate.Skip(100).Average(); for (int i = 0; i < rate.Count && half < 0f; i++) if (rate[i] > end * 0.5f) half = (i + 1) * DriveBench.Dt;
+                    float radius = b.Velocity.magnitude / Mathf.Max(0.01f, end); g = b.Velocity.magnitude * end / 9.81f; b.time = 0f; float calm = -1f;
+                    b.Run(2f, () => { Hands(0f, 0.3f, 0f, false, wheel); if (Mathf.Abs(b.YawRate) > 0.05f) calm = b.time; });
+                    Console.WriteLine(FormattableString.Invariant($"{id,-9}{kmh,5:F0} | {h3,19:F1}{h5,6:F1}{h10,6:F1}{h15,6:F1} | {half,12:F2} | {radius,8:F1}{g,6:F2} | {drift,6:F1}{roll,6:F1} | {calm,17:F2}"));
+                }
+        }
+        Console.WriteLine("BRAKE PEDAL held");
+        Console.WriteLine($"{"car",-9} | {"40-0 m",7}{"s",6} | {"60-0 m",7}{"s",6} | {"100-0 m",7}{"s",6} | {"g",5}{"dive",6} | {"90 deg corner from 60 with brake then arrows: s",48}");
+        foreach (string id in cars)
+        {
+            string line = $"{id,-9}"; float dive = 0f, gb = 0f;
+            foreach (float kmh in new[] { 40f, 60f, 100f })
+            {
+                using var b = Rolling(id, kmh); float v = b.Forward; b.travelled = Vector3.zero; b.time = 0f;
+                for (int i = 0; i < 600 && b.Forward > 0.15f; i++) { Hands(0f, 0f, 1f, false, false); b.Step(); dive = Mathf.Min(dive, b.Pitch); }
+                line += FormattableString.Invariant($" | {b.travelled.magnitude,7:F1}{b.time,6:F2}"); gb = v / b.time / 9.81f;
+            }
+            using (var b = Rolling(id, 60f)) { float head = 0f; while (head < 90f && b.time < 12f) { bool slow = b.Kmh > 38f; Hands(b.time > 0.3f ? 1f : 0f, slow ? 0f : 0.7f, slow ? 1f : 0f, false, false); b.Step(); head += b.YawRate * DriveBench.Dt * Mathf.Rad2Deg; } line += FormattableString.Invariant($" | {gb,5:F2}{-dive,6:F1} | {b.time,48:F2}"); }
+            Console.WriteLine(line);
+        }
+        return 0;
+    }
+}

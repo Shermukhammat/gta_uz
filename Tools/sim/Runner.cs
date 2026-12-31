@@ -1,0 +1,52 @@
+// Finds the tests by their NUnit attributes and runs them: sim [filter ...] [-part i/n] [-v]
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+
+static class Runner
+{
+    static int Main(string[] a)
+    {
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Threading.Thread.CurrentThread.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        if (a.Length > 0 && a[0] == "measure") return Measure.Run(a.Skip(1).ToArray());
+        int part = 0, parts = 1; bool loud = false; var filter = new List<string>();
+        for (int i = 0; i < a.Length; i++) if (a[i] == "-part") { var p = a[++i].Split('/'); part = int.Parse(p[0]); parts = int.Parse(p[1]); } else if (a[i] == "-v") loud = true; else filter.Add(a[i]);
+        int n = 0, good = 0, bad = 0, off = 0;
+        foreach (var t in typeof(Runner).Assembly.GetTypes().OrderBy(t => t.Name))
+            foreach (var m in t.GetMethods().Where(m => m.GetCustomAttribute<TestAttribute>() != null || m.GetCustomAttributes<TestCaseAttribute>().Any()))
+                foreach (var args in Cases(t, m))
+                {
+                    string name = $"{t.Name}.{m.Name}({string.Join(",", args)})";
+                    if (filter.Count > 0 && !filter.Any(f => name.Contains(f, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (n++ % parts != part) continue;
+                    UnityEngine.Debug.lines.Clear(); string why = null; var clock = System.Diagnostics.Stopwatch.StartNew(); object o = Activator.CreateInstance(t);
+                    try { Call<SetUpAttribute>(t, o); m.Invoke(o, args); }
+                    catch (TargetInvocationException e) when (e.InnerException is IgnoreException) { off++; good--; }
+                    catch (TargetInvocationException e) { why = e.InnerException is AssertionException x ? x.Message : e.InnerException.ToString(); }
+                    finally { try { Call<TearDownAttribute>(t, o); } catch { } }
+                    if (why == null) good++; else { bad++; Console.WriteLine($"FAILED {name}: {why}"); }
+                    if (loud) Console.WriteLine($"{(why == null ? "ok" : "FAILED")} {name} {clock.ElapsedMilliseconds} ms");
+                    foreach (var l in UnityEngine.Debug.lines) if (loud || l.StartsWith("error") || l.StartsWith("exception")) Console.WriteLine("  " + l);
+                }
+        Console.WriteLine($"tests {n / parts}: passed {good}, failed {bad}, skipped {off}");
+        return bad > 0 ? 1 : 0;
+    }
+
+    static void Call<T>(Type t, object o) where T : Attribute { foreach (var m in t.GetMethods().Where(m => m.GetCustomAttribute<T>() != null)) m.Invoke(o, null); }
+
+    static IEnumerable<object[]> Cases(Type t, MethodInfo m)
+    {
+        var fixedOnes = m.GetCustomAttributes<TestCaseAttribute>().Select(c => c.args).ToArray(); if (fixedOnes.Length > 0) return fixedOnes;
+        IEnumerable<object[]> all = new[] { new object[0] };
+        foreach (var p in m.GetParameters())
+        {
+            object[] v; var s = p.GetCustomAttribute<ValueSourceAttribute>();
+            if (s != null) { var from = s.type ?? t; var f = from.GetField(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic); v = ((System.Collections.IEnumerable)(f != null ? f.GetValue(null) : from.GetProperty(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null))).Cast<object>().ToArray(); }
+            else v = p.GetCustomAttribute<ValuesAttribute>()?.values ?? new object[] { p.ParameterType == typeof(bool) ? false : (object)null };
+            all = all.SelectMany(x => v.Select(y => x.Append(y is IConvertible && !p.ParameterType.IsEnum ? Convert.ChangeType(y, p.ParameterType) : y).ToArray())).ToArray();
+        }
+        return all;
+    }
+}

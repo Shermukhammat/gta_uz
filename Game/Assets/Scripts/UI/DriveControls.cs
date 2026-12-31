@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// Left thumb: arrows, steering wheel or tilt. The thumb can slide from one arrow to the other without lifting.
 public class SteerControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
 {
-    const float WheelTurn = 115f;          // degrees of finger rotation for full lock
+    const float WheelTurn = 80f;          // degrees of finger rotation for full lock
     RectTransform area, wheel;
     Image leftGlow, rightGlow;
     RectTransform leftBtn, rightBtn;
@@ -119,14 +119,14 @@ public class SteerControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
                 Press(leftBtn, leftGlow, l); Press(rightBtn, rightGlow, r);
                 break;
             case SteerMode.Wheel:
-                if (wheelFinger == -100) angle = Mathf.MoveTowards(angle, 0f, (90f + 4f * Mathf.Abs(angle)) * Time.unscaledDeltaTime);
+                if (wheelFinger == -100) angle = Mathf.MoveTowards(angle, 0f, (240f + 6f * Mathf.Abs(angle)) * Time.unscaledDeltaTime);
                 wheel.localRotation = Quaternion.Euler(0, 0, -angle);
                 steer = Mathf.Clamp(angle / WheelTurn * Settings.SteerSensitivity * 1.05f, -1f, 1f); analog = true;
                 break;
             case SteerMode.Tilt:
 #if ENABLE_INPUT_SYSTEM
                 var acc = UnityEngine.InputSystem.Accelerometer.current;
-                if (acc != null && acc.enabled) steer = Mathf.Clamp((acc.acceleration.ReadValue().x - tiltZero) / 0.42f * Settings.SteerSensitivity, -1f, 1f);
+                if (acc != null && acc.enabled) steer = Mathf.Clamp((acc.acceleration.ReadValue().x - tiltZero) / 0.34f * Settings.SteerSensitivity, -1f, 1f);
 #endif
                 analog = true;
                 tiltMark.rectTransform.anchoredPosition = new Vector2(steer * 160f, 0);

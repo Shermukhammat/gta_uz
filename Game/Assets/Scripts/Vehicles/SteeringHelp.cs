@@ -17,15 +17,15 @@ public struct SteerView
 /// A real wheel, stick or tilt is followed directly. Plain class, no scene.
 public class SteeringHelp
 {
-    public float quickShare = 0.5f;                       // part of the steering that comes at once ...
-    public float quickSlow = 0.17f, quickFast = 0.34f;    // ... in this time (s), standing and at 120 km/h
-    public float restSlow = 0.38f, restFast = 0.85f;      // s for the rest while the button is held
-    public float backSlow = 0.36f, backFast = 0.26f;      // s from full steering back to the middle
+    public float quickShare = 0.6f;                       // part of the steering that comes at once ...
+    public float quickSlow = 0.08f, quickFast = 0.12f;    // ... in this time (s), standing and at 120 km/h
+    public float restSlow = 0.16f, restFast = 0.34f;      // s for the rest while the button is held
+    public float backSlow = 0.20f, backFast = 0.15f;      // s from full steering back to the middle
     public float driftStart = 2.4f, driftHelp = 0.85f;     // degrees of tail slide that need no help, and how much of the rest is met
-    public float deadzone = 0.05f, analogCurve = 1.45f;
+    public float deadzone = 0.03f, analogCurve = 1.2f;
     public float sensitivity = 1f;                        // from the settings menu: quicker and a little more
 
-    public float calm = 0.04f;                            // s, takes the corners off every movement of buttons
+    public float calm = 0.02f;                            // s, takes the corners off every movement of buttons
     /// Part of the best grip a held button asks for on firm ground: the tyres hum in a bend, they do not scream.
     public const float Ease = 0.86f;
 

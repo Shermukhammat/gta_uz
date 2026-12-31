@@ -11,10 +11,11 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
 {
     public CarSpec spec;
 
-    const float SteerRate = 280f;             // degrees per second the front wheels can turn
+    const float SteerRate = 420f;             // degrees per second the front wheels can turn
     const float FlippedWait = 2.5f;
     const float SteeringRatio = 13f;          // degrees of the steering wheel for one degree at the tyres
     const float FastestHands = 1000f;         // degrees per second the driver turns the steering wheel
+    const float GuideRate = 10f, GuideMost = 9f;      // Guide(): per second, rad/s2
 
     Rigidbody rb;
     CarRig rig;
@@ -212,7 +213,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         FindGround(body, dt);
 
         input = driver != null ? driver.Read(this, dt) : default;
-        machine.gearbox.top = driver is PlayerDriver ? 0.70f : 0.97f;
+        bool easy = driver is PlayerDriver;
+        machine.gearbox.top = easy ? 0.70f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
         float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
@@ -225,7 +227,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (float.IsNaN(push.x + push.y + push.z + twist.x + twist.y + twist.z)) { machine.Clear(); fresh = true; return; }      // never pass nonsense on
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
-        if (driver is PlayerDriver) Steady(body);
+        if (easy) Guide(body);
 
         int standing = 0;
         for (int i = 0; i < 4; i++) { turned[i] = machine.wheels[i].Turning * dt; if (machine.wheels[i].grounded) standing++; }
@@ -239,18 +241,28 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         Safety(body, standing, dt);
     }
 
-    /// Stability help for the player: when the tail swings round faster than the tyres can follow the bend, a soft push turns it
-    /// back, so a slide grows slowly and is easy to catch. With the handbrake pulled the car may drift, but not turn all the way round.
-    void Steady(in BodyState b)
+    /// The car turns where the player steers, without the delay of a heavy body: a soft push brings the turning speed to what the
+    /// front wheels ask for, as far as the tyres can hold it. The same push stops a tail that swings round too fast, so a slide
+    /// grows slowly and is easy to catch. With the handbrake pulled the car may drift, but not turn all the way round.
+    void Guide(in BodyState b)
     {
-        if (ForwardSpeed < 5f || !machine.wheels[2].grounded || !machine.wheels[3].grounded) return;
+        var w = machine.wheels;
+        if (ForwardSpeed < 2f || !w[2].grounded || !w[3].grounded || (!w[0].grounded && !w[1].grounded)) return;
         float yaw = Vector3.Dot(b.angularVelocity, b.up), side = Vector3.Dot(b.velocity, b.right);
-        float drift = Mathf.Atan2(side - yaw * spec.wheelbase * spec.frontWeight, ForwardSpeed) * Mathf.Rad2Deg;       // of the rear axle
-        if (drift * yaw >= 0f) return;                                       // the tail is already coming back
-        float most = 9.8f * spec.grip / ForwardSpeed, extra = Mathf.Abs(yaw) - most * 0.75f;
-        float k = Mathf.Clamp01(input.handbrake ? (Mathf.Abs(drift) - 25f) / 20f : (Mathf.Abs(drift) - 4f) / 10f) * Mathf.Clamp01((ForwardSpeed - 5f) / 4f);
-        if (extra <= 0f || k <= 0f) return;
-        rb.AddTorque(b.up * (-Mathf.Sign(yaw) * Mathf.Min(extra * 5f, 3f) * k), ForceMode.Acceleration);
+        float most = 9.8f * spec.grip * machine.help * Mathf.Min(w[0].contact.grip, w[2].contact.grip) / ForwardSpeed, push;
+        if (input.handbrake)
+        {
+            float drift = Mathf.Atan2(side - yaw * spec.wheelbase * spec.frontWeight, ForwardSpeed) * Mathf.Rad2Deg;       // of the rear axle
+            float extra = Mathf.Abs(yaw) - most * 0.4f, k = Mathf.Clamp01((Mathf.Abs(drift) - 25f) / 20f) * Mathf.Clamp01((ForwardSpeed - 5f) / 4f);
+            if (drift * yaw >= 0f || extra <= 0f || k <= 0f) return;         // the tail is already coming back
+            push = -Mathf.Sign(yaw) * Mathf.Min(extra * 5f, 3f) * k;
+        }
+        else
+        {
+            float want = Mathf.Clamp(ForwardSpeed * Mathf.Tan(machine.SteerAngle * Mathf.Deg2Rad) / spec.wheelbase, -most, most);
+            push = Mathf.Clamp((want - yaw) * GuideRate, -GuideMost, GuideMost) * Mathf.Clamp01((ForwardSpeed - 2f) / 4f);
+        }
+        rb.AddTorque(b.up * push, ForceMode.Acceleration);
     }
 
     void FindGround(in BodyState b, float dt)
