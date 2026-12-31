@@ -11,7 +11,8 @@
 #   ends   films the end scenes: down on foot, caught on foot, down in a car (Tools/ci/ends.json)
 #   town   films the doors of hospital, police station, kiosk and pharmacy (Tools/ci/town.json)
 #   garage films the page with the cars, the desk at home, a repair shop and a car park (Tools/ci/garage.json)
-#   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json)
+#   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json), with sound
+#   sound  five cars start, pull and roll on the runway, only for the ears: play.wav (Tools/ci/sound.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
 CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
@@ -84,6 +85,7 @@ for job in "$@"; do
     ends)  run 20 ends -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/ends.json || bad=1 ;;
     town)  run 20 town -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/town.json || bad=1 ;;
     fuel)  run 25 fuel -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/fuel.json || bad=1 ;;
+    sound) run 20 sound -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/sound.json || bad=1 ;;
     garage) run 25 garage -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/garage.json || bad=1 ;;
     apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;

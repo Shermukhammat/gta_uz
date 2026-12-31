@@ -309,7 +309,7 @@ public class PlayCapture : MonoBehaviour
             Debug.Log(line); loud.Clear();
         }
         // The game itself draws nothing but the sky: a computer without a graphics card needs minutes for some of its frames. Only the pictures are drawn (Render).
-        var view = job.real || job.wav ? null : Camera.main;
+        var view = job.real ? null : Camera.main;
         if (view)
         {
             if (view.cullingMask != 0) seesAll = view.cullingMask;

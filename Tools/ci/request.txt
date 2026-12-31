@@ -1,2 +1,2 @@
-cars scene apk | play test shots garage ends town
-0.3.7: owned cars with saved damage, garage page with sell and repair, repair shops, car parks, S07, Malibu 1, Matiz, new Tico hood, cleaner plates, both hands on the long guns
+cars scene apk | play test shots fuel garage sound ends town
+0.3.8: fuel, gas and charging stations, evacuator, propane and methane, real engine sounds, clean far models, new Deepals and Malibu 1, 14 closed salons
