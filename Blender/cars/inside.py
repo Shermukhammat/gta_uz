@@ -23,7 +23,7 @@ def place(O,J):
         if n in O and O[n].location.length<1e-4: O[n].location=(-pv['x'],-pv['z'],pv['y'])
     bpy.context.view_layer.update()
 def load(f): bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=f); return bpy.data.objects
-SPUR=dict(tesla=.055,l07=.055)                                               # a strip of the lining of the roof hangs on the frame of these doors: what is so far from the door goes back too
+SPUR=dict(tesla=.055)                                               # a strip of the lining of the roof hangs on the frame of these doors: what is so far from the door goes back too
 def loose(f,i,J,belt,door):
     """returns the lining of the driver's door that stays, and how many triangles went back"""
     if not os.path.exists(f): return None,0

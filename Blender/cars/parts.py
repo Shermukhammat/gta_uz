@@ -39,16 +39,15 @@ CAR=dict(
  chazor=dict(twins=True,boot=(.76,.85,1.02),back=(.30,.42,.62)),
  han=dict(electric=True,twins=True,arch=.07,mirror=((.815,.985,.50),(1.1,1.2,.78)),boot=(.75,.86,1.03),back=(.28,.36,.55)),
  zeekr=dict(electric=True,twins=True,boot=(.76,.90,1.0),back=(.28,.42,.60),whole=[(REST,(-.88,.785,1.64),(-.57,.99,2.17)),(REST,(.57,.785,1.64),(.88,.99,2.17)),(HOOD,(-.06,.80,2.2),(.06,.87,2.31)),(BOOT,(-.672,.93,-2.55),(.672,1.16,-2.2))],zones=[(FRONT,(.35,.74,1.5),(1,1.0,2.4),(COVER,)),(BACK,(.5,.6,-2.45),(1,1.1,-1.8),(COVER,)),(REST,(.668,.962,-2.45),(1,1.15,-1.6),(BACK,),True)]),      # the main lamps sit in the bumper
- l07=dict(electric=True,boot=(.90,.96,1.03),back=(.30,.42,.62,.76),hoodx=(0,.3,.42),roof=(.27,-.62),more=[(REST,'top',.57,-1.62),(REST,'top',.57,-1.2),(REST,'top',.66,-1.75),(REST,'top',.70,-2.0),(REST,'top',.76,1.3),(REST,'side',.97,-1.9),(REST,'side',.97,-2.1),(REST,'side',.85,-1.75),(BACK,'side',.70,-2.1),(BACK,'side',.80,-2.2)],whole=[(REST,(-.75,.88,-2.07),(.75,1.47,1.30)),(BOOT,(-.68,1.0,-2.51),(.68,1.13,-2.02)),(BOOT,(-.62,.91,-2.45),(.62,.955,-2.27))]),      # reshaped from the Tesla: one glass from the hood to the boot
- s07=dict(electric=True,twins=True,boot=(.70,.85,1.16),back=(.28,.42,.525,.57),front=(.26,.36,.55,.70),hoodx=(0,.3,.55),more=[(REST,'side',.88,-1.75),(REST,'side',.93,-1.6),(REST,'side',1.16,-1.95),(REST,'side',1.17,-1.75),(BOOT,'rear',0,1.13),(BOOT,'rear',.3,1.13),(BOOT,'rear',.55,1.13),(BOOT,'rear',.4,1.033),(BOOT,'rear',.2,1.10)],whole=[(REST,(-.87,.795,1.82),(-.385,.965,2.28)),(REST,(.385,.795,1.82),(.87,.965,2.28)),(HOOD,(-.06,.80,2.2),(.06,.88,2.40)),(FRONT,(-.95,.39,1.85),(-.36,.79,2.45)),(FRONT,(.36,.39,1.85),(.95,.79,2.45)),(BOOT,(-.70,.99,-2.55),(.70,1.14,-2.1))],zones=[(REST,(.38,.79,1.80),(.90,.97,2.32),(COVER,FRONT,HOOD),False,True),(FRONT,(.36,.55,1.93),(1,.823,2.5),(HOOD,COVER)),(FRONT,(.50,.55,1.93),(1,.842,2.5),(HOOD,COVER)),(FRONT,(.25,.25,1.99),(1,.56,2.5),(REST,)),(FRONT,(.50,.55,1.93),(1,.875,2.5),(COVER,)),(FRONT,(.70,.55,1.93),(1,.87,2.5),(HOOD,)),(REST,(.69,1.012,-2.55),(1,1.17,-1.3),(BOOT,),True),(REST,(.765,.98,-2.02),(1,1.02,-1.3),(BOOT,),True)]),
+ l07=dict(electric=True,seams=True,shelf=True,lines=True,panel=.999,wing=(.1,.35,.6),archz=(-.2,0),nose=.22,tail=.5,boot=(.68,.90,1.08),back=(.28,.42,.55),front=(.24,.36,.55,.65),more=[(REST,'side',.90,-1.70),(REST,'side',1.05,-1.90),(REST,'side',1.0,-1.86),(BACK,'side',.70,-2.0),(BACK,'side',.85,-2.1),(BACK,'side',.80,-1.85),(BACK,'side',.92,-2.2),(BACK,'rear',.75,.80),(BACK,'rear',.72,.92),(FRONT,'side',.77,1.65),(FRONT,'side',.70,1.80),(FRONT,'side',.80,1.75),(FRONT,'side',.60,1.95),(FRONT,'side',.55,2.1),(FRONT,'side',.68,2.2),(REST,'side',.87,1.60),(REST,'side',.90,1.50),(REST,'side',.86,1.45),(REST,'side',.80,1.53),(REST,'side',.836,1.586),(FRONT,'side',.785,1.575),(FRONT,'side',.79,1.60),(BACK,'side',.79,-1.72),(REST,'side',.80,-1.66),(REST,'side',.87,-1.74),(REST,'side',.93,-1.82),(HOOD,'top',.2,1.42),(HOOD,'top',.4,1.31),(HOOD,'top',.6,1.2),(HOOD,'top',.7,1.12),(HOOD,'top',.78,1.25),(HOOD,'top',.78,1.09),(REST,'top',.875,1.12),(REST,'top',.87,1.25),(REST,'top',.865,1.06),(REST,'side',.90,1.05),(REST,'side',.80,.96),(REST,'side',.94,.98),(REST,'side',.60,.95),(REST,'side',.40,.95)],whole=[(REST,(.46,.66,1.66),(.98,.90,2.28)),(REST,(-.98,.66,1.66),(-.46,.90,2.28)),(BOOT,(-.66,.985,-2.55),(.66,1.07,-2.2)),(REST,(.63,.935,-2.41),(.93,1.118,-1.88)),(REST,(-.93,.935,-2.41),(-.63,1.118,-1.88))],zones=[(REST,(.64,.948,-2.42),(.94,1.13,-1.88),(BACK,),True,True),(REST,(.40,.15,1.0),(.93,.78,1.79),(FRONT,),True,True)]),
+ s07=dict(electric=True,seams=True,cowl=True,lines=True,panel=.999,wing=(.1,.35),nose=.35,boot=(.70,.85,.96),back=(.28,.36,.46),front=(.24,.36,.55,.70),hoodx=(0,.3,.55),more=[(REST,'side',.80,-2.0),(REST,'side',.65,-1.97),(REST,'side',.95,-1.95),(REST,'side',1.05,-2.0),(REST,'side',1.05,-1.8),(REST,'top',.86,1.45),(REST,'top',.86,1.2),(REST,'top',.87,1.6),(FRONT,'side',.70,2.0),(FRONT,'side',.85,1.90),(FRONT,'side',.50,2.0),(FRONT,'side',.40,2.02),(FRONT,'side',.90,1.77),(FRONT,'side',.93,1.70),(FRONT,'side',.60,1.95),(REST,'side',1.085,.85),(REST,'side',1.09,.89),(REST,'side',1.075,.84),(REST,'side',1.10,.87),(REST,'side',1.06,.86),(REST,'side',.345,.89),(REST,'side',.36,.88),(HOOD,'top',.765,.99),(HOOD,'top',.74,1.0),(HOOD,'top',.775,1.0),(REST,'top',.852,1.366),(REST,'top',.86,1.38)],whole=[(REST,(.40,.76,1.68),(.92,1.08,2.27)),(REST,(-.92,.76,1.68),(-.40,1.08,2.27)),(BOOT,(-.68,1.03,-2.4),(.68,1.11,-2.0))],zones=[(BACK,(.38,.49,-2.5),(.90,.62,-2.0),(BOOT,REST),True,True),(BACK,(.70,.20,-2.5),(1,.52,-1.92),(REST,),True,True),(FRONT,(0,.40,1.90),(.5,.55,2.4),(REST,)),(FRONT,(.5,.30,1.90),(1,.76,2.4),(REST,))]),
  malibu1=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(REST,'side',.837,1.70),(REST,'side',.753,1.712),(REST,'side',.794,1.824),(REST,'side',.779,1.858),(REST,'side',.822,1.738),(REST,'side',.751,1.786),(FRONT,'front',0,.845),(FRONT,'front',.114,.85),(FRONT,'front',.175,.821),(FRONT,'front',.279,.834),(FRONT,'front',.35,.825),(FRONT,'front',.414,.811),(FRONT,'front',.43,.83),(HOOD,'top',.763,1.419),(HOOD,'top',.747,1.60),(HOOD,'top',.714,1.64),(HOOD,'top',.71,1.77),(HOOD,'top',.754,1.54),(HOOD,'top',.751,1.27),(HOOD,'top',.742,1.70),(FRONT,'side',.668,1.724),(FRONT,'side',.686,1.867),(FRONT,'side',.661,1.978),(FRONT,'side',.646,2.042),(FRONT,'side',.548,1.839),(FRONT,'side',.531,1.737),(FRONT,'side',.509,1.944),(FRONT,'front',.715,.661)],whole=[(REST,(-.86,.62,1.64),(-.42,.92,2.30)),(REST,(.42,.62,1.64),(.86,.92,2.30)),(REST,(-.95,.66,-2.44),(-.545,1.07,-1.88)),(REST,(.545,.66,-2.44),(.95,1.07,-1.88)),(BOOT,(-.552,.78,-2.46),(-.29,1.07,-2.16)),(BOOT,(.29,.78,-2.46),(.552,1.07,-2.16))],zones=[(REST,(.43,.63,1.66),(.85,.91,2.28),(COVER,FRONT,HOOD),False,True),(FRONT,(0,.75,1.95),(.54,.90,2.5),(COVER,)),(BOOT,(.30,.84,-2.45),(.556,1.06,-2.2),(BACK,REST),True,True)]),
  malibu2=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(HOOD,'top',.70,z) for z in(1.15,1.3,1.5,1.7,1.85)]))
 # gaps the model does not have: box (Unity metres, both sides), place and direction of the plane; the strip becomes a dark line
 CUTS=dict(
  han=[((.70,.70,1.0),(.95,1.10,1.80),(.885,0,1.79),(.9938,0,-.111)),((.73,.90,.98),(.815,1.10,1.06),(0,0,1.02),(0,0,1)),((.55,.96,-2.50),(.68,1.20,-1.97),(.613,0,0),(1,0,0)),((.60,.55,-2.16),(.98,.93,-1.72),(0,.89,-2.10),(0,.769,.639)),((.70,.50,1.74),(1,.80,1.92),(0,.74,1.86),(0,.316,-.949))],
  tesla=[((.40,.93,-2.20),(.68,1.25,-1.70),(.55,1.0,-1.97),(.957,0,.29)),((.66,.56,-2.14),(1,.90,-1.66),(0,.73,-1.90),(0,.838,.545)),((.66,.56,1.77),(1,.72,1.95),(0,.635,1.865),(0,.707,-.707)),((.37,.64,2.04),(.50,.82,2.16),(.44,0,2.105),(.64,0,-.77))],
- l07=[((.60,.55,-2.10),(1,.90,-1.70),(0,.75,-1.91),(0,.64,.768)),((.60,.40,1.80),(1,.74,2.02),(0,.60,1.92),(0,0,1)),((.45,.87,-2.50),(.66,1.02,-2.12),(.575,0,0),(1,0,0)),((.45,.99,-2.30),(.75,1.25,-1.93),(.625,0,0),(1,0,0))],
- s07=[((.60,.60,1.88),(1,.90,2.10),(0,.77,1.982),(0,-.263,.965)),((.58,.84,1.02),(.90,1.16,1.90),(.75,0,1.4575),(.993,0,.122)),((.60,.60,-2.10),(1,1.04,-1.80),(0,.60,-1.885),(0,.32,.947)),((.60,.15,-1.96),(1,.60,-1.82),(0,0,-1.885),(0,0,1)),((.55,1.025,-2.50),(.80,1.30,-1.90),(.685,1.10,0),(.949,.314,0))],
+ l07=[((.60,.87,-1.925),(1,.985,-1.806),(0,.92,-1.857),(0,.807,.590)),((.74,.85,1.00),(.86,1.08,1.150),(.829,0,1.145),(.974,0,-.226)),((.85,.74,1.48),(1.02,.80,1.552),(0,.791,1.546),(0,.864,-.504))],      # the ends of the gaps that the model does not have: rear bumper up to the lamp, hood back to the windscreen, front bumper down to the wheel
  matiz=[((.60,.49,1.22),(.80,.60,1.62),(.74,.5235,1.346),(0,.991,-.132))],
  gentra=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
  lacetti=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
@@ -87,6 +86,70 @@ def fences(lo,hi,p,n,w=.0045):
         if s<0 and abs(n[0])<1e-6 and lo[0]<0: break
         r.append((np.minimum(lo*f,hi*f),np.maximum(lo*f,hi*f),p*f,n*f))
     return r
+def seams(X,paint,only=None):
+    """models whose gaps are thin dark strips lying on a skin that goes on below them: cuts the skin along the middle of every strip; the strips become borders for the flood
+    returns the triangles and the borders: ('seam', start, direction, length, outwards, across). only: borders found before, the skin is cut already"""
+    if only is not None: return X,[('seam',np.array(a),np.array(d),l,np.array(n),np.cross(d,n)) for a,d,l,n in only]
+    P,N,T,C=X; L=np.linalg.norm(P-P[:,[1,2,0]],axis=2); f=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); ar=np.linalg.norm(f,axis=1); h=ar/np.maximum(L.max(1),1e-9); k=C[:,0,2]*255//16; thin=~paint&(h<.0105)&(L.max(1)>2*h)&((k==0)|(k==10))
+    f=f/np.maximum(ar[:,None],1e-12); f*=np.where((f*N.mean(1)).sum(1)<0,-1,1)[:,None]; q=np.round(P/2e-4).astype(np.int64); edge={}; S=[]; skin=np.flatnonzero(~thin); t=tree(P[skin]); key=lambda z,j: tuple(sorted((tuple(q[z,j]),tuple(q[z,(j+1)%3])))); at={}; nxt={}; nor={}
+    for z in np.flatnonzero(thin):
+        for j in range(3): edge.setdefault(key(z,j),[]).append(z)
+    for z in np.flatnonzero(thin):                                                                   # the middle of the strip runs from one edge shared with the next piece of it to the other
+        x=[j for j in range(3) if len(edge[key(z,j)])>1]; y=sorted((j for j in range(3) if j not in x),key=lambda j: L[z,j])
+        if len(x)==1: x.append(y[0])
+        if len(x)!=2: continue
+        a,b=[(P[z,j]+P[z,(j+1)%3])/2 for j in x]; u,v=key(z,x[0]),key(z,x[1])
+        if u==v: continue
+        at[u],at[v]=a,b; nxt.setdefault(u,set()).add(v); nxt.setdefault(v,set()).add(u); nor[(u,v)]=nor[(v,u)]=f[z]
+    def simple(i,j,W):                                                                               # as few straight pieces as follow the line within a millimetre
+        a,b=W[i],W[j]; d=b-a; l=np.linalg.norm(d); m=[np.linalg.norm(np.cross(W[k]-a,d))/max(l,1e-9) for k in range(i+1,j)]
+        if not m or max(m)<.0011: return [(i,j)]
+        k=i+1+int(np.argmax(m)); return simple(i,k,W)+simple(k,j,W)
+    done=set()
+    for s in sorted(nxt,key=lambda s: len(nxt[s])==2):                                               # the ends first, closed lines last
+        for w in list(nxt[s]):
+            if (s,w) in done: continue
+            K_=[s,w]; done|={(s,w),(w,s)}
+            while len(nxt[K_[-1]])==2:
+                o=[v for v in nxt[K_[-1]] if v!=K_[-2]]
+                if not o or (K_[-1],o[0]) in done: break
+                done|={(K_[-1],o[0]),(o[0],K_[-1])}; K_.append(o[0])
+            W=np.array([at[v] for v in K_])
+            for a,b in simple(0,len(K_)-1,W):
+                l=np.linalg.norm(W[b]-W[a]); n=np.sum([nor[(K_[g],K_[g+1])]*np.linalg.norm(W[g+1]-W[g]) for g in range(a,b)],0)
+                if l<.004 or np.linalg.norm(n)<1e-6: continue
+                d=(W[b]-W[a])/l; n-=d*(n@d); n/=max(np.linalg.norm(n),1e-9); hit=0
+                for g in(.2,.5,.8): r=t.ray_cast(Vector(W[a]+(W[b]-W[a])*g+n*.006),Vector(-n),.024); hit+=r[0] is not None and bool(paint[skin[r[2]]])
+                if hit>1: S.append((W[a],d,l,n,np.cross(d,n)))
+    for o,d,l,n,m in S:                                                                              # only the skin that the strip really covers is cut
+        P=X[0]; k=X[3][:,0,2]*255//16; c=P-o; u,v,w=c@d,c@m,c@n; L=np.linalg.norm(P-P[:,[1,2,0]],axis=2).max(1); go=np.flatnonzero((v.min(1)<-1.4e-3)&(v.max(1)>1.4e-3)&(u.min(1)<l)&(u.max(1)>0)&(abs(w).min(1)<.30)&((k==0)|(k==10))&(np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1)>L*.0105)); sel=np.zeros(len(P),bool)
+        for z in go:
+            x=[]
+            for i in range(3):
+                a_,b_=v[z,i],v[z,(i+1)%3]
+                if a_*b_<0: x.append((u[z,i]+(u[z,(i+1)%3]-u[z,i])*a_/(a_-b_),w[z,i]+(w[z,(i+1)%3]-w[z,i])*a_/(a_-b_)))
+            if len(x)<2: continue
+            (u0,w0),(u1,w1)=sorted(x)[0],sorted(x)[-1]; g=np.linspace(max(u0,0),min(u1,l),4)
+            if g[0]<g[-1]-1e-4 and u1-u0>1e-6 and (abs(w0+(w1-w0)*(g-u0)/(u1-u0))<.009).any(): sel[z]=True
+        if sel.any(): X=split(X,sel,o,m)
+    return X,[('seam',)+q_ for q_ in S]
+def leaf(S,D,N,belt,side):
+    """the outside of a front door between the gap before it and the gap behind it: function of places on that side of the car; D, N: triangles of the driver's door as it is"""
+    S=[z for z in S if z[1][0]*side>.5]; E=np.array([[z[1],z[1]+z[2]*z[3]] for z in S]); g=np.arange(len(S))             # which strips hang together
+    for i,j in cKDTree(E.reshape(-1,3)).query_pairs(.004): u,v=g[i//2],g[j//2]; g[g==u]=v
+    small=[(lambda h: h[2]>.06 and h[1]<.09)(np.ptp(E[g==k].reshape(-1,3),axis=0)) for k in g]                       # the outline of a flasher or of a handle is not the edge of the door
+    c=D.mean(1); s=(N.mean(1)[:,0]<-.2)&(c[:,1]<belt); mid=D[s&(c[:,1]>.5)&(c[:,1]<.85)].reshape(-1,3)[:,2]; low=np.percentile(D[s].reshape(-1,3)[:,1],1); high=[np.ptp(E[g==k][...,1])>.12 for k in g]; e,far=(np.concatenate([np.zeros((0,3))]+[z[1]+z[2]*np.linspace(0,z[3],12)[:,None] for z,o,h in zip(S,small,high) if not o and h==w and abs(z[2][1])>.55 and z[1][1]<belt+.03]) for w in(True,False)); top=[belt]
+    def line(z):
+        y=np.arange(low-.02,belt+.03,.01)
+        def fit(q):
+            k=np.round((q[:,1]-y[0])/.01).astype(int); ok=[v for v in range(len(y)) if (k==v).any()]; a=np.array([np.median(q[k==v][:,2]) for v in ok]); u=y[ok]; r=np.interp(y,u,a)
+            for m,w in((y<u[0],slice(0,5)),(y>u[-1],slice(-5,None))): f=np.polyfit(u[w],a[w],1); r[m]=np.polyval(f,y[m])
+            return r,u[-1]
+        q=e[abs(e[:,2]-z)<.13]; r,_=fit(q); r,t=fit(np.concatenate([q,far[abs(far[:,2]-np.interp(far[:,1],y,r))<.02]])); top.append((t,float(np.interp(t,y,r)),float((r[-1]-np.interp(t,y,r))/max(y[-1]-t,.01)))); return lambda v: np.interp(v,y,r)      # short strips count only where they continue the long ones
+    f,b=line(mid.max()),line(mid.min()); at_=lambda q: (q[:,2]<f(q[:,1]))&(q[:,2]>b(q[:,1]))&(q[:,1]>low); at_.top,z,m=top[1]; at_.tip=(np.array([0,at_.top,z]),np.array([0,-m,1.])/np.hypot(m,1)); return at_,low
+def same(X,lab,S,D,N,belt,paint):
+    """the right door reaches from gap to gap, as the driver's door does"""
+    at,low=leaf(S,D,N,belt,1); P=X[0]; c=P.mean(1); n=X[1].mean(1)[:,0]; k=X[3][:,0,2]*255//16; s=(c[:,0]>.6)&(n>.2)&(c[:,1]<belt)&np.isin(lab,(REST,DOORR,FRONT,HOOD))&((k==0)|(k==10)); q=at(c); lab[s&q&(paint|(c[:,0]>.80))]=DOORR; up=c[:,1]>at.top-.01; lab[((s&(paint|~up))|((c[:,0]>.6)&paint&(c[:,1]>belt-.05)&(c[:,1]<belt+.035)&(c[:,2]>c[s&q][:,2].max()-.15)))&~q&(lab==DOORR)]=REST; return lab
 def outline(D,step=.01):
     """what the driver's door covers, seen from the side: picture of z, y"""
     z0,y0=-2.6,-.1; im=np.zeros((230,520),bool)
@@ -101,7 +164,13 @@ def graph(X,fences=()):
     _,w=np.unique(np.round(P.reshape(-1,3)/4e-4).astype(np.int64),axis=0,return_inverse=True); w=w.reshape(-1,3); e=np.concatenate([w[:,[0,1]],w[:,[1,2]],w[:,[2,0]]]); e.sort(1); key=e[:,0].astype(np.int64)*(w.max()+1)+e[:,1]; tri=np.tile(np.arange(n),3)
     ao=np.concatenate([C[:,[0,1],0].mean(1),C[:,[1,2],0].mean(1),C[:,[2,0],0].mean(1)]); o=np.argsort(key,kind='stable'); k=key[o]; same=np.flatnonzero(k[1:]==k[:-1]); a,b=tri[o][same],tri[o][same+1]; dark=np.minimum(ao[o][same],ao[o][same+1])
     ang=np.degrees(np.arccos(np.clip((f[a]*f[b]).sum(1),-1,1))); deep=((c[b]-c[a])*f[a]).sum(1)>1e-4; cost=np.linalg.norm(c[a]-c[b],axis=1)+.0005+np.where(ang>25,np.where(deep,.35,.10)*np.minimum(1,(ang-25)/40),0)+np.clip(.55-dark,0,1)*.8
-    for lo,hi,q,m in fences: i=((c>lo-.01)&(c<hi+.01)).all(1); g=(c-q)@m; cost+=np.where(i[a]&i[b]&(np.sign(g[a])!=np.sign(g[b])),4,0)
+    for lo,hi,q,m in [z for z in fences if len(z)==4]: i=((c>lo-.01)&(c<hi+.01)).all(1); g=(c-q)@m; cost+=np.where(i[a]&i[b]&(np.sign(g[a])!=np.sign(g[b])),4,0)
+    S=[z[1:] for z in fences if len(z)!=4]
+    if S:                                                                                           # an edge under a strip is a border
+        v=P.reshape(-1,3); first=np.zeros(w.max()+1,int); first[w.ravel()]=np.arange(3*n); me=(v[first[e[o][same][:,0]]]+v[first[e[o][same][:,1]]])/2; dirs=v[first[e[o][same][:,1]]]-v[first[e[o][same][:,0]]]; dirs/=np.maximum(np.linalg.norm(dirs,axis=1),1e-9)[:,None]
+        at=np.concatenate([z[0]+z[1]*np.arange(0,z[2]+.0029,.003)[:,None] for z in S]); of=np.concatenate([np.full(len(np.arange(0,z[2]+.0029,.003)),k) for k,z in enumerate(S)]); O_,D_,L_,N_,M_=[np.array(z) for z in zip(*S)]; r,j=cKDTree(at).query(me,k=6); hit=np.zeros(len(me),bool)
+        for k in range(6): z=of[j[:,k]]; q=me-O_[z]; hit|=(r[:,k]<.012)&(abs((q*M_[z]).sum(1))<1.5e-3)&((q*D_[z]).sum(1)>-.0015)&((q*D_[z]).sum(1)<L_[z]+.0015)&(abs((dirs*D_[z]).sum(1))>.9)
+        cost+=np.where(hit,4,0)
     comp=connected_components(coo_matrix((np.ones(len(a)),(a,b)),(n,n)),directed=False)[1]; return c,f,ar/2,a,b,cost,comp
 def body(i,X,J,G,D,fences,paint):
     """part of every triangle of the near body (D = the driver's door in its place)"""
@@ -129,9 +198,9 @@ def body(i,X,J,G,D,fences,paint):
             for u in(.25,.6): put(BOOT,'top',x,zr+(rb[2]-zr)*u)
     for z in(-.8,-.4,0,.3): put(REST,'top',0,z); put(REST,'top',.4,z)
     for w in(W[0],W[2]):
-        for dz in(-.2,0,.2): put(REST,'side',w[1]+R+(min(.13,K.get('arch',.13)) if w is W[0] else .13),w[2]+dz)
+        for dz in K.get('archz',(-.2,0,.2)) if w is W[0] else (-.2,0,.2): put(REST,'side',w[1]+R+(min(.13,K.get('arch',.13)) if w is W[0] else .13),w[2]+dz)
     for z in(-.6,-.2,.2,.6): put(REST,'side',.24,z)
-    for u in(.1,.35,.6,.85): put(REST,'side',W[0][1]+R+K.get('arch',.16),W[0][2]-R+R*2.2*u)                 # the front wing, above the wheel
+    for u in K.get('wing',(.1,.35,.6,.85)): put(REST,'side',W[0][1]+R+K.get('arch',.16),W[0][2]-R+R*2.2*u)                 # the front wing, above the wheel
     for m in K.get('more',()): put(*m)
     # the right door is the driver's door in the mirror; only a band along its edge is left to the flood
     door=outline(D); side=(c[:,0]>.45)&(abs(f[:,0])>.35); skin=np.percentile(D[...,0][D[...,1]<.8],3); outer=side&(c[:,0]>abs(skin)-.12)
@@ -162,7 +231,7 @@ def body(i,X,J,G,D,fences,paint):
         out[j]=lb
     # the insides of the wheel arches stay, and so does the floor
     for w in W: rr=np.hypot(c[:,1]-w[1],c[:,2]-w[2]); out[(rr<R*1.50)&(np.sign(c[:,0])==np.sign(w[0]))&(abs(c[:,0])<abs(w[0])+.06)&(abs(c[:,0])>.42)&(abs(f[:,0])<.8)&((rr<R*1.3)|(c[:,1]<w[1]+R*.6))&((out==FRONT)|(out==BACK))]=REST
-    out[(abs(f[:,1])>.7)&(c[:,1]<.33)&(c[:,2]<zf-.32)&(c[:,2]>zr+.32)]=REST; out[(out==FRONT)&(c[:,2]<W[0][2]+R*.75)]=REST; out[(out==DOORR)&(c[:,0]<.35)]=REST; out[(out==BACK)&(c[:,2]>W[2][2]-R*.75)]=REST; out[out<0]=REST
+    out[(abs(f[:,1])>.7)&(c[:,1]<.33)&(c[:,2]<zf-.32)&(c[:,2]>zr+.32)]=REST; out[(out==FRONT)&(c[:,2]<W[0][2]+R*K.get('nose',.75))]=REST; out[(out==DOORR)&(c[:,0]<.35)]=REST; out[(out==BACK)&(c[:,2]>W[2][2]-R*K.get('tail',.75))]=REST; out[out<0]=REST
     # sheets behind the bumpers are not part of them; the strip under the rear window belongs to the boot lid
     y1=np.percentile(P[out==FRONT][...,1],60) if (out==FRONT).any() else 0; out[(out==FRONT)&(abs(f[:,1])>.6)&(c[:,2]<zf-.27)&(abs(c[:,0])<abs(W[0][0])-.02)]=COVER; out[(out==BACK)&(abs(f[:,1])>.6)&(c[:,2]>zr+.27)&(abs(c[:,0])<abs(W[0][0])-.02)]=COVER
     deep=~paint&~lamp&(abs(c[:,0])<abs(W[0][0])-.06); out[(out==FRONT)&deep&(c[:,2]<zf-.36)]=COVER; out[(out==BACK)&deep&(c[:,2]>zr+.36)]=COVER          # and neither are the linings of the wheel arches
@@ -334,6 +403,27 @@ def inner(i,P,lab,J,A,M,cowl):
             for s in(1,-1): K.quad([(s*sw,yf,zp),(s*sw,yf,z1),(s*(sw+.04),yt,z1),(s*(sw+.04),yt-.05,zp)],'dark',(.25,.2,.45,.55),face=(0,yf,zp))
             K.quad([(-sw-.03,yf,z1),(sw+.03,yf,z1),(sw+.03,yt,z1),(-sw-.03,yt,z1)],'dark',(.2,.2,.35,.35),face=(0,yf,zp))
     return K.out()
+def shelf(P,G,A,M,z0):
+    """a strongly bent windscreen leaves its corners far behind the wall of the engine bay: a dark cover from its lower edge to that wall, seen once the hood is gone"""
+    K=Kit(dict(dark=cell(A,M,(.06,.06,.06),smooth=.35))); g=G[(G[...,2].min(1)>0)&(G[...,1].min(1)>.6)]; _,w=np.unique(np.round(g.reshape(-1,3)/5e-4).astype(int),axis=0,return_inverse=True); w=w.reshape(-1,3); R=g.reshape(-1,3); I=np.arange(len(R)).reshape(-1,3)
+    e=np.concatenate([w[:,[0,1]],w[:,[1,2]],w[:,[2,0]]]); o=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]); s=np.sort(e,1); _,k,n=np.unique(s[:,0].astype(np.int64)*(w.max()+1)+s[:,1],return_index=True,return_counts=True); o=o[k[n==1]]; b=np.concatenate([R[o[:,0]]*(1-v)+R[o[:,1]]*v for v in np.linspace(0,1,25)])      # its border
+    t=tree(P); X=np.linspace(0,abs(b[:,0]).max()-.012,14)
+    for s in(1,-1):
+        e=[]; h=[]
+        for x in X: q=b[abs(b[:,0]*s-x)<.012]; q=q[q[:,2].argmax()]; e.append(q[1:]); v=t.ray_cast(Vector((s*x*.97,2.2,z0+.03)),Vector((0,-1,0)),3); h.append((v[0][1] if v[0] is not None else .9)-.05)
+        q=lambda k: [(s*X[k],e[k][0]-.002,e[k][1]+.002),(s*X[k],min(h[k],e[k][0]+.01),z0+.004)]
+        for a in range(13):
+            if min(e[a][1],e[a+1][1])>z0: continue
+            (a0,a1),(b0,b1)=q(a),q(a+1); K.quad([a0,b0,b1,a1],'dark',(.35,.35,.6,.6),face=(s*X[a],9,z0))
+    return K.out()
+def cowlsheet(P,lab,A,M):
+    """a dark sheet under the rear edge of the hood: without it the driver looks through the car between the wipers and the dashboard"""
+    K=Kit(dict(dark=cell(A,M,(.05,.05,.05),smooth=.3))); h=P[lab==HOOD].reshape(-1,3); x=np.linspace(0,np.percentile(abs(h[:,0]),99.5),7); e=[]
+    for a in x: q=h[abs(abs(h[:,0])-a)<.05]; e.append(q[q[:,2].argmin()][1:])
+    e=np.array(e); e=np.stack([np.interp(x,x,e[:,0]),np.interp(x,x,e[:,1])],1); x=np.r_[x,x[-1]+.07]; e=np.concatenate([e,[2*e[-1]-e[-2]]]) if len(e)>1 else e
+    for s in(1,-1):
+        for a in range(len(x)-1): K.quad([(s*x[a],e[a,0]-.004,e[a,1]+.006),(s*x[a+1],e[a+1,0]-.004,e[a+1,1]+.006),(s*x[a+1],e[a+1,0]-.20,e[a+1,1]+.012),(s*x[a],e[a,0]-.20,e[a,1]+.012)],'dark',(.6,.6,.2,.2),face=(s*x[a],e[a,0]+.1,-9))
+    return K.out()
 def lining(A,i,J,D,belt):
     """the inner side of the front doors moves with them: the right one gets the number of its door, the left one is a thing of its own (DoorCard)"""
     f=A+'/Cars/Models/'+i+'_cabin.fbx'
@@ -375,19 +465,23 @@ def main(A,ids):
         if not J.get('cut'):                                                      # the added gaps only once
             for g in CUTS.get(i,()): X,q=gap(X,*g); F+=q
         else: F=[z for g in CUTS.get(i,()) for z in fences(*g)]
-        t_=X[2].mean(1); paint=M_[((1-t_[:,1])*1024).astype(int).clip(0,1023),(t_[:,0]*1024).astype(int).clip(0,1023),0]>128
+        painted=lambda X: (lambda t_: M_[((1-t_[:,1])*1024).astype(int).clip(0,1023),(t_[:,0]*1024).astype(int).clip(0,1023),0]>128)(X[2].mean(1))
+        if CAR[i].get('seams'): X,q=seams(X,painted(X),J.pop('gaps',None)); F+=q; low=leaf(q,D[0],D[1],DG[0][...,1].min(),1)[1]; z=X[0].mean(1); X=split(X,(z[:,0]>.6)&(X[1].mean(1)[:,0]>.2)&(z[:,2]>-.5)&(z[:,2]<1.1)&~painted(X),np.array([0,low,0]),np.array([0,1.,0]))
+        paint=painted(X)
         for lo_,hi_ in DROP.get(i,()):
             k_=graph(X)[6]; stay=np.ones(len(X[0]),bool)
             for z in np.unique(k_[((X[0].mean(1)>lo_)&(X[0].mean(1)<hi_)).all(1)]): j=k_==z; q=X[0][j]; stay[j]=not(((q>np.array(lo_))&(q<np.array(hi_))).all() and np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1).sum()/2<.006)
             print('dropped',int((~stay).sum())); X=tuple(q[stay] for q in X); paint=paint[stay]
-        lab,comp,c,n,ar,cowl=body(i,X,J,G[0],np.concatenate([D[0],DG[0]]),F,paint); right=DG[0]*np.array([-1,1,1]); e=np.concatenate([D[0],DG[0]]).reshape(-1,3); out=(X[0][...,2].min(1)<e[:,2].min()-.03)|(X[0][...,2].max(1)>e[:,2].max()+.05)|(X[0][...,1].min(1)<e[:,1].min()-.04); lab[(lab==DOORR)&out]=REST; frame(X[0],lab,D[0],DG[0]); lab=mirrors(X[0],lab,DOORR,MIRR,comp,right,CAR[i].get('mirror')); dl=mirrors(D[0],np.full(len(D[0]),DOORL),DOORL,MIRL,graph(D)[6],DG[0],CAR[i].get('mirror')); gl=windows(G[0],DG[0],CAR[i].get('roof'))
+        lab,comp,c,n,ar,cowl=body(i,X,J,G[0],np.concatenate([D[0],DG[0]]),F,paint); right=DG[0]*np.array([-1,1,1]); e=np.concatenate([D[0],DG[0]]).reshape(-1,3); out=(X[0][...,2].min(1)<e[:,2].min()-.03)|(X[0][...,2].max(1)>e[:,2].max()+.05)|(X[0][...,1].min(1)<e[:,1].min()-.04); lab[(lab==DOORR)&out]=REST; lab=same(X,lab,[z for z in F if len(z)!=4],D[0],D[1],DG[0][...,1].min(),paint) if CAR[i].get('seams') else lab; frame(X[0],lab,D[0],DG[0]); lab=mirrors(X[0],lab,DOORR,MIRR,comp,right,CAR[i].get('mirror')); dl=mirrors(D[0],np.full(len(D[0]),DOORL),DOORL,MIRL,graph(D)[6],DG[0],CAR[i].get('mirror')); gl=windows(G[0],DG[0],CAR[i].get('roof'))
         new=inner(i,X[0],lab,J,A_,M_,cowl); m=X[0].mean(1); W=J['wheels']; g=G[0].reshape(-1,3); g=g[abs(g[:,0])<.35]; low=np.where(m[:,2]>0,g[(g[:,2]>0)&(g[:,1]>.6)][:,1].min(),g[g[:,2]<-.6][:,1].min()); bay=(abs(m[:,0])<.85)&(m[:,1]>.40)&((m[:,2]>cowl-.30)|(m[:,2]<W[2]['z']-.05)); code=np.floor(X[3][:,0,2]*255/16).astype(int); ask=(lab==REST)&bay&~((code>0)&(code!=10))
         roof=tree(np.concatenate([X[0],G[0][gl==WINF]]))
         for k in np.flatnonzero(ask&paint&(abs(m[:,0])<.68)&(m[:,2]>0)&(m[:,2]<J['boundsMax']['z']-.25)):          # painted sheets under the hood or the windscreen
             if roof.ray_cast(Vector(m[k]+[0,.02,0]),Vector((0,1,0)),.6)[0] is not None: lab[k]=COVER
         ask&=lab==REST
         for z,o in((m[:,1]<low,(G[0][np.isin(gl,(WINF,WINB))],)),(m[:,1]>=low,())): lab[buried(X[0],np.flatnonzero(ask&z),(D[0],new[0])+o)]=COVER          # below the windows the glass counts as closed (the dashboard is behind it): old sheets under the hood and in the boot
-        new=give(new,np.full(len(new[0]),INNER)); write(O['Body_LOD0'],join(w(give(X,lab)),new)); write(O['Door_LOD0'],w(give(D,dl))); write(O['Glass'],w(give(G,gl))); write(O['DoorGlass'],w(give(DG,np.full(len(DG[0]),DOORL))))
+        new=join(new,shelf(X[0],G[0],A_,M_,max(cowl-.02,X[0][lab==HOOD][...,2].min()-.02))) if CAR[i].get('shelf') else new; new=give(new,np.full(len(new[0]),INNER)); near_=join(w(give(X,lab)),new)
+        if CAR[i].get('cowl'): q=cowlsheet(X[0],lab,A_,M_); near_=join(near_,give(q,np.full(len(q[0]),REST)))
+        write(O['Body_LOD0'],near_); write(O['Door_LOD0'],w(give(D,dl))); write(O['Glass'],w(give(G,gl))); write(O['DoorGlass'],w(give(DG,np.full(len(DG[0]),DOORL))))
         # the simpler bodies take the parts from the near one; their windows are painted on
         near=np.concatenate([X[0],G[0]]); nl=np.concatenate([lab,np.where(gl==REST,REST,gl)])
         for k in(1,2,3): Y=old(u(f'Body_LOD{k}')); y=follow(Y[0],near,nl); core_=(Y[3][...,0].max(1)<.13)&(Y[3][...,1].max(1)<.11); y[core_]=ALWAYS; Y=w(give(Y,y)); write(O[f'Body_LOD{k}'],join(Y,new) if k==1 else Y)
