@@ -38,6 +38,16 @@ public class CarPrefabTests
         }
     }
 
+    /// The game makes cars from the prefab alone. One without its numbers drives, sounds and is saved like the car of the defaults, a Nexia 2:
+    /// so did every new car in 0.3.4 and 0.3.5, because its prefab was made before its numbers were written.
+    [Test]
+    public void KnowsItsOwnNumbers([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        var car = Model(id).GetComponent<CarController>();
+        Assert.IsTrue(car.spec, "no numbers in the prefab"); Assert.AreEqual(id, car.spec.id);
+        Assert.AreEqual(car.spec.mass, car.GetComponent<Rigidbody>().mass, 0.5f, "weight");
+    }
+
     /// Most insides share one picture. A car with its own (Han) shows it on the seats, while airbags and bare brake discs,
     /// which are made for the shared one, still find that. So do the needles: their colours lie in the shared one.
     [Test]

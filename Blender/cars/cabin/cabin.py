@@ -38,7 +38,7 @@ class Shell:
             for y in np.linspace(y0+.02,belt(z)-.035,9):
                 for sd in(-1,1):
                     o,i=ray(y,z,sd,1),ray(y,z,sd,0)
-                    if o[0] is not None and .5<abs(o[0][0])<.92: S.append((y,z,abs(o[0][0]),abs(i[0][0]) if i[0] is not None else 0))
+                    if o[0] is not None and .5<abs(o[0][0])<(.96 if s.id=='l07' else .92): S.append((y,z,abs(o[0][0]),abs(i[0][0]) if i[0] is not None else 0))
         S=np.array(S);ok=np.ones(len(S),bool)
         for _ in range(4): k=np.linalg.lstsq(np.array([A(y,z) for y,z in S[ok,:2]]),S[ok,2],rcond=None)[0];e=np.abs(np.array([A(y,z) for y,z in S[:,:2]])@k-S[:,2]);ok=e<max(.008,2.2*np.median(e))
         w=lambda y,z:float(A(y,z)@k);d=np.array([w(y,z) for y,z in S[:,:2]])-S[:,3];ys=np.linspace(y0,belt((z0+z1)/2),8);D=[]
@@ -290,6 +290,7 @@ def foot(B,sh,y0,y1,z):
     X=np.linspace(-1,1,7);P=np.array([[(x*max(.45,min(sh.half(y,z-.06),.9)-.01),y,z) for y in np.linspace(y0-.02,y1,4)] for x in X]);B.add(quads(P),6,face=(0,.6,-3))
 def console(B,C):
     """between the seats: tray, automatic lever with its gate, cup holders, handbrake"""
+    if C.get('lever')=='floor': return floorlever(B,C)
     y0,z0=C['stackend'];yf=C['floor'];k=C['concell'];zg=C['gear'];top=C['contop'];w=C.get('conw',.17)/2;Z=[z0+.03,z0-.05,zg+.10,zg-.09,zg-.16,C['conback']];Y=[y0,y0-.01,top+.012,top,top-.035,top-.045];P=[]
     for z,y in zip(Z,Y):P.append([(-w,yf+.02,z),(-w,y-.022,z),(-w+.006,y-.006,z),(-w+.024,y,z),(w-.024,y,z),(w-.006,y-.006,z),(w,y-.022,z),(w,yf+.02,z)])
     P=np.array(P);B.add(quads(P),k,away=(0,yf,(z0+C['conback'])/2),crease=50);B.add([[P[-1,0],P[-1,i],P[-1,i+1]] for i in range(1,7)],k,face=(0,top,-3))
@@ -303,6 +304,12 @@ def console(B,C):
     b=c+V3(-.022,.002,-.018);t=b+V3(0,.105,-.022);tube(B,[b,t],[.0075,.0065],33,8);rbox(B,t+V3(0,.012,-.004),(.036,.052,.044),41,.015,tilt(8),3);rbox(B,t+V3(0,.020,-.004),(.0375,.016,.0455),33,.007,tilt(8))
     for i in(0,1):q=V3(-.0 ,top-.030,zg-.155-.082*i);lathe(B,q,(0,1,0),[(.036,.002),(.036,.006),(.032,.006),(.031,-.0)],[41,41,6],18);lathe(B,q+V3(0,.0022,0),(0,1,0),[(.031,0),(0,0)],[6],18)
     hand(B,C)
+def floorlever(B,C):
+    """no console: low tunnel, rubber boot, cranked lever with a black knob, handbrake between the seats"""
+    yf=C['floor'];zg=C['gear'];th=C['tunnel'][1];Z=np.linspace(C['wall']-.02,C['conback']-.45,9);w=.085;P=np.array([[(x*w,yf+.004+th*h*(1 if z>zg-.35 else .92),z) for x,h in((-1.25,0),(-1.02,.62),(-.74,.95),(-.35,1.03),(0,1.04),(.35,1.03),(.74,.95),(1.02,.62),(1.25,0))] for z in Z]);B.add(quads(P),C['carpet'],away=(0,yf-.1,zg),crease=60)
+    y=yf+.004+th*1.04;n=unit(V3(0,1,-.10));c=V3(0,y,zg);lathe(B,c,n,[(.072,-.012),(.070,.006),(.060,.010),(.058,.018),(.049,.022),(.047,.031),(.037,.036),(.035,.046),(.024,.052),(.016,.066),(.010,.070)],[41]*10,26);u=c+n*.066;k=C['levertop'];m=V3(0,(u[1]+k)/2,zg-.030);t=V3(0,k,zg-.055)
+    tube(B,[u,m,t],[.0068,.0062,.0062],41,8);d=unit(t-m);lathe(B,t-d*.006,d,[(.0105,0),(.0165,.012),(.0215,.030),(.0230,.048),(.0215,.060),(.0150,.069),(0,.071)],[41]*6,22);pic_=t+d*.0655;lathe(B,pic_,d,[(.0125,.0),(.0110,.0016),(0,.0020)],[40,40],18)
+    h=V3(0,y+.004,C['conback']+.02);rbox(B,h+V3(0,.010,-.02),(.060,.030,.130),41,.010,None,2);tube(B,[h+V3(0,.020,.0),h+V3(0,.050,.10),h+V3(0,.082,.215)],[.012,.0115,.0135],41,10);tube(B,[h+V3(0,.082,.215),h+V3(0,.087,.230)],.006,27,6)
 def hand(B,C):
     """handbrake"""
     top=C['contop']
@@ -381,13 +388,17 @@ def build_keep(A,id_):
     for a in np.unique(k):
         s=k==a;b=P[s].reshape(-1,3);r=np.hypot(*(b[:,:2]-m).T)
         if r.max()>rad+.045 or (r.max()<rad*.7 and b[:,2].max()-b[:,2].min()>.12): out|=s
+    if 'mark' in K_:                                    # our own mark on the middle of the steering wheel
+        mx,my,rm=K_['mark'];mx+=m[0];my+=m[1];q_=P[~out].reshape(-1,3);mz=q_[np.argsort(np.hypot(q_[:,0]-mx,q_[:,1]-my))[:12]][:,2].min();B=Bag();u0=U(q[None])[0];round_pic(B,(u0[0]+mx,u0[1]+my,u0[2]+mz-.0012),(0,0,-1),rm,'wheel_mark',(32,32),31.5,24);o=obj('mk',B,tree(np.array([[[9,9,9],[9,9.1,9],[9.1,9,9]]],float)));bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.update();X=join(X,read(o));out=np.r_[out,np.zeros(len(X[0])-len(out),bool)];bpy.data.objects.remove(o)
     R=tilt(J['wheelTilt']);hub=V3(*[first[a] for a in 'xyz']);Rb=np.array([[1,0,0],[0,R[2,2],-R[2,1]],[0,-R[1,2],R[1,1]]]);print('  wheel middle',m.round(3),'radius',round(rad,3),'taken out',int(out.sum()),'triangles')
     away=((X[0][out]-q)@Rb.T+q,X[1][out]@Rb.T,X[2][out],X[3][out]);new=hub+R@V3(m[0],m[1],0);shift=np.array([-m[0],0,m[1]]);write(W,(X[0][~out]-shift,X[1][~out],X[2][~out],X[3][~out]));W.location=(-new[0],-new[2],new[1])
     B=Bag();nd=[];hands=[];on=K_.get('on')
-    for nm,at,t,w,*_ in K_['pics']: x0,y0,x1,y1=BOX[nm];pic(B,V3(*at)-tilt(t)[:,2]*.0016,-tilt(t)[:,2],w,w*(y1-y0)/(x1-x0),nm)
+    for nm,at,t,w,*nv in K_['pics']: x0,y0,x1,y1=BOX[nm];nv=unit(V3(*nv[0])) if nv else -tilt(t)[:,2];pic(B,V3(*at)+nv*.0016,nv,w,w*(y1-y0)/(x1-x0),nm)
     T=tree(np.concatenate([sh.all,U(read(I)[0])]));bpy.context.view_layer.update()
     for i,(kind,n,(px,py),top) in enumerate(K_['hands']):
         nm,at,t,w=(on if n<0 else K_['pics'][n])[:4];x0,y0,x1,y1=BOX[nm];e=w/(x1-x0);R_=tilt(t);p=V3(*at)+R_@V3((px-(x1-x0)/2)*e,((y1-y0)/2-py)*e,-.0050);hands.append(obj(f'Needle{i}',needle(62*e),T,p,R_));nd.append(dict(kind=kind,at=dict(zip('xyz',[round(float(a),4) for a in p])),tilt=t,zero=-128,full=128,top=top))
+    if K_.get('digits'):                                # an electric car shows its speed in figures: CabinGauges puts them here
+        nm,at,t,w=K_['pics'][K_['digits'][0]][:4];(px,py),h=K_['digits'][1:];x0,y0,x1,y1=BOX[nm];e=w/(x1-x0);R_=tilt(t);p=V3(*at)+R_@V3((px-(x1-x0)/2)*e,((y1-y0)/2-py)*e,-.0040);b=Bag();b.add([[(-.001,-.001,0),(-.001,.001,0),(.001,.001,0)]],36,face=(0,0,-1));hands.append(obj(f'Needle{len(hands)}',b,T,p,R_));nd.append(dict(kind='digits',at=dict(zip('xyz',[round(float(a),4) for a in p])),tilt=t,size=round(h*e,4)))
     X=read(I);X=join(X,away) if out.any() else X
     if B.v: o=obj('new',B,T);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.update();X=join(X,read(o));bpy.data.objects.remove(o)
     write(I,X);mt=bpy.data.materials.new('Cabin')
@@ -398,5 +409,5 @@ def build_keep(A,id_):
     save(sh,id_)
     x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['wheelHub']=x(new);J['driverEye']=x(K_['eye']);J['needles']=nd;J['oldInside']=True;json.dump(J,open(sh.dir+id_+'.json','w'));print('  triangles',{o.name:len(o.data.polygons) for o in O})
 if __name__=='__main__':
-    import n1,co,ge,on,da,ti,te,ki,std
+    import n1,co,ge,on,da,ti,te,ki,std,de
     for i in sys.argv[2:]: (build_keep if i in cars.KEEP else build)(sys.argv[1],i)

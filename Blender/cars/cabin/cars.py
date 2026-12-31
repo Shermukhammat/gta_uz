@@ -311,6 +311,9 @@ CARS=dict(spark=spark,nexia2=nexia2,cobalt=cobalt,gentra=gentra,lacetti=lacetti,
 # ------------------------------------------------------------------ cars whose model brought a good inside: only pictures, hands and a wheel that turns around its middle
 # pictures: name, centre, tilt (0 = upright, towards the driver), width, rim. hands: kind, picture number, pixel, length
 KEEP=dict(
+    zeekr=dict(eye=(-.385,1.205,-.030),pics=[('ev',(-.3785,1.0412,.6862),12.8,.196),('map_in',(-.001,1.0277,.5918),8.3,.345,(-.069,.144,-.987))],hands=[],digits=(0,(105,58),46),mark=(0,.0,.026)),
+    chazor=dict(eye=(-.375,1.18,-.020),pics=[('ev',(-.389,1.028,.7085),18,.188),('map_in',(.0,1.042,.6530),18,.334)],hands=[],digits=(0,(105,58),46),mark=(0,.0,.024)),
+    yuanup=dict(eye=(-.370,1.270,.000),pics=[('ev',(-.4005,1.0265,.7075),0,.197),('map_in',(.001,1.013,.598),15,.250)],hands=[],digits=(0,(105,58),46),mark=(0,.004,.024)),
     malibu2=dict(eye=(-.390,1.165,-.020),pics=[('clus_modern',(-.4055,.963,.7680),18.7,.292),('screen_map',(0,.9435,.7265),29.2,.182)],hands=[('rpm',0,(78,77),8000),('speed',0,(374,77),220)]),
     equinox=dict(eye=(-.360,1.340,-.040),pics=[('clus_modern',(-.368,1.063,.6800),5.7,.274),('screen_map',(0,1.0775,.6452),39.7,.206)],hands=[('rpm',0,(78,77),8000),('speed',0,(374,77),220)]),
     tracker=dict(eye=(-.350,1.250,-.100),pics=[],on=('clus_tracker',(-.3465,1.0335,.6010),6.9,.251),hands=[('rpm',-1,(96,97),8000),('speed',-1,(351,97),220)]))

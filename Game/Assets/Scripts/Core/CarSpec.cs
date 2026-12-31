@@ -70,9 +70,8 @@ public class CarSpec : ScriptableObject
     [Range(0.7f, 1.4f)] public float enginePitch = 1f;
 
     /// How loud the engine is. Modern cars are well insulated: you hear them only when they pull.
-    public float EngineLoudness => id switch
+    public float EngineLoudness => electric ? 0.13f : id switch
     {
-        "tesla" => 0.13f,
         "tracker" or "onix" or "malibu2" or "equinox" or "k5" => 0.30f,
         "nexia3" or "cobalt" or "spark" or "gentra" or "malibu1" => 0.38f,
         "nexia2" or "lacetti" => 0.44f,

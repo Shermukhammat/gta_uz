@@ -183,7 +183,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         ready = true;
         rb = GetComponent<Rigidbody>();
         rig = GetComponent<CarRig>();
-        if (!spec) spec = ScriptableObject.CreateInstance<CarSpec>();        // the defaults are a Nexia 2
+        if (!spec) { spec = ScriptableObject.CreateInstance<CarSpec>(); if (Application.isPlaying) Debug.LogError($"[Cars] {name} has no numbers, it drives like a Nexia 2"); }        // the defaults
         if (!rig) rig = LegacyRig();
 
         machine = new CarDynamics(); probe = new WheelProbe(this); pedals = new PedalLogic();

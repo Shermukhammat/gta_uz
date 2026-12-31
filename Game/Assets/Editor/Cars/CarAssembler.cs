@@ -39,6 +39,7 @@ public static class CarAssembler
     [MenuItem("UZ/Cars/Build all car prefabs")]
     public static void BuildAll()
     {
+        CarSpecBuilder.BuildAll();                          // first: a prefab without its numbers would drive like the car of the defaults
         var ids = Directory.GetFiles(Models, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToArray();
         Directory.CreateDirectory(Mats); Directory.CreateDirectory(Prefabs);
         var glass = Glass(); cabin = Inside("Cabin", "cabin");
@@ -49,8 +50,33 @@ public static class CarAssembler
             catch (Exception e) { Debug.LogException(e); }
         }
         AssetDatabase.SaveAssets();
+        foreach (string id in CarSpecLibrary.Ids) if (CarSpecLibrary.ModelOf(id) != id) Twin(CarSpecLibrary.ModelOf(id), id);
         Debug.Log($"[Cars] {ok} of {ids.Length} prefabs built in {Prefabs}");
         if (ok < ids.Length) throw new Exception($"[Cars] {ids.Length - ok} cars could not be made, the old prefabs do not fit the new models");
+    }
+
+    /// Another version of a car that looks the same: its own numbers on the same model.
+    static void Twin(string of, string id)
+    {
+        var root = PrefabUtility.LoadPrefabContents($"{Prefabs}/{of}.prefab");
+        try
+        {
+            root.name = id;
+            var spec = AssetDatabase.LoadAssetAtPath<CarSpec>($"{Specs}/{id}.asset");
+            Belongs(root, spec);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/{id}.prefab");
+            if (!spec.prefab) { spec.prefab = prefab; EditorUtility.SetDirty(spec); }
+            Debug.Log($"[Cars] {id}: the model of {of}, spec yes");
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
+
+    static void Belongs(GameObject car, CarSpec spec)
+    {
+        if (!spec) throw new Exception($"[Cars] no numbers for {car.name}: is it in CarSpecLibrary.Ids?");
+        car.GetComponent<Rigidbody>().mass = spec.mass;
+        var so = new SerializedObject(car.GetComponent<CarController>());
+        so.FindProperty("spec").objectReferenceValue = spec; so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     public static Info Load(string id) => JsonUtility.FromJson<Info>(File.ReadAllText($"{Models}/{id}.json"));
@@ -221,21 +247,18 @@ public static class CarAssembler
 
             var spec = AssetDatabase.LoadAssetAtPath<CarSpec>($"{Specs}/{id}.asset");
             var rb = root.AddComponent<Rigidbody>();
-            rb.mass = spec ? spec.mass : info.mass;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            var ctl = root.AddComponent<CarController>();
-            var so = new SerializedObject(ctl);
-            var field = so.FindProperty("spec");                      // exists once the new driving code is in
-            if (field != null && spec) { field.objectReferenceValue = spec; so.ApplyModifiedPropertiesWithoutUndo(); }
+            root.AddComponent<CarController>();
+            Belongs(root, spec);
 
             root.AddComponent<CarLook>();
 
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layers.Car;
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/{id}.prefab");
-            if (spec && !spec.prefab) { spec.prefab = prefab; EditorUtility.SetDirty(spec); }
+            if (!spec.prefab) { spec.prefab = prefab; EditorUtility.SetDirty(spec); }
             string Tris(int l) => lods[l].Where(r => r && r != shadow).Sum(r => { var f = r.GetComponent<MeshFilter>().sharedMesh; return (long)f.GetIndexCount(0) / 3; }).ToString();
-            Debug.Log($"[Cars] {id}: LOD triangles {Tris(0)} / {Tris(1)} / {Tris(2)} / {Tris(3)}, size {rig.bounds.size.x:F3} x {rig.bounds.size.y:F3} x {rig.bounds.size.z:F3}, submeshes {bodies[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount}, spec {(spec ? "yes" : "no")}");
+            Debug.Log($"[Cars] {id}: LOD triangles {Tris(0)} / {Tris(1)} / {Tris(2)} / {Tris(3)}, size {rig.bounds.size.x:F3} x {rig.bounds.size.y:F3} x {rig.bounds.size.z:F3}, submeshes {bodies[0].GetComponent<MeshFilter>().sharedMesh.subMeshCount}, spec yes");
         }
         finally { UnityEngine.Object.DestroyImmediate(root); }
     }
