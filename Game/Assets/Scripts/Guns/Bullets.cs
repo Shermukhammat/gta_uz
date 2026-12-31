@@ -83,7 +83,7 @@ public static class Bullets
         if (c.gameObject.layer == Layers.Car && body && body.TryGetComponent<ICar>(out var car))
         {
             if (!body.isKinematic) body.AddForceAtPosition(dir * w.push, hit.point, ForceMode.Impulse);
-            CarDamage.Of(car)?.Damage(damage * 0.06f);
+            CarDamage.Of(car)?.Shot(hit.point, damage * 0.06f);
             if (!byPlayer && car == Game.PlayerCar) Health.Hurt(damage * 0.08f);       // the metal keeps most of it
             HitKind part = CarSkin.Touch(car, hit.point, dir, hit.normal, out Vector3 at, out Vector3 normal);
             GunEffects.Hit(part, SurfaceType.Metal, at, normal, dir, part == HitKind.Car ? car.Rig && car.Rig.body ? car.Rig.body : car.transform : null);

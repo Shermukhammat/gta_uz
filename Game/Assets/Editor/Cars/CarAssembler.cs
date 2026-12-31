@@ -31,6 +31,7 @@ public static class CarAssembler
         public Vector3[] headLamps, tailLamps;
         public Box[] colliders;
         public Vector2 plateStep; public int plateCols = 1, plateRows = 1;
+        public CarPieceBuilder.Entry[] parts;                   // what can come off in a crash (Blender/cars/parts.py)
         public Color paint = new Color(0.86f, 0.87f, 0.86f);
         public float glassTint = 0.62f;
     }
@@ -130,7 +131,7 @@ public static class CarAssembler
             var lods = new List<Renderer>[4];
             for (int l = 0; l < 4; l++) lods[l] = new List<Renderer> { Part($"Body_LOD{l}", body, mat) };
             var paint = lods.Select(l => l[0]).Where(r => r).ToList();
-            lods[0].Add(Part("Glass", body, glass));
+            var windows = new List<Renderer> { Part("Glass", body, glass) };
             var inner = new List<Renderer> { Part("Interior", body, cabin) };
             Transform door = null, steering = null;
             if (info.hasDoor)                               // own transform on the hinge; from LOD2 on it is part of the body
@@ -140,7 +141,7 @@ public static class CarAssembler
                 Renderer Leaf(string name, Material m, string rename) { var r = Part(name, door, m, rename: rename); if (r) r.transform.localPosition = info.doorPivot - hinge; return r; }
                 var d0 = Leaf("Door_LOD0", mat, "LOD0"); var d1 = Leaf("Door_LOD1", mat, "LOD1");
                 lods[0].Add(d0); lods[1].Add(d1); paint.Add(d0); paint.Add(d1);
-                lods[0].Add(Leaf("DoorGlass", glass, "Glass"));
+                windows.Add(Leaf("DoorGlass", glass, "Glass"));
                 inner.Add(Leaf("DoorCard", cabin, "Card"));
             }
             if (info.wheelTilt > 0f)
@@ -161,7 +162,8 @@ public static class CarAssembler
                 }).ToArray();
                 gauges.gameObject.SetActive(false);
             }
-            inner.RemoveAll(r => !r);
+            inner.RemoveAll(r => !r); windows.RemoveAll(r => !r);
+            lods[0].AddRange(windows);
             lods[0].AddRange(inner);
             var bodies = paint.Where(r => r).ToArray();
             var shadow = Part("Shadow", body, mat, shadow: true);
@@ -201,6 +203,8 @@ public static class CarAssembler
 
             rig.body = body; rig.lod = group;
             rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinPaint = cab && !info.oldInside; rig.gauges = gauges;
+            rig.glassRenderers = windows.ToArray();
+            rig.pieces = CarPieceBuilder.Make(id, info.parts, info.doorPivot, parts);
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);
             rig.wheelRadius = info.wheelRadius;
             rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = info.driverEye; rig.exhaust = info.exhaust;

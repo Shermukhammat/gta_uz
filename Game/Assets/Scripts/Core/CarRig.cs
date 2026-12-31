@@ -18,6 +18,8 @@ public class CarRig : MonoBehaviour
     public Renderer[] paintRenderers;               // use the paint shader (_PaintColor)
     public Renderer[] lampRenderers;                // use the paint shader lamp properties
     public Renderer[] cabinRenderers = new Renderer[0];   // the inside: dials and screens glow with the ignition
+    public Renderer[] glassRenderers = new Renderer[0];   // see-through windows of the near model: the body's, then the driver's
+    public CarPiece[] pieces = new CarPiece[0];           // what can come off in a crash (CarPieces)
     public bool cabinPaint;                         // the inside was made by Blender/cars/cabin: its white cell takes the colour of the car
     public CabinGauges gauges;                      // moving needles, only while somebody looks through the driver's eyes, may be null
     public LODGroup lod;
@@ -35,13 +37,14 @@ public class CarRig : MonoBehaviour
     static readonly int PaintId = Shader.PropertyToID("_PaintColor");
     static readonly int LampsAId = Shader.PropertyToID("_LampsA");   // head, high, tail, brake
     static readonly int LampsBId = Shader.PropertyToID("_LampsB");   // reverse, left, right, unused
-    static readonly int GlowId = Shader.PropertyToID("_Glow"), CullId = Shader.PropertyToID("_Cull");
+    static readonly int GlowId = Shader.PropertyToID("_Glow"), CullId = Shader.PropertyToID("_Cull"), BackId = Shader.PropertyToID("_Back");
     MaterialPropertyBlock mpb;
     Color paint = Color.white;
     Lamps lamps;
     float dash = 1f;
-    bool inside;
-    static readonly Dictionary<Material, Material> twin = new Dictionary<Material, Material>();      // paint <-> the same paint with dark backs
+    bool inside, torn;
+    /// The same material with other backs of the panels: 0 as built, 1 the driver's view, 2 parts are missing.
+    static readonly Dictionary<Material, Material[]> variants = new Dictionary<Material, Material[]>();
     Vector3[] wheelRest;
     Quaternion doorRest, steerRest;
 
@@ -112,20 +115,41 @@ public class CarRig : MonoBehaviour
         if (on == inside) return;
         inside = on;
         if (gauges) gauges.gameObject.SetActive(on);
+        Wear();
+    }
+
+    /// Parts are missing: one can look into the car, so the inner side of the panels is drawn as metal.
+    public void SetTorn(bool on)
+    {
+        if (on == torn) return;
+        torn = on;
+        Wear();
+    }
+
+    void Wear()
+    {
         if (paintRenderers == null) return;
-        foreach (var r in paintRenderers)
+        foreach (var r in paintRenderers) if (r) r.sharedMaterial = Variant(r.sharedMaterial, inside ? 1 : torn ? 2 : 0);
+    }
+
+    /// A render state cannot be set for one car, so every look of the backs needs its own copy of the material, made once.
+    public static Material Variant(Material m, int kind)
+    {
+        if (!m) return m;
+        if (!variants.TryGetValue(m, out var set) || !set[0])
         {
-            var m = r ? r.sharedMaterial : null;
-            if (!m || !m.HasProperty(CullId)) continue;
-            if (!twin.TryGetValue(m, out var other) || !other)
-            {
-                if (!on) continue;
-                other = new Material(m) { name = m.name + " inside", hideFlags = HideFlags.DontSave };
-                other.SetFloat(CullId, 0f);
-                twin[m] = other; twin[other] = m;
-            }
-            r.sharedMaterial = other;
+            if (kind == 0 || !m.HasProperty(CullId)) return m;
+            set = new[] { m, null, null };
+            variants[m] = set;
         }
+        if (!set[kind])
+        {
+            var copy = new Material(set[0]) { name = set[0].name + (kind == 1 ? " inside" : " torn"), hideFlags = HideFlags.DontSave };
+            copy.SetFloat(CullId, 0f);
+            if (copy.HasProperty(BackId)) copy.SetFloat(BackId, kind == 2 ? 1f : 0f);
+            set[kind] = copy; variants[copy] = set;
+        }
+        return set[kind];
     }
 
     float On(Lamps l) => (lamps & l) != 0 ? 1f : 0f;

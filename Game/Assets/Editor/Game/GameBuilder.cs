@@ -43,6 +43,8 @@ public static class GameBuilder
     [MenuItem("UZ Drive/1. Rebuild game scene")]
     public static void BuildScene()
     {
+        // The loose parts of the cars are not in git: a fresh copy of the project makes them together with the prefabs.
+        if (!System.IO.Directory.Exists(CarPieceBuilder.Folder)) CarAssembler.BuildAll();
         var skin = UiSkinBuilder.Build();
         ReadRadar(skin);
         SoundBankBuilder.Build();

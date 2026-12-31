@@ -56,6 +56,28 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public float Weak { get; set; }
     /// Burnt out: nobody can drive it again.
     public bool Wrecked { get; set; }
+    /// Degrees a bent front axle steers by itself, + = to the right. Set by CarDamage.
+    public float Pull { get; set; }
+    /// Resistance of the air compared to a whole car.
+    public float AirDrag { get => machine.airDrag; set => machine.airDrag = value; }
+
+    readonly float[] bent = new float[4];            // degrees a knocked wheel leans in
+
+    /// A hit near a wheel (car space) knocks it: it leans and holds the road a little less.
+    public void Bend(Vector3 at, Vector3 into, float lost)
+    {
+        if (!rig || into.y < -0.7f) return;
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 w = rig.WheelRest(i);
+            float hard = lost * Mathf.Clamp01(1.3f - new Vector2(w.x - at.x, w.z - at.z).magnitude / 1.25f);
+            if (hard < 5f) continue;
+            bent[i] = Mathf.Min(9f, bent[i] + (hard - 4f) * 0.9f);
+            machine.wheels[i].whole = Mathf.Lerp(1f, 0.85f, bent[i] / 6f);
+        }
+    }
+
+    public void Straighten() { for (int i = 0; i < 4; i++) { bent[i] = 0f; machine.wheels[i].whole = 1f; } }
 
     /// Lamps switched on from outside (indicators). Head, tail, brake and reverse lamps are added by the car.
     public Lamps ExtraLamps { get; set; }
@@ -238,14 +260,15 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
         controls.manual = input.manual; controls.gear = input.gear; controls.ownClutch = input.clutchPedal; controls.clutch = Mathf.Clamp01(input.clutch);
         steer = Mathf.MoveTowards(steer, Mathf.Clamp(input.steer, -1f, 1f) * spec.maxSteer, SteerRate * dt);
-        controls.steer = steer;
+        float drift = Pull * Mathf.Clamp01((Mathf.Abs(ForwardSpeed) - 2f) / 4f);           // not at walking speed, a parked car would creep round
+        controls.steer = steer + drift;
 
         machine.Step(dt, body, controls);
         Vector3 push = machine.Impulse, twist = machine.AngularImpulse;
         if (float.IsNaN(push.x + push.y + push.z + twist.x + twist.y + twist.z)) { machine.Clear(); fresh = true; return; }      // never pass nonsense on
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
-        if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked);
+        if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked + drift);
 
         int standing = 0;
         for (int i = 0; i < 4; i++) { turned[i] = machine.wheels[i].Turning * dt; if (machine.wheels[i].grounded) standing++; }
@@ -502,6 +525,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
             // The tyre stands on the ground you see, also while the springs are still busy with a kerb.
             float up = Mathf.Lerp(oldTravel[i] + oldOffset[i], w.travel + offset[i], t);
             rig.PoseWheel(i, Mathf.Clamp(up, -w.spring.droop, w.spring.bump + 0.05f), seenSteer[i], oldAngle[i] + turned[i] * t);
+            if (bent[i] > 0f && rig.wheels[i]) rig.wheels[i].localRotation = Quaternion.Euler(0f, bent[i] * (i % 2 == 0 ? 0.35f : -0.35f), i % 2 == 0 ? -bent[i] : bent[i]) * rig.wheels[i].localRotation;
             // The arms keep the tyres more upright than the leaning body.
             if (!w.grounded || !rig.wheels[i]) continue;
             float lean = Mathf.Asin(Mathf.Clamp(-Vector3.Dot(side, w.contact.normal), -0.2f, 0.2f)) * Mathf.Rad2Deg;

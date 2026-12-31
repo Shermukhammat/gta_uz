@@ -7,6 +7,7 @@ public static class Layers
     public const int Ped = 9;        // NPC people
     public const int Prop = 10;      // poles, bins, benches, trees
     public const int Player = 11;    // the player on foot
+    public const int Debris = 12;    // parts of cars on the road: touched by cars and the ground, not by wheels, people and cameras (CarDebris)
 
     public const int GroundMask = 1 << Ground;
     public const int StaticMask = (1 << Ground) | (1 << Building) | (1 << Prop);

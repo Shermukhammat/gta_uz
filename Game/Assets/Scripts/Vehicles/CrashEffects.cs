@@ -92,6 +92,26 @@ public class CrashEffects : MonoBehaviour
             instance.Emit(instance.smoke, at + Random.insideUnitSphere * 0.4f, normal * R(0.3f, 1.2f) + Vector3.up * R(0.2f, 0.8f), R(1f, 2f), R(0.6f, 1.3f), new Color(0.6f, 0.57f, 0.52f, 0.28f));
     }
 
+    /// A window bursts: small bright cubes that keep the speed of the car and fall straight down. size = of the window, out = its outer side.
+    public static void Glass(Vector3 at, Quaternion turn, Vector3 size, Vector3 speed, Vector3 out_)
+    {
+        if (!Near(at) || !Wake()) return;
+        for (int i = 0; i < 26; i++)
+        {
+            Vector3 p = at + turn * new Vector3(R(-0.5f, 0.5f) * size.x, R(-0.5f, 0.5f) * size.y, R(-0.5f, 0.5f) * size.z);
+            float g = R(0.65f, 1f);
+            instance.Emit(instance.bits, p, speed * 0.75f + out_ * R(-0.4f, 1.6f) + Random.insideUnitSphere * 1.3f + Vector3.up * R(-0.2f, 0.9f), R(0.018f, 0.045f), R(0.7f, 1.3f), new Color(g * 0.86f, g * 0.97f, g, 0.95f));
+        }
+    }
+
+    /// Metal on the road: a few sparks that fly along with the speed.
+    public static void Sparks(Vector3 at, Vector3 speed, int count)
+    {
+        if (!Near(at) || !Wake()) return;
+        for (int i = 0; i < count; i++)
+            instance.Emit(instance.fire, at + Random.insideUnitSphere * 0.05f, speed * R(0.5f, 1f) + Random.insideUnitSphere * 1.6f + Vector3.up * R(0.3f, 1.8f), R(0.03f, 0.08f), R(0.15f, 0.4f), new Color(1f, 0.75f, 0.35f, 1f));
+    }
+
     /// Wood or leaves, when a tree or a pole breaks.
     public static void Splinters(Vector3 at, bool leaves)
     {
@@ -136,11 +156,18 @@ public class CrashEffects : MonoBehaviour
             var c = d.Car; var t = d.transform;
             var b = c.Rig ? c.Rig.bounds : new Bounds(new Vector3(0f, 0.7f, 0f), new Vector3(1.7f, 1.4f, 4.4f));
             Vector3 engine = new Vector3(0f, b.max.y * 0.62f, b.max.z - 0.75f), v = c.Body.linearVelocity;
+            if (d.Steam > 0f && !d.Burning && !d.Exploded)                                      // the radiator: white, quick, gone after a metre or two
+            {
+                float much = Mathf.Clamp01(d.Steam / 12f);
+                if (Random.value < 11f * much * dt)
+                    Emit(smoke, t.TransformPoint(new Vector3(R(-0.35f, 0.35f), b.max.y * 0.42f, b.max.z - R(0.15f, 0.45f))), v * 0.4f + new Vector3(R(-0.4f, 0.4f), R(1.6f, 2.8f), R(-0.4f, 0.4f)), R(0.9f, 1.5f), R(0.7f, 1.3f), new Color(0.93f, 0.95f, 0.97f, 0.30f * much));
+                if (d.Engine >= CarDamage.SmokeAt) continue;
+            }
             bool flames = d.Burning || (d.Exploded && d.Since < 16f);
             float grey, dark, perSecond, size;
             if (d.Exploded) { float left = 1f - d.Since / 45f; grey = 0.05f; dark = 0.55f * left; perSecond = 9f * left; size = 3.2f; }
             else if (d.Burning) { grey = 0.05f; dark = 0.6f; perSecond = 12f; size = 2.6f; }
-            else if (d.Health < CarDamage.DarkAt) { grey = 0.13f; dark = 0.45f; perSecond = 9f; size = 1.9f; }
+            else if (d.Engine < CarDamage.DarkAt) { grey = 0.13f; dark = 0.45f; perSecond = 9f; size = 1.9f; }
             else { grey = 0.75f; dark = 0.26f; perSecond = 6f; size = 1.4f; }
 
             d.smokeDue += perSecond * dt;

@@ -158,6 +158,14 @@ public class PlayCapture : MonoBehaviour
                 case "carAhead": case "blowAhead":          // another car across the road, 16 m ahead
                     if (!other) { var me = Game.PlayerCar.transform; other = Instantiate(Game.PlayerCar.Spec.prefab, me.position + me.forward * 16f, me.rotation); other.GetComponent<ICar>().Teleport(me.position + me.forward * 16f, me.rotation * Quaternion.Euler(0f, 90f, 0f)); }
                     if (now.press == "blowAhead") other.GetComponent<CarDamage>().Explode(); break;
+                case string s when s.StartsWith("crash"):   // straight into a wall 14 m ahead at this speed, km/h
+                    if (Game.PlayerCar is CarController hc)
+                    {
+                        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube).transform; wall.gameObject.layer = Layers.Building; var ht = hc.transform; float hv = int.Parse(s.Substring(5)) / 3.6f;
+                        wall.SetPositionAndRotation(ht.position + ht.forward * 14f + Vector3.up, ht.rotation); wall.localScale = new Vector3(5f, 2f, 0.7f);
+                        hc.Body.linearVelocity = ht.forward * hv; hc.Machine.MatchSpeed(hv);
+                    }
+                    break;
                 case string s when s.StartsWith("go"):      // rolls at this speed now, km/h
                     if (Game.PlayerCar is CarController pc) { pc.Body.linearVelocity = pc.transform.forward * (int.Parse(s.Substring(2)) / 3.6f); pc.Machine.MatchSpeed(int.Parse(s.Substring(2)) / 3.6f); } break;
                 case string s when s.StartsWith("at_"): Before(s.Substring(3)); break;     // 14 m in front of the nearest tree, lamp ... of this name

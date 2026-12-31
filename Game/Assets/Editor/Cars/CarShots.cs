@@ -9,10 +9,11 @@ using UnityEngine.Rendering.Universal;
 /// Pictures of the cars in the Showroom from the game's cameras.
 ///   Tools/unity.ps1 -Method CarShots.Run -NoQuit -Extra '-shots','C:\...\cars.json'
 /// { "out":"C:/.../shots", "width":1200, "height":600, "quality":0, "shots":[ { "car":"nexia2", "view":"chase", "paint":[.86,.87,.86], "lamps":0, "lod":-1, "plate":"01A274KB", "dust":0.2 } ] }
-/// "taken": true shows the car after the player took it from its driver.
+/// "taken": true shows the car after the player took it from its driver. "hits": [ { "at":[0,0.6,3], "into":[0,0,-1], "kmh":60 } ] crashes it
+/// before the picture, "blow": true throws every part off, "wait" is the time until the parts lie still.
 public static class CarShots
 {
-    [Serializable] class Shot { public string car = "nexia2", view = "chase", name = ""; public float[] paint; public int lamps = 0, lod = -1; public string plate = "01A274KB"; public float dust = 0.2f; public float[] pos, look; public float fov = 0f; public float door = 0f, steer = 0f, bump = 0f, turn = 0f; public bool taken; }
+    [Serializable] class Shot { public string car = "nexia2", view = "chase", name = ""; public float[] paint; public int lamps = 0, lod = -1; public string plate = "01A274KB"; public float dust = 0.2f; public float[] pos, look; public float fov = 0f; public float door = 0f, steer = 0f, bump = 0f, turn = 0f, wait = 3f; public bool taken, blow; public CrashedCar.Knock[] hits; }
     [Serializable] class Job { public string scene = "Assets/Scenes/Showroom.unity", @out = "Shots"; public int width = 1200, height = 600, quality = 0; public Shot[] shots; }
 
     /// Prefabs, showroom and pictures in one start of Unity.
@@ -54,7 +55,9 @@ public static class CarShots
             rig.lod.ForceLOD(s.lod);
             rig.SetLamps(Lamps.None); rig.SetPaint(s.paint != null && s.paint.Length > 2 ? new Color(s.paint[0], s.paint[1], s.paint[2]) : new Color(0.86f, 0.87f, 0.86f)); rig.SetLamps((Lamps)s.lamps);
             rig.GetComponent<CarLook>().Set(s.plate, s.dust);
-            rig.SetDoor(s.door); rig.TurnSteeringWheel(s.steer * 14f); rig.SetInside(s.view.StartsWith("eye"));
+            CarDamage hurt = s.blow || s.hits != null && s.hits.Length > 0 ? CrashedCar.Crash(rig.GetComponent<CarController>(), s.hits, s.wait, s.blow) : null;
+            if (!hurt) rig.SetDoor(s.door);
+            rig.TurnSteeringWheel(s.steer * 14f); rig.SetInside(s.view.StartsWith("eye"));
             for (int q = 0; q < 4; q++) rig.PoseWheel(q, s.bump, q < 2 ? s.steer : 0f, s.turn);
             var b = rig.bounds; float half = b.size.z * 0.5f, h = b.size.y, w = b.size.x * 0.5f; Vector3 mid = new Vector3(0, h * 0.46f, b.center.z), p, l; float f;
             switch (s.view)
@@ -83,6 +86,7 @@ public static class CarShots
             cam.fieldOfView = s.fov > 0 ? s.fov : f;
             go.transform.position = rig.transform.TransformPoint(p); go.transform.LookAt(rig.transform.TransformPoint(l));
             ShotTool.Capture(cam, job.width, job.height, Path.Combine(job.@out, (s.name != "" ? s.name : s.car + "_" + s.view) + ".png"));
+            if (hurt) { hurt.Repair(); CarDebris.Sweep(); }
             rig.lod.ForceLOD(-1); rig.SetDoor(0f); rig.TurnSteeringWheel(0f); rig.SetInside(false);
             for (int q = 0; q < 4; q++) rig.PoseWheel(q, 0f, 0f, 0f);
         }

@@ -9,9 +9,9 @@
   <ItemGroup>
     <Compile Include="*.cs" />
     <Compile Include="$(A)Scripts/CarController.cs;$(A)Scripts/ChaseCamera.cs;$(A)Scripts/UI/Settings.cs" />
-    <Compile Include="$(A)Scripts/Core/CarRig.cs;$(A)Scripts/Core/CabinGauges.cs;$(A)Scripts/Core/CarSpec.cs;$(A)Scripts/Core/CarRegistry.cs;$(A)Scripts/Core/Game.cs;$(A)Scripts/Core/GameInput.cs;$(A)Scripts/Core/ICar.cs;$(A)Scripts/Core/Layers.cs;$(A)Scripts/Core/Plates.cs;$(A)Scripts/Core/Sfx.cs;$(A)Scripts/Core/Surface.cs;$(A)Scripts/Core/Surfaces.cs" />
-    <Compile Include="$(A)Scripts/Vehicles/*.cs" Exclude="$(A)Scripts/Vehicles/CarDamage.cs;$(A)Scripts/Vehicles/CarEffect*.cs;$(A)Scripts/Vehicles/CrashEffects.cs;$(A)Scripts/Vehicles/SkidMarks.cs;$(A)Scripts/Vehicles/LegacyTouch.cs;$(A)Scripts/Vehicles/TestDrive.cs" />
+    <Compile Include="$(A)Scripts/Core/CarRig.cs;$(A)Scripts/Core/CarParts.cs;$(A)Scripts/Core/CabinGauges.cs;$(A)Scripts/Core/CarSpec.cs;$(A)Scripts/Core/CarRegistry.cs;$(A)Scripts/Core/Game.cs;$(A)Scripts/Core/GameInput.cs;$(A)Scripts/Core/ICar.cs;$(A)Scripts/Core/Layers.cs;$(A)Scripts/Core/Plates.cs;$(A)Scripts/Core/Sfx.cs;$(A)Scripts/Core/Surface.cs;$(A)Scripts/Core/Surfaces.cs" />
+    <Compile Include="$(A)Scripts/Vehicles/*.cs" Exclude="$(A)Scripts/Vehicles/CarDamage.cs;$(A)Scripts/Vehicles/CarPieces.cs;$(A)Scripts/Vehicles/CarDebris*.cs;$(A)Scripts/Vehicles/PieceLook.cs;$(A)Scripts/Vehicles/CarEffect*.cs;$(A)Scripts/Vehicles/CrashEffects.cs;$(A)Scripts/Vehicles/SkidMarks.cs;$(A)Scripts/Vehicles/LegacyTouch.cs;$(A)Scripts/Vehicles/TestDrive.cs" />
     <Compile Include="$(A)Editor/Vehicles/CarSpecLibrary.cs;$(A)Editor/Vehicles/CarFactory.cs" />
-    <Compile Include="$(A)Tests/EditMode/Vehicles/*.cs" Exclude="$(A)Tests/EditMode/Vehicles/CarDamageTests.cs;$(A)Tests/EditMode/Vehicles/CarPrefabTests.cs" />
+    <Compile Include="$(A)Tests/EditMode/Vehicles/*.cs" Exclude="$(A)Tests/EditMode/Vehicles/CarDamageTests.cs;$(A)Tests/EditMode/Vehicles/CarPiecesTests.cs;$(A)Tests/EditMode/Vehicles/CarPrefabTests.cs" />
   </ItemGroup>
 </Project>

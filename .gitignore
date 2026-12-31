@@ -53,3 +53,7 @@ desktop.ini
 /Tools/sim/obj/
 /Tools/sim/bin/
 __pycache__/
+
+# Cut out of the car models by Unity (CarPieceBuilder) whenever the car prefabs are made
+/Game/Assets/Cars/Pieces/
+/Game/Assets/Cars/Pieces.meta

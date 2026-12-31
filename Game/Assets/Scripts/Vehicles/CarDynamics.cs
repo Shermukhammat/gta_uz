@@ -52,6 +52,7 @@ public class Wheel
     public float skid;                // 0 rolling .. 1 sliding
     public Vector3 patch;             // world point where the tyre touches
     public bool grounded;
+    public float whole = 1f;          // grip left after a crash knocked it
 
     // tyre twist (m), wheel frame. This is the "spring" of the tyre: it gives the delay when a force builds up,
     // and it holds the car still on a hill.
@@ -113,6 +114,7 @@ public class CarDynamics
     public static float HelpFor(CarSpec s) => Mathf.Lerp(1.9f, 1.3f, (s.mass - 2500f) / 8000f);
 
     CarSpec spec;
+    public float airDrag = 1f;        // more than 1 when parts of the body are missing
     float drag, clutchMax, held, behindClutch, restart, shudder;
     int drivenCount;
     bool rearDriven, byHand, ignition;
@@ -339,7 +341,7 @@ public class CarDynamics
         AntiRoll(wheels[0], wheels[1], spec.antiRollFront, still);
         AntiRoll(wheels[2], wheels[3], spec.antiRollRear, still);
 
-        Vector3 force = vel * (-drag * vel.magnitude), torque = Vector3.zero;
+        Vector3 force = vel * (-drag * airDrag * vel.magnitude), torque = Vector3.zero;
         for (int i = 0; i < 4; i++) if (wheels[i].grounded) Tyre(wheels[i], h, ref force, ref torque);
 
         Driveline(h);
@@ -398,7 +400,7 @@ public class CarDynamics
         float arms = (w.sidePrev + other.sidePrev) * lean * w.rollCentre / track;
         float load = Mathf.Max(0f, w.load + (w.left ? arms : -arms));
 
-        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load * boost;
+        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load * boost * w.whole;
         float g = rho > 1e-3f ? TyreModel.Curve(rho, w.contact.loose) * most / rho : TyreModel.Stiffness(w.contact.loose) * most;
         float fx = -g * sx, fy = -g * sy;
 

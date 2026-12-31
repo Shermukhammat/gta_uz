@@ -6,210 +6,409 @@
  "quality": 0,
  "shots": [
   {
-   "car": "cobalt",
-   "view": "eye",
+   "car": "nexia2",
+   "view": "front34",
    "paint": [
-    0.86,
-    0.87,
-    0.86
+    0.1,
+    0.16,
+    0.34
    ],
    "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "cobalt_taken_eye"
+   "name": "nexia2_crash45",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 45
+    }
+   ]
+  },
+  {
+   "car": "nexia2",
+   "view": "front34r",
+   "paint": [
+    0.1,
+    0.16,
+    0.34
+   ],
+   "dust": 0.1,
+   "name": "nexia2_crash75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0.35,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
+  },
+  {
+   "car": "nexia2",
+   "view": "front",
+   "paint": [
+    0.1,
+    0.16,
+    0.34
+   ],
+   "dust": 0.1,
+   "name": "nexia2_front75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
+  },
+  {
+   "car": "nexia2",
+   "view": "rear34",
+   "paint": [
+    0.1,
+    0.16,
+    0.34
+   ],
+   "dust": 0.1,
+   "name": "nexia2_rear60",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      -9
+     ],
+     "into": [
+      0,
+      0,
+      1
+     ],
+     "kmh": 60
+    }
+   ]
+  },
+  {
+   "car": "nexia2",
+   "view": "side",
+   "paint": [
+    0.1,
+    0.16,
+    0.34
+   ],
+   "dust": 0.1,
+   "name": "nexia2_side50",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      -9,
+      0.7,
+      0.1
+     ],
+     "into": [
+      1,
+      0,
+      0
+     ],
+     "kmh": 50
+    }
+   ]
   },
   {
    "car": "nexia2",
    "view": "eye",
    "paint": [
-    0.86,
-    0.87,
-    0.86
+    0.1,
+    0.16,
+    0.34
    ],
    "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "nexia2_taken_eye"
+   "name": "nexia2_eye75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
   },
   {
-   "car": "nexia1",
-   "view": "eye",
+   "car": "spark",
+   "view": "front34",
    "paint": [
-    0.86,
-    0.87,
-    0.86
+    0.62,
+    0.1,
+    0.09
    ],
    "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "nexia1_taken_eye"
+   "name": "spark_crash45",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 45
+    }
+   ]
   },
   {
-   "car": "nexia3",
-   "view": "eye",
+   "car": "spark",
+   "view": "front34r",
    "paint": [
-    0.86,
-    0.87,
-    0.86
+    0.62,
+    0.1,
+    0.09
    ],
    "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "nexia3_taken_eye"
+   "name": "spark_crash75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0.35,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
+  },
+  {
+   "car": "spark",
+   "view": "front",
+   "paint": [
+    0.62,
+    0.1,
+    0.09
+   ],
+   "dust": 0.1,
+   "name": "spark_front75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
+  },
+  {
+   "car": "spark",
+   "view": "rear34",
+   "paint": [
+    0.62,
+    0.1,
+    0.09
+   ],
+   "dust": 0.1,
+   "name": "spark_rear60",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      -9
+     ],
+     "into": [
+      0,
+      0,
+      1
+     ],
+     "kmh": 60
+    }
+   ]
+  },
+  {
+   "car": "spark",
+   "view": "side",
+   "paint": [
+    0.62,
+    0.1,
+    0.09
+   ],
+   "dust": 0.1,
+   "name": "spark_side50",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      -9,
+      0.7,
+      0.1
+     ],
+     "into": [
+      1,
+      0,
+      0
+     ],
+     "kmh": 50
+    }
+   ]
   },
   {
    "car": "spark",
    "view": "eye",
    "paint": [
-    0.86,
-    0.87,
-    0.86
+    0.62,
+    0.1,
+    0.09
    ],
    "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "spark_taken_eye"
-  },
-  {
-   "car": "onix",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "onix_taken_eye"
-  },
-  {
-   "car": "tracker",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "tracker_taken_eye"
-  },
-  {
-   "car": "equinox",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "equinox_taken_eye"
-  },
-  {
-   "car": "malibu2",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "malibu2_taken_eye"
-  },
-  {
-   "car": "damas",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "damas_taken_eye"
-  },
-  {
-   "car": "gentra",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "gentra_taken_eye"
-  },
-  {
-   "car": "lacetti",
-   "view": "eye",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lod": -1,
-   "taken": true,
-   "name": "lacetti_taken_eye"
-  },
-  {
-   "car": "nexia2",
-   "view": "eyeleft",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1
-  },
-  {
-   "car": "nexia2",
-   "view": "eyeright",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1
+   "name": "spark_eye75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
   },
   {
    "car": "cobalt",
-   "view": "eyeleft",
+   "view": "front34",
    "paint": [
     0.86,
     0.87,
     0.86
    ],
-   "dust": 0.1
+   "dust": 0.1,
+   "name": "cobalt_crash45",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 45
+    }
+   ]
   },
   {
    "car": "cobalt",
-   "view": "eyeright",
+   "view": "front34r",
    "paint": [
     0.86,
     0.87,
     0.86
    ],
-   "dust": 0.1
+   "dust": 0.1,
+   "name": "cobalt_crash75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0.35,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
   },
   {
    "car": "cobalt",
-   "view": "tail",
+   "view": "front",
    "paint": [
     0.86,
     0.87,
     0.86
    ],
-   "dust": 0.1
+   "dust": 0.1,
+   "name": "cobalt_front75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
   },
   {
    "car": "cobalt",
@@ -219,17 +418,24 @@
     0.87,
     0.86
    ],
-   "dust": 0.1
-  },
-  {
-   "car": "cobalt",
-   "view": "lamp",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1
+   "dust": 0.1,
+   "name": "cobalt_rear60",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      -9
+     ],
+     "into": [
+      0,
+      0,
+      1
+     ],
+     "kmh": 60
+    }
+   ]
   },
   {
    "car": "cobalt",
@@ -239,29 +445,51 @@
     0.87,
     0.86
    ],
-   "dust": 0.1
+   "dust": 0.1,
+   "name": "cobalt_side50",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      -9,
+      0.7,
+      0.1
+     ],
+     "into": [
+      1,
+      0,
+      0
+     ],
+     "kmh": 50
+    }
+   ]
   },
   {
    "car": "cobalt",
-   "view": "rear",
+   "view": "eye",
    "paint": [
     0.86,
     0.87,
     0.86
    ],
-   "dust": 0.1
-  },
-  {
-   "car": "cobalt",
-   "view": "front34",
-   "paint": [
-    0.5,
-    0.52,
-    0.54
-   ],
    "dust": 0.1,
-   "lod": 1,
-   "name": "cobalt_traffic"
+   "name": "cobalt_eye75",
+   "lod": 0,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 75
+    }
+   ]
   },
   {
    "car": "nexia2",
@@ -272,470 +500,75 @@
     0.86
    ],
    "dust": 0.1,
-   "lod": 1,
-   "name": "nexia2_traffic"
-  },
-  {
-   "car": "onix",
-   "view": "tail",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lamps": 0
-  },
-  {
-   "car": "nexia1",
-   "view": "tail",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lamps": 0
-  },
-  {
-   "car": "gentra",
-   "view": "tail",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lamps": 0
-  },
-  {
-   "car": "lacetti",
-   "view": "tail",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lamps": 0
-  },
-  {
-   "car": "malibu2",
-   "view": "tail",
-   "paint": [
-    0.86,
-    0.87,
-    0.86
-   ],
-   "dust": 0.1,
-   "lamps": 0
-  },
-  {
-   "car": "nexia1",
-   "view": "free",
-   "name": "nexia1_wheels0",
+   "name": "nexia2_blow",
    "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
+   "blow": true
   },
   {
-   "car": "nexia1",
-   "view": "free",
-   "name": "nexia1_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
+   "car": "spark",
+   "view": "rear34",
+   "paint": [
+    0.62,
+    0.1,
+    0.09
    ],
-   "look": [
-    0,
-    0.55,
-    -1.0
+   "dust": 0.1,
+   "name": "spark_blow",
+   "lod": 0,
+   "blow": true
+  },
+  {
+   "car": "nexia2",
+   "view": "front34",
+   "paint": [
+    0.86,
+    0.87,
+    0.86
+   ],
+   "dust": 0.1,
+   "name": "nexia2_crash60_lod1",
+   "lod": 1,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 60
+    }
    ]
   },
   {
    "car": "nexia2",
-   "view": "free",
-   "name": "nexia2_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
+   "view": "front34",
+   "paint": [
+    0.86,
+    0.87,
+    0.86
    ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "nexia2",
-   "view": "free",
-   "name": "nexia2_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "nexia3",
-   "view": "free",
-   "name": "nexia3_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "nexia3",
-   "view": "free",
-   "name": "nexia3_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "cobalt",
-   "view": "free",
-   "name": "cobalt_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "cobalt",
-   "view": "free",
-   "name": "cobalt_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "gentra",
-   "view": "free",
-   "name": "gentra_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "gentra",
-   "view": "free",
-   "name": "gentra_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "lacetti",
-   "view": "free",
-   "name": "lacetti_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "lacetti",
-   "view": "free",
-   "name": "lacetti_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "spark",
-   "view": "free",
-   "name": "spark_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "spark",
-   "view": "free",
-   "name": "spark_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "onix",
-   "view": "free",
-   "name": "onix_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "onix",
-   "view": "free",
-   "name": "onix_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "malibu2",
-   "view": "free",
-   "name": "malibu2_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "malibu2",
-   "view": "free",
-   "name": "malibu2_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "damas",
-   "view": "free",
-   "name": "damas_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "damas",
-   "view": "free",
-   "name": "damas_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "tracker",
-   "view": "free",
-   "name": "tracker_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "tracker",
-   "view": "free",
-   "name": "tracker_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "equinox",
-   "view": "free",
-   "name": "equinox_wheels0",
-   "lod": 0,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
-   ]
-  },
-  {
-   "car": "equinox",
-   "view": "free",
-   "name": "equinox_wheels1",
-   "lod": 1,
-   "dust": 0.3,
-   "pos": [
-    -3.0,
-    0.8,
-    -5.6
-   ],
-   "look": [
-    0,
-    0.55,
-    -1.0
+   "dust": 0.1,
+   "name": "nexia2_crash60_lod2",
+   "lod": 2,
+   "hits": [
+    {
+     "at": [
+      0,
+      0.55,
+      9
+     ],
+     "into": [
+      0,
+      0,
+      -1
+     ],
+     "kmh": 60
+    }
    ]
   }
  ]

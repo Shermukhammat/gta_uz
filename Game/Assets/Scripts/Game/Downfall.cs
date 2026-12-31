@@ -27,12 +27,13 @@ public class Downfall : MonoBehaviour
     {
         busy = true;
         Arsenal.Away();
+        SlowTime.Locked = true;
         float t = 0f;
         while (t < 1.1f) { t += Time.unscaledDeltaTime; Time.timeScale = Mathf.Lerp(1f, 0.35f, t); yield return null; }
         hud.ShowEnd(title, detail);
         Sfx.Play2D(takeGuns ? "caught" : "down");
         yield return new WaitForSecondsRealtime(3.2f);
-        Time.timeScale = 1f;
+        Time.timeScale = 1f; SlowTime.Locked = false;
         Vector3 place = home.position; float yaw = home.eulerAngles.y;
         if (Nearest(to, out var p)) { place = p.pos; yaw = p.yaw; }
         Before?.Invoke();
