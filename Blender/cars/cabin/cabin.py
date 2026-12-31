@@ -218,6 +218,7 @@ def wheel(C):
     rings=[(1.0,dz+.016),(1.03,dz-.006),(.97,dz-.020),(.80,dz-.028),(.45,dz-.032),(.02,dz-.033)];P=np.array([[(*(shape[i]*k),z) for k,z in rings] for i in range(m+1)]);B.add(quads(P),C.get('padcell',27),face=(0,0,-2),crease=50)
     round_pic(B,(0,C.get('mark',0),dz-.0342),(0,0,-1),.0235,'wheel_mark',(32,32),31.5,24);lathe(B,(0,C.get('mark',0),dz-.0335),(0,0,-1),[(.0262,-.001),(.0252,.0016),(.0233,.0008)],[40,40],24)
     for sx in(-1,1):                          # switches beside the pad
+        if C.get('balls'): lathe(B,(sx*(w+.030),.002,dz*.62-.006),(0,0,-1),[(.0125,-.004),(.0120,.002),(.0095,.002),(.0085,.006),(.0055,.0095),(0,.0105)],[33,41,33,33,33],16)
         if C.get('switches',True):
             for j in range(3): rbox(B,(sx*(w+.020),.012-j*.017+C.get('swy',0),dz*.55-.008),(.020,.0125,.008),41 if j!=1 else 33,.003)
     return B
@@ -282,6 +283,9 @@ def console(B,C):
     for z,y in zip(Z,Y):P.append([(-w,yf+.02,z),(-w,y-.022,z),(-w+.006,y-.006,z),(-w+.024,y,z),(w-.024,y,z),(w-.006,y-.006,z),(w,y-.022,z),(w,yf+.02,z)])
     P=np.array(P);B.add(quads(P),k,away=(0,yf,(z0+C['conback'])/2),crease=50);B.add([[P[-1,0],P[-1,i],P[-1,i+1]] for i in range(1,7)],k,face=(0,top,-3))
     if C.get('lever')=='manual': manual(B,C)
+    if C.get('lever')=='none':
+        for i in(-1,1): q=V3(i*.040,top+.002,-.055);lathe(B,q,(0,1,0),[(.037,.002),(.037,.005),(.033,.005),(.032,-.001)],[33,33,6],20);lathe(B,q+V3(0,.001,0),(0,1,0),[(.032,0),(0,0)],[6],18)
+        rbox(B,(0,top+.012,C['conback']+.105),(.170,.045,.230),41,.014,None,2);return
     n=unit(V3(0,1,.10 if C['contop']<y0 else .02));c=V3(0,top+.0085,zg)
     if C.get('lever')=='manual': return hand(B,C)
     rbox(B,c-V3(0,.004,0),(.088,.012,.185),27,.005,tilt(4));pic(B,c+n*.0035,n,.074,.165,'gate',up=(0,0,1))
@@ -296,7 +300,7 @@ def manual(B,C):
     """silver surround from the middle of the dashboard down to the gear lever, leather boot, lever with a silver top"""
     from panel import panel,well,smooth_line,offset
     y0,z0=C['stackend'];zg=C['gear'];top=C['contop'];a=V3(0,y0+.018,z0-.012);b=V3(0,top+.020,zg-.105);L=np.linalg.norm(b-a);t=(b-a)/L;R=np.stack([V3(1,0,0),-t,np.cross(V3(1,0,0),-t)],1);P=Bag();o=smooth_line([(-.104,0,.004),(-.070,-L,.016),(.070,-L,.016),(.104,0,.004)],4);q=smooth_line([(-.062,-L*.40,.020),(-.053,-L*.945,.020),(.053,-L*.945,.020),(.062,-L*.40,.020)],4);f=lambda x,y:.010*np.sin(np.clip(-y/L,0,1)*np.pi)**1+0*x
-    panel(P,o,[q],f,33,back=.05,edge=.005,look=(0,-.1,-3));well(P,q,f,.016,41,33,.004);P.add(np.array([[(*q[0],.016),(*q[i],.016),(*q[i+1],.016)] for i in range(1,len(q)-1)])+V3(0,0,.004),41,face=(0,-.1,-3));P.move(R,a);B.join(P)
+    panel(P,o,[q],f,C.get('surround',33),back=.05,edge=.005,look=(0,-.1,-3));well(P,q,f,.016,41,C.get('surround',33),.004);P.add(np.array([[(*q[0],.016),(*q[i],.016),(*q[i+1],.016)] for i in range(1,len(q)-1)])+V3(0,0,.004),41,face=(0,-.1,-3));P.move(R,a);B.join(P)
     c=V3(0,top+.012,zg-.018);n=unit(V3(0,1,-.12));m=26;rows=[]                                  # boot: folds that run around it, more square below
     for i,(r,h) in enumerate([(.058,.0),(.055,.012),(.046,.024),(.047,.032),(.035,.044),(.037,.053),(.026,.066),(.028,.074),(.018,.088),(.0135,.100)]):
         th=np.linspace(0,2*np.pi,m+1);sq=2+2.2*(1-i/9);e=2/sq;x=np.sign(np.cos(th))*np.abs(np.cos(th))**e;y=np.sign(np.sin(th))*np.abs(np.sin(th))**e;w=1+.05*np.sin(th*7+i*2.1)*(.3 if i in(0,9) else 1);rows.append(np.c_[x*r*.88*w,np.full(m+1,h)+.004*np.sin(th*3+i),y*r*1.15*w])
@@ -383,4 +387,5 @@ def build_keep(A,id_):
     save(sh,id_)
     x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['wheelHub']=x(new);J['driverEye']=x(K_['eye']);J['needles']=nd;J['oldInside']=True;json.dump(J,open(sh.dir+id_+'.json','w'));print('  triangles',{o.name:len(o.data.polygons) for o in O})
 if __name__=='__main__':
+    import n1,co,ge,on,da,ti,te,std
     for i in sys.argv[2:]: (build_keep if i in cars.KEEP else build)(sys.argv[1],i)

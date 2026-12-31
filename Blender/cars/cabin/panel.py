@@ -34,3 +34,9 @@ def panel(B,outline,holes,zf,cell_,back=.03,edge=.004,rim=None,step=.03,look=(0,
 def well(B,hole,zf,depth,cell_,rim=None,edge=.004,taper=0.):
     """walls of a hole: a round lip and the sides that go in (depth = metres or f(x, y) = z of the bottom)"""
     h=hole;q=offset(h,-edge*.7);q2=offset(h,-edge);q3=offset(h,-edge-taper);a=lift(h,zf);b=lift(q,zf)+V3(0,0,edge*.35);c=lift(q2,zf)+V3(0,0,edge);d=lift(q3,depth if callable(depth) else (lambda x,y:zf(x,y)+depth));P=np.stack([a,b,c,d],1);P=np.concatenate([P,P[:1]]);m=lift(h.mean(0)[None],zf)[0]+V3(0,0,-.05);r=cell_ if rim is None else rim;B.add(quads(P),spread([r,r,cell_],len(P)),face=m,crease=50)
+
+def wooduv(T,box=(270,522,474,556),per=None):
+    """places flat triangles (n,3,2) on the picture of wood"""
+    lo,hi=T.reshape(-1,2).min(0),T.reshape(-1,2).max(0);w=max(per or .55,hi[0]-lo[0]);h=max(hi[1]-lo[1],.001);u=(T[...,0]-lo[0])/w;v=(T[...,1]-lo[1])/h;x0,y0,x1,y1=box;return np.stack([(x0+1.5+u*(x1-x0-3))/1024,1-(y1-1.5-v*(y1-y0-3))/1024],-1)
+def woodpanel(B,outline,holes,zf,back=.006,edge=.002,rim=41,look=(0,1.0,-2)):
+    T=sheet(outline,holes,.04);B.add(lift(T,zf),uv=wooduv(T),face=look,crease=40);o=outline;q=offset(o,edge);P=np.stack([lift(o,zf),lift(q,zf)+V3(0,0,edge),lift(q,zf)+V3(0,0,back)],1);P=np.concatenate([P,P[:1]]);B.add(quads(P),spread([rim]*2,len(P)),away=lift(o.mean(0)[None],zf)[0]+V3(0,0,.02),crease=50)

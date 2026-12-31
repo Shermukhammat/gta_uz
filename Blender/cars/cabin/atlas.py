@@ -8,7 +8,7 @@ S=4
 CELLS={27:((74,75,79),0,0,.26),28:((104,105,108),0,0,.30),29:((150,150,147),0,0,.28),30:((186,184,178),0,0,.05),31:((56,58,64),0,0,.05),32:((116,118,124),0,0,.05),
  33:((190,193,197),.22,0,.55),34:((50,50,53),0,0,.02),35:((128,126,120),0,0,.10),36:((12,12,14),0,0,.92),37:((255,92,30),0,1,.3),38:((168,160,146),0,0,.10),39:((92,30,34),0,0,.12),40:((214,216,220),.75,0,.86),41:((36,37,40),0,0,.40)}
 # pictures: name -> box in the atlas (x0,y0,x1,y1)
-BOX=dict(dial_spark=(612,564,804,756),lcd_spark=(812,564,956,664),gate=(964,564,1020,692),dials_n2=(2,772,432,922),radio_spark=(440,772,668,908),clima_spark=(440,914,668,984),
+BOX=dict(wood=(270,522,474,556),wood_oak=(936,464,1020,556),radio_o1=(4,484,232,554),clima_o1=(4,560,232,642),dial_spark=(612,564,804,756),lcd_spark=(812,564,956,664),gate=(964,564,1020,692),dials_n2=(2,772,432,922),radio_spark=(440,772,668,908),clima_spark=(440,914,668,984),
  radio_n2=(676,772,904,842),clima_n2=(676,848,904,930),vent=(912,772,1020,856),vent_round=(936,4,1020,88),speaker=(936,94,1020,178),windows=(936,184,1020,226),mirror=(2,928,178,976),
  clus_tracker=(480,184,928,368),screen_map=(268,560,592,752),digits=(4,4,290,44),clus_cobalt=(4,48,424,190),clus_gentra=(4,194,444,338),clus_nexia1=(4,342,444,476),clus_modern=(478,4,930,154),clus_damas=(480,372,700,482),radio_2din=(704,372,932,490),radio_n1=(480,494,708,550),clima_slide=(712,494,932,550),
  seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),seat_n2=(204,664,264,760),air_n2=(676,935,836,997),audio_n2=(840,935,948,997),hazard=(956,937,982,959),wheel_mark=(936,392,1000,456))
@@ -209,6 +209,34 @@ def main(A):
         else:
             for i in range(13):p.rect(i*8,0,i*8+3,96,l1);p.rect(i*8+4.6,0,i*8+5.6,96,l2)
         p.a=ImageChops.overlay(p.a,Image.merge('RGB',(im,im,im)));p.save()
+    # ---- Legenda 1 after photos: speedometer in the middle, temperature on the left, fuel on the right; heater with three knobs; cassette radio
+    p=Pic('clus_nexia1',(24,22,21),.5);g=(236,236,230);arc=lambda x,y,r,a,b,c,w:p.on(lambda d,f:d.arc(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),a-90,b-90,fill=f,width=int(w*S)),c,.7)
+    p.rect(8,14,134,112,(17,16,16),24);p.rect(306,14,432,112,(17,16,16),24);p.disc(220,84,82,(17,16,16));p.rect(138,112,302,134,(24,22,21));p.rect(8,114,432,130,(15,14,14),6)
+    for i in range(41):
+        a=-90+202*i/40;big=i%4==0;p.line([P(220,84,64 if big else 69,a),P(220,84,76,a)],g,2.2 if big else 1.2,glow=.8)
+        if big: x,y=P(220,84,51,a);p.text(x,y,str(i*5),13.5,g,.85)
+    p.text(172,106,'km/h',9,g,.7,'Medium');p.rect(196,58,244,69,(8,8,8),1);p.text(220,63.5,'138630',11,(214,210,196),.6);p.rect(204,92,238,102,(8,8,8),1);p.text(221,97,'406',9.5,(214,210,196),.6)
+    for px,py,l0,l1,a0,a1,an,hot in((92,92,'C','H',-78,8,-40,1),(348,92,'F','E',-8,78,40,1)):
+        arc(px,py,56,a0,a1,g,1.6);n_=1 if px<200 else 0
+        for i in range(5): a=a0+(a1-a0)*i/4;p.line([P(px,py,48,a),P(px,py,57,a)],(230,50,36) if i==4 else g,2.2,glow=.8)
+        x,y=P(px,py,66,a0-4 if px>200 else a0-12);p.text(x+(6 if px>200 else 0),y+4,l0,11,g,.8);x,y=P(px,py,66,a1+(12 if px<200 else 10));p.text(x,y,l1,11,g,.8);p.line([(px,py),P(px,py,46,an)],g,2.4,glow=.8);p.disc(px,py,5,(60,58,56))
+    p.poly([(150,24),(160,17),(160,31)],(20,90,40),glow=.1);p.poly([(290,24),(280,17),(280,31)],(20,90,40),glow=.1)
+    for x,c in((80,(120,60,10)),(98,(110,16,12)),(116,(110,16,12)),(134,(110,16,12)),(360,(110,16,12))): p.rect(x-5,118,x+5,126,c,2,glow=.12)
+    p.save()
+    p=Pic('clima_o1',(40,41,44),.35);p.frame(1,1,227,81,(24,24,26),1.4,3);BL,RD=(70,150,190),(200,60,50)
+    for cx,r in((38,31),(114,33),(190,33)): p.disc(cx,50,r-6,(20,20,22))
+    for i,t in enumerate(('0','1','2','3','4')): x,y=P(38,50,33,-60+38*i);p.disc(x,y,5,(26,27,29));p.text(x,y,t,7,W,.5)
+    for i in range(5): x,y=P(114,50,35,-80+40*i);p.disc(x,y,5,(26,27,29));p.disc(x,y,1.6,W,glow=.5)
+    for i in range(7): a=-105+35*i;p.line([P(190,50,30,a-12),P(190,50,30,a+12)],(BL,BL,(150,170,180),W,(210,150,140),RD,RD)[i],3.4,glow=.35)
+    p.rect(8,5,30,14,(20,20,22),4);p.disc(14,9.5,1.4,(230,150,40),glow=.5);p.rect(52,5,76,14,(20,20,22),4);p.save()
+    p=Pic('radio_o1',(20,20,21),.6);p.frame(1,1,227,69,(56,57,60),1.2,2);p.rect(84,6,222,30,(12,12,13),2);p.rect(106,10,184,26,(6,6,7),1);p.text(145,18,'AUTO REVERSE',7,(190,192,196),.3,'Medium');p.rect(90,9,100,27,(150,152,156),1,metal=.5)
+    for x in(192,206): p.rect(x,10,x+12,24,(170,172,176),1,metal=.5)
+    for x,t in((60,'AM/FM'),): p.rect(60,7,80,17,(36,37,39),2);p.text(70,12,'AM',6.5,W,.5);p.rect(60,20,80,30,(36,37,39),2);p.text(70,25,'BAND',6,W,.5)
+    p.rect(60,35,80,64,(36,37,39),3);p.text(70,50,'TUN',7,W,.5)
+    for i in range(3): p.rect(86+i*23,38,107+i*23,62,(38,39,41),2);p.text(96+i*23,45,str(i+1),8.5,W,.5)
+    p.rect(160,37,220,63,(12,12,13),2);p.rect(166,41,214,59,(112,112,92),1,glow=.06,smooth=.9);p.text(190,50,'101.5',13,(28,30,20),0)
+    for x in(16,42): p.disc(x,12,5,(44,45,48))
+    p.disc(29,44,20,(32,33,35));p.save()
     p=Pic('seat_n2',(54,54,58),.05)                     # dark cloth with a fine grid and one seam
     for y in range(0,96,3):
         for x in range(0,60,3): p.rect(x+.3+(y//3%2)*.8,y+.3,x+1.7+(y//3%2)*.8,y+1.8,(86,86,91))
@@ -218,6 +246,11 @@ def main(A):
     p=Pic('lights',(24,24,26),.6);p.disc(42,42,34,(10,10,11));p.disc(42,42,30,(60,61,64),metal=.4,smooth=.5);p.line([P(42,42,10,-30),P(42,42,27,-30)],W,3,glow=.7);p.rect(90,16,136,38,(46,47,50),3);p.rect(90,46,136,68,(46,47,50),3);p.text(113,27,'0  1  2',12,W,.6,'Medium');p.text(113,57,'FOG',12,W,.6,'Medium');p.save()
     p=Pic('pedal',(18,18,19),.2);[p.rect(5,6+i*11,35,11+i*11,(46,46,48),2) for i in range(5)];p.save()
     p=Pic('grain',(74,75,79),.26);p.a=ImageChops.overlay(p.a,Image.merge('RGB',[im.resize((84*S,84*S))]*3));p.save()
+    p=Pic('wood',(98,44,22),.86);import numpy as np;h_,w_=p.a.height,p.a.width;yy,xx=np.mgrid[0:h_,0:w_]/h_;rs=np.random.RandomState(4);u=yy*2.2+.35*np.sin(xx*1.9)+.22*np.sin(xx*4.3+yy*3)
+    for _ in range(9): cx,cy,r_=rs.rand()*w_/h_,rs.rand(),.10+.16*rs.rand();u+=.9*np.exp(-(((xx-cx)/r_)**2+((yy-cy)/r_/.8)**2))
+    t_=.5+.5*np.sin(u*9+.9*np.sin(xx*7+yy*5)+.8*np.sin(xx*17-yy*9));t_=(.34*t_+.66*np.asarray(Image.fromarray((rs.rand(h_//3,w_//10)*255).astype('uint8')).resize((w_,h_),3))/255.)[...,None];p.a=Image.fromarray((np.array([58,20,10])*(1-t_)+np.array([150,74,34])*t_).astype('uint8'));p.save()
+    p=Pic('wood_oak',(150,116,84),.30);h_,w_=p.a.height,p.a.width;yy,xx=np.mgrid[0:h_,0:w_]/h_;rs=np.random.RandomState(7);u=yy*5+.5*np.sin(xx*2.1+1)+.25*np.sin(xx*5.3+yy*4);t_=.5+.5*np.sin(u*8)
+    n_=np.asarray(Image.fromarray((rs.rand(h_,w_//40)*255).astype('uint8')).resize((w_,h_),3))/255.;t_=np.clip(.35*t_+.65*n_,0,1)[...,None];p.a=Image.fromarray((np.array([112,82,56])*(1-t_)+np.array([176,140,102])*t_).astype('uint8'));p.save()
     p=Pic('wheel_mark',(14,14,16),.9);p.ring(32,32,29,(200,203,208),3,metal=1,smooth=.9)
     for q in(1,-1):p.poly([(32+q*2,48),(32+q*20,20),(32+q*2,33)],(200,203,208),metal=1,smooth=.9);p.poly([(32+q*2,28),(32+q*20,17),(32+q*2,16)],(200,203,208),metal=1,smooth=.9)
     p.save()

@@ -21,22 +21,23 @@ def tree(P): return BVHTree.FromPolygons([tuple(p) for p in P.reshape(-1,3)],[(3
 # heights on the rear face: in the boot lid, in the bumper; extra places: (part, 'side'|'rear'|'front'|'top', a, b): side y,z  rear/front x,y  top x,z (both sides of the car)
 CAR=dict(
  nexia2=dict(boot=(.72,.85,.95),back=(.34,.45,.58)),
- nexia1=dict(boot=(.66,.75,.92),back=(.35,.45,.54),wide={BOOT:.625}),
+ nexia1=dict(boot=(.72,.85,.95),back=(.34,.45,.54)),
  gentra=dict(boot=(.66,.8,.95),back=(.36,.45,.52),more=[(BACK,'side',.45,-2.0),(BACK,'side',.55,-1.95),(REST,'side',.72,-1.75)]),
- lacetti=dict(boot=(.66,.8,.93),back=(.33,.45,.54),more=[(BACK,'side',.45,-1.9),(BACK,'side',.55,-1.85),(REST,'side',.72,-1.7)]),
- spark=dict(boot=(.74,.84,.95),back=(.3,.42,.58),more=[(REST,'side',.80,1.16),(REST,'side',.90,1.0),(FRONT,'side',.50,1.45),(FRONT,'side',.60,1.42),(FRONT,'side',.35,1.45),(BACK,'side',.60,-1.50),(BACK,'side',.68,-1.52),(BACK,'side',.45,-1.5),(FRONT,'front',.55,.55),(FRONT,'front',.62,.50),(FRONT,'front',.66,.58),(FRONT,'front',.60,.62)],zones=[(FRONT,(.30,.30,1.35),(1,.70,9),(HOOD,))]),
+ lacetti=dict(boot=(.66,.8,.95),back=(.36,.45,.52),more=[(BACK,'side',.45,-2.0),(BACK,'side',.55,-1.95),(REST,'side',.72,-1.75)]),
+ spark=dict(boot=(.74,.84,.95),back=(.3,.42,.58),more=[(REST,'side',.80,1.16),(REST,'side',.90,1.0),(FRONT,'side',.50,1.45),(FRONT,'side',.60,1.42),(FRONT,'side',.35,1.45),(BACK,'side',.60,-1.50),(BACK,'side',.68,-1.52),(BACK,'side',.45,-1.5),(FRONT,'front',.55,.55),(FRONT,'front',.62,.50),(FRONT,'front',.66,.58),(FRONT,'front',.60,.62)],zones=[(FRONT,(.30,.30,1.35),(1,.70,9),(HOOD,)),(BACK,(.45,.29,-9),(1,.60,-1.475),(REST,))]),
  tracker=dict(boot=(.80,.9,1.02),back=(.35,.5,.62),more=[(BACK,'side',.86,-1.86),(BACK,'side',.6,-1.85),(BACK,'side',.75,-1.75),(BACK,'rear',.73,.85),(BACK,'rear',.6,.6),(REST,'side',1.0,-1.55)]),
- equinox=dict(boot=(.72,.85,1.05),back=(.35,.5,.6),more=[(BACK,'side',.75,-1.85),(BACK,'side',.6,-1.9),(BACK,'side',.84,-1.98),(REST,'side',.95,-1.6)]),
+ equinox=dict(boot=(.72,.85,1.05),back=(.35,.5,.6),more=[(BACK,'side',.75,-1.85),(BACK,'side',.6,-1.9),(BACK,'side',.84,-1.98),(REST,'side',.95,-1.6)],zones=[(FRONT,(.6,.4,1.8),(1,.665,9),(REST,),True)]),
  nexia3=dict(boot=(.70,.8,.98),back=(.3,.42,.55),more=[(BACK,'side',.5,-1.95),(BACK,'side',.6,-1.95),(REST,'side',.85,-1.6)]),
- damas=dict(boot=(.62,.80,.95,1.08),back=(.40,.47),front=(.40,.47,.66),hood=False,zones=[(REST,(0,0,-9),(9,9,9),(FRONT,BACK,BOOT)),(FRONT,(0,.30,1.495),(1,.715,9),(REST,)),(BACK,(0,.30,-9),(1,.527,-1.52),(REST,)),(BACK,(.56,.30,-9),(1,.668,-1.485),(REST,)),(BOOT,(0,.525,-9),(.552,1.80,-1.38),(REST,)),(BOOT,(0,1.03,-9),(.606,1.80,-1.38),(REST,))],more=[(FRONT,'side',.55,1.40),(FRONT,'side',.45,1.32),(FRONT,'side',.66,1.35),(REST,'front',.0,1.0),(REST,'front',.3,1.05),(REST,'front',.2,.8),(REST,'side',.6,-.9),(REST,'side',.64,1.15),(REST,'side',.9,1.45),(BACK,'rear',.62,.60),(BACK,'side',.60,-1.72),(BACK,'side',.45,-1.72),(BOOT,'rear',.45,1.12),(BOOT,'rear',.52,.68),(REST,'side',.9,-1.6),(REST,'side',1.3,-1.6)]),
- cobalt=dict(boot=(.68,.8,.95),back=(.3,.45,.56)),
+ damas=dict(boot=(.62,.80,.95,1.08),back=(.40,.47),front=(.40,.47,.66),hood=False,zones=[(REST,(0,1.3,0),(.53,3,3),(DOORR,)),(REST,(0,0,-9),(9,9,9),(FRONT,BACK,BOOT)),(FRONT,(0,.30,1.495),(1,.715,9),(REST,)),(BACK,(0,.30,-9),(1,.527,-1.52),(REST,)),(BACK,(.56,.30,-9),(1,.668,-1.485),(REST,)),(BOOT,(0,.525,-9),(.552,1.80,-1.38),(REST,)),(BOOT,(0,1.03,-9),(.606,1.80,-1.38),(REST,)),(FRONT,(0,.38,1.495),(1,.70,9),(REST,),True),(BACK,(0,.38,-9),(1,.52,-1.5),(REST,),True)],more=[(FRONT,'side',.55,1.40),(FRONT,'side',.45,1.32),(FRONT,'side',.66,1.35),(REST,'front',.0,1.0),(REST,'front',.3,1.05),(REST,'front',.2,.8),(REST,'side',.6,-.9),(REST,'side',.64,1.15),(REST,'side',.9,1.45),(BACK,'rear',.62,.60),(BACK,'side',.60,-1.72),(BACK,'side',.45,-1.72),(BOOT,'rear',.45,1.12),(BOOT,'rear',.52,.68),(REST,'side',.9,-1.6),(REST,'side',1.3,-1.6)]),
+ cobalt=dict(boot=(.68,.8,.95),back=(.3,.45,.56),zones=[(REST,(0,0,-1.65),(1,2,0),(BOOT,))]),                    # the frame of the rear window stays
  onix=dict(boot=(.74,.85,1.0),back=(.35,.5,.6)),
+ tico=dict(boot=(.60,.68,.80),back=(.27,.35,.44),front=(.27,.35,.43)),
+ tesla=dict(boot=(.72,.85,.95),back=(.3,.42,.55)),
  malibu2=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(HOOD,'top',.70,z) for z in(1.15,1.3,1.5,1.7,1.85)]))
 # gaps the model does not have: box (Unity metres, both sides), place and direction of the plane; the strip becomes a dark line
 CUTS=dict(
- nexia1=[((.55,.72,.98),(.70,1.05,2.03),(.63,0,0),(1,0,0)),((-.1,.70,1.98),(.66,.80,2.10),(0,0,2.03),(0,0,1)),((.50,.80,-2.2),(.72,1.2,-1.50),(.62,0,0),(1,0,0))],
  gentra=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
- lacetti=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.60,-1.55),(0,.98,.196))],
+ lacetti=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
  damas=[((-.1,.30,-1.90),(.70,.60,-1.50),(0,.527,0),(0,1,0)),((.55,1.03,-1.80),(.66,1.80,-1.40),(.605,0,0),(1,0,0)),((.45,.53,-1.80),(.60,1.03,-1.50),(.55,0,0),(1,0,0)),((.54,.95,-1.80),(.61,1.10,-1.50),(0,1.03,0),(0,1,0))],
  nexia3=[((.40,.40,-2.42),(.95,.85,-1.45),(0,.62,-1.50),(0,.986,.166))])
 DARK=((3*32+16)/1024,16/1024)
@@ -87,7 +88,7 @@ def graph(X,fences=()):
     ang=np.degrees(np.arccos(np.clip((f[a]*f[b]).sum(1),-1,1))); deep=((c[b]-c[a])*f[a]).sum(1)>1e-4; cost=np.linalg.norm(c[a]-c[b],axis=1)+.0005+np.where(ang>25,np.where(deep,.35,.10)*np.minimum(1,(ang-25)/40),0)+np.clip(.55-dark,0,1)*.8
     for lo,hi,q,m in fences: i=((c>lo-.01)&(c<hi+.01)).all(1); g=(c-q)@m; cost+=np.where(i[a]&i[b]&(np.sign(g[a])!=np.sign(g[b])),4,0)
     comp=connected_components(coo_matrix((np.ones(len(a)),(a,b)),(n,n)),directed=False)[1]; return c,f,ar/2,a,b,cost,comp
-def body(i,X,J,G,D,fences):
+def body(i,X,J,G,D,fences,paint):
     """part of every triangle of the near body (D = the driver's door in its place)"""
     P,N,T,C=X; c,f,ar,a,b,cost,comp=graph(X,fences); n=len(P); K=CAR[i]; t=tree(P); q=P.reshape(-1,3); lo,hi=q.min(0),q.max(0); W=[np.array([v['x'],v['y'],v['z']]) for v in J['wheels']]; R=J['wheelRadius']; seed={}
     def ray(lab,p,d):
@@ -142,10 +143,34 @@ def body(i,X,J,G,D,fences):
     out[(abs(f[:,1])>.7)&(c[:,1]<.33)&(c[:,2]<zf-.32)&(c[:,2]>zr+.32)]=REST; out[(out==FRONT)&(c[:,2]<W[0][2]+R*.75)]=REST; out[(out==DOORR)&(c[:,0]<.35)]=REST; out[(out==BACK)&(c[:,2]>W[2][2]-R*.75)]=REST; out[out<0]=REST
     # sheets behind the bumpers are not part of them; the strip under the rear window belongs to the boot lid
     y1=np.percentile(P[out==FRONT][...,1],60) if (out==FRONT).any() else 0; out[(out==FRONT)&(abs(f[:,1])>.6)&(c[:,2]<zf-.27)&(abs(c[:,0])<abs(W[0][0])-.02)]=COVER; out[(out==BACK)&(abs(f[:,1])>.6)&(c[:,2]>zr+.27)&(abs(c[:,0])<abs(W[0][0])-.02)]=COVER
+    deep=~paint&~lamp&(abs(c[:,0])<abs(W[0][0])-.06); out[(out==FRONT)&deep&(c[:,2]<zf-.36)]=COVER; out[(out==BACK)&deep&(c[:,2]>zr+.36)]=COVER          # and neither are the linings of the wheel arches
     if rb[2]-zr>.3: bt=P[out==BOOT].reshape(-1,3); xb=np.percentile(abs(bt[:,0]),90)-.04; out[(out==REST)&(c[:,2]<rb[2]+.05)&(c[:,2]>bt[:,2].max()-.14)&(abs(c[:,0])<xb)&(c[:,1]>bt[:,1].max()-.14)&(P[...,1].max(1)<rb[1]+.03)]=BOOT
     for k,w in K.get('wide',{}).items(): out[(out==k)&(abs(c[:,0])>w)]=REST
-    for k,lo_,hi_,only in K.get('zones',()): q=np.abs(c*[1,0,0])+c*[0,1,1]; out[((q>=lo_)&(q<=hi_)).all(1)&np.isin(out,only)&~(lamp&(k!=REST))]=k
+    for k,lo_,hi_,only,*lamps in K.get('zones',()): q=np.abs(c*[1,0,0])+c*[0,1,1]; out[((q>=lo_)&(q<=hi_)).all(1)&np.isin(out,only)&~(lamp&(k!=REST)&(not lamps))]=k
+    # a second painted sheet close under the hood would show as white teeth over the engine
+    if (out==HOOD).any():
+        h=P[out==HOOD]; th=tree(h); z0,z1=h[...,2].min(),h[...,2].max()
+        for k in np.flatnonzero((out==REST)&paint&(c[:,2]>z0-.05)&(c[:,2]<z1)&(abs(c[:,0])<.8)):
+            if th.ray_cast(Vector(c[k]+[0,.003,0]),Vector((0,1,0)),.03)[0] is not None: out[k]=COVER
     return out,comp,c,f,ar,cowl
+def buried(P,ask,extra=()):
+    """which of the asked triangles nobody can see from outside of the closed car (backs are not drawn, windows are looked through)"""
+    Q=np.concatenate([P,*extra]); t=tree(Q); F=-np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]); D=[(math.cos(e)*math.sin(a),math.sin(e),math.cos(e)*math.cos(a)) for e in(-.1,.15,.45,.8,1.2) for a in np.arange(0,6.28,.524)]+[(0,1,0)]; r=[]
+    for k in ask:
+        L=np.linalg.norm(F[k]); n=F[k]/max(L,1e-12); m=P[k].mean(0); free=False
+        for q in(m,*(m*.25+P[k]*.75)):
+            for d in D:
+                if n@np.array(d)<.02 or d[2]*m[2]<-.3: continue                                  # not through the cabin: there the dashboard or the back seat is in the way
+                o=q+n*8e-4
+                for _ in range(6):
+                    h=t.ray_cast(Vector(o),Vector(d),8)
+                    if h[0] is None: free=True; break
+                    if any(F[j[2]]@np.array(d)>0 for j in t.find_nearest_range(h[0],6e-4)): break                  # front and back of a sheet often lie in one place
+                    o=np.array(h[0])+np.array(d)*8e-4
+                if free: break
+            if free: break
+        if not free: r.append(k)
+    return np.array(r,int)
 def mirrors(P,lab,part,mir,ci,glass):
     """what stands out beside the front of the window is the mirror (glass = the window of this door)"""
     on=lab==part; c=P.mean(1); s=np.sign(np.median(c[on][:,0])); belt,front=glass[...,1].min(),glass[...,2].max(); a=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1); low=on&(c[:,1]<belt-.13)&(c[:,1]>belt-.6)
@@ -156,7 +181,16 @@ def mirrors(P,lab,part,mir,ci,glass):
         if a[j].sum()>1e-6 and a[j&far].sum()>.45*a[j].sum() and a[j].sum()<.7: far|=j
     q=P[far].reshape(-1,3)
     if (s*q[:,0]).max()-skin<.06: return lab
-    lab=lab.copy(); lab[far]=mir; return lab
+    lab=lab.copy(); lab[far]=mir; lo,hi=q.min(0)-.012,q.max(0)+.012                       # and loose pieces that lie completely in its box
+    for k in np.unique(ci[(lab==REST)&((c>lo)&(c<hi)).all(1)]):
+        j=ci==k
+        if ((P[j]>lo)&(P[j]<hi)).all() and s*P[j][...,0].max()>skin-.01 if s>0 else ((P[j]>lo)&(P[j]<hi)).all() and -P[j][...,0].min()>skin-.01: lab[j]=mir
+    return lab
+def frame(P,lab,door,glass):
+    """the window frame of the right door: what lies where the driver's door has its frame, in the mirror"""
+    m=np.array([-1.,1.,1.]); belt=glass[...,1].min(); t=tree(door[door.mean(1)[:,1]>belt-.05]*m); c=P.mean(1); p=np.concatenate([P,c[:,None]],1)
+    for k in np.flatnonzero((lab==REST)&(c[:,0]>.4)&(c[:,1]>belt-.02)&(P[...,2].max(1)<glass[...,2].max()+.35)&(P[...,2].min(1)>glass[...,2].min()-.2)):
+        if all(t.find_nearest(Vector(q),.022)[0] is not None for q in p[k]): lab[k]=DOORR
 def windows(G,D):
     """which window: every piece of glass by where it is and where it looks (D = window of the driver's door, the right one is its mirror picture)"""
     dz=D[...,2].min(),D[...,2].max()
@@ -302,8 +336,15 @@ def main(A,ids):
         if not J.get('cut'):                                                      # the added gaps only once
             for g in CUTS.get(i,()): X,q=gap(X,*g); F+=q
         else: F=[z for g in CUTS.get(i,()) for z in fences(*g)]
-        lab,comp,c,n,ar,cowl=body(i,X,J,G[0],np.concatenate([D[0],DG[0]]),F); right=DG[0]*np.array([-1,1,1]); e=np.concatenate([D[0],DG[0]]).reshape(-1,3); out=(X[0][...,2].min(1)<e[:,2].min()-.03)|(X[0][...,2].max(1)>e[:,2].max()+.05)|(X[0][...,1].min(1)<e[:,1].min()-.04); lab[(lab==DOORR)&out]=REST; lab=mirrors(X[0],lab,DOORR,MIRR,comp,right); dl=mirrors(D[0],np.full(len(D[0]),DOORL),DOORL,MIRL,graph(D)[6],DG[0]); gl=windows(G[0],DG[0])
-        new=inner(i,X[0],lab,J,A_,M_,cowl); new=give(new,np.full(len(new[0]),INNER)); write(O['Body_LOD0'],join(w(give(X,lab)),new)); write(O['Door_LOD0'],w(give(D,dl))); write(O['Glass'],w(give(G,gl))); write(O['DoorGlass'],w(give(DG,np.full(len(DG[0]),DOORL))))
+        t_=X[2].mean(1); paint=M_[((1-t_[:,1])*1024).astype(int).clip(0,1023),(t_[:,0]*1024).astype(int).clip(0,1023),0]>128
+        lab,comp,c,n,ar,cowl=body(i,X,J,G[0],np.concatenate([D[0],DG[0]]),F,paint); right=DG[0]*np.array([-1,1,1]); e=np.concatenate([D[0],DG[0]]).reshape(-1,3); out=(X[0][...,2].min(1)<e[:,2].min()-.03)|(X[0][...,2].max(1)>e[:,2].max()+.05)|(X[0][...,1].min(1)<e[:,1].min()-.04); lab[(lab==DOORR)&out]=REST; frame(X[0],lab,D[0],DG[0]); lab=mirrors(X[0],lab,DOORR,MIRR,comp,right); dl=mirrors(D[0],np.full(len(D[0]),DOORL),DOORL,MIRL,graph(D)[6],DG[0]); gl=windows(G[0],DG[0])
+        new=inner(i,X[0],lab,J,A_,M_,cowl); m=X[0].mean(1); W=J['wheels']; g=G[0].reshape(-1,3); g=g[abs(g[:,0])<.35]; low=np.where(m[:,2]>0,g[(g[:,2]>0)&(g[:,1]>.6)][:,1].min(),g[g[:,2]<-.6][:,1].min()); bay=(abs(m[:,0])<.85)&(m[:,1]>.40)&((m[:,2]>cowl-.30)|(m[:,2]<W[2]['z']-.05)); code=np.floor(X[3][:,0,2]*255/16).astype(int); ask=(lab==REST)&bay&~((code>0)&(code!=10))
+        roof=tree(np.concatenate([X[0],G[0][gl==WINF]]))
+        for k in np.flatnonzero(ask&paint&(abs(m[:,0])<.68)&(m[:,2]>0)&(m[:,2]<J['boundsMax']['z']-.25)):          # painted sheets under the hood or the windscreen
+            if roof.ray_cast(Vector(m[k]+[0,.02,0]),Vector((0,1,0)),.6)[0] is not None: lab[k]=COVER
+        ask&=lab==REST
+        for z,o in((m[:,1]<low,(G[0][np.isin(gl,(WINF,WINB))],)),(m[:,1]>=low,())): lab[buried(X[0],np.flatnonzero(ask&z),(D[0],new[0])+o)]=COVER          # below the windows the glass counts as closed (the dashboard is behind it): old sheets under the hood and in the boot
+        new=give(new,np.full(len(new[0]),INNER)); write(O['Body_LOD0'],join(w(give(X,lab)),new)); write(O['Door_LOD0'],w(give(D,dl))); write(O['Glass'],w(give(G,gl))); write(O['DoorGlass'],w(give(DG,np.full(len(DG[0]),DOORL))))
         # the simpler bodies take the parts from the near one; their windows are painted on
         near=np.concatenate([X[0],G[0]]); nl=np.concatenate([lab,np.where(gl==REST,REST,gl)])
         for k in(1,2,3): Y=old(u(f'Body_LOD{k}')); y=follow(Y[0],near,nl); core_=(Y[3][...,0].max(1)<.13)&(Y[3][...,1].max(1)<.11); y[core_]=ALWAYS; Y=w(give(Y,y)); write(O[f'Body_LOD{k}'],join(Y,new) if k==1 else Y)

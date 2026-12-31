@@ -27,8 +27,13 @@ def doorcard(B,sh,C,side,z0,z1,front,doorw):
     A.add(lift(sheet(top,holes,.05),zt),s['armcell'],face=look,crease=40);well(A,ph,zt,.020,41,s['armcell'],.003);A.add(lift(sheet(offset(ph,-.003),[],.05),lambda x,y:zt(x,y)+.020),6,face=look)
     def lay(x,y,w,h,nm,up=.0012):
         p=V3(x,y,float(zt(np.array(x),np.array(y)))-up);d=.01;gy=(float(zt(np.array(x),np.array(y+d)))-float(zt(np.array(x),np.array(y-d))))/2/d;n=unit(V3(0,gy,-1));rbox(A,p+n*-.001,(w+.008,h+.008,.006),41,.0025,basis(n),0);pic(A,p+n*.0024,n,w,h,nm)
-    if front and side<0: x=lerp(x0,x1,.30);lay(x,mid(x),.080,.034,'windows')
+    if s.get('winder'):
+        if front: q=V3(x0-.055 if x0>.16 else .11,-.315,-.004);n=V3(0,0,-1);lathe(A,q,n,[(.026,0),(.025,.010),(.018,.014),(0,.015)],[41,35,35],20);t=unit(V3(.35,1,0));tube(A,[q+n*.018,q+n*.026+t*.050,q+n*.026+t*.105],[.0085,.0075,.0075],35,8);lathe(A,q+n*.026+t*.105,n,[(.010,-.004),(.0125,.006),(.0135,.026),(.010,.030),(0,.031)],[35]*4,14)
+    elif front and side<0: x=lerp(x0,x1,.30);lay(x,mid(x),.080,.034,'windows')
     elif True: x=lerp(x0,x1,.26 if front else .24);y=mid(x);p=V3(x,y,float(zt(np.array(x),np.array(y))));rbox(A,p,(.048,.028,.006),41,.0025,None,0);rbox(A,p+V3(0,0,-.004),(.020,.017,.006),27,.002,None,0)
+    if s.get('wood') and front:
+        from panel import wooduv
+        K=smooth_line(scale(s['wood']),4,.02);rings(A,K,[(0,-.004),(-.001,.0055),(-.003,.0075)],41,(*K.mean(0),.3));T=sheet(offset(K,-.003),[],.05);T3=lift(T,lambda x,y:np.full(np.shape(x),-.0075));f=np.cross(T3[:,1]-T3[:,0],T3[:,2]-T3[:,0])[:,2]>0;T3[f]=T3[f][:,::-1];T[f]=T[f][:,::-1];A.add(T3,uv=wooduv(T),face=look)
     # opener: oval bezel, dark hollow, lever
     ox,oy=(s['open'] if front else s['open2']);ox*=a1/s['len'] if front else 1;q=s.get('opensize',(.064,.041));K=smooth_line([(ox-q[0]*1.05,oy-q[1]),(ox-q[0]*.78,oy+q[1]),(ox+q[0]*1.05,oy+q[1]*.96),(ox+q[0]*.80,oy-q[1])],5,.022);rings(A,K,[(0,-.004),(-.003,.010),(-.009,.0125),(-.014,.010),(-.018,-.0035)],[s['cell'],s['cell'],s['cell'],41],(ox,oy,.3));A.add(lift(sheet(offset(K,-.018),[],.05),lambda x,y:np.full(np.shape(x),.0035)),6,face=look)
     Kl=smooth_line([(ox-q[0]*.60,oy-q[1]*.46),(ox-q[0]*.44,oy+q[1]*.46),(ox+q[0]*.36,oy+q[1]*.46),(ox+q[0]*.22,oy-q[1]*.46)],4,.009);rings(A,Kl,[(0,.0),(-.001,.006),(-.004,.008)],s.get('lever',29),(ox,oy,.3));A.add(lift(sheet(offset(Kl,-.004),[],.05),lambda x,y:-.008+.05*(x-ox)),s.get('lever',29),face=look)          # opener: big frame, dark hollow, lever plate

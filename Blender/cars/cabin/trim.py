@@ -69,8 +69,9 @@ def liner(I,D,sh,C,above,flat,calm,cover):
     def put(B,on,t,low):
         if not len(t): return
         u=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);bad=(u*(O-t.mean(1))).sum(1)<0;t[bad]=t[bad][:,::-1];t=flat(t,C.get('lflat',4.) if not on else 2.)
+        if C.get('cowlclean') and len(t): t=t[~((t[...,2].min(1)>dz-.05)&(np.abs(t[...,0]).max(1)<.56)&(t[...,1].min(1)<C['dash']['top']+.12))]
         if not len(t): return
-        B.add(t,fc if on else low if low is not None else [C['liner'](q,None) for q in t.mean(1)],crease=60)
+        B.add(t,fc if on else low if low is not None else [C.get('footcell',27) if q[2]>dz-.05 and abs(q[0])<.50 and q[1]<C['dash']['top']+.055 else C['liner'](q,None) for q in t.mean(1)],crease=60)
         if not on and low is None: calm(B,C)
     for w,B in((0,I),(1,D)):
         s=(dd if len(sh.door) else dd&False)==bool(w)

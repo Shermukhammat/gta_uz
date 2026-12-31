@@ -3,7 +3,7 @@ Ahead, left and right like the camera of the game (62 degrees), and one from abo
 import bpy,sys,os,json,math
 from mathutils import Vector,Matrix
 from PIL import Image
-R=sys.argv[1]+'/Cars/Models/';out=sys.argv[2];ids=[a for a in sys.argv[3:] if a[0]!='-'];big='-b' in sys.argv;W,H=(1100,488) if big else (720,320)
+R=sys.argv[1]+'/Cars/Models/';out=sys.argv[2];ids=[a for a in sys.argv[3:] if a[0]!='-'];big='-b' in sys.argv;W,H=(1100,int(os.environ.get("HH","488"))) if big else (720,320)
 def mat(alb,msk,paint,glow=0,back=False):
     m=bpy.data.materials.new('m');m.use_nodes=True;t=m.node_tree;L=t.links;n=t.nodes;b=n['Principled BSDF'];a=n.new('ShaderNodeTexImage');a.image=bpy.data.images.load(alb);k=n.new('ShaderNodeTexImage');k.image=bpy.data.images.load(msk);k.image.colorspace_settings.name='Non-Color';k.image.alpha_mode='CHANNEL_PACKED'
     s=n.new('ShaderNodeSeparateColor');L.new(k.outputs[0],s.inputs[0]);x=n.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';L.new(s.outputs[0],x.inputs[0]);L.new(a.outputs[0],x.inputs[6]);x.inputs[7].default_value=(*paint,1)
