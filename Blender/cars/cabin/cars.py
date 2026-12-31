@@ -3,6 +3,7 @@ that puts parts into I (the inside) and D (the card of the driver's door). Unity
 import math,numpy as np
 from shape import *
 from atlas import BOX
+from panel import *
 import cabin as K
 E3=V3(0,0,-1)
 class Dash:
@@ -99,30 +100,41 @@ def spark(sh):
     C['make']=make;return C
 # ------------------------------------------------------------------ Legenda 2
 def nexia2(sh):
-    """hooded cluster with two dials, two vents in the middle over radio and three knobs, dark above and light grey below"""
-    top=.902;hx=-.36;C=dict(eye=(-.36,1.135,-.155),hub=(-.36,.7942,.3844),tilt=24,seat=(-.36,.5,-.235),floor=.17,wall=1.06,back=-1.25,cowl=.60,sill=.27,cloth='seat2',plain=32,seatback=28,rear=(.47,-1.12,1.24),rooftop=1.36,wmax=.84,mirror=(0,1.258),pillar=29,
-        belt=lambda z:float(np.interp(z,[-1.2,-.8,0,.4,.62,.8],[.905,.892,.862,.842,.835,.86])),cardcells=[41,28,28,28,29,28,28,28,29,29],insert=32,armcell=28,pocket=28,vis=(1.288,.12,9),stackend=(.470,.52),concell=28,contop=.395,gear=.235,conback=-.42,floorw=.72,tunnel=(.11,.12))
+    """After photos of the real car: one silver panel that runs from the left air vent around the instruments and swings down into the middle, black dashboard, manual gear lever with a leather boot, dark seats"""
+    top=.902;hx=-.36;C=dict(eye=(-.36,1.135,-.155),hub=(-.36,.7942,.3844),tilt=24,seat=(-.36,.5,-.235),floor=.17,wall=1.06,back=-1.25,cowl=.60,sill=.27,cloth='seat_n2',carpet=32,plain=31,seatback=27,rear=(.47,-1.12,1.24),rooftop=1.36,wmax=.84,mirror=(0,1.258),pillar=29,
+        belt=lambda z:float(np.interp(z,[-1.2,-.8,0,.4,.62,.8],[.905,.892,.862,.842,.835,.86])),cardcells=[41,27,27,27,41,27,27,27,27,27],insert='seat_n2',armcell=27,pocket=27,vis=(1.288,.12,9),stackend=(.485,.53),concell=27,contop=.395,gear=.235,conback=-.42,floorw=.72,tunnel=(.11,.12),lever='manual',lflat=4.5,lgrid=(16,58,14))
     C['doorz']=(.72,-.262,-1.10)
-    C['dash']=dict(top=top,z=.625,wall=1.06,low=.55,sweep=.02,hz=.8,face=[(.030,.006),(.110,.018),(.122,.006),(.136,.000),(.150,.004),(.270,.020),(.345,.045),(.385,.10)],cells=[27,27,27,27,27,27,41,27,29,29,29,41,6])
+    C['dash']=dict(top=top,z=.655,wall=1.06,low=.55,sweep=.03,hz=.8,rise=.03,face=[(.034,-.016),(.075,-.024),(.125,-.020),(.168,-.008),(.174,.002),(.180,-.004),(.260,.004),(.325,.030),(.375,.09)],cells=[27,27,27,27,27,27,27,27,41,41,27,27,27,6])
     C['linerline']=h=1.245;C['liner']=lambda m,n,h=h:30 if m[1]>h else 29
-    C['wheel']=dict(rim=.187,pad=(.082,.056),square=3.4,wide=.05,spokes=[(76,.040,.032,41),(284,.040,.032,41),(128,.042,.030,41),(232,.042,.030,41)],mark=.004,switches=False)
-    R=tilt(19);c=V3(hx,.846,.602);n=-R[:,2];w=.315;k=w/430;dial=lambda px,py,z=0.:c+R@V3((px-215)*k,(75-py)*k,z)
-    C['needles']=[dict(kind='rpm',at=tuple(dial(98,76,-.004)),tilt=19,zero=-128,full=128,top=8000,len=.040),dict(kind='speed',at=tuple(dial(332,76,-.004)),tilt=19,zero=-128,full=128,top=200,len=.040)]
+    C['wheel']=dict(rim=.187,pad=(.088,.060),square=2.5,wide=.10,spokes=[(97,.098,.060,27),(263,.098,.060,27),(180,.082,.066,27)],mark=.006,switches=False,padcell=27)
+    R=tilt(19);c=V3(hx,.852,.632);n=-R[:,2];w=.318;k=w/430;dial=lambda px,py,z=0.:c+R@V3((px-215)*k,(75-py)*k,z)
+    C['needles']=[dict(kind='rpm',at=tuple(dial(84,108,-.003)),tilt=19,zero=-90,full=38,top=8000,len=.040),dict(kind='speed',at=tuple(dial(215,76,-.006)),tilt=19,zero=-110,full=110,top=200,len=.046)]
     def make(I,D,sh,C):
         d=common(I,D,sh,C);B=I
-        hood(B,hx,.772,.392,.180,.545,.730,27,41,.014,(3.6,2.6),.055);rbox(B,c+R@V3(0,0,.012),(w+.022,.122,.022),41,.004,R);pic(B,c,n,w,w*150/430,'dials_n2')
-        for px in(98,332): lathe(B,dial(px,76),n,[(.0545,-.001),(.0540,.004),(.0515,.0045),(.0505,.0005)],[33,40,41],30)
-        P=np.array([[(hx-.186+.0372*i,.786,.612),(hx-.186+.0372*i,.773,.575),(hx-.186+.0372*i,.764,.548),(hx-.186+.0372*i,.742,.560),(hx-.186+.0372*i,.700,.625)] for i in range(11)]);B.add(quads(P),27,face=(hx,1.0,0),crease=50)
-        # middle: two vents, radio, knobs, ashtray
-        L=tilt(8);f=lambda x,y,z=0.:V3(0,.775,.600)+L@V3(x,y,z);m=-L[:,2];rbox(B,f(0,-.004,.050),(.244,.262,.110),28,.014,L,3)
-        for s in(-1,1): vent(B,f(s*.054,.084,-.0055),m,.090,.060,41,False,.016,.006)
-        rbox(B,f(0,.122,-.004),(.030,.012,.010),39,.003,L);screen_pic(B,f(0,.013,-.0085),m,.186,'radio_n2',41,.008,.004);at=screen_pic(B,f(0,-.060,-.0065),m,.186,'clima_n2',28,.006,.003)
-        for x in(40,114,188): knob(B,at(x,42),m,.0205,.018,41,41)
-        rbox(B,f(0,-.112,-.004),(.120,.026,.012),41,.005,L);rbox(B,(0,.585,.640),(.236,.12,.10),28,.016);rbox(B,(0,.585,.589),(.190,.070,.012),6,.006)
-        for s in(-1,1): vent(B,d.at(s*.640,5.5,.004)+V3(0,0,-.006),unit(V3(-s*.12,.05,-1)),.074,.058,41,False,.018,.006)
-        d.patch(B,.150,.640,9.15,10.95,.006,29,10,4,41);rbox(B,d.at(.395,9.4,.012),(.110,.022,.014),41,.005);d.patch(B,.16,.56,5.12,5.88,.003,27,8,2,41);d.patch(B,.18,.60,1.6,2.8,.0025,27,8,3,41)
-        p=d.at(-.60,9.55,.004);n2=unit(V3(.05,.12,-1));rbox(B,p,(.092,.040,.014),41,.004,basis(n2))
-        for i in(-1,0,1): rbox(B,p+V3(i*.027,0,-.008),(.022,.028,.006),27,.003,basis(n2))
+        zf=lambda x,y:np.interp(y,[.49,.60,.775,.86,.96],[.520,.548,.574,.588,.606])+1.3*np.maximum(0,-(x+.52))**2+.35*np.maximum(0,x-.02)**2
+        S=smooth_line
+        edge=S([(-.735,.858,.02),(-.61,.890,.06),(-.50,.934,.06),(-.36,.950,.12),(-.22,.930,.08),(-.05,.884,.10),(.132,.848,.030),(.130,.770,.02),(.106,.497,.012),(-.106,.497,.012),(-.130,.768,.035),(-.21,.780,.03),(-.51,.780,.03),(-.60,.764,.03),(-.735,.764,.02)],5)
+        dials=S([(-.520,.788,.022),(-.527,.862,.05),(-.468,.921,.06),(-.36,.931,.10),(-.252,.921,.06),(-.193,.862,.05),(-.200,.788,.022)],5)
+        v1=S([(-.112,.788,.006),(-.112,.832,.006),(-.004,.832,.006),(-.004,.788,.006)],2);v2=S([(.006,.788,.006),(.006,.832,.006),(.112,.832,.006),(.111,.788,.006)],2);v3=S([(-.708,.782,.008),(-.708,.826,.008),(-.628,.826,.008),(-.628,.782,.008)],2);slot=S([(-.142,.874,.005),(-.142,.893,.005),(-.040,.868,.004),(-.024,.862,.003)],2)
+        panel(B,edge,[dials,v1,v2,v3,slot],zf,33,back=.10,edge=.004)
+        brow=lambda x,y:zf(x,y)+.003-.040*np.exp(-((x-hx)/.19)**4)*np.clip((y-.885)/.05,0,1);over=np.clip((edge[:,1]-.80)/.05,0,1)*.012+.008;panel(B,offset(edge,over),[offset(edge,-.0005)],brow,27,back=.13,edge=.008);well(B,offset(edge,-.0005),brow,lambda x,y:zf(x,y)+.004,27)      # the black pad around it, a visor over the instruments
+        bot=lambda x,y:c[2]-.004+(y-c[1])*math.tan(math.radians(19));well(B,dials,zf,bot,41,33);pic(B,c,n,w+.030,(w+.030)*150/430,'dials_n2');rbox(B,c+R@V3(0,0,.008),(w+.05,.17,.012),41,.002,R,0)
+        lathe(B,dial(215,76),n,[(.0560,-.001),(.0555,.007),(.0530,.0078),(.0515,.0010)],[33,40,41],36)
+        for q in(v1,v2,v3): m=q.mean(0);w_,h_=np.ptp(q,0);z=float(zf(*m));well(B,q,zf,.028,41,33,.003);pic(B,V3(m[0],m[1],z+.010),unit(V3(0,.10,-1)) if m[0]>-.5 else unit(V3(.25,.10,-1)),w_-.004,h_-.004,'vent')
+        well(B,slot,zf,.022,6,33,.003);B.add(lift(sheet(slot,[]),lambda x,y:zf(x,y)+.018),6,face=(0,1,-2))
+        for x,y in((-.090,.853),(-.026,.850),(.040,.847),(-.668,.846)):                    # oval push buttons
+            q=S([(x-.024,y-.0095),(x-.024,y+.0095),(x+.024,y+.0095),(x+.024,y-.0095)],4,.0094);panel(B,offset(q,.0016),[],lambda a,b:zf(a,b)-.0010,41,back=.004,edge=.001);panel(B,q,[],lambda a,b:zf(a,b)-.0045,33 if x!=.040 else 40,back=.006,edge=.002)
+        L=lambda y:tilt(math.degrees(math.atan2(float(zf(0,y+.03)-zf(0,y-.03)),.06)))
+        for y,wd,nm in((.728,.192,'air_n2'),(.6205,.180,'audio_n2')):                       # air conditioner, radio
+            x0,y0,x1,y1=BOX[nm];h=wd*(y1-y0)/(x1-x0);Q=L(y);m=V3(0,y,float(zf(0,y)));g=lambda a,b,z=0.:m+Q@V3(a*wd/2,b*h/2,z);rbox(B,g(0,0,.003),(wd+.006,h+.006,.014),36,.004,Q,2);pic(B,g(0,0,-.0046),-Q[:,2],wd,h,nm)
+            if nm=='air_n2':
+                for a in(-.70,.70): lathe(B,g(a,-.02,-.0046),-Q[:,2],[(.0238,-.001),(.0232,.0035),(.0205,.0045)],[41,41],24)
+                x=.040;y=.847;pic(B,V3(x,y,float(zf(x,y))-.0050),-L(y)[:,2],.013,.011,'hazard')
+            else: lathe(B,g(0,.30,-.0046),-Q[:,2],[(.0230,-.001),(.0225,.006),(.0200,.0070),(.0190,.0062),(.0180,.015),(.0155,.0170),(0,.0174)],[40,40,41,33,33,41],26)
+        # passenger's side: air vent in a silver frame, line and handle of the glove box
+        p=d.at(d.W-.085,6.6,.004);nn=unit(V3(-.10,.06,-1));Q=basis(nn);rbox(B,p+Q@V3(0,0,.006),(.118,.088,.022),33,.010,Q,3);rbox(B,p+Q@V3(-.004,.002,.0055),(.084,.056,.024),41,.006,Q,2);pic(B,p+Q@V3(-.004,.002,-.0068),nn,.078,.050,'vent')
+        p=d.at(.36,10.45,.003);Q=basis(unit(V3(0,-.05,-1)));rbox(B,p,(.108,.026,.010),41,.005,Q,2);rbox(B,p+Q@V3(0,.003,-.005),(.092,.012,.008),33,.004,Q,2)
+        d.patch(B,-.62,-.17,10.1,12.0,.012,27,8,4,41)
     C['make']=make;return C
 def lip(B,hx,top,z,w,out=.0):
     """closes the space under the hood of the instruments: from the glass of the dials to the dashboard"""

@@ -107,7 +107,8 @@ def main(A,ids):
         pa,pm=f[:-4]+'_albedo.png',f[:-4]+'_mask.png';A_,M_=np.array(Image.open(pa).convert('RGB')).astype(float),np.array(Image.open(pm).convert('RGBA')).astype(float)
         X={n:read(O[n]) for n in O.keys() if n.startswith('Wheel_')};al,ma,far,R=picture(X['Wheel_FL_LOD0'],A_,M_);x0,y0,x1,y1=BOX;w=J['tyreWidth'];g=float(np.median(X['Wheel_FL_LOD0'][3][...,1]))
         for pic,arr,old in((pa,al,A_),(pm,ma,M_)): old=old.copy();old[y0-6:y1+6,x0-6:x1+6]=np.pad(arr,((6,6),(6,6),(0,0)),mode='edge');Image.fromarray(np.clip(old+.5,0,255).astype(np.uint8)).save(pic,optimize=True)
-        b2=read(O['Body_LOD2']);P2=U(b2[0]);gone=np.zeros(len(P2),bool);W2=[];W3=[]
+        b2=read(O['Body_LOD2']);o_=(b2[3][...,0].max(1)<.13)&(abs(b2[2]-np.array([(2*32+16)/1024,16/1024])).max((1,2))<2e-3);b2=tuple(q[~o_] for q in b2)      # without the core of an earlier run
+        P2=U(b2[0]);gone=np.zeros(len(P2),bool);W2=[];W3=[]
         for k in('FL','FR','RL','RR'):
             c,r=middle(U(X[f'Wheel_{k}_LOD0'][0]));s=1. if c[0]>0 else -1.;write(O[f'Wheel_{k}_LOD1'],disc(c,s,r,w,far,18,(.17,.42,.64,.73,.90),g));W2.append(disc(c,s,r,w,far,14,(.40,.70,.92),g));W3.append(disc(c,s,r,w,far,10,(.72,),g))
             d=np.hypot(P2[...,1]-c[1],P2[...,2]-c[2]).max(1);gone|=(d<r*1.09)&(abs(P2[...,0]-c[0]).max(1)<w*.5+.075)

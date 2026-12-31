@@ -107,6 +107,26 @@ public class CarBehaviourTests
         }
     }
 
+    /// The player's car leans a little in quick left and right turns, does not rock, and stands straight soon after he lets go.
+    [Test]
+    public void TheBodyStaysCalmInSharpTurns([ValueSource(nameof(Cars))] string id)
+    {
+        foreach (float kmh in new[] { 40f, 80f })
+            using (var b = new DriveBench(id))
+            {
+                float roll = 0f, late = 0f;
+                b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(Pace(id, kmh));
+                for (int k = 0; k < 5; k++)
+                {
+                    float side = k % 2 == 0 ? 1f : -1f;
+                    b.Run(0.6f, () => { Buttons(side, 0.3f, 0f, false); roll = Mathf.Max(roll, Mathf.Abs(b.Roll)); });
+                }
+                b.Run(id == "bus" ? 1.2f : 0.8f, () => Buttons(0f, 0.3f, 0f, false));
+                b.Run(0.6f, () => late = Mathf.Max(late, Mathf.Abs(b.Roll)));
+                Assert.Less(roll, 5f, $"leans to the side, degrees at {kmh} km/h"); Assert.Less(late, 0.6f, $"still rocking after he let go at {kmh} km/h");
+            }
+    }
+
     /// Springs and shock absorbers like in a real car: the nose dips under the brakes, comes back up when the car stands,
     /// swings once or twice and is calm again.
     [Test]

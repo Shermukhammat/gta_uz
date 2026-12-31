@@ -114,7 +114,14 @@ def liner(I,D,sh,C):
         for a,n_ in ring.items():
             if len(n_)==2: b,c=n_;Z[a]=.5*Q[a]+.25*(Q[b]+Q[c])
         Q=Z
-    Q=cover(Q,[q for q in F if not gone(q)],sh,O,(zr,zf),C)
+    Q=cover(Q,[q for q in F if not gone(q)],sh,O,(zr,zf),C);r=np.linalg.norm(Q-O,axis=1);u_=(Q-O)/r[:,None]
+    for _ in range(C.get('calm',8)): r=np.minimum(r,np.array([.35*r[a]+.65*np.mean([r[b] for b in nei[a]]) if nei[a] and a not in ring else r[a] for a in range(len(V))]))      # dents become soft waves
+    Q=O+u_*r[:,None]
+    for _ in range(10):
+        Z=Q.copy()
+        for a,n_ in ring.items():
+            if len(n_)==2: b,c=n_;Z[a]=.4*Q[a]+.3*(Q[b]+Q[c])
+        Q=Z
     for q in F:
         if gone(q): continue
         w=1 if len(sh.door) and sum(V[a][3] for a in q)*2>len(q) else 0
@@ -126,9 +133,15 @@ def liner(I,D,sh,C):
     for w in(0,1): T[w],rt[w]=[list(above(np.array(q),edge_)) if len(q) else [] for q in(T[w],rt[w])]
     for w,B in((0,I),(1,D)):
         if T[w]:
-            t=np.array(T[w]);t=cut(t,C['linerline']) if 'linerline' in C else t;n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);bad=(n*(O-t.mean(1))).sum(1)<0;t[bad]=t[bad][:,::-1];u=t.mean(1)[:,1]>C.get('linerline',9);t=np.concatenate([flat(q,C.get('lflat',5.5)) for q in(t[u],t[~u]) if len(q)]);B.add(t,[C['liner'](q,None) for q in t.mean(1)],crease=75)
+            t=np.array(T[w]);t=cut(t,C['linerline']) if 'linerline' in C else t;n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);bad=(n*(O-t.mean(1))).sum(1)<0;t[bad]=t[bad][:,::-1];u=t.mean(1)[:,1]>C.get('linerline',9);t=np.concatenate([flat(q,C.get('lflat',5.5)) for q in(t[u],t[~u]) if len(q)]);B.add(t,[C['liner'](q,None) for q in t.mean(1)],crease=75);calmroof(B,C)
         if rt[w]: B.add(np.array(rt[w]),C.get('rimcell',41))
     print('  liner',I.tris(),D.tris(),len(T[0]),len(T[1]),'rims',len(rt[0]),len(rt[1]))
+def calmroof(B,C):
+    """the roof lining is shaded like one smooth curve, small dents of the skin do not show"""
+    v,n=B.v[-1],B.n[-1];f=np.cross(v[:,1]-v[:,0],v[:,2]-v[:,0]);f/=np.maximum(np.linalg.norm(f,axis=1,keepdims=True),1e-12);p=v.reshape(-1,3);g=(np.repeat(f[:,1],3)<-.75)&(p[:,1]>C.get('linerline',1.2))
+    if g.sum()<30: return
+    x,y,z=p[g].T;A=lambda x,z:np.stack([np.ones_like(x),x*x,x**4,z,z*z,z**3,x*x*z],1);k=np.linalg.lstsq(A(x,z),y,rcond=None)[0];x,_,z=p.T;m=np.stack([2*k[1]*x+4*k[2]*x**3+2*k[6]*x*z,-np.ones_like(x),k[3]+2*k[4]*z+3*k[5]*z*z+k[6]*x*x],1);m/=np.linalg.norm(m,axis=1,keepdims=True)
+    q=n.reshape(-1,3);w=np.clip((-q[:,1]-.45)/.3,0,1)[:,None]*np.clip((p[:,1:2]-C.get('linerline',1.2)+.02)/.03,0,1);q=q*(1-w)+m*w;B.n[-1]=(q/np.linalg.norm(q,axis=1,keepdims=True)).reshape(n.shape)
 def cover(Q,F,sh,O,zz,C):
     """pulls the lining over everything of the body that would look through it"""
     T=sh.all;c=T.mean(1);T=T[(abs(c[:,0])<.84)&(c[:,2]>zz[0])&(c[:,2]<zz[1])&(c[:,1]>.72)&(c[:,1]<C['rooftop']+.12)];pts=[T.reshape(-1,3)]
@@ -257,7 +270,7 @@ def doorcard(B,sh,C,side,z0,z1,arm=True,front=True):
 def floor(B,sh,C):
     """carpet with the tunnel, the sills under the doors, the wall in front of the feet and its sides"""
     y=C['floor'];z1=C['wall'];z0=C['back'];t=C.get('tunnel',(.10,.10));w=min(sh.half(C['sill'],z,s) for z in(.3,0,-.3) for s in(-1,1))-.035;h=C['sill']+.03-y;X=[-w,-w+.012,-w+.05,-t[0]-.06,-t[0],0,t[0],t[0]+.06,w-.05,w-.012,w];Y=[h,h*.8,0,0,t[1],t[1]+.012,t[1],0,0,h*.8,h];Z=np.linspace(z0,z1-.10,6)
-    P=np.array([[(x,y+a,z) for z in Z] for x,a in zip(X,Y)]);T=quads(P);k=np.repeat([27,27]+[34]*6+[27,27],10);B.add(T,k,face=(0,3,0),crease=40)
+    P=np.array([[(x,y+a,z) for z in Z] for x,a in zip(X,Y)]);T=quads(P);k=np.repeat([27,27]+[C.get('carpet',34)]*6+[27,27],10);B.add(T,k,face=(0,3,0),crease=40)
     P=np.array([[(x,y+a,z1-.10),(x,y+max(a,.09),z1),(x,C['cowl'],z1+.02)] for x,a in zip(X,Y)]);B.add(quads(P),6,face=(0,.8,-2))
     zd=C['doorz'][0]
     for s in(-1,1):
@@ -267,10 +280,27 @@ def console(B,C):
     y0,z0=C['stackend'];yf=C['floor'];k=C['concell'];zg=C['gear'];top=C['contop'];w=C.get('conw',.17)/2;Z=[z0+.03,z0-.05,zg+.10,zg-.09,zg-.16,C['conback']];Y=[y0,y0-.01,top+.012,top,top-.035,top-.045];P=[]
     for z,y in zip(Z,Y):P.append([(-w,yf+.02,z),(-w,y-.022,z),(-w+.006,y-.006,z),(-w+.024,y,z),(w-.024,y,z),(w-.006,y-.006,z),(w,y-.022,z),(w,yf+.02,z)])
     P=np.array(P);B.add(quads(P),k,away=(0,yf,(z0+C['conback'])/2),crease=50);B.add([[P[-1,0],P[-1,i],P[-1,i+1]] for i in range(1,7)],k,face=(0,top,-3))
-    n=unit(V3(0,1,.10 if C['contop']<y0 else .02));c=V3(0,top+.0085,zg);rbox(B,c-V3(0,.004,0),(.088,.012,.185),27,.005,tilt(4));pic(B,c+n*.0035,n,.074,.165,'gate',up=(0,0,1))
+    if C.get('lever')=='manual': manual(B,C)
+    n=unit(V3(0,1,.10 if C['contop']<y0 else .02));c=V3(0,top+.0085,zg)
+    if C.get('lever')=='manual': return hand(B,C)
+    rbox(B,c-V3(0,.004,0),(.088,.012,.185),27,.005,tilt(4));pic(B,c+n*.0035,n,.074,.165,'gate',up=(0,0,1))
     b=c+V3(-.022,.002,-.018);t=b+V3(0,.105,-.022);tube(B,[b,t],[.0075,.0065],33,8);rbox(B,t+V3(0,.012,-.004),(.036,.052,.044),41,.015,tilt(8),3);rbox(B,t+V3(0,.020,-.004),(.0375,.016,.0455),33,.007,tilt(8))
     for i in(0,1):q=V3(-.0 ,top-.030,zg-.155-.082*i);lathe(B,q,(0,1,0),[(.036,.002),(.036,.006),(.032,.006),(.031,-.0)],[41,41,6],18);lathe(B,q+V3(0,.0022,0),(0,1,0),[(.031,0),(0,0)],[6],18)
+    hand(B,C)
+def hand(B,C):
+    """handbrake"""
+    top=C['contop']
     h=V3(C.get('hbx',.045),top-.045,C['conback']+.10);tube(B,[h,h+V3(0,.022,.10),h+V3(0,.052,.21)],[.012,.0115,.013],41,8);tube(B,[h+V3(0,.052,.21),h+V3(0,.057,.226)],.006,33,6)
+def manual(B,C):
+    """silver surround from the middle of the dashboard down to the gear lever, leather boot, lever with a silver top"""
+    from panel import panel,well,smooth_line,offset
+    y0,z0=C['stackend'];zg=C['gear'];top=C['contop'];a=V3(0,y0+.018,z0-.012);b=V3(0,top+.020,zg-.105);L=np.linalg.norm(b-a);t=(b-a)/L;R=np.stack([V3(1,0,0),-t,np.cross(V3(1,0,0),-t)],1);P=Bag();o=smooth_line([(-.104,0,.004),(-.070,-L,.016),(.070,-L,.016),(.104,0,.004)],4);q=smooth_line([(-.062,-L*.40,.020),(-.053,-L*.945,.020),(.053,-L*.945,.020),(.062,-L*.40,.020)],4);f=lambda x,y:.010*np.sin(np.clip(-y/L,0,1)*np.pi)**1+0*x
+    panel(P,o,[q],f,33,back=.05,edge=.005,look=(0,-.1,-3));well(P,q,f,.016,41,33,.004);P.add(np.array([[(*q[0],.016),(*q[i],.016),(*q[i+1],.016)] for i in range(1,len(q)-1)])+V3(0,0,.004),41,face=(0,-.1,-3));P.move(R,a);B.join(P)
+    c=V3(0,top+.012,zg-.018);n=unit(V3(0,1,-.12));m=26;rows=[]                                  # boot: folds that run around it, more square below
+    for i,(r,h) in enumerate([(.058,.0),(.055,.012),(.046,.024),(.047,.032),(.035,.044),(.037,.053),(.026,.066),(.028,.074),(.018,.088),(.0135,.100)]):
+        th=np.linspace(0,2*np.pi,m+1);sq=2+2.2*(1-i/9);e=2/sq;x=np.sign(np.cos(th))*np.abs(np.cos(th))**e;y=np.sign(np.sin(th))*np.abs(np.sin(th))**e;w=1+.05*np.sin(th*7+i*2.1)*(.3 if i in(0,9) else 1);rows.append(np.c_[x*r*.88*w,np.full(m+1,h)+.004*np.sin(th*3+i),y*r*1.15*w])
+    P=np.array(rows).transpose(1,0,2)@np.stack([V3(1,0,0),n,np.cross(V3(1,0,0),n)],1).T+c;B.add(quads(P),41,away=c+n*.03,crease=70)
+    u=lambda h:c+n*h;lathe(B,u(.098),n,[(.0150,0),(.0155,.004),(.0135,.012),(.010,.014)],[40,40,40],16);tube(B,[u(.10),u(.150)],[.0075,.0065],40,10);lathe(B,u(.140),n,[(.010,0),(.0175,.010),(.0225,.024),(.0225,.034),(.0195,.044),(.0150,.049)],[41,41,41,41,41],22);lathe(B,u(.140),n,[(.0160,.0480),(.0150,.0505),(0,.0520)],[40,33],22)
 # ------------------------------------------------------------------ light and file
 def ao(v,n,T,rays=26,far=.55,low=.34):
     k=np.arange(rays)+.5;ph=np.arccos(np.sqrt(1-k/rays));th=np.pi*(1+5**.5)*k;h=np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)];memo={};r=np.empty(v.shape[:2])

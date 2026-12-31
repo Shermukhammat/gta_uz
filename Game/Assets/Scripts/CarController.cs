@@ -245,7 +245,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (float.IsNaN(push.x + push.y + push.z + twist.x + twist.y + twist.z)) { machine.Clear(); fresh = true; return; }      // never pass nonsense on
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
-        if (easy) Guide(body);
+        if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked);
 
         int standing = 0;
         for (int i = 0; i < 4; i++) { turned[i] = machine.wheels[i].Turning * dt; if (machine.wheels[i].grounded) standing++; }
@@ -262,7 +262,9 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     /// The car turns where the player steers, without the delay of a heavy body: a soft push brings the turning speed to what the
     /// front wheels ask for, as far as the tyres can hold it. The same push stops a tail that swings round too fast, so a slide
     /// grows slowly and is easy to catch. With the handbrake pulled the car may drift, but not turn all the way round.
-    void Guide(in BodyState b)
+    /// asked: where the player turns the front wheels, degrees. The opposite lock that the steering adds by itself in a slide is
+    /// not in it, otherwise the car would swing to the other side when the button is let go.
+    void Guide(in BodyState b, float asked)
     {
         var w = machine.wheels;
         if (ForwardSpeed < 2f || !w[2].grounded || !w[3].grounded || (!w[0].grounded && !w[1].grounded)) return;
@@ -277,7 +279,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         }
         else
         {
-            float want = Mathf.Clamp(ForwardSpeed * Mathf.Tan(machine.SteerAngle * Mathf.Deg2Rad) / spec.wheelbase, -most, most);
+            float wheel = Mathf.Clamp(machine.SteerAngle, Mathf.Min(0f, asked), Mathf.Max(0f, asked));
+            float want = Mathf.Clamp(ForwardSpeed * Mathf.Tan(wheel * Mathf.Deg2Rad) / spec.wheelbase, -most, most);
             push = Mathf.Clamp((want - yaw) * GuideRate, -GuideMost, GuideMost) * Mathf.Clamp01((ForwardSpeed - 2f) / 4f);
         }
         rb.AddTorque(b.up * push, ForceMode.Acceleration);

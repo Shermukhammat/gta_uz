@@ -27,7 +27,11 @@ half CarDent(inout float3 p, inout float3 n)
     OneDent(_Dent2, _Push2.xyz, p, move, bend, n, amount);
     OneDent(_Dent3, _Push3.xyz, p, move, bend, n, amount);
     p += move;
-    n = normalize(n + bend);
+    // A point of the model without a direction must not become "no number": the bloom makes a glaring white ball of every
+    // such pixel (the airliners at the airport had one, seen from far away they looked like giant lamps).
+    n += bend;
+    float l = dot(n, n);
+    n = l > 1e-4 ? n * rsqrt(l) : float3(0, 1, 0);
     return half(saturate(amount));
 }
 #endif

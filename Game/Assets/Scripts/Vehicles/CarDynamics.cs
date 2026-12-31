@@ -39,6 +39,7 @@ public class Wheel
     // state
     public float steer;               // degrees
     public float travel;              // m above rest
+    public float sink;                // m/s, how fast the wheel is being pushed up into the body
     public float speed;               // rad/s
     public float angle;               // degrees turned, for the picture
     /// Degrees per second for the picture: the visible tyre rolls on its own radius, so it never seems to slip.
@@ -104,7 +105,9 @@ public class CarDynamics
     /// dives like in a real car driven hard, and a tall van does not fall over. With help every car has anti-lock brakes.
     public float help = 1f;
     const float DiveFelt = 0.75f;                         // part of the extra force that the springs feel under braking
-    float leanFelt;                                       // the same in bends, less for tall and narrow cars
+    const float LeanFelt = -0.2f;                         // the same in bends: nothing of it, and a little less than in the real car
+    const float CalmLean = 1.5f;                          // N per m/s and kg: the body leans over once and stays, it does not rock
+    float leanFelt;                                       // even less for tall and narrow cars
 
     /// The help a player gets in this car. A bus stays a bus.
     public static float HelpFor(CarSpec s) => Mathf.Lerp(1.9f, 1.3f, (s.mass - 2500f) / 8000f);
@@ -147,7 +150,7 @@ public class CarDynamics
         clutchMax = engine.MaxTorque * 1.6f;
         rearDriven = s.drive != DriveType.FrontWheel;
         float tips = 0.25f * (s.trackFront + s.trackRear) / s.cogHeight;      // side acceleration (g) at which it would fall over
-        leanFelt = Mathf.Clamp((0.8f * tips / (0.86f * s.grip) - 1f) / (HelpFor(s) - 1f), 0f, 0.45f);
+        leanFelt = Mathf.Clamp((0.8f * tips / (0.86f * s.grip) - 1f) / (HelpFor(s) - 1f), -0.4f, LeanFelt);
         drivenCount = s.drive == DriveType.AllWheel ? 4 : 2;
 
         float tyreMass = 1050f * radius * radius * s.tyreWidth;      // about 15 kg for a small car
@@ -329,10 +332,12 @@ public class CarDynamics
             if (impulse.sqrMagnitude == 0f || !w.grounded) w.patch = com0 + moved + patch;
             w.travel = x; w.grounded = true;
             float fall = -Vector3.Dot(v, n) / upn;
+            w.sink = fall;
             w.load = w.spring.Force(x - w.settle, fall + w.lift / dt, fall);
         }
-        AntiRoll(wheels[0], wheels[1], spec.antiRollFront);
-        AntiRoll(wheels[2], wheels[3], spec.antiRollRear);
+        float still = (help - 1f) * CalmLean * Mass;
+        AntiRoll(wheels[0], wheels[1], spec.antiRollFront, still);
+        AntiRoll(wheels[2], wheels[3], spec.antiRollRear, still);
 
         Vector3 force = vel * (-drag * vel.magnitude), torque = Vector3.zero;
         for (int i = 0; i < 4; i++) if (wheels[i].grounded) Tyre(wheels[i], h, ref force, ref torque);
@@ -354,9 +359,10 @@ public class CarDynamics
         w.travel = Mathf.MoveTowards(w.travel, -w.spring.droop, DropSpeed * h);
     }
 
-    static void AntiRoll(Wheel l, Wheel r, float stiffness)
+    static void AntiRoll(Wheel l, Wheel r, float stiffness, float still)
     {
         float f = stiffness * (Mathf.Max(l.travel, -l.spring.droop) - Mathf.Max(r.travel, -r.spring.droop));
+        if (still > 0f && l.grounded && r.grounded) f += Mathf.Clamp(still * (l.sink - r.sink), -0.35f * l.spring.load, 0.35f * l.spring.load);      // a kerb under one wheel is not passed on
         if (l.grounded) l.load = Mathf.Max(0f, l.load + f);
         if (r.grounded) r.load = Mathf.Max(0f, r.load - f);
     }

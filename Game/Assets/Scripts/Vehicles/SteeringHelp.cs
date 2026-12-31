@@ -31,8 +31,10 @@ public class SteeringHelp
 
     float push, help, soft;
     public float Angle { get; private set; }
+    /// The part of Angle that the player asks for, without the opposite lock of the help.
+    public float Asked { get; private set; }
 
-    public void Reset() { push = help = soft = Angle = 0f; }
+    public void Reset() { push = help = soft = Angle = Asked = 0f; }
 
     /// Front wheel angle (degrees) that uses all the grip in a steady corner at this speed.
     public static float Limit(in SteerView v)
@@ -80,6 +82,7 @@ public class SteeringHelp
             float most = Mathf.Max(v.frontDrift * side + room, limit * 0.4f);
             asked = side * Mathf.Min(Mathf.Abs(asked), most);
         }
+        Asked = asked;
         Angle = Mathf.Clamp(asked + help * (analog ? 0.7f : 1f), -v.maxSteer, v.maxSteer);
         return Angle;
     }

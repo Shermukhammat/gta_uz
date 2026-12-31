@@ -65,8 +65,46 @@ static class Measure
         return 0;
     }
 
+    /// How much the car moves in a sharp turn, for the eye: lean of the body, the tail stepping out, swinging after quick presses,
+    /// and how far the car turns away in the picture of the chase camera.
+    static int Sharp(string[] cars)
+    {
+        Console.WriteLine("SHARP TURNS (arrow held 1.5 s, let go)        | QUICK (right 0.35 s, left 0.7 s, right 0.35 s, let go)");
+        Console.WriteLine($"{"car",-9}{"km/h",5} | {"g",5}{"roll",6}{"deg/s",7}{"tail",6}{"turn/s",7}{"in picture",11}{"moves",7}{"after: swing",13}{"calm s",7} | {"g",5}{"roll",6}{"deg/s",7}{"tail",6}{"in picture",11}{"moves",7}{"after: swing",13}{"calm s",7}");
+        foreach (string id in cars)
+            foreach (float kmh in new[] { 40f, 60f, 80f, 110f })
+            {
+                if (id == "damas" && kmh > 90f) continue;
+                string line = FormattableString.Invariant($"{id,-9}{kmh,5:F0}");
+                foreach (bool quick in new[] { false, true })
+                {
+                    using var b = Rolling(id, kmh);
+                    var go = new GameObject("Eye"); go.AddComponent<Camera>(); var cam = go.AddComponent<ChaseCamera>(); cam.remember = false; cam.Follow(b.car.transform, false);
+                    b.Run(0.5f, () => { Hands(0f, b.Kmh < kmh ? 0.7f : 0f, 0f, false, false); cam.Step(DriveBench.Dt); }); b.time = 0f;
+                    float g = 0f, roll = 0f, rate = 0f, tail = 0f, turn = 0f, seen = 0f, move = 0f, swing = 0f, calm = 0f, last = b.Roll, end = quick ? 1.4f : 1.5f, sign = 0f;
+                    b.Run(end + 2f, () =>
+                    {
+                        float t = b.time, steer = t >= end ? 0f : !quick ? 1f : t < 0.35f ? 1f : t < 1.05f ? -1f : 1f;
+                        Hands(steer, b.Kmh < kmh ? 0.8f : 0f, 0f, false, false); cam.Step(DriveBench.Dt);
+                        float r = b.Roll, y = b.YawRate * Mathf.Rad2Deg, rear = Mathf.Atan2(Vector3.Dot(b.Velocity, b.car.Body.rotation * Vector3.right) - b.YawRate * b.spec.wheelbase * b.spec.frontWeight, Mathf.Max(2f, b.Forward)) * Mathf.Rad2Deg;
+                        float away = Mathf.DeltaAngle(cam.transform.eulerAngles.y, b.car.transform.eulerAngles.y); var at = cam.transform.InverseTransformPoint(b.car.transform.position);
+                        if (t <= end + 0.1f) { roll = Mathf.Max(roll, Mathf.Abs(r)); g = Mathf.Max(g, Mathf.Abs(b.YawRate) * b.Velocity.magnitude / 9.81f); turn = Mathf.Max(turn, Mathf.Abs(y)); tail = Mathf.Max(tail, Mathf.Abs(rear)); sign = Mathf.Sign(b.YawRate); }
+                        else if (y * sign < 0f) swing = Mathf.Max(swing, Mathf.Abs(y));
+                        rate = Mathf.Max(rate, Mathf.Abs(r - last) / DriveBench.Dt); last = r;
+                        seen = Mathf.Max(seen, Mathf.Abs(away)); move = Mathf.Max(move, Mathf.Abs(at.x));
+                        if (t > end && (Mathf.Abs(y) > 2f || Mathf.Abs(r) > 0.5f)) calm = t - end;
+                    });
+                    line += quick ? FormattableString.Invariant($" | {g,5:F2}{roll,6:F1}{rate,7:F0}{tail,6:F1}{seen,11:F1}{move,7:F2}{swing,13:F1}{calm,7:F2}") : FormattableString.Invariant($" | {g,5:F2}{roll,6:F1}{rate,7:F0}{tail,6:F1}{turn,7:F0}{seen,11:F1}{move,7:F2}{swing,13:F1}{calm,7:F2}");
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
+                Console.WriteLine(line);
+            }
+        return 0;
+    }
+
     public static int Run(string[] a)
     {
+        if (a.Length > 0 && a[0] == "sharp") return Sharp(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "cobalt", "spark", "tracker", "damas", "malibu2" });
         if (a.Length > 0 && a[0] == "ride") return Ride(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "tracker", "damas" });
         string[] cars = a.Length > 0 ? a : new[] { "nexia2", "spark", "damas", "malibu2", "equinox" };
         foreach (bool wheel in new[] { false, true })

@@ -6,12 +6,12 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
 S=4
 # palette cells of 24 px in the bottom row: number -> colour, metal, glow, smoothness
 CELLS={27:((74,75,79),0,0,.26),28:((104,105,108),0,0,.30),29:((150,150,147),0,0,.28),30:((186,184,178),0,0,.05),31:((56,58,64),0,0,.05),32:((116,118,124),0,0,.05),
- 33:((186,189,194),.55,0,.62),34:((50,50,53),0,0,.02),35:((128,126,120),0,0,.10),36:((12,12,14),0,0,.92),37:((255,92,30),0,1,.3),38:((168,160,146),0,0,.10),39:((92,30,34),0,0,.12),40:((214,216,220),.75,0,.86),41:((36,37,40),0,0,.40)}
+ 33:((190,193,197),.22,0,.55),34:((50,50,53),0,0,.02),35:((128,126,120),0,0,.10),36:((12,12,14),0,0,.92),37:((255,92,30),0,1,.3),38:((168,160,146),0,0,.10),39:((92,30,34),0,0,.12),40:((214,216,220),.75,0,.86),41:((36,37,40),0,0,.40)}
 # pictures: name -> box in the atlas (x0,y0,x1,y1)
 BOX=dict(dial_spark=(612,564,804,756),lcd_spark=(812,564,956,664),gate=(964,564,1020,692),dials_n2=(2,772,432,922),radio_spark=(440,772,668,908),clima_spark=(440,914,668,984),
  radio_n2=(676,772,904,842),clima_n2=(676,848,904,930),vent=(912,772,1020,856),vent_round=(936,4,1020,88),speaker=(936,94,1020,178),windows=(936,184,1020,226),mirror=(2,928,178,976),
  clus_tracker=(480,184,928,368),screen_map=(268,560,592,752),digits=(4,4,290,44),clus_cobalt=(4,48,424,190),clus_gentra=(4,194,444,338),clus_nexia1=(4,342,444,476),clus_modern=(478,4,930,154),clus_damas=(480,372,700,482),radio_2din=(704,372,932,490),radio_n1=(480,494,708,550),clima_slide=(712,494,932,550),
- seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),wheel_mark=(936,392,1000,456))
+ seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),seat_n2=(204,664,264,760),air_n2=(676,935,836,997),audio_n2=(840,935,948,997),hazard=(956,937,982,959),wheel_mark=(936,392,1000,456))
 W=(238,240,242)
 def main(A):
     M=A+'/Cars/Models/';al=Image.open(M+'cabin_albedo.png').convert('RGB');ma=Image.open(M+'cabin_mask.png').convert('RGBA');F=A+'/UI/Fonts/BarlowCondensed-'
@@ -59,17 +59,38 @@ def main(A):
     p=Pic('gate',(20,20,22),.75);p.frame(1.5,1.5,54.5,126.5,(120,123,128),1.4,5,metal=.8,smooth=.7);p.rect(10,10,20,118,(3,3,4),4,smooth=.2)
     for i,t in enumerate('PRND'): p.text(38,24+i*22,t,19,(255,90,50) if t=='D' else W,.9)
     p.text(38,112,'L',19,W,.9);p.save()
-    # ---- Legenda 2: two big round dials with silver rings, temperature and fuel small between them
-    p=Pic('dials_n2',(13,13,15),.55)
-    for cx in(98,332):
-        p.disc(cx,76,71,(52,54,58),metal=.6,smooth=.7);p.disc(cx,76,67.5,(16,17,19),metal=0,smooth=.5);p.ring(cx,76,71,(196,199,204),2.2,metal=.9,smooth=.8)
-    dial(p,98,76,64,8,1,1,15,'x1000 r/min',6.5,tint=(236,240,240),minor=2);dial(p,332,76,64,200,20,1,13,'km/h',tint=(236,240,240));p.rect(310,113,354,126,(6,7,8),2,smooth=.8);p.text(332,119.5,'148206',11,(190,236,200),.8,'Medium')
-    for cy,l0,l1,ic in((46,'C','H','temp'),(108,'E','F','fuel')):
-        cx=215;p.disc(cx,cy+8,27,(18,19,21));p.on(lambda d,f:d.arc(((cx-24)*S,(cy-16)*S,(cx+24)*S,(cy+32)*S),215,325,fill=f,width=int(1.6*S)),(230,234,234),.8)
-        for a in(-55,-27,0,27,55):p.line([P(cx,cy+8,19,a),P(cx,cy+8,24,a)],(255,70,50) if (a==55 and ic=='temp') or (a==-55 and ic=='fuel') else W,1.3,glow=.8)
-        p.text(cx-25,cy+6,l0,11);p.text(cx+25,cy+6,l1,11);an=-8 if ic=='temp' else 20;p.line([(cx,cy+8),P(cx,cy+8,20,an)],(255,100,40),1.8,glow=.9);p.disc(cx,cy+8,4,(40,41,44))
-    for i,(x,c) in enumerate(((172,(60,14,12)),(258,(60,14,12)))): p.rect(x-6,132,x+6,142,c,2,glow=.05)
-    p.poly([(196,14),(206,8),(206,20)],(20,70,36),glow=.08);p.poly([(234,14),(224,8),(224,20)],(20,70,36),glow=.08);p.save()
+    # ---- Legenda 2, after a photo: rev counter on the left, big speedometer with a bright ring in the middle, temperature and fuel on the right
+    p=Pic('dials_n2',(11,11,12),.6);lime=(222,236,120);soft=(232,238,196)
+    for cx,cy,r in((84,100,62),(352,100,62)): p.disc(cx,cy,r,(122,125,130),metal=.8,smooth=.6);p.disc(cx,cy,r-2,(9,9,10),metal=0,smooth=.55);p.rect(cx-r-2,141,cx+r+2,150,(11,11,12),metal=0)
+    P_=lambda cx,cy,r,a:P(cx,cy,r,a)
+    for i in range(33):
+        a=-90+128*i/32;hot=i>=26;big=i%4==0;c=(255,70,50) if hot else lime;p.line([P_(84,108,50 if big else 53,a),P_(84,108,57,a)],c,2 if big else 1,glow=.85)
+        if big: x,y=P_(84,108,42,a);p.text(x,y,str(i//4),12,c if hot else soft,.85)
+    p.text(66,128,'x 1000 rpm',9,soft,.7,'Medium')
+    p.disc(215,76,75,(150,153,158),metal=.85,smooth=.7);p.disc(215,76,72,(224,232,176),metal=0,glow=.42,smooth=.4);p.disc(215,76,54,(9,9,10),glow=0,smooth=.55)
+    for i in range(41):
+        a=-110+220*i/40;big=i%4==0;p.line([P(215,76,56 if big else 62,a),P(215,76,71,a)],(18,18,18),2.4 if big else 1.1,glow=0)
+        if big: x,y=P(215,76,43,a);p.text(x,y,str(i*5),12.5,soft,.85)
+    p.text(215,56,'km/h',10,soft,.75,'Medium');p.rect(186,107,244,122,(206,226,96),2,glow=.5);p.text(215,114.5,'148206',12.5,(30,34,14),.1)
+    for px,py,l0,l1,a0,a1,an,red in((336,86,'C','H',-55,42,-8,1),(362,122,'E','F',-68,34,12,0)):
+        for i in range(5):
+            a=a0+(a1-a0)*i/4;c=(255,70,50) if (i==4 and red) or (i==0 and not red) else lime;p.line([P(px,py,27,a),P(px,py,33,a)],c,2.2,glow=.85)
+        p.on(lambda d,f:d.arc(((px-33)*S,(py-33)*S,(px+33)*S,(py+33)*S),a0-90,a1-90,fill=f,width=int(1.2*S)),lime,.7);x,y=P(px,py,31,a0-20);p.text(x,y,l0,11,soft,.8);x,y=P(px,py,33,a1+17);p.text(x,y,l1,11,soft,.8);p.line([(px,py),P(px,py,25,an)],(255,70,40),2.2,glow=.9);p.disc(px,py,3.4,(36,37,40))
+    p.poly([(140,20),(150,13),(150,27)],(20,80,40),glow=.08);p.poly([(290,20),(280,13),(280,27)],(20,80,40),glow=.08);p.save()
+    p=Pic('hazard',(200,203,208),.6,.3);p.poly([(13,3),(23,19),(3,19)],(205,30,26),glow=.15);p.poly([(13,8.5),(18.6,17),(7.4,17)],(200,203,208),glow=0);p.save()
+    # air conditioner with a small display between two round button pads; radio with a silver volume knob and a slot
+    p=Pic('air_n2',(20,20,22),.72);p.shade(0,0,160,62,(34,34,37),(15,15,17));p.rect(52,14,108,48,(26,34,38),3,smooth=.95,metal=0);p.text(80,25,'24',19,(150,205,230),.7);p.text(80,41,'AUTO',9,(150,205,230),.6,'Medium')
+    for cx in(24,136):
+        p.disc(cx,32,20,(10,10,11));p.disc(cx,32,18.5,(44,45,48),smooth=.5);p.disc(cx,32,7,(22,22,24))
+        for a in(0,90,180,270): x,y=P(cx,32,13,a);p.disc(x,y,1.7,W,glow=.5)
+        p.text(cx,32,'A' if cx<80 else 'C',9,W,.7)
+    for x in(68,92): p.rect(x-9,52,x+9,58,(48,49,52),1.5);p.disc(x,55,1.2,W,glow=.5)
+    p.text(80,7,'CLIMATE',6.5,(150,152,156),.3,'Medium');p.save()
+    p=Pic('audio_n2',(20,20,22),.75);p.shade(0,0,108,62,(32,32,35),(14,14,16));p.rect(40,0,68,62,(150,153,158),0,metal=.6,smooth=.55)
+    for i in range(4):
+        y=3+i*14.5
+        for x in(3,91): p.rect(x,y,x+14,y+11,(46,47,50),1.5,smooth=.45);p.rect(x+4,y+4.5,x+10,y+6.2,(120,190,255) if i==2 else W,glow=.7)
+    p.text(29,21,'<<',9,W,.6);p.text(79,21,'>>',9,W,.6);p.rect(20,38,88,42,(4,4,5),1,metal=0,smooth=.3);p.rect(20,45,38,58,(40,41,44),1.5);p.rect(70,45,88,58,(40,41,44),1.5);p.text(54,52,'FM/AM',7,(30,31,34),.05);p.save()
     # ---- radios
     p=Pic('radio_spark',(20,21,23),.78);p.shade(0,0,228,136,(34,35,38),(16,17,18));p.rect(14,8,214,44,(4,12,18),4,smooth=.95,glow=.04);c=(120,205,255);p.text(24,20,'FM1   101.5',17,c,.9,anchor='lm');p.text(204,20,'12:40',17,c,.9,anchor='rm');p.text(24,36,'TOSHKENT',11,c,.7,'Medium','lm')
     p.rect(40,50,188,54,(3,3,4),2)
@@ -188,6 +209,10 @@ def main(A):
         else:
             for i in range(13):p.rect(i*8,0,i*8+3,96,l1);p.rect(i*8+4.6,0,i*8+5.6,96,l2)
         p.a=ImageChops.overlay(p.a,Image.merge('RGB',(im,im,im)));p.save()
+    p=Pic('seat_n2',(54,54,58),.05)                     # dark cloth with a fine grid and one seam
+    for y in range(0,96,3):
+        for x in range(0,60,3): p.rect(x+.3+(y//3%2)*.8,y+.3,x+1.7+(y//3%2)*.8,y+1.8,(86,86,91))
+    p.line([(0,58),(60,58)],(26,26,28),1.6);p.line([(0,59.6),(60,59.6)],(98,98,103),.7);p.save()
     p=Pic('clock',(6,12,16),.9);p.text(40,15,'12:40',24,(110,220,190),.95);p.save()
     p=Pic('airbag',(74,75,79),.26);p.text(35,11,'AIRBAG',15,(112,113,117),None,'Medium');p.save()
     p=Pic('lights',(24,24,26),.6);p.disc(42,42,34,(10,10,11));p.disc(42,42,30,(60,61,64),metal=.4,smooth=.5);p.line([P(42,42,10,-30),P(42,42,27,-30)],W,3,glow=.7);p.rect(90,16,136,38,(46,47,50),3);p.rect(90,46,136,68,(46,47,50),3);p.text(113,27,'0  1  2',12,W,.6,'Medium');p.text(113,57,'FOG',12,W,.6,'Medium');p.save()

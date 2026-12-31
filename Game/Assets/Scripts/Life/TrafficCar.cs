@@ -92,12 +92,17 @@ public class TrafficCar : ICarDriver
     LOD[] full, light;
     bool shownFull = true;
 
+    /// The player has this car now. Whoever still knows it as traffic (the driver who climbs out, a scene at its door) must
+    /// not take the full model away any more: without it there are no seats, no dashboard and no clear windows.
+    public bool taken;
+
     /// The full model with see-through windows: for a few cars close to the camera and for cars with an open door.
     public bool FullModel => shownFull;
 
     public void ShowFullModel(bool on)
     {
         if (!rig.lod) return;
+        on |= taken;
         if (on == shownFull && full != null) return;
         shownFull = on;
         if (full == null)

@@ -154,9 +154,10 @@ Shader "UZ/Ground"
                 float3 v = normalize(_WorldSpaceCameraPos - p);
                 half3 h = half3(normalize(float3(l) + v));
                 half nh = saturate(dot(n, h)), lh = saturate(dot(l, h));
-                half rough = max(1.0h - smooth, 0.08h); rough *= rough; half r2 = rough * rough;
-                half dn = nh * nh * (r2 - 1.0h) + 1.0001h;
-                half spec = min(r2 / (dn * dn * max(0.1h, lh * lh) * (rough * 4.0h + 2.0h)), 12.0h);
+                // 32 bits: with 16 this divides by nothing in the middle of the streak on smooth ground.
+                float rough = max(1.0 - smooth, 0.08); rough *= rough; float r2 = rough * rough;
+                float dn = nh * nh * (r2 - 1.0) + 1.0001;
+                half spec = half(min(r2 / (dn * dn * max(0.1, lh * lh) * (rough * 4.0 + 2.0)), 12.0));
                 half nv = saturate(dot(n, half3(v))), fr = 1.0h - nv; fr *= fr; fr *= fr;
                 color += sun * (nl * spec * 0.045h * _Gloss) + i.ambient.rgb * (fr * smooth * 0.55h * _Gloss * ao);
 

@@ -111,6 +111,7 @@ public class TrafficManager : MonoBehaviour
         SetPhysics(c, true, speed);
         if (c.rig.body) c.rig.body.localRotation = c.bodyRest;
         c.rig.SetLamps(Lamps.None);
+        c.taken = true;
         c.ShowFullModel(true);
         cars.Remove(c);
         if (driver) Crime.Report(CrimeKind.StoleCar, c.go.transform.position, car);

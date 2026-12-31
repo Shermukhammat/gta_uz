@@ -33,8 +33,24 @@ public static class KitMeshFile
                 var t = d.tris[s] = new int[r.ReadInt32()];
                 for (int i = 0; i < t.Length; i++) t[i] = r.ReadInt32();
             }
+            GiveDirections(d);
         }
         return lods;
+    }
+
+    /// Points whose normal has no length get the one of a triangle they belong to. Light on them would be "no number" otherwise.
+    static void GiveDirections(Lod d)
+    {
+        foreach (var t in d.tris)
+            for (int i = 0; i + 2 < t.Length; i += 3)
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = t[i + k];
+                    if (d.nrm[v].sqrMagnitude > 0.25f) continue;
+                    var n = Vector3.Cross(d.pos[t[i + 1]] - d.pos[t[i]], d.pos[t[i + 2]] - d.pos[t[i]]);
+                    if (n.sqrMagnitude > 1e-12f) d.nrm[v] = n.normalized;
+                }
+        for (int i = 0; i < d.nrm.Length; i++) if (d.nrm[i].sqrMagnitude < 0.25f) d.nrm[i] = Vector3.up;
     }
 
     struct Vertex { public Vector3 pos; public sbyte nx, ny, nz, nw; public Color32 col; public Vector2 uv; }

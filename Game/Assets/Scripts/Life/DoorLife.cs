@@ -213,7 +213,7 @@ public class DoorLife : MonoBehaviour
             if (alive && !player) DoorMover.Of(s.car).Move(0f, 0.4f);
         }
         if (s.body != null && s.body.w != null && PedestrianManager.Instance) PedestrianManager.Instance.Release(s.body);
-        if (alive && s.kind != Kind.Evicted) ShowDoor(s, player);
+        if (alive && s.kind != Kind.Evicted) ShowDoor(s, false);                       // a car the player took keeps its full model
         if (s.tc != null) s.tc.busy = false;
         return false;
     }
