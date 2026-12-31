@@ -393,7 +393,7 @@ public class PlayCapture : MonoBehaviour
         Canvas.ForceUpdateCanvases();
         // Bodies are skinned once per frame, after LateUpdate. A picture taken before that needs the bones of now.
         foreach (var skin in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) skin.forceMatrixRecalculationPerRender = true;
-        int sees = cam.cullingMask, all = job.real || seesAll == -1 ? sees : seesAll;
+        int sees = cam.cullingMask, all = sees != 0 ? sees : seesAll;                 // nothing to see: the mask was put away in LateUpdate
         cam.cullingMask = job.ui ? all & ~(1 << 5) : all;
         if (job.ui) Over(cam, true);
         var req = new RenderPipeline.StandardRequest { destination = rt };          // with the camera of the interface on top
