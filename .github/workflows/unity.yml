@@ -68,19 +68,14 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh
 
-      - name: Work
+      # The first line of the request has two halves: what the app needs, then | and what is only looked at.
+      - name: Make the app
         if: env.SIGNED_IN == 'true'
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
-          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $(grep -v '^#' Tools/ci/request.txt | head -1)
-
-      - uses: actions/cache/save@v4
-        if: always() && env.SIGNED_IN == 'true'
-        with:
-          path: Game/Library
-          key: library-${{ github.run_id }}
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $(grep -v '^#' Tools/ci/request.txt | head -1 | cut -d'|' -f1)
 
       # Prefabs, materials and the scene that Unity has made again, so that they can be committed.
       - name: Pack what Unity has changed
@@ -91,7 +86,7 @@ jobs:
           sudo tar czf "$RUNNER_TEMP/changed.tgz" --null -T "$RUNNER_TEMP/changed.txt" && sudo chmod a+r "$RUNNER_TEMP/changed.tgz" && ls -la "$RUNNER_TEMP/changed.tgz"
 
       # A draft release: only people who may write to this repository can see it. (Artifacts of a public repository are public.)
-      - name: Put everything into a draft release
+      - name: Put the app into a draft release
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,3 +95,27 @@ jobs:
           tag="build-${{ github.run_number }}"
           (cd .. && tar czf result.tgz --exclude='*.apk' out)
           gh release create "$tag" ../result.tgz $(ls ../changed.tgz *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag" --notes "Commit $GITHUB_SHA"
+
+      - uses: actions/cache/save@v4
+        if: always() && env.SIGNED_IN == 'true'
+        with:
+          path: Game/Library
+          key: library-${{ github.run_id }}
+
+      - name: Look and test
+        if: "!cancelled() && env.SIGNED_IN == 'true'"
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          jobs=$(grep -v '^#' Tools/ci/request.txt | head -1 | cut -s -d'|' -f2); [ -n "$jobs" ] || exit 0
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $jobs
+
+      - name: Add the pictures and tests
+        if: always() && env.SIGNED_IN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP" && tar czf tests.tgz --exclude='*.apk' out && ls -la tests.tgz
+          tag="build-${{ github.run_number }}"
+          gh release upload "$tag" tests.tgz --clobber --repo "$GITHUB_REPOSITORY" || gh release create "$tag-tests" tests.tgz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag-tests" --notes "Commit $GITHUB_SHA"

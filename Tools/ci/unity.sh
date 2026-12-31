@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs inside the Unity image on GitHub: unity.sh <jobs>, for example "scene test apk". Results go to /out.
 # Without jobs it only tries the sign-in.
-#   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures (Tools/ci/cars.json)
+#   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and showroom
+#   shots  pictures of the cars (Tools/ci/cars.json)
 #   test   edit mode tests                                                   apk   the app
 #   doors  films getting out of and into every car (Tools/ci/doors.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
@@ -34,27 +35,29 @@ done
 echo "the Unity sign-in works"
 unset UNITY_EMAIL UNITY_PASSWORD                                  # Unity itself does not need them
 
-run() {                                                           # run <log name> <arguments of Unity>
-  local log=$1; shift; local t=$SECONDS
+run() {                                                           # run <most minutes> <log name> <arguments of Unity>
+  local most=$1 log=$2; shift 2; local t=$SECONDS
   echo "== $log"
-  xvfb-run -a -s "-screen 0 2436x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath $P -buildTarget Android -logFile $P/Logs/$log.log "$@" > /dev/null 2>&1
+  timeout -k 40 ${most}m xvfb-run -a -s "-screen 0 2436x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath $P -buildTarget Android -logFile $P/Logs/$log.log "$@" > /dev/null 2>&1
   local code=$?
   hide $P/Logs/$log.log; cp $P/Logs/$log.log $OUT/ 2>/dev/null
   grep -E 'error CS[0-9]+|Shader error|Exception:|^\[[A-Za-z]+\] |^\s+at .*Assets/|Aborting batchmode|No valid Unity Editor license' $P/Logs/$log.log \
     | grep -vE '^\[(Licensing|UnityMemory|Package Manager|Subsystems|Collab|ScriptCompilation|usbmuxd|Performance|MODES|Physics::Module)' | awk '!seen[$0]++' | head -80
-  echo "== $log: exit $code, $(( (SECONDS - t) / 60 )) min"; echo "$log $code" >> $OUT/status.txt
+  pkill -9 -f /opt/unity/Editor/Unity 2>/dev/null                 # nothing of this run stays behind
+  echo "== $log: exit $code, $(( (SECONDS - t) / 60 )) min"; echo "$log $code $(( SECONDS - t )) s" >> $OUT/status.txt      # 124 = stopped after its most minutes
   return $code
 }
 
 bad=0
 for job in "$@"; do
   case $job in
-    cars)  run cars -executeMethod CarShots.BuildAndShoot -shots /repo/Tools/ci/cars.json || bad=1 ;;
-    scene) run scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
-    test)  run test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
-    tour)  run tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
-    doors) run doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
-    apk)   run apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ || bad=1 ;;
+    cars)  run 45 cars -quit -executeMethod ShowroomBuilder.BuildEverything || bad=1 ;;
+    shots) run 30 shots -executeMethod CarShots.Run -shots /repo/Tools/ci/cars.json || bad=1 ;;
+    scene) run 45 scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
+    test)  run 30 test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
+    tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
+    doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
+    apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac
 done

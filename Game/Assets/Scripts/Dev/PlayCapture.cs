@@ -38,6 +38,7 @@ public class PlayCapture : MonoBehaviour
     readonly SortedDictionary<string, float> loud = new SortedDictionary<string, float>();      // loudest moment of every sound since the last line
     Menus menu;
     Menus Menu => menu ? menu : menu = FindAnyObjectByType<Menus>();
+    int busy, seesAll = -1;                  // pictures being taken, what the camera shows normally
     ChaseCamera eyeCamera;
     ChaseCamera Eye => eyeCamera ? eyeCamera : eyeCamera = FindAnyObjectByType<ChaseCamera>();
 
@@ -259,6 +260,13 @@ public class PlayCapture : MonoBehaviour
             string line = "[HEAR]"; foreach (var l in loud) line += $" {l.Key}={l.Value:F2}";
             Debug.Log(line); loud.Clear();
         }
+        // Between two pictures nothing is drawn: a computer without a graphics card needs seconds for each frame. The last frames before a picture are.
+        var view = job.real || job.wav ? null : Camera.main;
+        if (view)
+        {
+            if (view.cullingMask != 0) seesAll = view.cullingMask;
+            view.cullingMask = busy > 0 || nextShot < job.shots.Length && t >= job.shots[nextShot] - 4.5f * job.step ? seesAll : 0;
+        }
         if (nextShot < job.shots.Length && t >= job.shots[nextShot]) StartCoroutine(Shoot(nextShot++));
         if (render != null) { var r = render; render = null; r(); }
         if (t >= job.seconds && sound != null) { SaveWav(); sound = null; }
@@ -267,9 +275,10 @@ public class PlayCapture : MonoBehaviour
 
     IEnumerator Shoot(int i)
     {
+        busy++;
         yield return null;
         var cam = Camera.main;
-        if (!cam) { Debug.LogWarning("[PLAY] no main camera"); yield break; }
+        if (!cam) { Debug.LogWarning("[PLAY] no main camera"); busy--; yield break; }
         var changed = new List<Canvas>();
         if (job.ui)
             foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
@@ -283,7 +292,7 @@ public class PlayCapture : MonoBehaviour
         if (job.real) for (int k = 0; k < 3; k++) yield return null;
         if (job.real) SaveReal(i, rt);          // what the game's own frame drew
         // The picture is taken in LateUpdate, after the camera has moved. Here it would still stand where it was one frame ago.
-        render = () => Render(i, cam, rt, changed);
+        render = () => { Render(i, cam, rt, changed); busy--; };
     }
 
     void SaveReal(int i, RenderTexture rt)
