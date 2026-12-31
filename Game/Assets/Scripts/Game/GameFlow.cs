@@ -49,7 +49,7 @@ public class GameFlow : MonoBehaviour
         menus.LeftShowroom = LeaveShowroom;
         if (doors) doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else EnterShowroom(p); };
         if (downfall) downfall.Before = () => { taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
-        if (home) home.Rested = () => { hud.Blink(); Toast.Say("Dam oldingiz. O‘yin saqlandi"); };
+        if (home) home.Rested = () => { Health.Restore(); hud.Blink(); Toast.Say("Dam oldingiz. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;
         Settings.Changed += ApplySettings;
@@ -198,7 +198,7 @@ public class GameFlow : MonoBehaviour
 
     void Update()
     {
-        if (Health.Now < 100f && !Health.Down && Time.time - Health.LastHit > 7f) Health.Heal(9f * Time.deltaTime);
+        if (Health.Now < 100f && !Health.Down && Time.time - Health.LastHit > 7f) Health.Heal(TownHelp.Recovers(Health.Now, Time.deltaTime));
         hud.Visible = !menus.Covers && !EndScene.Playing;
         menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;

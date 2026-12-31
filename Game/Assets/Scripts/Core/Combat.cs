@@ -112,5 +112,7 @@ public static class Wallet
     /// Once per phone: enough for a first gun and a number plate.
     public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(5000000); }
     public static bool Pay(long som) { if (Money < som) return false; Money -= som; return true; }
+    /// 1500000 as people write it: "1 500 000 so‘m".
+    public static string Som(long v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " so‘m";
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Changed = null; money = -1; }
 }

@@ -11,4 +11,3 @@ public class QualityProfile { public int trafficCars = 12; } public static class
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } } public class PedestrianManager : MonoBehaviour { public static PedestrianManager Instance; public void Report(TrafficSim s) { } }
 public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } public class CarLook : MonoBehaviour { public static CarLook Of(ICar c) => null; public void Renew() { } }
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
-public enum CrimeKind : byte { ShotsFired, HurtPerson, StoleCar, HitPoliceCar, HurtOfficer } public static class Crime { public static void Report(CrimeKind k, Vector3 at, ICar car = null) { } }

@@ -22,6 +22,7 @@ public class PoliceForce : MonoBehaviour
     LaneRoute routes; RoadNetwork routesOf;
     Camera cam;
     float trouble, hidden, nextThink, nextCar, nextOut;
+    int starsBefore;
     Vector3 lastSeen; bool known;
 
     public int Cars => cars.Count;
@@ -63,6 +64,8 @@ public class PoliceForce : MonoBehaviour
 
     void Watch(float dt)
     {
+        if (starsBefore > 0 && Wanted.Stars == 0) trouble = 0f;                       // paid for: the next small thing starts from zero again
+        starsBefore = Wanted.Stars;
         if (Wanted.Stars == 0) { trouble = Mathf.MoveTowards(trouble, 0f, dt * 0.5f); hidden = 0f; known = false; if (Arrest.Progress > 0f) Arrest.Set(0f); return; }
         if (!known) { known = true; lastSeen = Game.Focus.position; }
         bool seen = false;

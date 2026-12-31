@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 
 /// What happens when the player goes down or the police catch him: the end scene (EndScene), and then he stands in front of the next hospital or
-/// police station with a little less money. Caught: the guns stay with the police, who sell them back (PublicDoors).
+/// police station with a little less money (TownHelp). Caught: the guns stay with the police, who sell them back.
 public class Downfall : MonoBehaviour
 {
     public PlayerOnFoot player;
@@ -12,22 +12,11 @@ public class Downfall : MonoBehaviour
     public Transform home;                    // used when the city has no hospital or police station
     /// Called when the screen is dark: end jobs, leave the car.
     public Action Before;
-    /// So'm. The fine grows with the stars. Who has less pays what is there, so nobody gets stuck.
-    public const int Bill = 1500000, Fine = 1000000, PerStar = 1500000;
     const float Arrival = 3.2f;               // s the camera takes from the front of the building to the player
     bool busy;
 
     void Awake() { Health.WentDown += Hurt; Arrest.Happened += Caught; }
     void OnDestroy() { Health.WentDown -= Hurt; Arrest.Happened -= Caught; }
-
-    public static long Costs(bool caught, int stars, long money) => Math.Min(caught ? Fine + (long)PerStar * stars : Bill, money);
-
-    /// The line under the big word.
-    public static string Words(bool caught, long cost, bool armed)
-    {
-        if (cost <= 0) return caught ? "Pulingiz yo‘q: ogohlantirib qo‘yib yuborishdi" : "Pulingiz yo‘q: shifokorlar bepul davoladi";
-        return (caught ? "Jarima: " : "Shifoxona: ") + TaxiJob.Som(cost) + (armed ? ". Qurollar politsiyada qoldi" : "");
-    }
 
     void Hurt() => Begin(false);
     void Caught() => Begin(true);
@@ -36,10 +25,10 @@ public class Downfall : MonoBehaviour
     IEnumerator Run(bool caught)
     {
         busy = true;
-        long cost = Costs(caught, Wanted.Stars, Wallet.Money);
+        long cost = TownHelp.Bill(caught, Wanted.Stars, Wallet.Money);
         bool armed = caught && Arsenal.Any;
         Arsenal.Away();
-        var scene = EndScene.Begin(chase, Game.Focus, caught, Words(caught, cost, armed));
+        var scene = EndScene.Begin(chase, Game.Focus, caught, TownHelp.BillWords(caught, cost, armed));
         while (scene && !scene.Dark) yield return null;
 
         Vector3 place = home.position; float yaw = home.eulerAngles.y;

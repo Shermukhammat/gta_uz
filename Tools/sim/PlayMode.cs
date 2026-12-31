@@ -146,6 +146,7 @@ namespace UnityEngine.TestTools { public class UnityTestAttribute : Attribute { 
 namespace NUnit.Framework
 {
     public class TimeoutAttribute : Attribute { public TimeoutAttribute(int ms) { } }
+    public static class StringAssert { public static void Contains(string part, string text, string note = null) => Assert.IsTrue(text != null && text.Contains(part), $"{note} \"{text}\" has no \"{part}\""); }
     public static class CollectionAssert
     {
         public static void AreEqual(System.Collections.IEnumerable want, System.Collections.IEnumerable got, string note = "")

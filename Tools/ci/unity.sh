@@ -9,6 +9,7 @@
 #   doors  films getting out of and into every car (Tools/ci/doors.json)
 #   crash  films a crash with airbags from the seat and one without, where the driver flies out (Tools/ci/crash.json)
 #   ends   films the end scenes: down on foot, caught on foot, down in a car (Tools/ci/ends.json)
+#   town   films the doors of hospital, police station, kiosk and pharmacy (Tools/ci/town.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
 CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
@@ -79,6 +80,7 @@ for job in "$@"; do
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
     crash) run 25 crash -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/crash.json || bad=1 ;;
     ends)  run 20 ends -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/ends.json || bad=1 ;;
+    town)  run 20 town -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/town.json || bad=1 ;;
     apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac

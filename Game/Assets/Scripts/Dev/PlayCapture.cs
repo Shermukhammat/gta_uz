@@ -186,6 +186,13 @@ public class PlayCapture : MonoBehaviour
                     var kind = System.Enum.Parse<PoiType>(s.Substring(6)); float pd = 1e9f; RoadNetwork.Poi pp = default;
                     foreach (var q in Game.Roads.pois) if (q.type == kind && (q.pos - Game.Focus.position).sqrMagnitude < pd) { pd = (q.pos - Game.Focus.position).sqrMagnitude; pp = q; }
                     PlayerOnFoot.Instance.BeginOnFoot(pp.pos + Quaternion.Euler(0f, pp.yaw, 0f) * Vector3.forward * 7f, pp.yaw + 180f); Debug.Log($"[PLAY] {kind} {pp.name} {pp.pos}"); break;
+                case string s when s.StartsWith("door_"):   // on foot at the door of the nearest place of this type or name
+                    RoadNetwork.Poi dp = null; float dd = 1e9f;
+                    foreach (var q in Game.Roads.pois) if ((q.type.ToString() == s.Substring(5) || q.name == s.Substring(5)) && (q.pos - Game.Focus.position).sqrMagnitude < dd) { dd = (q.pos - Game.Focus.position).sqrMagnitude; dp = q; }
+                    if (dp == null) { Debug.LogError("[PLAY] no " + s); break; }
+                    PlayerOnFoot.Instance.BeginOnFoot(ShopDoors.Place(dp), dp.yaw + 180f); Debug.Log($"[PLAY] door {dp.name} {dp.pos}"); break;
+                case "door": FindAnyObjectByType<Hud>().DoorPressed?.Invoke(); Debug.Log($"[PLAY] door pressed: health {Health.Now:F0}, stars {Wanted.Stars}, money {Wallet.Money}, guns {Arsenal.Any}, held {Arsenal.Held}"); break;
+                case "confiscate": Arsenal.Confiscate(); break;
                 case "caught": Arrest.Set(1f); break;
                 case "die": Health.Hurt(1000f); break;
                 case string s when s.StartsWith("jet_"):    // on foot beside this jet
