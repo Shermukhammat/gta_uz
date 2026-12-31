@@ -13,7 +13,7 @@ public class PieceLook
     CarRig rig;
     bool far;
 
-    static MaterialPropertyBlock mpb;
+    static MaterialPropertyBlock mpb, paint;
     static readonly int GoneId = Shader.PropertyToID("_Gone"), LampsAId = Shader.PropertyToID("_LampsA"), LampsBId = Shader.PropertyToID("_LampsB");
 
     public PieceLook()
@@ -51,13 +51,14 @@ public class PieceLook
     public void Copy(int missing)
     {
         if (!rig) return;
-        if (mpb == null) mpb = new MaterialPropertyBlock();
+        if (mpb == null) { mpb = new MaterialPropertyBlock(); paint = new MaterialPropertyBlock(); }
         for (int i = 0; i < 3; i++)
         {
             if (!show[i].enabled) continue;
             var from = First(i == 0 ? rig.paintRenderers : i == 1 ? rig.glassRenderers : rig.cabinRenderers);
             if (!from) continue;
             from.GetPropertyBlock(mpb);
+            if (i == 0) from.GetPropertyBlock(paint); else if (i == 2) CarDamage.CopyDents(paint, mpb);          // the lining bends with the sheet it is on
             mpb.SetFloat(GoneId, missing);
             if (i == 0) { mpb.SetVector(LampsAId, Vector4.zero); mpb.SetVector(LampsBId, Vector4.zero); }
             show[i].SetPropertyBlock(mpb);

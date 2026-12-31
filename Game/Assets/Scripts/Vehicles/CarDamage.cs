@@ -95,7 +95,11 @@ public class CarDamage : MonoBehaviour
             foreach (var r in rig.body.GetComponentsInChildren<Renderer>(true))
                 if (r.sharedMaterial && r.sharedMaterial.shader.name == "UZ/CarGlass") list.Add(r);
         glazed = list.Count;
-        if (rig && rig.pieces != null && rig.pieces.Length > 0 && rig.cabinRenderers != null && rig.cabinRenderers.Length > 0 && rig.cabinRenderers[0]) list.Add(rig.cabinRenderers[0]);      // the lining of the right door
+        if (rig && rig.cabinRenderers != null && rig.cabinRenderers.Length > 0 && rig.cabinRenderers[0])
+        {
+            list.Add(rig.cabinRenderers[0]);                                                        // the inside, with the lining of the right door
+            foreach (var r in rig.cabinRenderers) if (r && rig.door && r != list[glazed] && r.transform.IsChildOf(rig.door)) list.Add(r);      // the lining of the driver's door
+        }
         skins = list.ToArray();
         toSkin = new Matrix4x4[skins.Length];
         for (int i = 0; i < skins.Length; i++) toSkin[i] = skins[i].transform.worldToLocalMatrix * transform.localToWorldMatrix;
@@ -276,6 +280,12 @@ public class CarDamage : MonoBehaviour
         Show();
     }
 
+    /// The dents of the paint, for a renderer that uses another picture (the lining of a loose door).
+    internal static void CopyDents(MaterialPropertyBlock from, MaterialPropertyBlock to)
+    {
+        for (int i = 0; i < Dents; i++) { to.SetVector(DentId[i], from.GetVector(DentId[i])); to.SetVector(PushId[i], from.GetVector(PushId[i])); }
+    }
+
     /// Hands everything to the shaders.
     internal void Show()
     {
@@ -291,14 +301,16 @@ public class CarDamage : MonoBehaviour
             bool window = s >= painted && s < glazed;
             if (clean && window) { skins[s].SetPropertyBlock(null); continue; }                    // healthy glass is drawn in one batch
             skins[s].GetPropertyBlock(mpb);                                                         // keeps paint, lamps and plate
-            if (s >= glazed) { mpb.SetFloat(GoneId, Pieces ? Pieces.CabinMask : 16384f); skins[s].SetPropertyBlock(mpb); continue; }
-            for (int i = 0; i < Dents; i++)
+            bool inside = s == glazed;                                                              // of the inside only the edge gives way, and only to a hit from the side
+            int n = 0;
+            for (int i = 0; i < used; i++)
             {
-                bool on = i < used;
-                Vector3 at = on ? toSkin[s].MultiplyPoint3x4(dents[i].at) : Vector3.zero, push = on ? toSkin[s].MultiplyVector(dents[i].dir) * dents[i].seen : Vector3.zero;
-                mpb.SetVector(DentId[i], new Vector4(at.x, at.y, at.z, on ? 1f / dents[i].radius : 0f));
-                mpb.SetVector(PushId[i], push);
+                if (inside && Mathf.Abs(dents[i].dir.x) < 0.6f) continue;
+                Vector3 at = toSkin[s].MultiplyPoint3x4(dents[i].at), push = toSkin[s].MultiplyVector(dents[i].dir) * dents[i].seen;
+                mpb.SetVector(DentId[n], new Vector4(at.x, at.y, at.z, 1f / dents[i].radius)); mpb.SetVector(PushId[n++], new Vector4(push.x, push.y, push.z, inside ? 1f : 0f));
             }
+            for (; n < Dents; n++) { mpb.SetVector(DentId[n], Vector4.zero); mpb.SetVector(PushId[n], Vector4.zero); }      // the first empty one ends the list
+            if (s >= glazed) { if (inside) mpb.SetFloat(GoneId, Pieces ? Pieces.CabinMask : 16384f); skins[s].SetPropertyBlock(mpb); continue; }
             mpb.SetFloat(CharId, char_);
             if (Pieces)
             {
