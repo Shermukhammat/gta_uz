@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// Fire-and-forget sounds. Anyone may call these; the audio system plays them (silent when it is missing).
 /// ids: door_open door_close horn step_hard step_soft step_grass jump land crash_light crash_heavy glass
-///      scrape kerb bump ui_tap ui_back enter_car engine_start engine_stop
+///      scrape kerb bump ui_tap ui_back enter_car engine_start engine_stop airbag ears
 public static class Sfx
 {
     public static Action<string, Vector3, float, float> At;   // id, position, volume, pitch

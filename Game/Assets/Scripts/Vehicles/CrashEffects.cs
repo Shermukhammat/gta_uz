@@ -104,6 +104,14 @@ public class CrashEffects : MonoBehaviour
         }
     }
 
+    /// The white powder of an airbag.
+    public static void Powder(Vector3 at, Vector3 speed, int count)
+    {
+        if (!Near(at) || !Wake()) return;
+        for (int i = 0; i < count; i++)
+            instance.Emit(instance.smoke, at + Random.insideUnitSphere * 0.16f, speed * 0.6f + Random.insideUnitSphere * 0.7f + Vector3.up * 0.15f, R(0.18f, 0.42f), R(0.5f, 1.3f), new Color(0.92f, 0.92f, 0.9f, R(0.10f, 0.22f)));
+    }
+
     /// Metal on the road: a few sparks that fly along with the speed.
     public static void Sparks(Vector3 at, Vector3 speed, int count)
     {

@@ -57,6 +57,9 @@ public class PlayerOnFoot : MonoBehaviour
     SurfaceType floor;
     ICarDriver stopper;
     ChaseCamera heard;
+    Vector3 flight; bool mustFly, flying, stopped;    // thrown out through the windscreen
+    float roll, rollTo, dip, spin;
+    Collider[] shell; float shellEnd; Transform shellOf;
 
     void Awake()
     {
@@ -166,6 +169,7 @@ public class PlayerOnFoot : MonoBehaviour
     {
         if (entry.Busy) { var d = entry.Door; entry.Abort(); if (d) d.ShutNow(); }
         if (hands) hands.LetAll(0f);
+        LeaveShell(); mustFly = flying = false; roll = dip = spin = 0f;
         leaver = null; leaverLook = -1;
         if (transform.parent) transform.SetParent(null, true);
         transform.localScale = Vector3.one;
@@ -209,6 +213,7 @@ public class PlayerOnFoot : MonoBehaviour
         HearCamera();
         if (Game.Paused) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        if (mustFly) FlyOut();
         switch (Now)
         {
             case State.Walking:
@@ -417,6 +422,70 @@ public class PlayerOnFoot : MonoBehaviour
     /// Thrown over by an explosion.
     public void Blast(Vector3 push) { if (Now == State.Walking) Knock(push, 1.5f); }
 
+    // ------------------------------------------------------------------------ through the windscreen
+    /// A hard crash without an airbag. It happens in the next frame: the crash itself is reported in the middle of a physics step.
+    public void ThrowOut(Vector3 speed) { if (Now == State.Driving && Car.Alive()) { flight = speed; mustFly = true; } }
+
+    /// Out over the bonnet, head first. The car he left does not touch him until he is past its roof.
+    void FlyOut()
+    {
+        mustFly = false;
+        if (Now != State.Driving || !Car.Alive()) return;
+        var old = Car; var rig = old.Rig; var c = old.transform;
+        Vector3 from = new Vector3(rig.driverSeat.x, rig.driverEye.y - 0.2f, rig.driverSeat.z + 0.35f); shellEnd = rig.driverEye.z + 1f;
+        foreach (var p in rig.pieces) if (p.part == CarPart.WindF) { from.y = p.center.y - 0.06f; shellEnd = p.center.z + 0.45f; }
+        SwitchOff(old);
+        LeaveSeat();
+        Show(true);
+        PutAt(c.TransformPoint(from), c.rotation);
+        body.enabled = true;
+        shellOf = c; shell = c.GetComponentsInChildren<Collider>();
+        foreach (var x in shell) if (x && x.enabled) Physics.IgnoreCollision(body, x, true);
+        Now = State.Down; CanEnter = false; near = null; right = true; timer = 3.9f;
+        flying = true; stopped = false; slide = new Vector3(flight.x, 0f, flight.z); fall = flight.y;
+        roll = dip = spin = 0f; rollTo = flight.magnitude > 10f ? (UnityEngine.Random.value < 0.5f ? -360f : 360f) : 0f;
+        if (person) person.Do(PersonAction.Fall, 0.03f, 0.42f);
+        FollowMe();
+    }
+
+    void Fly(float dt)
+    {
+        fall = Mathf.Max(fall - 9.8f * dt, -25f); slide *= Mathf.Exp(-0.12f * dt);
+        var touched = body.Move((slide + Vector3.up * fall) * dt);
+        if (shell != null && (!shellOf || shellOf.InverseTransformPoint(transform.position).z > shellEnd + body.radius || Vector3.Distance(shellOf.position, transform.position) > 6f)) LeaveShell();
+        if ((touched & CollisionFlags.Sides) != 0 && !stopped && slide.magnitude > 1.5f)
+        {
+            // Into a wall: he drops along it, so that he does not lie with his head inside.
+            Sfx.Play("bump", transform.position + Vector3.up * 0.3f, 1f, 0.8f);
+            stopped = true; slide *= -0.1f; fall = Mathf.Min(fall, 0.5f); spin = UnityEngine.Random.value < 0.5f ? -85f : 85f; rollTo = roll;
+        }
+        roll = Mathf.MoveTowards(roll, rollTo, 460f * dt);
+        dip = Mathf.Lerp(dip, Mathf.Atan2(-fall, Mathf.Max(3f, slide.magnitude)) * Mathf.Rad2Deg * 0.7f, 1f - Mathf.Exp(-7f * dt));
+        if (fall < 0f && shell == null && Ground(out _))
+        {
+            flying = false; timer = 3.9f; fall = -2f;
+            Sfx.Play("land", transform.position, 1f, 0.8f); Sfx.Play("rub", transform.position, 0.5f, 1.3f);
+        }
+        if (transform.position.y < -25f) { LeaveShell(); flying = false; Rescue(); }
+    }
+
+    /// The lying body turns around its own middle while it flies, and comes to rest face down.
+    void Tumble(float dt)
+    {
+        if (!visual) return;
+        if (spin != 0f) { float s = Mathf.MoveTowards(spin, 0f, 260f * dt); transform.Rotate(0f, spin - s, 0f); spin = s; }
+        if (!flying) { roll = Mathf.MoveTowards(roll, Mathf.Round(roll / 360f) * 360f, 700f * dt); dip = Mathf.MoveTowards(dip, 0f, 260f * dt); }
+        Vector3 middle = new Vector3(0f, 0.16f, 0.8f); Quaternion q = Quaternion.Euler(dip, 0f, roll);
+        visual.localRotation = q; visual.localPosition = middle - q * middle;
+    }
+
+    void LeaveShell()
+    {
+        if (shell == null) return;
+        foreach (var x in shell) if (x) Physics.IgnoreCollision(body, x, false);
+        shell = null; shellOf = null;
+    }
+
     void Knock(Vector3 push, float seconds)
     {
         Now = State.Down; slide = push; timer = seconds + 2.1f; speed = 0f; fall = 0f;
@@ -424,10 +493,14 @@ public class PlayerOnFoot : MonoBehaviour
         if (push.sqrMagnitude > 0.5f) transform.rotation = Quaternion.LookRotation(front ? push : -push, Vector3.up);
         right = front;                                     // which way it fell, for getting up
         if (person) person.Do(front ? PersonAction.Fall : PersonAction.FallBack, 0.06f);
+        flying = false; roll = dip = spin = 0f;
     }
 
     void LieDown(float dt)
     {
+        if (roll != 0f || dip != 0f || spin != 0f || flying) Tumble(dt);
+        if (flying) { Fly(dt); return; }
+        if (Health.Down) timer = Mathf.Max(timer, 2.2f);                  // stays down until the screen is dark (Downfall)
         slide = Vector3.MoveTowards(slide, Vector3.zero, 7.5f * dt);
         fall = Mathf.Max(fall - gravity * dt, -20f);
         if (Ground(out _) && fall < 0f) fall = -2f;

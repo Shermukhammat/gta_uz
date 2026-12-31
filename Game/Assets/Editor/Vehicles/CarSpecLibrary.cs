@@ -41,6 +41,17 @@ public static class CarSpecLibrary
         }
     }
 
+    /// What the cars were sold with here: nothing in the old ones, two in the simple ones, curtains along the windows in the new ones.
+    static int AirbagsOf(string id)
+    {
+        switch (id)
+        {
+            case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": return 2;
+            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": return 6;
+            default: return 0;
+        }
+    }
+
     /// Smooth curve through (rpm, Nm) points.
     static AnimationCurve Curve(params float[] p)
     {
@@ -63,7 +74,7 @@ public static class CarSpecLibrary
 
     public static void Fill(CarSpec s, string id)
     {
-        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel;
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id);
         switch (id)
         {
             case "nexia1":

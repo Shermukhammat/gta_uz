@@ -16,6 +16,7 @@ public class CarDamage : MonoBehaviour
     const float SteamFrom = 9f, SteamFor = 40f;      // a front hit this hard breaks the radiator; s it steams
     public const int Dents = 6;
     float hitAt = -9f, hitWorst;
+    Bags bags, fresh;                                // airbags that have opened, and those of them that opened in this crash
 
     /// Cars that smoke or burn, for CrashEffects.
     public static readonly List<CarDamage> Active = new List<CarDamage>(8);
@@ -33,6 +34,8 @@ public class CarDamage : MonoBehaviour
     public CarPieces Pieces { get; private set; }
     public bool Hurt => Health < 99.5f || used > 0 || Pieces && Pieces.Any;
     public int DentCount => used;
+    /// Airbags that have opened since the car was new or repaired.
+    public Bags OpenBags => bags;
     /// Lamps that are broken: front left, front right, rear left, rear right.
     public Vector4 Dead => dead;
 
@@ -81,7 +84,7 @@ public class CarDamage : MonoBehaviour
     }
 
     void OnEnable() => Repair();                      // a pooled car comes back as a new one
-    void OnDisable() => Active.Remove(this);
+    void OnDisable() { Active.Remove(this); if (bags != Bags.None) Airbags.Fold(car); }
     void OnDestroy() { if (listening) car.Impact -= Hit; }
 
     void FindSkins()
@@ -118,11 +121,11 @@ public class CarDamage : MonoBehaviour
         lost = Mathf.Min(lost, hit.speed * (other ? CarController.CrashShare(mass, other.Body.mass) * 1.15f : 1.2f));
         if (ground) lost = lost * 0.6f - 2f;           // landing after a jump: the wheels take most of it
         // One crash is many contacts in a row: together they do the harm of the hardest one, not of all added up.
-        if (Time.time - hitAt > OneCrash || Time.time < hitAt) hitWorst = 0f;
+        if (Time.time - hitAt > OneCrash || Time.time < hitAt) { hitWorst = 0f; fresh = Bags.None; }
         hitAt = Time.time;
         float harm = Harm(lost) - Harm(hitWorst);
         if (harm <= 0f) return;
-        float more = Mathf.Max(0f, lost - 10f) - Mathf.Max(0f, hitWorst - 10f), was = hitWorst;
+        float was = hitWorst;
         hitWorst = lost;
         Vector3 at = transform.InverseTransformPoint(hit.point), into = transform.InverseTransformDirection(hit.normal);
         if (Vector3.Dot(into, Box.center - at) < 0f) into = -into;                                   // always into the car
@@ -131,12 +134,38 @@ public class CarDamage : MonoBehaviour
             var edge = EdgeOf(hit.other, other, at, into);
             AddDent(at, into, lost, edge);
             Break(at, into, was, lost);
+            Inflate(CrashHarm.Opens(car.Spec ? car.Spec.airbags : 0, bags, into, lost, edge == PieceRules.Edge.Pole));
         }
         CrashEffects.Crash(hit.point, hit.normal, lost);
-        if (ReferenceEquals(Game.PlayerCar, car)) { global::Health.Hurt(more * 2.2f); SlowTime.Crash(lost); }
+        if (ReferenceEquals(Game.PlayerCar, car)) HurtDriver(into, was, lost);
         // A single hit leaves some life in the car, so there is time to get out; only a terrible one sets it on fire at once.
         if (lost < 25f && Health - harm < 15f && Health > 30f) harm = Health - 15f;
         Damage(harm, harm * (into.z < -0.6f ? 1.3f : into.z > 0.6f ? 0.12f : 0.4f));
+    }
+
+    void Inflate(Bags which)
+    {
+        if (which == Bags.None) return;
+        bags |= which; fresh |= which;
+        if (ReferenceEquals(Game.PlayerCar, car) || !Game.Focus || (Game.Focus.position - transform.position).sqrMagnitude < 3600f) Airbags.Open(car, which);
+    }
+
+    /// The player at the wheel. Without an airbag he may leave the car through the windscreen.
+    void HurtDriver(Vector3 into, float was, float lost)
+    {
+        float harm = CrashHarm.Of(lost, into, fresh) - CrashHarm.Of(was, into, fresh), before = CrashHarm.Flies(was, into, fresh), chance = CrashHarm.Flies(lost, into, fresh);
+        // Asked once per crash, not once per contact: only what this contact adds to the chance counts.
+        bool flies = chance > before && Random.value * (1f - before) < chance - before && transform.up.y > 0.5f && PlayerOnFoot.Instance && ReferenceEquals(PlayerOnFoot.Instance.Car, car);
+        if (flies)
+        {
+            harm = global::Health.Now - CrashHarm.AfterFlight(global::Health.Now - harm, lost);
+            if (Pieces) Pieces.BreakScreen();
+            PlayerOnFoot.Instance.ThrowOut(transform.forward * Mathf.Min(14f, lost * 0.6f) + Vector3.up * Mathf.Min(4.2f, 1.6f + lost * 0.075f));
+        }
+        global::Health.Hurt(harm);
+        if (flies) Toast.Say(car.Spec && car.Spec.airbags > 0 ? "Oynadan uchib chiqdingiz! Airbag avval ochilib bo‘lgan edi" : "Oynadan uchib chiqdingiz! Bu mashinada airbag yo‘q");
+        if (lost > 14f && was <= 14f) Sfx.Play2D("ears", Mathf.Lerp(0.12f, 0.4f, Mathf.InverseLerp(14f, 28f, lost)));      // the ears ring for a moment
+        SlowTime.Crash(lost, flies ? 0.42f : 0.13f);
     }
 
     /// Health a car loses when a crash takes this much speed (m/s) from it: 50 km/h into a wall about a third.
@@ -219,6 +248,8 @@ public class CarDamage : MonoBehaviour
     {
         if (!listening) return;
         hitAt = -9f; hitWorst = 0f;
+        if (bags != Bags.None) Airbags.Fold(car);
+        bags = fresh = Bags.None;
         Health = Engine = 100f; Steam = 0f; Exploded = false; Since = 0f; used = 0; char_ = 0f; smokeDue = fireDue = soundDue = 0f;
         dead = crack = Vector4.zero; fold = pull = 0f; growing = false;
         car.Wrecked = false; car.Pull = 0f; car.AirDrag = 1f; car.Straighten();
@@ -329,7 +360,7 @@ public class CarDamage : MonoBehaviour
     // ------------------------------------------------------------------ saved with the garage
     public DamageSheet Save()
     {
-        var s = new DamageSheet { health = Health, engine = Engine, pull = pull, fold = fold, dead = dead, crack = crack, stress = Pieces ? Pieces.Stresses() : null, glass = Pieces ? Pieces.BurstWindows : 0, dents = new Vector4[used], pushes = new Vector3[used] };
+        var s = new DamageSheet { health = Health, engine = Engine, pull = pull, fold = fold, dead = dead, crack = crack, stress = Pieces ? Pieces.Stresses() : null, glass = Pieces ? Pieces.BurstWindows : 0, bags = (int)bags, dents = new Vector4[used], pushes = new Vector3[used] };
         for (int i = 0; i < used; i++) { s.dents[i] = new Vector4(dents[i].at.x, dents[i].at.y, dents[i].at.z, dents[i].radius); s.pushes[i] = dents[i].dir * dents[i].depth; }
         return s;
     }
@@ -347,6 +378,7 @@ public class CarDamage : MonoBehaviour
             dents[used++] = new Dent { at = s.dents[i], radius = s.dents[i].w, dir = s.pushes[i] / depth, depth = depth, seen = depth };
         }
         if (Pieces) Pieces.Load(s.stress, s.glass);
+        bags = (Bags)s.bags; Airbags.Open(car, bags, true);
         Changed(); Show();
     }
 
@@ -365,6 +397,7 @@ public class CarDamage : MonoBehaviour
         car.Driver = null; car.Wrecked = true;
         if (car.Rig) car.Rig.SetLamps(Lamps.None);
         if (Pieces) Pieces.Blow();
+        Airbags.Fold(car);
         Show();
         if (Application.isPlaying && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car);
         Changed();

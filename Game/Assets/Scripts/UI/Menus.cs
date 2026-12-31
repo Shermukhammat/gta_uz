@@ -23,7 +23,7 @@ public partial class Menus : MonoBehaviour
     RectTransform root;
     Image dim;
 
-    Text carName, carBrand, carBlurb, homeCar, homeBrand, homeMoney;
+    Text carName, carBrand, carBlurb, carBags, homeCar, homeBrand, homeMoney;
     readonly RectTransform[] stat = new RectTransform[4];
     RectTransform paintRow;
     TapButton pick;
@@ -167,6 +167,8 @@ public partial class Menus : MonoBehaviour
             stat[i] = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(330, 14), new Vector2(0, 0.5f));
             Ui.Pic(stat[i], "white", Ui.Accent);
         }
+        Ui.Label(Ui.Box(t, "Airbag", Ui.Bottom, new Vector2(120, 54), new Vector2(180, 40), new Vector2(1, 0.5f)), "Airbag", 32, Ui.Dim, TextAnchor.MiddleRight, Ui.Skin.text);
+        carBags = Ui.Label(Ui.Box(t, "Airbags", Ui.Bottom, new Vector2(140, 54), new Vector2(330, 40), new Vector2(0, 0.5f)), "", 32, Color.white, TextAnchor.MiddleLeft, Ui.Skin.text);
         pick = Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), PickCar, true, "check", 62);
         BuildPrice(t);
     }
@@ -231,6 +233,7 @@ public partial class Menus : MonoBehaviour
         homeBrand.text = carBrand.text = Current.brand;
         homeMoney.text = Wallet.Money > 0 ? TaxiJob.Som(Wallet.Money) : "";
         carBlurb.text = Current.blurb;
+        carBags.text = Current.airbags > 0 ? Current.airbags + " ta" : "yo‘q";
         var v = Stats(Current);
         for (int i = 0; i < 4; i++) stat[i].localScale = new Vector3(Mathf.Clamp(v[i], 0.06f, 1f), 1, 1);
         foreach (Transform c in paintRow) Destroy(c.gameObject);

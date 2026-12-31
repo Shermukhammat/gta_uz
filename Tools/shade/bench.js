@@ -70,7 +70,7 @@ const jobs = JSON.parse(read(jobsFile));
       const mat = car.info.info, pl = { _PlateCells: [mat.plateStep.x, mat.plateStep.y, mat.plateCols, mat.plateRows], _PaintColor: [...(j.paint || [.86, .87, .86]), 1] }, val = { ...pl, ...j.values }, hide = new Set(j.hide || []), lv = j.level || 0, all = car.info.meshes.map(x => x.name).filter(x => !hide.has(x) && (/_LOD\d$/.test(x) ? x.endsWith(lv) : !lv));
       gl.disable(gl.BLEND);
       const cab = { _Fill: 2.6, _Dirt: 0, _Glow: 1.2, ...j.cabin };
-      for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? 'cabin' : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
+      for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n) || n.startsWith('Airbag'), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? 'cabin' : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
       for (const q of j.pieces || []) for (const n of ['Body_LOD0', 'Door_LOD0']) if (all.includes(n) || q.always) draw(n, 'paint', j.car, q.matrix, { ...val, _Cull: 0, _Back: 1, ...q.values, _Gone: 65535 - (q.parts || [q.part]).reduce((s, p) => s + 2 ** p, 0) }, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       for (const n of ['Glass', 'DoorGlass']) if (all.includes(n)) draw(n, 'glass', null, (j.move || {})[n] || I, { ...j.values, ...j.glass, ...(n == 'DoorGlass' ? j.doorGlass : {}) }, (j.glass || {})._Cull);

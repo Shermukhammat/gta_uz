@@ -26,7 +26,7 @@ public static class CrashedCar
                 d.Hit(new CarImpact { point = car.transform.TransformPoint(at), normal = car.transform.TransformDirection(into), impulse = mass * v * 1.05f, speed = v });
             }
         if (blow && d.Pieces) d.Pieces.Blow();
-        for (float t = 0f; t < seconds; t += 0.02f) { if (d.Pieces) d.Pieces.Step(0.02f); Physics.Simulate(0.02f); }
+        for (float t = 0f; t < seconds; t += 0.02f) { if (d.Pieces) d.Pieces.Step(0.02f); Airbags.Step(0.02f); Physics.Simulate(0.02f); }
         foreach (var rb in held) if (rb) rb.isKinematic = false;
         Physics.simulationMode = old;
         return d;

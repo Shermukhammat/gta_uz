@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: SoundBank
   m_EditorClassIdentifier: UZ.Game::SoundBank
   sounds:
+  - id: airbag
+    clips:
+    - {fileID: 8300000, guid: 7d1c5a0e4b9f4f6c8a2e31b0c5d9f102, type: 3}
   - id: ambient_city
     clips:
     - {fileID: 8300000, guid: a029278afe72e0d4cb264e6d9bd47185, type: 3}
@@ -70,6 +73,9 @@ MonoBehaviour:
   - id: down
     clips:
     - {fileID: 8300000, guid: 0ece196cf8201124896b3e94aba6d6f0, type: 3}
+  - id: ears
+    clips:
+    - {fileID: 8300000, guid: b83e6f21c07d4e5aa94d72f6180ce3b7, type: 3}
   - id: explosion
     clips:
     - {fileID: 8300000, guid: 3cc4ff8f038ce204ba0ccba1243ec218, type: 3}

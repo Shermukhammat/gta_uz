@@ -246,6 +246,19 @@ public class CarPieces : MonoBehaviour
     }
     static float burstAt = -9f;
 
+    /// Somebody goes through the windscreen: it does not come off in one piece, it flies in shards.
+    public void BreakScreen()
+    {
+        var p = Find(CarPart.WindF);
+        if (p == null || p.state == PieceState.Off) return;
+        p.state = PieceState.Off; p.stress = Mathf.Max(p.stress, PieceRules.Of(CarPart.WindF).off);
+        if (p.look != null) { CarDebris.Back(p.look); p.look = null; }
+        Vector3 at = transform.TransformPoint(p.of.center), speed = transform.forward * 7f;
+        for (int i = 0; i < 2; i++) CrashEffects.Glass(at, transform.rotation, p.of.size, speed, transform.forward * 1.5f + Vector3.up);
+        Sfx.Play("glass", at, 0.9f, 0.85f);
+        Refresh();
+    }
+
     /// The window nearest to a bullet hole: false when none is near.
     public bool Shoot(Vector3 at)
     {

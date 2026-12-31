@@ -92,6 +92,7 @@ public class ChaseCamera : MonoBehaviour
 
     Vector3 dir = Vector3.forward, lastTarget;
     float orbitYaw, orbitPitch, zoom, releaseTimer, slope, pivotY, pull, lastSpeed, clear = 99f, knock, walkYaw, walkPitch = 12f;
+    Vector3 lunge, lungeSpeed;                       // the head in a crash, m in the space of the car
     int dragging;
     bool homing; float homeYaw;                            // on the way back behind the car or the person
     float aim; Vector2 kick, kickGoal;                     // 0..1 over the shoulder; recoil up and right, degrees
@@ -344,7 +345,7 @@ public class ChaseCamera : MonoBehaviour
     /// Forget all smoothing: used when the target is new or was moved.
     void Settle()
     {
-        homing = false; dir = Flat(target.forward); slope = 0f; pivotY = target.position.y; pull = 0f; clear = 99f; knock = 0f;
+        homing = false; dir = Flat(target.forward); slope = 0f; pivotY = target.position.y; pull = 0f; clear = 99f; knock = 0f; lunge = lungeSpeed = Vector3.zero;
         lastSpeed = ride != null ? ride.ForwardSpeed : 0f; lastTarget = target.position; orbitYaw = orbitPitch = 0f;
         bend = 0f; head = onFoot ? EyesFromFeet() : Vector3.zero;
         slowSpeed = ride != null ? ride.Body.GetPointVelocity(target.TransformPoint(DriverEye)) : Vector3.zero;
@@ -461,10 +462,16 @@ public class ChaseCamera : MonoBehaviour
         }
         float look = bend * headMove * (1f - Mathf.Clamp01(Mathf.Abs(orbitYaw) / 40f));
         Vector3 h = head * headMove;
+        for (float left = Mathf.Min(dt, 0.1f); left > 0f; left -= 0.01f)
+        {
+            float d = Mathf.Min(left, 0.01f);
+            lungeSpeed += (lunge * -190f - lungeSpeed * 14f) * d; lunge += lungeSpeed * d;
+        }
         Quaternion turn = Quaternion.Euler(0f, orbitYaw + look, 0f);
         // The head turns on the neck, a hand behind the eyes, and lags behind the car like a weight on a spring.
-        eyes += (turn * Vector3.forward - Vector3.forward) * NeckToEye - new Vector3(h.x * 0.0042f, h.y * 0.0030f, h.z * 0.0042f);
-        Quaternion rot = Upright(0.6f) * turn * Quaternion.Euler(eyeTilt + orbitPitch - h.z * 0.10f, 0f, -h.x * 0.14f);
+        eyes += (turn * Vector3.forward - Vector3.forward) * NeckToEye - new Vector3(h.x * 0.0042f, h.y * 0.0030f, h.z * 0.0042f)
+            + new Vector3(Mathf.Clamp(lunge.x, -0.10f, 0.10f), -0.35f * Mathf.Abs(lunge.z), Mathf.Clamp(lunge.z, -0.08f, 0.20f));
+        Quaternion rot = Upright(0.6f) * turn * Quaternion.Euler(eyeTilt + orbitPitch - h.z * 0.10f + Mathf.Clamp(lunge.z, -0.05f, 0.2f) * 70f, 0f, -h.x * 0.14f - Mathf.Clamp(lunge.x, -0.1f, 0.1f) * 60f);
         return new Pose { pos = target.TransformPoint(eyes), rot = rot * Shake(dt, kmh, 0.45f), fov = eyeFov + 4f * Mathf.Clamp01(kmh / fovAtKmh) };
     }
 
@@ -537,7 +544,14 @@ public class ChaseCamera : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ shake
-    void Hit(CarImpact i) => knock = Mathf.Clamp(knock + (i.speed - 1f) * 0.12f, 0f, 1.5f);
+    void Hit(CarImpact i)
+    {
+        knock = Mathf.Clamp(knock + (i.speed - 1f) * 0.12f, 0f, 1.5f);
+        // The car stops, the head does not: towards what was hit, into the belt or the airbag, and back.
+        if (i.speed < 3f || !target) return;
+        Vector3 to = Quaternion.Inverse(target.rotation) * (Vector3.Dot(i.normal, target.position - i.point) < 0f ? i.normal : -i.normal);
+        lungeSpeed = Vector3.ClampMagnitude(lungeSpeed + to * Mathf.Min(1.6f, (i.speed - 3f) * 0.16f), 3.6f);
+    }
 
     /// Small and never in the way: a tremble at high speed, rough ground, and a jolt when the car hits something.
     Quaternion Shake(float dt, float kmh, float amount)

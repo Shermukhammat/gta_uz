@@ -61,6 +61,9 @@ public class CarSpec : ScriptableObject
     public float handbrakeForce = 3600f;      // N on the rear axle
     public bool abs = false;
 
+    [Header("Safety")]
+    public int airbags;                       // 0 = none, 2 = in front of driver and passenger, 6 = also along the side windows (CrashHarm)
+
     [Header("Sound")]
     public string engineSound = "i4_small";   // Assets/Audio/Engine/<name>_*
     [Range(0.7f, 1.4f)] public float enginePitch = 1f;

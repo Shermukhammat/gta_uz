@@ -51,3 +51,5 @@ Game/Assets/UI/Brand/*.png -filter -diff -merge -text
 Game/Assets/Planes/Meshes/Airfields.asset -diff -merge -text
 Game/Assets/Planes/Meshes/Cuts.asset -diff -merge -text
 Game/Assets/Scenes/*/LightingData.asset -diff -merge -text
+Game/Assets/Audio/Sfx/airbag.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/ears.wav -filter -diff -merge -text
