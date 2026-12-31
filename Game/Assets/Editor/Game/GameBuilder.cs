@@ -126,7 +126,7 @@ public static class GameBuilder
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         PoliceBuilder.Add(game);
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
-        pilot.jets = CityBuilder.AddAirfields(game, scene, roads, glow);
+        home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
         CityBuilder.AddStations(game, roads);
         New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
 

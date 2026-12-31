@@ -9,6 +9,7 @@ public class UiSkin : ScriptableObject
     public Texture2D atlas;
     public TextAsset rects;
     public Texture2D logoStacked;
+    public Texture2D jets;               // the fighter jets from above, one cell for each (Tools/ui/jets.py)
     public Texture2D endDown, endCaught; public Material endWord;      // the big words at the end of a life or of a chase (EndWord)
     public Font text, bold, title;       // medium, semi-bold, extra-bold italic
     public Texture2D radarMap;           // top view of the city, north up
@@ -16,12 +17,25 @@ public class UiSkin : ScriptableObject
     public Material radarMaterial;
     [TextArea(4, 40)] public string credits = "";
 
+    static readonly string[] Jets = { "j10", "f35", "su57", "f22" };
+
     [NonSerialized] Dictionary<string, Sprite> sprites;
 
     public Sprite Get(string name)
     {
         if (sprites == null) Load();
         return sprites.TryGetValue(name, out var s) ? s : null;
+    }
+
+    /// A jet from above, nose up, 17.4 pixels for a metre. null = there is no picture of it.
+    public Sprite Jet(string id)
+    {
+        int i = Array.IndexOf(Jets, id);
+        if (i < 0 || !jets) return null;
+        if (sprites == null) Load();
+        if (sprites.TryGetValue("jet " + id, out var s) && s) return s;
+        float w = jets.width / (float)Jets.Length;
+        return sprites["jet " + id] = Sprite.Create(jets, new Rect(i * w, 0, w, jets.height), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
     }
 
     void Load()

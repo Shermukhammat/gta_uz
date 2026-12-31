@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The player's cars in the world. Everything he owns (MyCars) stands in its place with its colour, number and damage: three cars at home,
-/// the others in the car parks he bought (Garages). A place is filled when he comes near and emptied when he is far away, so many cars cost
+/// the others in the car parks and the hangar he bought (Garages). A place is filled when he comes near and emptied when he is far away, so many cars cost
 /// the phone nothing. A car that he leaves somewhere waits there; when he is far away it comes home by itself. Walking to the house door saves.
 public class HomeGarage : MonoBehaviour
 {
@@ -11,6 +11,7 @@ public class HomeGarage : MonoBehaviour
 
     public CarCatalog catalog;
     public Transform[] spots = new Transform[3];            // the places at home
+    public Transform[] hangar = new Transform[0];           // the places in his hangar outside the city (Garages.Hangar)
     public Transform door, desk;                            // desk = where the garage page opens (ShopDoors)
     public Material markerMaterial;
     public Action Rested;                                   // the player reached the door: GameFlow darkens the screen for a moment
@@ -67,8 +68,9 @@ public class HomeGarage : MonoBehaviour
         at = new Vector3[Garages.Places]; turn = new Quaternion[at.Length]; real = new bool[at.Length];
         foreach (var l in Garages.All)
         {
-            if (l.first == 0)
-                for (int i = 0; i < l.places && i < spots.Length; i++) { if (!spots[i]) continue; at[i] = spots[i].position; turn[i] = spots[i].rotation; real[i] = true; }
+            var built = l.first == 0 ? spots : l.hangar ? hangar : null;
+            if (built != null)
+                for (int i = 0; i < l.places && i < built.Length; i++) { if (!built[i]) continue; at[l.first + i] = built[i].position; turn[l.first + i] = built[i].rotation; real[l.first + i] = true; }
             var row = Garages.Row(from, l);
             for (int i = 0; i < row.Length; i++) { var p = from.parking[row[i]]; at[l.first + i] = p.pos; turn[l.first + i] = Quaternion.Euler(0f, p.yaw, 0f); real[l.first + i] = true; }
         }

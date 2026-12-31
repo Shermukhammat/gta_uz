@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// A jet the player can fly. Stands at its place until JetPilot takes it, then moves by JetFlight.
@@ -25,6 +26,10 @@ public class Jet : MonoBehaviour
     public float Fire { get; private set; }   // 0..1 length of the flame
     /// Broken: where.
     public event Action<Vector3> Crashed;
+    /// What happens some time after it broke. null = a new one stands at its place.
+    public Action Gone;
+    /// Every jet in the world that can be flown: those of the harbiy baza and the player's own.
+    public static readonly List<Jet> All = new List<Jet>();
 
     const int Below = (1 << Layers.Ground) | (1 << Layers.Building) | (1 << Layers.Prop) | 1, Against = Below | (1 << Layers.Car);
     public const string Border = "EdgeOfWorld";                    // invisible walls for cars and people, not for jets
@@ -34,6 +39,9 @@ public class Jet : MonoBehaviour
     Vector3[] was;
     static readonly RaycastHit[] hits = new RaycastHit[8];
     static Mesh cone;
+
+    void OnEnable() => All.Add(this);
+    void OnDisable() => All.Remove(this);
 
     void Awake()
     {
@@ -65,6 +73,9 @@ public class Jet : MonoBehaviour
         Flown = false; Flight.velocity = Vector3.zero; Burn(0f);
         foreach (var c in solids) if (c) c.enabled = true;
     }
+
+    /// It belongs here from now on: a point on the ground, and where its nose looks.
+    public void Settle(Vector3 ground, float yaw) { home = ground; homeYaw = yaw; GoHome(); }
 
     /// Back to its own place, whole again.
     public void GoHome()
@@ -157,7 +168,8 @@ public class Jet : MonoBehaviour
     {
         if (!Broken || Flown || Game.Paused) return;
         mend -= Time.deltaTime;
-        if (mend <= 0f) GoHome();                                                // a new one stands at the base
+        if (mend > 0f) return;
+        if (Gone != null) { var g = Gone; Gone = null; g(); } else GoHome();
     }
 
     void Burn(float k)

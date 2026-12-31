@@ -10,7 +10,7 @@ public static class UiSkinBuilder
     public static UiSkin Build()
     {
         Picture("Assets/UI/ui_atlas.png", 2048);
-        Picture("Assets/UI/Brand/logo_stacked.png", 1024);
+        Picture("Assets/UI/Brand/logo_stacked.png", 1024); Picture("Assets/UI/jets.png", 1024);
         foreach (var n in new[] { "icon_1024", "icon_bg", "icon_fg" }) Picture($"Assets/UI/Brand/{n}.png", 1024, false);
         Data(EndPath + "end_tamom.png"); Data(EndPath + "end_qolga.png");
         if (AssetImporter.GetAtPath("Assets/World/radar.png")) Picture("Assets/World/radar.png", 2048);
@@ -20,6 +20,7 @@ public static class UiSkinBuilder
         s.atlas = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/ui_atlas.png");
         s.rects = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/UI/ui_atlas.txt");
         s.logoStacked = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/Brand/logo_stacked.png");
+        s.jets = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/UI/jets.png");
         s.endDown = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_tamom.png");
         s.endCaught = AssetDatabase.LoadAssetAtPath<Texture2D>(EndPath + "end_qolga.png");
         s.endWord = AssetDatabase.LoadAssetAtPath<Material>(EndPath + "EndWord.mat");

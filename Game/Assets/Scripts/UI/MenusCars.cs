@@ -351,6 +351,7 @@ public partial class Menus
     {
         askTitle.text = title; askText.text = text; askYes.label.text = yes;
         askYes.Tapped = () => { askPage.SetActive(false); act(); };
+        askPage.transform.SetParent(pages[page].transform, false);                   // over the page that asks
         askPage.SetActive(true); askPage.transform.SetAsLastSibling();
     }
 
@@ -385,16 +386,18 @@ public partial class Menus
         {
             bool own = MyCars.Owns(r.lot); int cars = 0;
             foreach (var o in MyCars.All) if (Garages.Of(o.place) == r.lot) cars++;
-            r.places.text = own ? $"{r.lot.places} ta joy, {(cars == 0 ? "bo‘sh" : cars == r.lot.places ? "to‘la" : cars + " tasi band")}" : $"{r.lot.places} ta joy";
+            r.places.text = own ? $"{r.lot.places} ta joy, {(cars == 0 ? "bo‘sh" : cars == r.lot.places ? "to‘la" : cars + " tasi band")}" : r.lot.hangar ? $"{r.lot.places} ta mashina va {MyJets.Places} ta samolyot, uchish yo‘lagi" : $"{r.lot.places} ta joy";
             r.buy.gameObject.SetActive(!own); r.his.gameObject.SetActive(own);
             if (!own) Say(r.buy, Wallet.Short(r.lot.price), 44, Wallet.Money < r.lot.price ? "lock" : "key");
         }
     }
 
+    static string Got(Garages.Lot l) => l.hangar ? $"{l.name} endi sizniki! Ichida J-10 turibdi" : $"{l.name} endi sizniki: yana {l.places} ta mashina sig‘adi";
+
     void BuyLot(Garages.Lot l)
     {
         if (!MyCars.BuyLot(l)) { Poor(l.price); return; }
-        Sfx.Play2D("cash"); Toast.Say($"{l.name} endi sizniki: yana {l.places} ta mashina sig‘adi");
+        Sfx.Play2D("cash"); Toast.Say(Got(l));
         MarkLots(); MarkCars();
     }
 }

@@ -11,7 +11,8 @@ public class LifePlayTests
     TrafficManager traffic; PedestrianManager crowd; PlayerOnFoot player;
     List<CarSpec> catalog;
 
-    IEnumerator Make(int cars, int people, Vector3 start, bool withPlayer = true)
+    /// before = what has to stand there before the first car appears.
+    IEnumerator Make(int cars, int people, Vector3 start, bool withPlayer = true, System.Action before = null)
     {
         Time.captureDeltaTime = 1f / 30f;
         world = new GameObject("World");
@@ -31,6 +32,7 @@ public class LifePlayTests
             player = g.AddComponent<PlayerOnFoot>(); player.person = MakePerson("player"); player.person.transform.SetParent(g.transform, false); player.visual = player.person.transform; player.person.gameObject.SetActive(true);
             player.BeginOnFoot(start, 0f);
         }
+        before?.Invoke();
         yield return null;
     }
 
@@ -93,8 +95,9 @@ public class LifePlayTests
     [UnityTest, Timeout(300000)]
     public IEnumerator CarsNeverAppearCloseToOtherCars()
     {
-        yield return Make(14, 0, new Vector3(-30f, 0.05f, 55f));
-        var kept = BoxCar.Make(catalog[0]); kept.Teleport(new Vector3(-70f, 0.1f, 0f), Quaternion.identity); CarRegistry.Kept.Add(kept);
+        // The garage car first: the traffic fills the streets in the very first frame, and it cannot keep away from a car that comes later.
+        BoxCar kept = null;
+        yield return Make(14, 0, new Vector3(-30f, 0.05f, 55f), before: () => { kept = BoxCar.Make(catalog[0]); kept.Teleport(new Vector3(-70f, 0.1f, 0f), Quaternion.identity); CarRegistry.Kept.Add(kept); });
         float t = 0f; var known = new Dictionary<TrafficCar, TrafficCar.Use>(); int born = 0; float closest = 999f;
         while (t < 60f)
         {

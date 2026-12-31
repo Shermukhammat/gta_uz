@@ -53,7 +53,7 @@ public class GameFlow : MonoBehaviour
         taxi.Changed = hud.TaxiOn;
         if (doors)
         {
-            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else EnterShowroom(p); };
+            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else EnterShowroom(p); };
             doors.Pumps = s => menus.ShowPump(s, Game.PlayerCar);
         }
         if (downfall) downfall.Before = () => { taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };

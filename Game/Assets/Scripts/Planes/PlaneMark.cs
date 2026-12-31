@@ -1,18 +1,19 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// The airport and the air base on the small map and the big map: the land around the city, the runways, the roads there and a plane as icon.
+/// The airport, the air base and the player's own hangar on the small map and the big map: the land around the city, the runways, the roads there
+/// and a plane as icon.
 [RequireComponent(typeof(CanvasRenderer))]
 public class PlaneMark : MaskableGraphic
 {
-    static bool Is(PoiType t) => t == PoiType.Airport || t == PoiType.AirBase;
+    static bool Is(PoiType t) => t == PoiType.Airport || t == PoiType.AirBase || t == PoiType.Hangar;
 
     /// Draws a plane into this mark if the place is an airfield.
     public static bool On(RectTransform mark, PoiType type, float size)
     {
         if (!Is(type)) return false;
         var g = Ui.Box(mark, "Plane", Ui.Center, Vector2.zero, new Vector2(size, size)).gameObject.AddComponent<PlaneMark>();
-        g.raycastTarget = false; g.color = type == PoiType.AirBase ? new Color(0.62f, 0.86f, 0.42f) : new Color(0.45f, 0.78f, 1f);
+        g.raycastTarget = false; g.color = type == PoiType.AirBase ? new Color(0.62f, 0.86f, 0.42f) : type == PoiType.Hangar ? new Color(1f, 0.60f, 0.26f) : new Color(0.45f, 0.78f, 1f);
         return true;
     }
 
@@ -29,6 +30,12 @@ public class PlaneMark : MaskableGraphic
             f.localRotation = Quaternion.Euler(0f, 0f, -p.yaw); f.SetSiblingIndex(at++);                          // y = towards the city
             void Part(float x, float y, float w, float h, Color c) => Fill(Ui.Box(f, "Part", Ui.Center, new Vector2(x, y), new Vector2(w, h)), c);
             Color stone = new Color(0.78f, 0.78f, 0.77f), dark = new Color(0.42f, 0.44f, 0.47f);
+            if (p.type == PoiType.Hangar)                                                                         // HangarBuilder: one runway, the hall before it
+            {
+                Part(0f, 87f, 14f, 168f, Color.white); Part(0f, -75f, 960f, 190f, new Color(0.80f, 0.85f, 0.72f)); Part(0f, -90f, 96f, 58f, stone); Part(0f, -13f, 80f, 34f, stone);
+                Part(0f, -137f, 900f, 30f, dark); Part(0f, -46f, 66f, 32f, new Color(0.95f, 0.62f, 0.36f));
+                continue;
+            }
             Part(0f, 160f, 14f, 300f, Color.white);
             Part(0f, -150f, 1240f, 340f, new Color(0.80f, 0.85f, 0.72f)); Part(0f, -104f, p.type == PoiType.Airport ? 350f : 270f, 112f, stone);
             Part(0f, -170f, 1082f, 20f, stone); Part(-530f, -205f, 22f, 70f, stone); Part(530f, -205f, 22f, 70f, stone); Part(0f, -205f, 22f, 70f, stone);

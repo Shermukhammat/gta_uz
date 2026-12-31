@@ -9,28 +9,31 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-/// The airport south of the ring road and the air base ("harbiy baza") east of it: level fields with a runway, stands, buildings,
-/// planes, and a road over the earth bank. Uses the ground material and the house kit of the city. Called by GameBuilder.BuildScene,
-/// so a change here needs no new city.
+/// The airport south of the ring road, the air base ("harbiy baza") east of it and the player's own field west of it (HangarBuilder.cs):
+/// level fields with a runway, stands, buildings, planes, and a road over the earth bank. Uses the ground material and the house kit of
+/// the city. Called by GameBuilder.BuildScene, so a change here needs no new city.
 public static partial class CityBuilder
 {
-    /// A field: u runs along the runway, w towards the city.
+    /// A field: u runs along the runway, w towards the city. The gate is at u = 0, w = highW.
     class Field
     {
         public string name; public Vector2 middle, u, w; public float level; public Transform root;
+        public float halfU = 620f, lowW = -150f, highW = 190f;        // its size
+        public float runway = -70f, touch = 380f;                      // w of the runway's middle; |u| where the wheels come down
+        public string sign = "sign_airport"; public Color32 arch = GroundBuilder.Tint(0.35f, 0.75f, 1f);      // over the gate
         public GroundBuilder mesh; public readonly List<Vector3> wallV = new List<Vector3>(); public readonly List<int> wallT = new List<int>(), edgeT = new List<int>(); public readonly List<Vector3> edgeV = new List<Vector3>();
         public Vector2 At(float a, float b) => middle + u * a + w * b;
         public Vector3 P(float a, float b, float h = 0f) { var q = At(a, b); return new Vector3(q.x, level + h, q.y); }
         public Quaternion Face(float a, float b) { var d = u * a + w * b; return Quaternion.LookRotation(new Vector3(d.x, 0f, d.y)); }
     }
-    struct Area { public float u0, w0, u1, w1; public GroundLayer layer; public Color32 tint; public bool tracks; }
+    struct Area { public float u0, w0, u1, w1; public GroundLayer layer; public Color32 tint; public bool tracks, hole; }      // hole: nothing to see there, only the collider
 
-    const float HalfU = 620f, LowW = -150f, HighW = 190f, Skirt = 30f, GateHalf = 7.5f, WallHeight = 2.7f;
+    const float Skirt = 30f, GateHalf = 7.5f, WallHeight = 2.7f;
     const string PlaneMeshes = PlaneBuilder.Dir + "/Meshes/Airfields.asset", CutMeshes = PlaneBuilder.Dir + "/Meshes/Cuts.asset";
     static readonly Color32 Line = GroundBuilder.Tint(1.75f), Yellow = GroundBuilder.Tint(1.75f, 1.25f, 0.25f), Dark = GroundBuilder.Tint(0.16f, 0.2f, 0.24f), Olive = GroundBuilder.Tint(0.62f, 0.68f, 0.5f);
 
-    /// Returns the jets that can be flown.
-    public static Jet[] AddAirfields(Transform game, Scene scene, RoadNetwork roads, Material flame)
+    /// Returns the player's own hangar.
+    public static Hangar AddAirfields(Transform game, Scene scene, RoadNetwork roads, Material flame)
     {
         groundMat = AssetDatabase.LoadAssetAtPath<Material>(MatDir + "/Ground.mat");
         kit = KitTable.Load(File.ReadAllText(KitDir + "/kit.json")); prefabs.Clear();
@@ -44,17 +47,20 @@ public static partial class CityBuilder
         FarLand(root, scene);
 
         var port = new Field { name = "Toshkent aeroporti", middle = new Vector2(200f, -1250f), u = Vector2.right, w = Vector2.up };
-        var fort = new Field { name = "Harbiy baza", middle = new Vector2(1350f, 160f), u = Vector2.up, w = Vector2.left };
-        foreach (var f in new[] { port, fort })
+        var fort = new Field { name = "Harbiy baza", middle = new Vector2(1350f, 160f), u = Vector2.up, w = Vector2.left, sign = "sign_base", arch = Olive };
+        var own = OwnField();
+        var all = new[] { port, fort, own };
+        foreach (var f in all)
         {
             f.root = Child(root, f.name).transform; f.mesh = new GroundBuilder { single = new GroundChunk() };
             f.level = Highest(f) + 0.35f;
-            Pavement(f, f == port); Skirts(f); Fence(f);
+            Lay(f, f == own ? OwnPavement(f) : Pavement(f, f == port)); Skirts(f); Fence(f);
             Road(f, scene, world, hide);
         }
         Airport(port, planes);
         var jets = AirBase(fort, planes);
-        foreach (var f in new[] { port, fort })
+        var hangar = OwnHangar(own, planes, file);
+        foreach (var f in all)
         {
             View(f.root, f.name + " ground", Keep(file, GroundMesh(f.mesh.single, f.name)), groundMat, Layers.Ground, 0, true);
             foreach (var kv in f.mesh.single.solid) if (kv.Value.tri.Count > 0) Solid(f.root, "Solid " + kv.Key, Keep(file, SimpleMesh($"{f.name} {kv.Key}", kv.Value.v, kv.Value.tri)), Layers.Ground, (SurfaceType)(byte)kv.Key);
@@ -62,16 +68,16 @@ public static partial class CityBuilder
             Solid(f.root, Jet.Border, Keep(file, SimpleMesh(f.name + " edge", f.edgeV, f.edgeT)), Layers.Building, SurfaceType.Concrete);
         }
         gap.copies = hide.Distinct().ToArray();
-        Places(roads, port, fort);
+        Places(roads, port, fort, own);
         AssetDatabase.SaveAssets();
-        Debug.Log($"[Airfields] {jets.Length} jets to fly, {port.mesh.single.tri.Count / 3 + fort.mesh.single.tri.Count / 3} triangles, {gap.copies.Length} things out of the way, levels {port.level:F1} {fort.level:F1}");
-        return jets;
+        Debug.Log($"[Airfields] {jets.Length} jets to fly, {all.Sum(f => f.mesh.single.tri.Count / 3)} triangles, {gap.copies.Length} things out of the way, levels {string.Join(" ", all.Select(f => f.level.ToString("F1")))}");
+        return hangar;
     }
 
     static float Highest(Field f)
     {
         float h = float.MinValue;
-        for (float a = -HalfU - 10f; a <= HalfU + 10f; a += 20f) for (float b = LowW - 10f; b <= HighW + 10f; b += 20f) h = Mathf.Max(h, CityHeight.At(f.At(a, b)));
+        for (float a = -f.halfU - 10f; a <= f.halfU + 10f; a += 20f) for (float b = f.lowW - 10f; b <= f.highW + 10f; b += 20f) h = Mathf.Max(h, CityHeight.At(f.At(a, b)));
         return h;
     }
 
@@ -84,12 +90,15 @@ public static partial class CityBuilder
     }
 
     // ------------------------------------------------------------------ the level field
-    static void Pavement(Field f, bool port)
+    /// Later pieces lie on top of earlier ones.
+    static void Add(List<Area> l, float u0, float w0, float u1, float w1, GroundLayer layer, Color32 c, bool tracks = false) => l.Add(new Area { u0 = Mathf.Min(u0, u1), u1 = Mathf.Max(u0, u1), w0 = Mathf.Min(w0, w1), w1 = Mathf.Max(w0, w1), layer = layer, tint = c, tracks = tracks });
+
+    static List<Area> Pavement(Field f, bool port)
     {
         var l = new List<Area>();
-        void Add(float u0, float w0, float u1, float w1, GroundLayer layer, Color32 c, bool tracks = false) => l.Add(new Area { u0 = Mathf.Min(u0, u1), u1 = Mathf.Max(u0, u1), w0 = Mathf.Min(w0, w1), w1 = Mathf.Max(w0, w1), layer = layer, tint = c, tracks = tracks });
+        void Add(float u0, float w0, float u1, float w1, GroundLayer layer, Color32 c, bool tracks = false) => CityBuilder.Add(l, u0, w0, u1, w1, layer, c, tracks);
         Color32 run = GroundBuilder.Tint(0.82f), taxi = GroundBuilder.Tint(0.95f), slab = GroundBuilder.Tint(0.8f, 0.9f, 1.02f);
-        const float R = -70f; float apron = port ? 175f : 135f;
+        float R = f.runway, HighW = f.highW; float apron = port ? 175f : 135f;
         Add(-560, R - 26, 560, R + 26, GroundLayer.AsphaltOld, GroundBuilder.Tint(0.75f));           // shoulders
         Add(-550, R - 22.5f, 550, R + 22.5f, GroundLayer.Asphalt, run, true);
         Add(-541, -10, 541, 10, GroundLayer.AsphaltOld, taxi);
@@ -110,8 +119,12 @@ public static partial class CityBuilder
         foreach (float c in new[] { -530f, 0f, 530f }) { Add(c - 0.15f, R + 24f, c + 0.15f, 0, GroundLayer.Concrete, Yellow); Add(c - 11, R + 38f, c + 11, R + 38.6f, GroundLayer.Concrete, Yellow); }
         foreach (float c in Stands(port)) Add(c - 0.15f, 0, c + 0.15f, port ? 88 : 96, GroundLayer.Concrete, Yellow);
         for (float w = 126f; w < HighW - 4f; w += 8f) Add(-0.08f, w, 0.08f, w + 4f, GroundLayer.Concrete, Line);
+        return l;
+    }
 
-        // One flat sheet, cut along every line, so nothing lies on top of anything and nothing flickers from high above.
+    /// One flat sheet, cut along every line, so nothing lies on top of anything and nothing flickers from high above.
+    static void Lay(Field f, List<Area> l)
+    {
         float[] Cuts(IEnumerable<float> c, float a, float b, float most)
         {
             var s = c.Append(a).Append(b).Where(x => x >= a && x <= b).Select(x => Mathf.Round(x * 100f) / 100f).Distinct().OrderBy(x => x).ToList(); var r = new List<float>();
@@ -119,22 +132,23 @@ public static partial class CityBuilder
             r.Add(s[s.Count - 1]); return r.ToArray();
         }
         // Bands across the field with the same pavement would share their cuts with lines far away: each row only gets the cuts it needs.
-        var rows = Cuts(l.SelectMany(a => new[] { a.w0, a.w1 }), LowW, HighW, 40f);
+        var rows = Cuts(l.SelectMany(a => new[] { a.w0, a.w1 }), f.lowW, f.highW, 40f);
         for (int j = 0; j + 1 < rows.Length; j++)
         {
             float w0 = rows[j], w1 = rows[j + 1], mw = (w0 + w1) * 0.5f;
             var here = l.Where(a => a.w0 < mw && a.w1 > mw).ToList();
-            var cols = Cuts(here.SelectMany(a => new[] { a.u0, a.u1 }), -HalfU, HalfU, 40f);
+            var cols = Cuts(here.SelectMany(a => new[] { a.u0, a.u1 }), -f.halfU, f.halfU, 40f);
             for (int i = 0; i + 1 < cols.Length; i++)
             {
                 float u0 = cols[i], u1 = cols[i + 1], mu = (u0 + u1) * 0.5f;
                 int k = here.FindLastIndex(a => a.u0 < mu && a.u1 > mu);
                 var top = k >= 0 ? here[k] : new Area { layer = GroundLayer.Grass, tint = GroundBuilder.Tint(0.92f + 0.16f * RoadMesher.Rnd(Mathf.FloorToInt(mu / 40f), Mathf.FloorToInt(mw / 40f))) };
+                if (top.hole) { Bed(f, u0, w0, u1, w1); continue; }
                 f.mesh.surface = k < 0 ? SurfaceKind.Grass : top.layer == GroundLayer.Paving ? SurfaceKind.Paving : top.layer == GroundLayer.Asphalt || top.layer == GroundLayer.AsphaltOld ? SurfaceKind.Asphalt : SurfaceKind.Concrete;
                 GV V(float u, float w)
                 {
                     var g = GroundBuilder.Flat(f.P(u, w), top.layer, top.tint, Vector3.up);
-                    if (top.tracks) { g.uv2 = new Vector2((w - R) / 6f + 0.5f, 0f); g.wear = (byte)(Mathf.Abs(Mathf.Abs(u) - 380f) < 130f && Mathf.Abs(w - R) < 13f ? 230 : 60); }
+                    if (top.tracks) { g.uv2 = new Vector2((w - f.runway) / 6f + 0.5f, 0f); g.wear = (byte)(Mathf.Abs(Mathf.Abs(u) - f.touch) < 130f && Mathf.Abs(w - f.runway) < 13f ? 230 : 60); }
                     return g;
                 }
                 f.mesh.Quad(V(u0, w0), V(u1, w0), V(u1, w1), V(u0, w1));
@@ -142,11 +156,19 @@ public static partial class CityBuilder
         }
     }
 
+    /// Ground that is only felt: a house brings its own floor there.
+    static void Bed(Field f, float u0, float w0, float u1, float w1)
+    {
+        if (!f.mesh.single.solid.TryGetValue(SurfaceKind.Concrete, out var s)) f.mesh.single.solid[SurfaceKind.Concrete] = s = new SolidMesh();
+        int a = s.Add(f.P(u0, w0)), b = s.Add(f.P(u1, w0)), c = s.Add(f.P(u1, w1)), d = s.Add(f.P(u0, w1));
+        s.tri.AddRange(new[] { a, c, b, a, d, c });                                                // u, w and up: seen from above this order runs clockwise
+    }
+
     static float[] Stands(bool port) => port ? new[] { -125f, -48f, 55f, 132f } : new[] { -96f, -54f, 54f, 96f };
 
     static void Skirts(Field f)
     {
-        f.mesh.surface = SurfaceKind.Grass;
+        f.mesh.surface = SurfaceKind.Grass; float HalfU = f.halfU, LowW = f.lowW, HighW = f.highW;
         var ring = new List<Vector2>(); var away = new List<Vector2>();
         void Side(Vector2 a, Vector2 b, Vector2 outward) { int n = Mathf.CeilToInt((b - a).magnitude / 40f); for (int i = 0; i <= n; i++) { ring.Add(Vector2.Lerp(a, b, (float)i / n)); away.Add(outward); } }
         Side(new Vector2(-HalfU, LowW), new Vector2(HalfU, LowW), Vector2.down); Side(new Vector2(HalfU, LowW), new Vector2(HalfU, HighW), Vector2.right);
@@ -201,7 +223,7 @@ public static partial class CityBuilder
 
     static void Fence(Field f)
     {
-        const float In = 3f; float a = HalfU - In, lo = LowW + In, hi = HighW - In; var c = GroundBuilder.Tint(1.02f);
+        const float In = 3f; float a = f.halfU - In, lo = f.lowW + In, hi = f.highW - In; var c = GroundBuilder.Tint(1.02f);
         void Run(Vector2 p, Vector2 q)
         {
             int n = Mathf.Max(1, Mathf.RoundToInt((q - p).magnitude / 60f));
@@ -214,13 +236,12 @@ public static partial class CityBuilder
         Run(new Vector2(-a, lo), new Vector2(a, lo)); Run(new Vector2(-a, lo), new Vector2(-a, hi)); Run(new Vector2(a, lo), new Vector2(a, hi));
         Run(new Vector2(-a, hi), new Vector2(-GateHalf, hi)); Run(new Vector2(GateHalf, hi), new Vector2(a, hi));
         foreach (float s in new[] { -1f, 1f }) Box(f, s * (GateHalf + 0.6f), hi, 0f, 1.2f, 1.2f, 6.2f, GroundLayer.Granite, GroundBuilder.Tint(0.9f));
-        Box(f, 0f, hi, 6.2f, 2f * GateHalf + 2.4f, 1f, 1.9f, GroundLayer.Concrete, f.name.StartsWith("Harbiy") ? Olive : GroundBuilder.Tint(0.35f, 0.75f, 1f));
-        string pic = f.name.StartsWith("Harbiy") ? "sign_base" : "sign_airport";
-        Sign(f, pic, f.P(0f, hi + 0.53f, 7.15f), f.Face(0f, 1f), 11.5f, 1.44f); Sign(f, pic, f.P(0f, hi - 0.53f, 7.15f), f.Face(0f, -1f), 11.5f, 1.44f);
+        Box(f, 0f, hi, 6.2f, 2f * GateHalf + 2.4f, 1f, 1.9f, GroundLayer.Concrete, f.arch);
+        Sign(f, f.sign, f.P(0f, hi + 0.53f, 7.15f), f.Face(0f, 1f), 11.5f, 1.44f); Sign(f, f.sign, f.P(0f, hi - 0.53f, 7.15f), f.Face(0f, -1f), 11.5f, 1.44f);
     }
 
     /// Lettering: a picture on a thin quad that looks to its forward side.
-    static void Sign(Field f, string pic, Vector3 at, Quaternion look, float wide, float high)
+    static GameObject Sign(Field f, string pic, Vector3 at, Quaternion look, float wide, float high)
     {
         string png = $"{PlaneBuilder.Dir}/Signs/{pic}.png", path = $"{PlaneBuilder.Dir}/Materials/{pic}.mat";
         PlaneBuilder.Picture(png, true);
@@ -237,6 +258,7 @@ public static partial class CityBuilder
         }
         var r = View(f.root, pic, mesh, m, Layers.Building, 0, false);
         r.transform.SetPositionAndRotation(at, look); r.transform.localScale = new Vector3(wide, high, 1f);
+        return r.gameObject;
     }
 
     static GameObject House(Field f, string name, float u, float w, float lookU, float lookW)
@@ -333,7 +355,7 @@ public static partial class CityBuilder
     static void Road(Field f, Scene scene, CityWorld world, List<int> hide)
     {
         // The outer edge of the ring road in front of the gate.
-        var gate = f.At(0f, HighW); float ring = float.MaxValue;
+        var gate = f.At(0f, f.highW); float ring = float.MaxValue;
         foreach (var lane in net_(scene).lanes) for (int i = 0; i + 1 < lane.points.Length; i++)
         {
             Vector2 a = Plan2.XZ(lane.points[i]), b = Plan2.XZ(lane.points[i + 1]);
@@ -418,11 +440,12 @@ public static partial class CityBuilder
     }
 
     /// Names on the map.
-    static void Places(RoadNetwork roads, Field port, Field fort)
+    static void Places(RoadNetwork roads, Field port, Field fort, Field own)
     {
-        var l = roads.pois.Where(p => p.type != PoiType.Airport && p.type != PoiType.AirBase).ToList();
+        var l = roads.pois.Where(p => p.type != PoiType.Airport && p.type != PoiType.AirBase && p.type != PoiType.Hangar).ToList();
         l.Add(new RoadNetwork.Poi { name = port.name, type = PoiType.Airport, pos = port.P(0f, 170f), yaw = 0f });
         l.Add(new RoadNetwork.Poi { name = fort.name, type = PoiType.AirBase, pos = fort.P(0f, 170f), yaw = 270f });
+        l.Add(new RoadNetwork.Poi { name = own.name, type = PoiType.Hangar, pos = own.P(0f, own.highW - 20f), yaw = 90f });
         roads.pois = l.ToArray(); EditorUtility.SetDirty(roads);
     }
 }

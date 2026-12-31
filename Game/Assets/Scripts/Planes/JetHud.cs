@@ -15,7 +15,7 @@ public class JetHud : MonoBehaviour
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
-    TapButton burner, stunt, exit;
+    TapButton burner, stunt, exit, roll;
     Text speed, height, hint;
     RectTransform horizon;
     int lastSpeed = -1, lastHeight = -1; string lastHint = "";
@@ -42,6 +42,8 @@ public class JetHud : MonoBehaviour
         Ui.Label(Ui.Box(stunt.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(160, 28)), "TRYUK", 24, Ui.White);
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         exit = Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
+        roll = Ui.Round(t, "garage", Ui.TopRight, new Vector2(-222, -330), 112, pilot.RollIn, 0.58f); roll.on = true;          // on the apron of his hangar
+        Ui.Label(Ui.Box(roll.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(180, 28)), "ANGARGA", 24, Ui.White);
 
         var box = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(520, 128), new Vector2(0.5f, 0));
         Ui.Pic(Ui.Fill(box, "Back"), "panel", new Color(0.02f, 0.035f, 0.05f, 0.5f));
@@ -85,7 +87,7 @@ public class JetHud : MonoBehaviour
         if (h != lastHeight) { lastHeight = h; height.text = h.ToString(); }
         stunt.on = pilot.Stunt; burner.on = pilot.Input.burner;
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
-        exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f);
+        exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
         string s = f.Stalling ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
             : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!" : "";

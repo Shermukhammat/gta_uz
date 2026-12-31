@@ -1,2 +1,2 @@
-cars scene apk | play test shots fuel garage sound ends town
-0.3.8: fuel, gas and charging stations, evacuator, propane and methane, real engine sounds, clean far models, new Deepals and Malibu 1, 14 closed salons
+cars scene | hangar test play
+The player's own hangar for the first time in the finished scene: film and tests, no app yet

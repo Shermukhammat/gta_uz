@@ -8,7 +8,6 @@ public class JetPilot : MonoBehaviour
     public PlayerOnFoot player;
     public ChaseCamera chase;
     public Camera cam;
-    public Jet[] jets = new Jet[0];
     public float reach = 5f;                   // metres to the body of the jet
     public float border = 2700f;               // the land ends at 3200 m
 
@@ -35,7 +34,6 @@ public class JetPilot : MonoBehaviour
         screen.Swiped = eye.Orbit; screen.TappedTwice = eye.Behind;
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
         Game.ModeChanged += OnMode;
-        foreach (var j in jets) if (j) j.Crashed += OnCrash;
     }
 
     void OnDestroy() { Game.ModeChanged -= OnMode; if (Instance == this) Instance = null; }
@@ -53,7 +51,7 @@ public class JetPilot : MonoBehaviour
         near = null;
         if (player.Now != PlayerOnFoot.State.Walking || player.CanEnter) return;
         float best = reach;
-        foreach (var j in jets)
+        foreach (var j in Jet.All)
         {
             if (!j || j.Broken) continue;
             float d = j.Away(player.transform.position);
@@ -64,7 +62,7 @@ public class JetPilot : MonoBehaviour
 
     public void Board(Jet j)
     {
-        near = null; Now = j; boarded = Time.frameCount; Stunt = false; TurningBack = false; keyGas = 0f;
+        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = 0f;
         Sfx.Play("door_close", j.transform.position, 0.9f);
         Arsenal.Away();
         player.Hide();
@@ -119,11 +117,25 @@ public class JetPilot : MonoBehaviour
         if (!f.grounded) { Toast.Say("Avval qo‘ning"); return; }
         if (f.Speed > 2.5f) { Toast.Say("Avval to‘xtang"); return; }
         var j = Now;
-        Vector3 at = j.transform.position - j.transform.right * 3.4f + j.transform.forward * j.length * 0.22f;
+        hud.Blink();
+        Out(j.transform.position - j.transform.right * 3.4f + j.transform.forward * j.length * 0.22f, j.transform.eulerAngles.y - 90f);
+    }
+
+    /// He stands here now, beside the jet. It has to be on the ground.
+    public void Out(Vector3 at, float yaw)
+    {
         if (Physics.Raycast(at + Vector3.up * 4f, Vector3.down, out var hit, 12f, Layers.StaticMask | 1, QueryTriggerInteraction.Ignore)) at = hit.point;
         Sfx.Play("door_open", at, 0.9f);
-        hud.Blink();
-        player.BeginOnFoot(at, j.transform.eulerAngles.y - 90f);                   // Game.Walk: OnMode puts the rest away
+        player.BeginOnFoot(at, yaw);                                               // Game.Walk: OnMode puts the rest away
+    }
+
+    /// The button on the apron of his hangar.
+    public void RollIn()
+    {
+        var h = Hangar.Instance; var j = Now;
+        if (!h || !h.Reaches(j)) return;
+        if (h.Own(j) == null && MyJets.Full) { Sfx.Play2D("ui_back"); Toast.Say($"Angarda joy yo‘q ({MyJets.All.Count}/{MyJets.Places}). Avval bitta samolyotni soting"); return; }
+        hud.Curtain("garage", "Samolyot angarga kiryapti", () => { if (Now == j && h.RollIn(j, out var beside, out float yaw)) Out(beside, yaw); });
     }
 
     void OnCrash(Vector3 at)

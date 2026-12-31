@@ -153,6 +153,11 @@ def _(c): rr(c,20,14,40,72,8); c.fill(); cut(c); poly(c,(45,24),(29,51),(39,51),
 def _(c): poly(c,(59,9),(25,55),(47,55),(40,91),(75,43),(53,43)); c.fill_preserve(); c.set_line_width(6); c.stroke()
 @icon('gas_bottle',96)            # propane, methane
 def _(c): rr(c,27,31,46,58,17); c.fill(); c.rectangle(44,22,12,12); c.fill(); c.set_line_width(6); rr(c,36,11,28,15,5); c.stroke(); cut(c); c.rectangle(27,51,46,5.5); c.fill(); over(c)
+@icon('poi_jet',96)               # the player's hangar: a fighter jet from above
+def _(c):
+    r=[(50,3),(54.5,19),(57,37),(62,45),(95,70),(95,79),(63,75),(61.5,81),(75,91),(75,97),(54,94)]
+    poly(c,*r,*[(100-x,y) for x,y in reversed(r[1:])]); c.set_line_width(2.5); c.fill_preserve(); c.stroke()
+    cut(c); c.save(); c.translate(50,31); c.scale(2.6,9); c.arc(0,0,1,0,2*P); c.restore(); c.fill(); over(c)
 @icon('tow')                      # tow truck with its hook
 def _(c):
     poly(c,(56,34),(74,34),(84,52),(94,56),(94,74),(8,74),(8,60),(56,60)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); poly(c,(63,41),(71,41),(77,52),(63,52)); c.fill()

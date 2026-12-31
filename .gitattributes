@@ -47,6 +47,7 @@ Game/Assets/Cars/Models/*.fbx -filter -diff -merge -text
 Game/Assets/Cars/Models/*_albedo.png -filter -diff -merge -text
 Game/Assets/Cars/Models/*_mask.png -filter -diff -merge -text
 Game/Assets/UI/ui_atlas.png -filter -diff -merge -text
+Game/Assets/UI/jets.png -filter -diff -merge -text
 Game/Assets/UI/Brand/*.png -filter -diff -merge -text
 
 # Binary Unity files that end in .asset. As text git would take bytes out of them (CR LF becomes LF).
@@ -64,5 +65,9 @@ Game/Assets/Audio/Sfx/pump_end.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/plug.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/unplug.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/wrench.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/hangar_door.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/end_*.wav -filter -diff -merge -text
 Game/Assets/UI/End/*.png -filter -diff -merge -text
+Game/Assets/Planes/Signs/sign_hangar.png -filter -diff -merge -text
+Game/Assets/Planes/Signs/sign_sale.png -filter -diff -merge -text
+Game/Assets/Planes/Hangar/*.bytes -filter -diff -merge -text

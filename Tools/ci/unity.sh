@@ -11,6 +11,7 @@
 #   ends   films the end scenes: down on foot, caught on foot, down in a car (Tools/ci/ends.json)
 #   town   films the doors of hospital, police station, kiosk and pharmacy (Tools/ci/town.json)
 #   garage films the page with the cars, the desk at home, a repair shop and a car park (Tools/ci/garage.json)
+#   hangar films the player's own hangar: buying it, parking a car, flying a jet out and rolling it in again (Tools/ci/hangar.json)
 #   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json), with sound
 #   sound  five cars start, pull and roll on the runway, only for the ears: play.wav (Tools/ci/sound.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
@@ -87,6 +88,7 @@ for job in "$@"; do
     fuel)  run 25 fuel -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/fuel.json || bad=1 ;;
     sound) run 20 sound -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/sound.json || bad=1 ;;
     garage) run 25 garage -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/garage.json || bad=1 ;;
+    hangar) run 25 hangar -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hangar.json || bad=1 ;;
     apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac

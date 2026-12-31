@@ -43,7 +43,7 @@ public class CarPiecesTests
                 if (p.part <= CarPart.DoorR) Assert.AreEqual(1f, p.axis.magnitude, 0.01f, p.part + " axis");
                 if (p.part <= CarPart.DoorR) Assert.Less(Mathf.Sqrt(p.Box.SqrDistance(p.hinge)), 0.25f, p.part + " hangs on its own edge");
             }
-            Assert.That(triangles, Is.InRange(1500, 26000), "loose parts, triangles");
+            Assert.That(triangles, Is.InRange(1500, 30000), "loose parts, triangles");      // all of them at once; the L07 has 28,000
         }
     }
 

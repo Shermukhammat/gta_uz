@@ -38,7 +38,7 @@ public class CityPlacesTests
         var taken = new HashSet<int>(roads.pois.Where(p => p.type == PoiType.Repair).Select(p => RepairShop.Bay(roads, p)));
         foreach (var l in Garages.All)
         {
-            if (l.price <= 0) continue;
+            if (l.price <= 0 || l.hangar) continue;
             var row = Garages.Row(roads, l);
             Assert.AreEqual(l.places, row.Length, l.name);
             foreach (int i in row) Assert.IsTrue(taken.Add(i), $"{l.name}: place {i} belongs to two");

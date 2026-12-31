@@ -127,6 +127,7 @@ public class PlayCapture : MonoBehaviour
                 case "shoulder": Eye.SetWalkView(false); break;
                 case "guns": foreach (var w in Arsenal.All) { Arsenal.Give(w); Arsenal.AddAmmo(w, 200); } break;
                 case "money": Wallet.Add(5000000); break;
+                case "rich": Wallet.Add(40000000000); break;
                 case "gunshop": Menu.ShowGuns(); break;
                 case "hide": Menu.Hide(); break;
                 case string s when s.StartsWith("in_"):      // sits in a new car of this kind, on the place of the one he has now
@@ -226,11 +227,25 @@ public class PlayCapture : MonoBehaviour
                 case "caught": Arrest.Set(1f); break;
                 case "die": Health.Hurt(1000f); break;
                 case string s when s.StartsWith("jet_"):    // on foot beside this jet
-                    foreach (var j in JetPilot.Instance.jets) if (j.id == s.Substring(4)) FindAnyObjectByType<PlayerOnFoot>().BeginOnFoot(j.transform.position - j.transform.right * 3.6f + j.transform.forward * 4f - Vector3.up * j.numbers.stand, j.transform.eulerAngles.y + 90f); break;
+                    foreach (var j in Jet.All) if (j.id == s.Substring(4)) FindAnyObjectByType<PlayerOnFoot>().BeginOnFoot(j.transform.position - j.transform.right * 3.6f + j.transform.forward * 4f - Vector3.up * j.numbers.stand, j.transform.eulerAngles.y + 90f); break;
                 case "runway":                           // the jet to the start of the runway of the air base
                     var fl = JetPilot.Instance.Now.Flight; fl.Place(new Vector3(1420f, fl.position.y - fl.numbers.stand, -360f), 0f); JetPilot.Instance.Now.transform.position = fl.position; break;
                 case "approach":                         // coming in to land there
                     var fa = JetPilot.Instance.Now.Flight; fa.Place(new Vector3(1420f, 45f, -900f), 0f); fa.grounded = false; fa.velocity = new Vector3(0f, -2f, 78f); JetPilot.Instance.Now.transform.position = fa.position; break;
+                // his own hangar: "hall" puts him, "carhall" his car, "jethall" his jet to x_z_yaw in its own axes; "eyehall" sets a still camera x_y_z that looks at x_y_z
+                case string s when s.StartsWith("hall_") || s.StartsWith("carhall_") || s.StartsWith("jethall_") || s.StartsWith("eyehall_"):
+                    var ha = Hangar.Instance.transform; var hp = s.Split('_'); float N(int i) => float.Parse(hp[i], System.Globalization.CultureInfo.InvariantCulture);
+                    if (hp[0] == "eyehall") { Eye.enabled = false; Camera.main.transform.position = ha.TransformPoint(new Vector3(N(1), N(2), N(3))); Camera.main.transform.LookAt(ha.TransformPoint(new Vector3(N(4), N(5), N(6)))); break; }
+                    Vector3 hat = ha.TransformPoint(new Vector3(N(1), 0f, N(2))); float hyaw = ha.eulerAngles.y + N(3);
+                    if (hp[0] == "hall") PlayerOnFoot.Instance.BeginOnFoot(hat, hyaw);
+                    else if (hp[0] == "carhall") Game.PlayerCar?.Teleport(hat + Vector3.up * 0.15f, Quaternion.Euler(0f, hyaw, 0f));
+                    else { var hf = JetPilot.Instance.Now.Flight; hf.Place(hat, hyaw); JetPilot.Instance.Now.transform.SetPositionAndRotation(hf.position, hf.Rotation); }
+                    break;
+                case "buyhangar": Menu.SendMessage("BuyHangar"); break;
+                case string s when s.StartsWith("buyjet_"): Menu.SendMessage("BuyJet", s.Substring(7)); break;
+                case "selljet": Menu.SendMessage("AskToSellJet", 1); break;
+                case "leavehangar": Menu.SendMessage("LeaveHangar"); break;
+                case "rollin": JetPilot.Instance.RollIn(); break;
                 case "reload": GameInput.Touch.reload = true; break;
                 case "weapon": GameInput.Touch.nextWeapon = true; break;
                 case "auto": auto = new DevAutopilot(Game.Roads); if (Game.PlayerCar != null) Game.PlayerCar.Driver = auto; break;

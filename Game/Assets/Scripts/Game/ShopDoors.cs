@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The places one can use. On foot: gun shops, the car showroom, hospital, pharmacy, kiosks, the police station and the desk in his garage. In the car:
-/// repair shops, pumps and charging places, and the tow truck, which comes wherever he stands with an empty car. Both: the car parks that are for sale.
+/// repair shops, pumps and charging places, and the tow truck, which comes wherever he stands with an empty car. Both: the car parks that are for sale
+/// and the hangar outside the city.
 /// A ring of light shows where, a button with the price comes when he stands there. What they do for him: TownHelp, RepairShop, MyCars, Chargers, Evacuator.
 public class ShopDoors : MonoBehaviour
 {
@@ -20,6 +21,7 @@ public class ShopDoors : MonoBehaviour
         public RoadNetwork.Poi poi; public Garages.Lot lot; public Stations.Station station;
         public Vector3 at; public List<Stations.Bay> bays;          // at = the free one of the bays that is nearest to him
         public float ring = 0.7f, foot = 1.6f, car;                 // foot, car = how close he has to be, m; 0 = not this way
+        public bool own;                                            // only for the owner
         public Marker mark;
     }
     readonly List<Door> doors = new List<Door>();
@@ -52,6 +54,12 @@ public class ShopDoors : MonoBehaviour
         doors.Clear();
         var home = HomeGarage.Instance;
         if (home && home.desk) doors.Add(new Door { poi = new RoadNetwork.Poi { name = "Garaj", type = PoiType.Garage, pos = home.desk.position, yaw = home.desk.eulerAngles.y }, at = home.desk.position });
+        var hangar = Hangar.Instance;
+        for (int i = 0; hangar && i < hangar.desks.Length; i++)          // the first one behind the hall, the others inside
+        {
+            var desk = hangar.desks[i];
+            doors.Add(new Door { poi = new RoadNetwork.Poi { name = Garages.Hangar.name, type = PoiType.Hangar, pos = desk.position, yaw = desk.eulerAngles.y }, lot = Garages.Hangar, at = desk.position, ring = i == 0 ? 1.6f : 1f, foot = i == 0 ? 2.2f : 1.7f, car = i == 0 ? 3f : 0f, own = i > 0 });
+        }
         if (!from) return;
         foreach (var s in Stations.All)
         {
@@ -79,6 +87,7 @@ public class ShopDoors : MonoBehaviour
             case PoiType.Repair: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Workshop;
             case PoiType.CarPark: return Wanted.Stars > 0 || MyCars.Owns(d.lot) ? TownHelp.What.None : TownHelp.What.Lot;
             case PoiType.Garage: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Garage;
+            case PoiType.Hangar: return Wanted.Stars > 0 || d.own && !MyJets.Open ? TownHelp.What.None : TownHelp.What.Hangar;
             default: return TownHelp.At(d.poi.type, d.poi.name);
         }
     }
@@ -112,6 +121,7 @@ public class ShopDoors : MonoBehaviour
         {
             case TownHelp.What.Shop: return d.poi.type == PoiType.GunShop ? "Ovchi do‘koni" : "Avtosalon";
             case TownHelp.What.Garage: return "Garaj";
+            case TownHelp.What.Hangar: return MyJets.Open ? "Angar" : "Angar sotiladi: " + Wallet.Short(d.lot.price);
             case TownHelp.What.Workshop: return "Ustaxona";
             case TownHelp.What.Pump: return "Yoqilg‘i quyish";
             case TownHelp.What.Plug: long som = Chargers.Price(Game.PlayerCar, out int minutes); return som == 0 ? "Zaryadga pul yetmaydi" : $"Zaryadlash: {Wallet.Som(som)}, {minutes} daqiqa";
@@ -193,7 +203,7 @@ public class ShopDoors : MonoBehaviour
     void Press()
     {
         if (here == null) return;
-        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop) { Opened?.Invoke(here.poi); return; }
+        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop || does == TownHelp.What.Hangar) { Opened?.Invoke(here.poi); return; }
         next = 0f;
         var car = Game.PlayerCar;
         if (does == TownHelp.What.Tow) { if (Evacuator.Needed(car)) Tow(car); return; }

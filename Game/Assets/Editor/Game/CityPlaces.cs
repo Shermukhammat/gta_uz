@@ -50,7 +50,7 @@ public static class CityPlaces
         foreach (var f in Free) all.Add(new RoadNetwork.Poi { name = Repairs, type = PoiType.Repair, pos = new Vector3(f.x, Height(roads, f.x, f.z), f.z), yaw = f.yaw });
         foreach (var l in Garages.All)
         {
-            if (l.price <= 0) continue;
+            if (l.price <= 0 || l.hangar) continue;
             var row = Garages.Row(roads, l);
             if (row.Length < l.places) { Debug.LogError($"[Places] {l.name} has {row.Length} of {l.places} parking places"); continue; }
             Vector3 mid = Vector3.zero; foreach (int i in row) mid += roads.parking[i].pos / row.Length;
