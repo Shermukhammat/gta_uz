@@ -1,2 +1,2 @@
 cars scene apk | test shots
-0.3.2 third round: tyres that are closed on both sides and dark, second Legenda 2 inside
+0.3.2 fourth round: tyres closed on both sides in all twelve cars (far.py of the cars thread), dark plate behind the spokes
