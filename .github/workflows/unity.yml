@@ -74,8 +74,10 @@ jobs:
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          APP_KEY: ${{ secrets.APP_KEY }}
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
         run: |
-          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $(grep -v '^#' Tools/ci/request.txt | head -1 | cut -d'|' -f1)
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD -e APP_KEY -e APP_KEY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $(grep -v '^#' Tools/ci/request.txt | head -1 | cut -d'|' -f1)
 
       # Prefabs, materials and the scene that Unity has made again, so that they can be committed.
       - name: Pack what Unity has changed
@@ -92,9 +94,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/out"; ls -la
-          tag="build-${{ github.run_number }}"
+          tag="build-${{ github.run_number }}"; version=$(sed -n 's/^  bundleVersion: //p' "$GITHUB_WORKSPACE/Game/ProjectSettings/ProjectSettings.asset")
           (cd .. && tar czf result.tgz --exclude='*.apk' out)
-          gh release create "$tag" ../result.tgz $(ls ../changed.tgz *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag" --notes "Commit $GITHUB_SHA"
+          gh release create "$tag" ../result.tgz $(ls ../changed.tgz *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "UZ Drive $version ($tag)" --notes "Commit $GITHUB_SHA"
 
       - uses: actions/cache/save@v4
         if: always() && env.SIGNED_IN == 'true'

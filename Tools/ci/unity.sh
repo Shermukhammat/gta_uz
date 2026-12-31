@@ -35,6 +35,20 @@ done
 echo "the Unity sign-in works"
 unset UNITY_EMAIL UNITY_PASSWORD                                  # Unity itself does not need them
 
+# The key that signs the app: repository secrets APP_KEY (the keystore as base64 text) and APP_KEY_PASSWORD. Every version signed with it installs
+# over the one before. Without them the app keeps the test signature of this one run, and the old app has to be deleted first.
+[ -n "$APP_KEY" ] && (umask 077; printf %s "$APP_KEY" | tr -d ' \r\n\t' | base64 -d > /tmp/app.keystore; printf %s "$APP_KEY_PASSWORD" > /tmp/app.pass)
+unset APP_KEY APP_KEY_PASSWORD
+sign() {                                                          # sign <apk>
+  [ -s /tmp/app.keystore ] || { echo "signature: test key of this run (no APP_KEY secret)" | tee -a $OUT/status.txt; return 0; }
+  local player=${PLAYER:-/opt/unity/Editor/Data/PlaybackEngines/AndroidPlayer}
+  local tool=$(ls $player/SDK/build-tools/*/lib/apksigner.jar | sort -V | tail -1) java=$player/OpenJDK/bin/java
+  "$java" -jar "$tool" sign --ks /tmp/app.keystore --ks-key-alias uzdrive --ks-pass file:/tmp/app.pass --min-sdk-version 26 --in "$1" --out "$1.signed" > /tmp/sign.txt 2>&1 \
+    && "$java" -jar "$tool" verify --min-sdk-version 26 "$1.signed" > /dev/null 2>&1 && mv "$1.signed" "$1" && rm -f "$1.signed.idsig" \
+    && { echo "signature: the app's own key" | tee -a $OUT/status.txt; return 0; }
+  rm -f "$1.signed"*; echo "signature: the key in APP_KEY did not work, test key of this run ($(grep -v JAVA_TOOL /tmp/sign.txt | head -1 | cut -c1-160))" | tee -a $OUT/status.txt
+}
+
 run() {                                                           # run <most minutes> <log name> <arguments of Unity>
   local most=$1 log=$2; shift 2; local t=$SECONDS
   echo "== $log"
@@ -57,7 +71,7 @@ for job in "$@"; do
     test)  run 30 test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
-    apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ || bad=1 ;;
+    apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac
 done
