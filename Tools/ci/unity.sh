@@ -1,0 +1,44 @@
+#!/bin/bash
+# Runs inside the Unity image on GitHub: unity.sh <jobs>, for example "scene test apk". Results go to /out.
+#   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures
+#   test   edit mode tests                                                   apk   the app
+#   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json)
+OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
+CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
+mkdir -p /usr/share/unity3d/config 2>/dev/null
+
+back() { "$CLIENT" --return-ulf > /dev/null 2>&1; }              # give the licence seat back, also after an error
+trap back EXIT
+ok=; for i in 1 2 3 4 5 6; do
+  "$CLIENT" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" > /tmp/lic.txt 2>&1; code=$?
+  grep -viE 'password|token|username' /tmp/lic.txt | tail -5
+  [ $code = 0 ] && { ok=1; break; }
+  sleep $((i * 15))
+done
+[ -n "$ok" ] || { echo "the Unity sign-in did not work" | tee $OUT/status.txt; exit 3; }
+
+run() {                                                           # run <log name> <arguments of Unity>
+  local log=$1; shift; local t=$SECONDS
+  echo "== $log"
+  xvfb-run -a -s "-screen 0 2436x1080x24" /opt/unity/Editor/Unity -batchmode -projectPath $P -buildTarget Android -logFile $P/Logs/$log.log "$@" > /dev/null 2>&1
+  local code=$?
+  cp $P/Logs/$log.log $OUT/ 2>/dev/null
+  grep -E 'error CS[0-9]+|Shader error|Exception:|^\[[A-Za-z]+\] |^\s+at .*Assets/|Aborting batchmode|No valid Unity Editor license' $P/Logs/$log.log \
+    | grep -vE '^\[(Licensing|UnityMemory|Package Manager|Subsystems|Collab|ScriptCompilation|usbmuxd|Performance|MODES|Physics::Module)' | awk '!seen[$0]++' | head -80
+  echo "== $log: exit $code, $(( (SECONDS - t) / 60 )) min"; echo "$log $code" >> $OUT/status.txt
+  return $code
+}
+
+bad=0
+for job in "$@"; do
+  case $job in
+    cars)  run cars -quit -executeMethod CarShots.BuildAndShoot || bad=1 ;;
+    scene) run scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
+    test)  run test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
+    tour)  run tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
+    apk)   run apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ || bad=1 ;;
+    *)     echo "unknown job $job" ;;
+  esac
+done
+chmod -R a+rwX $OUT $P/Library
+exit $bad

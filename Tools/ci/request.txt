@@ -1,0 +1,3 @@
+scene apk
+# Change this file on open-world and GitHub starts working. The first line says what to do (see Tools/ci/unity.sh), this line why:
+# 2026-12-31: try out the workflow

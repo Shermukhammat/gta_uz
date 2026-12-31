@@ -1,0 +1,93 @@
+# Builds the game on GitHub's machines. It starts when Tools/ci/request.txt changes on open-world: that file says what to do.
+# Needs two repository secrets, the e-mail and password of a Unity account (free Personal licence, no two-step sign-in):
+#   UNITY_EMAIL, UNITY_PASSWORD      https://github.com/Shermukhammat/gta_uz/settings/secrets/actions
+# Without them it only says so and stops.
+name: Unity
+on:
+  push:
+    branches: [open-world]
+    paths: [Tools/ci/request.txt]
+concurrency:
+  group: unity                      # one licence seat: never two at once
+  cancel-in-progress: false
+permissions:
+  contents: write                   # puts the app into a draft release
+jobs:
+  unity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      SIGNED_IN: ${{ secrets.UNITY_EMAIL != '' && secrets.UNITY_PASSWORD != '' }}
+      IMAGE: unityci/editor:ubuntu-6000.3.28f1-android-3
+    steps:
+      - name: Look for the Unity sign-in
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ "$SIGNED_IN" = true ]; then echo "signed in" | tee "$RUNNER_TEMP/out/status.txt"
+          else echo "no Unity sign-in" > "$RUNNER_TEMP/out/status.txt"; echo "::warning::UNITY_EMAIL and UNITY_PASSWORD are not saved in the repository secrets yet, so nothing is built."; fi
+
+      - name: Make room on the disk
+        if: env.SIGNED_IN == 'true'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift /usr/local/share/boost
+          sudo docker image prune -af > /dev/null; df -h / | tail -1
+
+      - uses: actions/checkout@v4
+        if: env.SIGNED_IN == 'true'
+
+      - name: Which big files are needed
+        if: env.SIGNED_IN == 'true'
+        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-ids
+
+      - uses: actions/cache@v4
+        if: env.SIGNED_IN == 'true'
+        with:
+          path: .git/lfs
+          key: lfs-${{ hashFiles('.lfs-ids') }}
+          restore-keys: lfs-
+
+      - name: Get the big files
+        if: env.SIGNED_IN == 'true'
+        run: git lfs pull && rm .lfs-ids && du -sh Game .git/lfs
+
+      - uses: actions/cache/restore@v4
+        if: env.SIGNED_IN == 'true'
+        with:
+          path: Game/Library
+          key: library-${{ github.run_id }}
+          restore-keys: library-
+
+      - name: Get Unity
+        if: env.SIGNED_IN == 'true'
+        run: docker pull -q "$IMAGE" && df -h / | tail -1
+
+      - name: Work
+        if: env.SIGNED_IN == 'true'
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $(grep -v '^#' Tools/ci/request.txt | head -1)
+
+      - uses: actions/cache/save@v4
+        if: always() && env.SIGNED_IN == 'true'
+        with:
+          path: Game/Library
+          key: library-${{ github.run_id }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+      - name: Put everything into a draft release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"; ls -la
+          tag="build-${{ github.run_number }}"
+          (cd .. && tar czf result.tgz --exclude='*.apk' out)
+          gh release create "$tag" ../result.tgz $(ls *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag" --notes "Commit $GITHUB_SHA"
