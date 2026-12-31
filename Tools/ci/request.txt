@@ -1,3 +1,3 @@
 cars scene apk doors tour test
 # Change this file on open-world and GitHub starts working. The first line says what to do (see Tools/ci/unity.sh), this line why:
-# 2026-12-31: new insides of all twelve cars, all doors repaired, engine key, new logo. Version 0.3.1.
+# 2026-12-31: new insides of all twelve cars, all doors repaired, engine key, new logo. Cars look whole from far away. Version 0.3.1.

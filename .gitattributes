@@ -41,16 +41,9 @@ Game/Assets/Data/City/City.asset filter=lfs diff=lfs merge=lfs -text
 
 # Made in the cloud, where GitHub's LFS store cannot be reached: kept as normal files. Later rules win.
 Game/Assets/World/Signs/sign_dealer.png -filter -diff -merge -text
-Game/Assets/Cars/Models/*_cabin.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/cabin_albedo.png -filter -diff -merge -text
-Game/Assets/Cars/Models/cabin_mask.png -filter -diff -merge -text
-Game/Assets/Cars/Models/spark.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/onix.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/damas.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/nexia1.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/nexia2.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/nexia3.fbx -filter -diff -merge -text
-Game/Assets/Cars/Models/gentra.fbx -filter -diff -merge -text
+Game/Assets/Cars/Models/*.fbx -filter -diff -merge -text
+Game/Assets/Cars/Models/*_albedo.png -filter -diff -merge -text
+Game/Assets/Cars/Models/*_mask.png -filter -diff -merge -text
 Game/Assets/UI/ui_atlas.png -filter -diff -merge -text
 Game/Assets/UI/Brand/*.png -filter -diff -merge -text
 
