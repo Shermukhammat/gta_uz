@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// The view while flying: close behind, further behind, or from the pilot's seat. Swipe to look around: the view stays there
-/// (Settings.FreeCamera), the camera button brings it back first.
+/// (Settings.FreeCamera), a double tap brings it back. The camera button changes the view at once and says its name.
 [DefaultExecutionOrder(200)]
 public class JetCamera : MonoBehaviour
 {
@@ -26,13 +26,17 @@ public class JetCamera : MonoBehaviour
         LateUpdate();
     }
 
-    /// The camera button: a turned view goes back first, the next press changes the view.
+    static readonly string[] Names = { "yaqindan", "uzoqdan", "kabina ichidan" };
+
+    /// The camera button.
     public void Next()
     {
-        if (Turned) { homing = true; return; }
-        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero;
+        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero; homing = false;
+        Toast.Say("Kamera: " + Names[(int)view]);
     }
-    public bool Turned => !homing && orbit.magnitude > 14f;
+
+    /// Back to the normal place of this view.
+    public void Behind() => homing = true;
 
     /// Finger movement in pixels.
     public void Orbit(Vector2 d)

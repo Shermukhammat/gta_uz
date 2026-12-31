@@ -1,3 +1,3 @@
 cars scene apk | test shots
 # Change this file on open-world and GitHub starts working. The first line says what to do (see Tools/ci/unity.sh; the app is ready to take after the part before |), the next one why:
-# 2026-12-31: cars taken from their driver keep the full inside, no more giant white glow from the airliners, calmer car in sharp turns, new Cobalt lamps and Nexia 2 inside. Version 0.3.2.
+# 2026-12-31: version 0.3.2 again, with deep tail lamps on five more cars, a steering wheel that follows the hands, and a camera button that changes the view at once and says its name.

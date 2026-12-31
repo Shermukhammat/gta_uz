@@ -107,6 +107,33 @@ public class CarBehaviourTests
         }
     }
 
+    /// The buttons are on or off, the steering wheel in the car is not: a short press moves it a little, holding the button turns
+    /// it as far as the speed allows, and it comes back smoothly.
+    [Test]
+    public void AShortPressMovesTheSteeringWheelALittle([Values(15f, 40f, 80f)] float kmh)
+    {
+        using (var b = new DriveBench("nexia2"))
+        {
+            Transform wheel = b.car.Rig.steeringWheel; Quaternion rest = wheel.localRotation;
+            float turned = 0f, before = 0f;
+            void Film(float seconds, float steer, System.Action each)
+            {
+                for (int i = 0; i < seconds * 50f; i++)
+                {
+                    Buttons(steer, 0.3f, 0f, false); b.Step(); b.car.Show(1f, 0.02f);
+                    float now = (Quaternion.Inverse(rest) * wheel.localRotation).eulerAngles.z; turned -= Mathf.DeltaAngle(before, now); before = now; each?.Invoke();
+                }
+            }
+            b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh); Film(0.3f, 0f, null);
+            float tap = 0f, full = 0f, most = 0f;
+            Film(0.12f, 1f, () => tap = Mathf.Max(tap, turned)); Film(0.8f, 0f, () => tap = Mathf.Max(tap, turned)); float left = turned;
+            Film(1.2f, 1f, () => most = Mathf.Max(most, turned)); full = turned; Film(0.8f, 0f, null);
+            Debug.Log($"[WHEEL] {F(kmh, "F0")} km/h: short press {F(tap, "F0")}, held {F(full, "F0")} (most {F(most, "F0")}) degrees");
+            Assert.That(tap, Is.InRange(4f, 60f), "short press, degrees"); Assert.Less(Mathf.Abs(left), 3f, "back in the middle");
+            Assert.Greater(full, tap * 1.3f, "holding turns it further"); Assert.Less(most, kmh < 20f ? 165f : kmh < 50f ? 130f : 60f, "held, degrees"); Assert.Less(Mathf.Abs(turned), 4f, "back in the middle again");
+        }
+    }
+
     /// The player's car leans a little in quick left and right turns, does not rock, and stands straight soon after he lets go.
     [Test]
     public void TheBodyStaysCalmInSharpTurns([ValueSource(nameof(Cars))] string id)

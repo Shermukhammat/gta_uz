@@ -27,6 +27,11 @@
 {"car": "cobalt", "view": "side", "paint": [0.86, 0.87, 0.86], "dust": 0.1},
 {"car": "cobalt", "view": "rear", "paint": [0.86, 0.87, 0.86], "dust": 0.1},
 {"car": "cobalt", "view": "front34", "paint": [0.5, 0.52, 0.54], "dust": 0.1, "lod": 1, "name": "cobalt_traffic"},
-{"car": "nexia2", "view": "front34", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lod": 1, "name": "nexia2_traffic"}
+{"car": "nexia2", "view": "front34", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lod": 1, "name": "nexia2_traffic"},
+{"car": "onix", "view": "tail", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lamps": 0},
+{"car": "nexia1", "view": "tail", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lamps": 0},
+{"car": "gentra", "view": "tail", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lamps": 0},
+{"car": "lacetti", "view": "tail", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lamps": 0},
+{"car": "malibu2", "view": "tail", "paint": [0.86, 0.87, 0.86], "dust": 0.1, "lamps": 0}
 ]
 }

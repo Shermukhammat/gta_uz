@@ -11,6 +11,7 @@ public class JetHud : MonoBehaviour
     public bool Burner { get; private set; }
     public bool Brake { get; private set; }
     public Action<Vector2> Swiped;
+    public Action TappedTwice;
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
@@ -31,7 +32,7 @@ public class JetHud : MonoBehaviour
     void Build(Transform t)
     {
         var pad = Ui.Fill(t, "LookPad"); Ui.Pic(pad, "white", Color.clear, true);
-        pad.gameObject.AddComponent<JetLookPad>().Moved = d => Swiped?.Invoke(d);
+        var look = pad.gameObject.AddComponent<JetLookPad>(); look.Moved = d => Swiped?.Invoke(d); look.Twice = () => TappedTwice?.Invoke();
 
         stick = JetStick.Create(t);
         throttle = JetThrottle.Create(t);
@@ -92,12 +93,21 @@ public class JetHud : MonoBehaviour
     }
 }
 
-/// Swipes on the free part of the screen turn the camera.
-public class JetLookPad : MonoBehaviour, IDragHandler, IInitializePotentialDragHandler
+/// Swipes on the free part of the screen turn the camera, a double tap brings it back.
+public class JetLookPad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
 {
     public Action<Vector2> Moved;
+    public Action Twice;
+    float downAt, tapAt = -9f, moved;
+    public void OnPointerDown(PointerEventData e) { downAt = Time.unscaledTime; moved = 0f; }
+    public void OnPointerUp(PointerEventData e)
+    {
+        bool tap = moved < Screen.height * 0.02f && Time.unscaledTime - downAt < 0.25f;
+        if (tap && downAt - tapAt < 0.3f) { Twice?.Invoke(); tap = false; }
+        tapAt = tap ? Time.unscaledTime : -9f;
+    }
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
-    public void OnDrag(PointerEventData e) => Moved?.Invoke(e.delta);
+    public void OnDrag(PointerEventData e) { moved += e.delta.magnitude; Moved?.Invoke(e.delta); }
 }
 
 /// Flying stick. Up = nose up, sideways = lean and turn. Appears where the thumb lands.

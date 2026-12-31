@@ -13,7 +13,8 @@ public enum CameraView { Near, Far, Driver, Bonnet }
 ///   shoulder, the crosshair is the middle of the picture. Kick() is the recoil, Turn() the help for the thumb.
 /// - Swipe on empty screen (CameraOrbitPad) looks around, pinch or mouse wheel zooms, a sphere cast keeps it out of walls.
 ///   The view is free: it stays where the player turned it, also while driving, all the way round and from the ground to
-///   almost straight above. The camera button or a double tap brings it back behind the car (Behind).
+///   almost straight above. A double tap brings it back behind the car (Behind). The camera button changes the view at once,
+///   says its name, and the new view starts in its own normal place.
 /// Follow() starts it, Release() leaves the camera to somebody else (menu). GameInput.CameraDown changes the view; the choice
 /// is kept on the device, one for the car and one for walking.
 [RequireComponent(typeof(Camera))]
@@ -30,7 +31,7 @@ public class ChaseCamera : MonoBehaviour
     public float lookHeight = 0.95f;
     [Tooltip("Aim this far in front of the car, so the car sits low in the frame.")]
     public float lookAhead = 3.5f;
-    public float farDistance = 6.6f, farHeight = 2.15f;
+    public float farDistance = 9f, farHeight = 3.3f;     // clearly another view than the near one
     public float yawSmooth = 5.5f;
     public float fovMin = 56f, fovMax = 68f, fovAtKmh = 150f;
     public float extraDistanceAtTop = 1.1f;
@@ -203,8 +204,14 @@ public class ChaseCamera : MonoBehaviour
         homing = true; if (onFoot) homeYaw = target.eulerAngles.y;
     }
 
-    /// The camera button: a turned view goes back to its normal place first, the next press changes the view.
-    public void Button() { if (Turned) Behind(); else NextView(); }
+    static readonly string[] Names = { "yaqindan", "uzoqdan", "salon ichidan", "kapotdan" };
+
+    /// The camera button: every press changes the view, also a turned one, and the screen says which view it is.
+    public void Button()
+    {
+        NextView();
+        Toast.Say("Kamera: " + (onFoot ? walkInHead ? "ko‘z bilan" : "orqadan" : Names[(int)view]));
+    }
 
     public void NextView()
     {
@@ -214,8 +221,8 @@ public class ChaseCamera : MonoBehaviour
 
     void Switch(bool wasInHead)
     {
-        if (InHead == wasInHead) StartBlend(0.45f, false); else blend = 1f;
-        Settle();
+        if (InHead == wasInHead) StartBlend(0.16f, false); else blend = 1f;
+        zoom = 0f; Settle();
         Announce();
     }
 

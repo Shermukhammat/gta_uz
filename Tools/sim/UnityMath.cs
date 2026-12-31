@@ -192,7 +192,16 @@ namespace UnityEngine
         public static float Repeat(float t, float l) => Clamp(t - Floor(t / l) * l, 0f, l); public static float PingPong(float t, float l) { t = Repeat(t, l * 2f); return l - Abs(t - l); }
         public static float DeltaAngle(float a, float b) { float d = Repeat(b - a, 360f); return d > 180f ? d - 360f : d; } public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t); public static float MoveTowardsAngle(float a, float b, float d) { float e = DeltaAngle(a, b); return -d < e && e < d ? b : MoveTowards(a, a + e, d); }
         public static bool Approximately(float a, float b) => Abs(b - a) < Max(1e-6f * Max(Abs(a), Abs(b)), Epsilon * 8f);
-        public static float SmoothDamp(float a, float b, ref float v, float time, float max = float.PositiveInfinity, float dt = 0.02f) { float o = 2f / Max(1e-4f, time), x = o * dt, e = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x), c = a - b, t = (v + o * c) * dt; v = (v - o * t) * e; return b + (c + t) * e; }
+        /// Exactly like Unity's, with the most speed.
+        public static float SmoothDamp(float a, float b, ref float v, float time, float max = float.PositiveInfinity, float dt = 0.02f)
+        {
+            time = Max(1e-4f, time); float o = 2f / time, x = o * dt, e = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x), c = a - b, goal = b, most = max * time;
+            c = Clamp(c, -most, most); b = a - c;
+            float t = (v + o * c) * dt; v = (v - o * t) * e;
+            float r = b + (c + t) * e;
+            if (goal - a > 0f == r > goal) { r = goal; v = 0f; }
+            return r;
+        }
         static readonly int[] perm = MakePerm(); static int[] MakePerm() { var r = new System.Random(7); var p = new int[512]; for (int i = 0; i < 256; i++) p[i] = i; for (int i = 255; i > 0; i--) { int j = r.Next(i + 1); (p[i], p[j]) = (p[j], p[i]); } for (int i = 0; i < 256; i++) p[256 + i] = p[i]; return p; }
         public static float PerlinNoise(float x, float y)
         {

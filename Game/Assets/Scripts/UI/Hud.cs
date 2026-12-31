@@ -16,7 +16,7 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, engineButton, cameraButton, taxiButton, jumpButton, doorButton, seatButton;
+    TapButton enterButton, lightsButton, engineButton, taxiButton, jumpButton, doorButton, seatButton;
     CombatHud combat;
     Text doorText;
     GameObject shifter, clutch;
@@ -152,7 +152,7 @@ public class Hud : MonoBehaviour
         shifter = ShifterControl.Create(t).gameObject;
         clutch = ClutchControl.Create(t).gameObject;
         Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
-        cameraButton = Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
+        Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
         engineButton = Ui.Round(t, "engine", Ui.TopRight, new Vector2(-308, -206), 96, () => GameInput.Touch.engine = true);
         Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
@@ -272,9 +272,7 @@ public class Hud : MonoBehaviour
         bool runs = car.Ignition;
         if (engineButton.on && !runs && car.Driver != null) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");
         engineButton.on = runs;
-        bool turned = chaseCamera && chaseCamera.Turned;                  // the button brings a turned view back
-        if (turned && !cameraButton.on && PlayerPrefs.GetInt("tip_camera", 0) == 0) { PlayerPrefs.SetInt("tip_camera", 1); ShowToast("Orqaga qaytarish: kamera tugmasi"); }
-        cameraButton.on = turned;
+        if (chaseCamera && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }
     }
 
     /// Street name appears for a moment when it changes, like in the big open world games.

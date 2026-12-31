@@ -13,8 +13,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
 
     const float SteerRate = 420f;             // degrees per second the front wheels can turn
     const float FlippedWait = 2.5f;
-    const float SteeringRatio = 13f;          // degrees of the steering wheel for one degree at the tyres
-    const float FastestHands = 1000f;         // degrees per second the driver turns the steering wheel
+    const float SteeringRatio = 6.5f;         // degrees the steering wheel is seen to turn for one degree at the tyres: half of a real one, buttons turn the tyres in an instant
+    const float FastestHands = 420f, HandTime = 0.14f;     // degrees per second the driver turns it, and s until it has caught up
     const float GuideRate = 10f, GuideMost = 9f;      // Guide(): per second, rad/s2
     const float GasStarts = 0.4f;             // seconds the player must hold the gas to start an engine he switched off
 
@@ -27,10 +27,10 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     CarInput input;
     CarControls controls;
     bool ready, simulated = true, fresh = true, headLamps, key;
-    float steer, hands, flipped, still, bumpWait, kerbWait, scrapeWait, safeTimer, gasHeld;
+    float steer, hands, handSpeed, flipped, still, bumpWait, kerbWait, scrapeWait, safeTimer, gasHeld;
     Vector3 safePos; Quaternion safeRot = Quaternion.identity; bool hasSafe;
     // for the picture: state before the last physics step, and how far the visible ground is from the one the springs feel
-    readonly float[] oldTravel = new float[4], oldAngle = new float[4], oldSteer = new float[4], turned = new float[4], offset = new float[4], oldOffset = new float[4];
+    readonly float[] oldTravel = new float[4], oldAngle = new float[4], oldSteer = new float[4], seenSteer = new float[4], turned = new float[4], offset = new float[4], oldOffset = new float[4];
 
     // ------------------------------------------------------------------ ICar
     public Rigidbody Body => rb;
@@ -494,20 +494,24 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     {
         if (!rig) return;
         Vector3 side = transform.right;
+        float catchUp = 1f - Mathf.Exp(-14f * dt);
         for (int i = 0; i < 4; i++)
         {
             var w = machine.wheels[i];
+            seenSteer[i] += (Mathf.Lerp(oldSteer[i], w.steer, t) - seenSteer[i]) * catchUp;           // the buttons snap, the eye wants a movement
             // The tyre stands on the ground you see, also while the springs are still busy with a kerb.
             float up = Mathf.Lerp(oldTravel[i] + oldOffset[i], w.travel + offset[i], t);
-            rig.PoseWheel(i, Mathf.Clamp(up, -w.spring.droop, w.spring.bump + 0.05f), Mathf.Lerp(oldSteer[i], w.steer, t), oldAngle[i] + turned[i] * t);
+            rig.PoseWheel(i, Mathf.Clamp(up, -w.spring.droop, w.spring.bump + 0.05f), seenSteer[i], oldAngle[i] + turned[i] * t);
             // The arms keep the tyres more upright than the leaning body.
             if (!w.grounded || !rig.wheels[i]) continue;
             float lean = Mathf.Asin(Mathf.Clamp(-Vector3.Dot(side, w.contact.normal), -0.2f, 0.2f)) * Mathf.Rad2Deg;
             rig.wheels[i].localRotation = Quaternion.Euler(0f, 0f, lean * 0.6f) * rig.wheels[i].localRotation;
         }
-        // The steering wheel follows the tyres as quickly as arms can turn it.
-        float want = Mathf.Lerp(oldSteer[0] + oldSteer[1], machine.wheels[0].steer + machine.wheels[1].steer, t) * 0.5f * SteeringRatio;
-        hands = Mathf.MoveTowards(hands, Mathf.Lerp(hands, want, 1f - Mathf.Exp(-16f * dt)), FastestHands * dt);
+        // The steering wheel follows the tyres the way arms turn it: it starts gently, and a short press moves it only a little.
+        float want = Mathf.Lerp(oldSteer[0] + oldSteer[1], machine.wheels[0].steer + machine.wheels[1].steer, t) * 0.5f;
+        want *= SteeringRatio / (1f + Mathf.Abs(want) / 70f);                            // full lock: about 150 degrees
+        if (dt >= 0.5f) { hands = want; handSpeed = 0f; }
+        else if (dt > 0f) hands = Mathf.SmoothDamp(hands, want, ref handSpeed, HandTime, FastestHands, dt);
         rig.TurnSteeringWheel(hands);
 
         Lamps l = Lamps.None;

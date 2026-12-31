@@ -32,7 +32,7 @@ public class JetPilot : MonoBehaviour
         hud.CanEnterCar = () => before != null && before() || near;
         screen = JetHud.Create(hud, this);
         eye = cam.gameObject.AddComponent<JetCamera>(); eye.pilot = this; eye.enabled = false;
-        screen.Swiped = eye.Orbit;
+        screen.Swiped = eye.Orbit; screen.TappedTwice = eye.Behind;
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
         Game.ModeChanged += OnMode;
         foreach (var j in jets) if (j) j.Crashed += OnCrash;

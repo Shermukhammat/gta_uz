@@ -51,11 +51,13 @@ public class ChaseCameraTests
         {
             b.Place(Vector3.zero); cam.Follow(b.car.transform, false); Film(b, 0.1f);
             Assert.AreEqual(CameraView.Near, cam.view); Assert.IsFalse(cam.FirstPerson);
-            Press(b); Assert.AreEqual(CameraView.Far, cam.view);
+            Film(b, 0.4f); float Away() => Vector3.Distance(cam.transform.position, b.car.transform.position);
+            float close = Away(); cam.Zoom(4f); Film(b, 0.4f);
+            Press(b); Assert.AreEqual(CameraView.Far, cam.view); Film(b, 0.3f); Assert.Greater(Away(), close * 1.6f, "far is clearly another view, and there after 0.3 s");
             Press(b); Assert.AreEqual(CameraView.Driver, cam.view);
             Assert.IsTrue(cam.FirstPerson); Assert.IsTrue(told); Assert.AreEqual(1, changes);
             Press(b); Assert.AreEqual(CameraView.Bonnet, cam.view); Assert.IsFalse(cam.FirstPerson); Assert.IsFalse(told);
-            Press(b); Assert.AreEqual(CameraView.Near, cam.view);
+            Press(b); Assert.AreEqual(CameraView.Near, cam.view); Film(b, 0.3f); Assert.AreEqual(close, Away(), 0.4f, "every view starts without the zoom of the one before");
             cam.SetView(CameraView.Driver); Film(b, 0.1f); changes = 0;
 
             var person = new GameObject("Person").transform; person.position = new Vector3(-1.4f, 0f, 0.3f);
@@ -104,8 +106,8 @@ public class ChaseCameraTests
         }
     }
 
-    /// The player turns the view to the front of the car: it stays there while he drives and steers. The camera button or a double
-    /// tap brings it back behind the car, the next press of the button changes the view.
+    /// The player turns the view to the front of the car: it stays there while he drives and steers. A double tap brings it back
+    /// behind the car. The camera button changes the view with every press, the new one starts in its normal place.
     [Test]
     public void TheFreeViewStaysWhereItIsPut([Values(CameraView.Near, CameraView.Far)] CameraView view)
     {
@@ -122,10 +124,10 @@ public class ChaseCameraTests
             Vector3 front = car.InverseTransformPoint(t.position); Assert.Greater(front.z, 2.5f, "the camera is in front of the car");
             Swipe(0f, -60f); Film(b, 0.3f); float high = Down(t); Assert.Greater(high, 45f, "from high above"); Film(b, 4f); Assert.AreEqual(high, Down(t), 4f, "stays up there");
 
-            Press(b); Film(b, 1.2f); Assert.AreEqual(view, cam.view, "the first press only turns the view back"); Assert.Less(Around(), 4f); Assert.IsFalse(cam.Turned);
+            Press(b); Film(b, 0.3f); Assert.AreNotEqual(view, cam.view, "one press changes a turned view too"); Assert.Less(Around(), 4f, "and starts from the normal place"); Assert.IsFalse(cam.Turned);
+            cam.SetView(view); Film(b, 0.5f);
             Swipe(90f, 0f); Film(b, 0.1f); Assert.Greater(Around(), 80f); cam.Behind(); Film(b, 1.2f); Assert.Less(Around(), 4f, "double tap");
             Swipe(5f, 0f); Film(b, 4f); Assert.Less(Around(), 2f, "a thumb that slipped glides back");
-            Press(b); Assert.AreNotEqual(view, cam.view, "a straight view: the button changes it");
 
             cam.SetView(view); cam.free = false; Film(b, 0.6f); Swipe(180f, 0f); Film(b, 5f); Assert.Less(Around(), 6f, "without the free view it goes back by itself");
         }
@@ -194,7 +196,7 @@ public class ChaseCameraTests
         }
     }
 
-    /// The steering wheel turns 13 degrees for one at the tyres, to the same side, and not in one jump.
+    /// The steering wheel turns about 6 degrees for one at the tyres, less near the lock, to the same side, and not in one jump.
     [Test]
     public void SteeringWheelFollowsTheTyres()
     {
@@ -211,7 +213,7 @@ public class ChaseCameraTests
                 float step = -Mathf.DeltaAngle(before, Turn()); turned += step; fastest = Mathf.Max(fastest, Mathf.Abs(step) * 60f);
                 before = Turn();
             }
-            Assert.AreEqual(b.car.SteerAngle * 13f, turned, 4f, "to the right"); Assert.Less(fastest, 1010f, "degrees per second");
+            Assert.AreEqual(b.car.SteerAngle * 6.5f / (1f + b.car.SteerAngle / 70f), turned, 3f, "to the right"); Assert.Less(fastest, 500f, "degrees per second");
         }
     }
 }
