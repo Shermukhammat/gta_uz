@@ -103,7 +103,7 @@ public class CarDynamics
     /// steering wheel and no seat to feel the car with. The springs feel only a part of the extra force, so the body leans and
     /// dives like in a real car driven hard, and a tall van does not fall over. With help every car has anti-lock brakes.
     public float help = 1f;
-    const float DiveFelt = 0.55f;                         // part of the extra force that the springs feel under braking
+    const float DiveFelt = 0.75f;                         // part of the extra force that the springs feel under braking
     float leanFelt;                                       // the same in bends, less for tall and narrow cars
 
     /// The help a player gets in this car. A bus stays a bus.

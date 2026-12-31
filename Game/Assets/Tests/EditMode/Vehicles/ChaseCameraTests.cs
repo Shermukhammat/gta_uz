@@ -104,6 +104,33 @@ public class ChaseCameraTests
         }
     }
 
+    /// The player turns the view to the front of the car: it stays there while he drives and steers. The camera button or a double
+    /// tap brings it back behind the car, the next press of the button changes the view.
+    [Test]
+    public void TheFreeViewStaysWhereItIsPut([Values(CameraView.Near, CameraView.Far)] CameraView view)
+    {
+        using (var b = new DriveBench("nexia2"))
+        {
+            b.Place(Vector3.zero); cam.SetView(view); cam.Follow(b.car.transform, false); Film(b, 0.3f);
+            Transform car = b.car.transform, t = cam.transform;
+            float Around() => Mathf.Abs(Yaw(t, car));
+            Assert.Less(Around(), 2f); Assert.IsFalse(cam.Turned);
+            Swipe(180f, 0f); Film(b, 0.1f); Assert.Greater(Around(), 175f, "looks at the front of the car"); Assert.IsTrue(cam.Turned);
+            b.hands.gas = 0.7f; Film(b, 5f); Assert.Greater(b.Kmh, 30f); Assert.Greater(Around(), 172f, "still there after 5 s of driving");
+            b.hands.steerDegrees = 3f; float least = 180f; Film(b, 3f, () => least = Mathf.Min(least, Around())); Assert.Greater(least, 160f, "also in a bend");
+            b.hands.steerDegrees = 0f; Film(b, 1f);
+            Vector3 front = car.InverseTransformPoint(t.position); Assert.Greater(front.z, 2.5f, "the camera is in front of the car");
+            Swipe(0f, -60f); Film(b, 0.3f); float high = Down(t); Assert.Greater(high, 45f, "from high above"); Film(b, 4f); Assert.AreEqual(high, Down(t), 4f, "stays up there");
+
+            Press(b); Film(b, 1.2f); Assert.AreEqual(view, cam.view, "the first press only turns the view back"); Assert.Less(Around(), 4f); Assert.IsFalse(cam.Turned);
+            Swipe(90f, 0f); Film(b, 0.1f); Assert.Greater(Around(), 80f); cam.Behind(); Film(b, 1.2f); Assert.Less(Around(), 4f, "double tap");
+            Swipe(5f, 0f); Film(b, 4f); Assert.Less(Around(), 2f, "a thumb that slipped glides back");
+            Press(b); Assert.AreNotEqual(view, cam.view, "a straight view: the button changes it");
+
+            cam.SetView(view); cam.free = false; Film(b, 0.6f); Swipe(180f, 0f); Film(b, 5f); Assert.Less(Around(), 6f, "without the free view it goes back by itself");
+        }
+    }
+
     [Test]
     public void HeadTurnsWithTheFingerAndLooksAheadAgainWhenDriving()
     {
@@ -116,7 +143,8 @@ public class ChaseCameraTests
             Swipe(400f, 0f); Film(b, 0.1f); Assert.AreEqual(100f, Yaw(t, car), 1.5f, "right window");
             Swipe(-100f, 90f); Film(b, 0.1f); Assert.AreEqual(cam.eyeTilt - 25f, Down(t), 1.5f, "up");
             Swipe(0f, -90f); Film(b, 0.1f); Assert.AreEqual(cam.eyeTilt + 35f, Down(t), 1.5f, "down");
-            Swipe(60f, 20f); b.hands.gas = 0.6f; Film(b, 5f);
+            Swipe(60f, 20f); b.hands.gas = 0.6f; Film(b, 5f); Assert.AreEqual(60f, Yaw(t, car), 4f, "free view: he keeps looking there while driving");
+            cam.free = false; Film(b, 4f);
             Assert.Less(Mathf.Abs(Yaw(t, car)), 3f, "looks ahead again when driving"); Assert.AreEqual(cam.eyeTilt, Down(t), 3f);
         }
     }

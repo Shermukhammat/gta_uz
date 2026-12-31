@@ -75,7 +75,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 70, 1200, 98, 2000, 114, 3200, 123, 4400, 112, 5400, 97.5f, 6200, 74, 7000, 30);
                 s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.72f;
                 s.wheelRadius = 0.279f; s.tyreWidth = 0.175f; s.grip = 0.86f;
-                s.travel = 0.18f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.32f; s.antiRollFront = 6000; s.antiRollRear = 2500;
+                s.travel = 0.20f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.28f; s.antiRollFront = 5500; s.antiRollRear = 2000;
                 s.maxSteer = 36; s.brakeForce = 8500; s.brakeFront = 0.72f; s.handbrakeForce = 4600;
                 s.engineSound = "i4_small"; s.enginePitch = 0.98f;
                 break;
@@ -88,7 +88,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 76, 1200, 106, 2000, 124, 3000, 138, 4000, 148, 5000, 141, 5800, 131, 6500, 106, 7300, 45);
                 s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.72f;
                 s.wheelRadius = 0.281f; s.tyreWidth = 0.185f; s.grip = 0.90f;
-                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.43f; s.damping = 0.34f; s.antiRollFront = 7000; s.antiRollRear = 3000;
+                s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.29f; s.damping = 0.30f; s.antiRollFront = 6500; s.antiRollRear = 2500;
                 s.maxSteer = 36; s.brakeForce = 9500; s.brakeFront = 0.72f; s.handbrakeForce = 4900;
                 s.engineSound = "i4_small"; s.enginePitch = 1f;
                 break;
@@ -101,7 +101,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 74, 1200, 105, 2000, 122, 3000, 136, 3800, 141, 5000, 135, 5800, 129, 6500, 106, 7300, 45);
                 s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 3.94f;
                 s.wheelRadius = 0.283f; s.tyreWidth = 0.185f; s.grip = 0.90f;
-                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.45f; s.damping = 0.35f; s.antiRollFront = 7500; s.antiRollRear = 3000;
+                s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.30f; s.damping = 0.31f; s.antiRollFront = 7000; s.antiRollRear = 2500;
                 s.maxSteer = 37; s.brakeForce = 10700; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
                 s.engineSound = "i4_small"; s.enginePitch = 1.02f;
                 break;
@@ -114,7 +114,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 58, 1200, 84, 2000, 98, 3000, 107, 4200, 113, 5400, 104, 6400, 93, 7000, 74, 7700, 30);
                 s.gears = new[] { 3.538f, 1.864f, 1.242f, 0.974f, 0.780f }; s.reverseGear = 3.333f; s.finalDrive = 4.35f;
                 s.wheelRadius = 0.277f; s.tyreWidth = 0.155f; s.grip = 0.87f;
-                s.travel = 0.17f; s.frequencyFront = 1.35f; s.frequencyRear = 1.48f; s.damping = 0.35f; s.antiRollFront = 6000; s.antiRollRear = 2500;
+                s.travel = 0.19f; s.frequencyFront = 1.22f; s.frequencyRear = 1.33f; s.damping = 0.31f; s.antiRollFront = 5500; s.antiRollRear = 2000;
                 s.maxSteer = 38; s.brakeForce = 8900; s.brakeFront = 0.73f; s.handbrakeForce = 4300; s.abs = true;
                 s.engineSound = "i4_light"; s.enginePitch = 1.04f;
                 break;
@@ -127,7 +127,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 74, 1200, 106, 2000, 124, 3000, 137, 3800, 141, 5000, 136, 5800, 129, 6400, 108, 7200, 45);
                 s.gears = new[] { 3.727f, 1.960f, 1.323f, 0.946f, 0.756f }; s.reverseGear = 3.308f; s.finalDrive = 4.18f;
                 s.wheelRadius = 0.307f; s.tyreWidth = 0.190f; s.grip = 0.89f;
-                s.travel = 0.19f; s.frequencyFront = 1.24f; s.frequencyRear = 1.38f; s.damping = 0.33f; s.antiRollFront = 7000; s.antiRollRear = 2500;
+                s.travel = 0.21f; s.frequencyFront = 1.12f; s.frequencyRear = 1.24f; s.damping = 0.29f; s.antiRollFront = 6500; s.antiRollRear = 2000;
                 s.maxSteer = 37; s.brakeForce = 10800; s.brakeFront = 0.72f; s.handbrakeForce = 5300; s.abs = true;
                 s.engineSound = "i4_small"; s.enginePitch = 0.97f;
                 break;
@@ -140,7 +140,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 85, 1200, 130, 1600, 168, 2000, 190, 3000, 192, 4000, 189, 5000, 178, 5500, 168.5f, 6100, 132, 6900, 50);
                 s.gears = new[] { 4.449f, 2.908f, 1.893f, 1.446f, 1.000f, 0.742f }; s.reverseGear = 2.871f; s.finalDrive = 3.14f;
                 s.wheelRadius = 0.303f; s.tyreWidth = 0.190f; s.grip = 0.91f;
-                s.travel = 0.18f; s.frequencyFront = 1.32f; s.frequencyRear = 1.45f; s.damping = 0.35f; s.antiRollFront = 9000; s.antiRollRear = 4000;
+                s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.30f; s.damping = 0.31f; s.antiRollFront = 8000; s.antiRollRear = 3500;
                 s.maxSteer = 37; s.brakeForce = 10900; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
                 s.engineSound = "i3_turbo"; s.enginePitch = 1.04f;
                 break;
@@ -153,7 +153,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 88, 1200, 135, 1600, 176, 2000, 198, 3000, 202, 4000, 197, 5000, 183, 5500, 170, 6100, 134, 6900, 50);
                 s.gears = new[] { 4.449f, 2.908f, 1.893f, 1.446f, 1.000f, 0.742f }; s.reverseGear = 2.871f; s.finalDrive = 3.14f;
                 s.wheelRadius = 0.326f; s.tyreWidth = 0.215f; s.grip = 0.92f;
-                s.travel = 0.20f; s.frequencyFront = 1.30f; s.frequencyRear = 1.42f; s.damping = 0.36f; s.antiRollFront = 9000; s.antiRollRear = 4000;
+                s.travel = 0.22f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.32f; s.antiRollFront = 8000; s.antiRollRear = 3500;
                 s.maxSteer = 36; s.brakeForce = 12600; s.brakeFront = 0.71f; s.handbrakeForce = 5900; s.abs = true;
                 s.engineSound = "i3_turbo"; s.enginePitch = 1f;
                 break;
@@ -166,7 +166,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 36, 1200, 49, 2000, 57, 3000, 60, 4000, 58.5f, 5000, 55, 5500, 52, 6400, 41, 7000, 20);
                 s.gears = new[] { 3.818f, 2.210f, 1.423f, 1.029f, 0.837f }; s.reverseGear = 3.583f; s.finalDrive = 4.35f;
                 s.wheelRadius = 0.253f; s.tyreWidth = 0.135f; s.grip = 0.83f;
-                s.travel = 0.16f; s.frequencyFront = 1.45f; s.frequencyRear = 1.60f; s.damping = 0.31f; s.antiRollFront = 5000; s.antiRollRear = 1500;
+                s.travel = 0.18f; s.frequencyFront = 1.30f; s.frequencyRear = 1.44f; s.damping = 0.27f; s.antiRollFront = 4500; s.antiRollRear = 1500;
                 s.maxSteer = 37; s.brakeForce = 5700; s.brakeFront = 0.73f; s.handbrakeForce = 2900;
                 s.engineSound = "i3_tiny"; s.enginePitch = 1f;
                 break;
@@ -179,7 +179,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 38, 1200, 53, 2000, 61, 3000, 64, 4000, 60, 5000, 53.5f, 5600, 46, 6200, 36, 6800, 16);
                 s.gears = new[] { 3.428f, 2.109f, 1.379f, 1.000f, 0.795f }; s.reverseGear = 3.600f; s.finalDrive = 5.125f;
                 s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.76f;
-                s.travel = 0.17f; s.frequencyFront = 1.55f; s.frequencyRear = 1.75f; s.damping = 0.33f; s.antiRollFront = 11000; s.antiRollRear = 0;
+                s.travel = 0.19f; s.frequencyFront = 1.40f; s.frequencyRear = 1.57f; s.damping = 0.29f; s.antiRollFront = 10000; s.antiRollRear = 0;
                 s.maxSteer = 38; s.brakeForce = 6400; s.brakeFront = 0.66f; s.handbrakeForce = 3700;
                 s.engineSound = "i3_tiny"; s.enginePitch = 0.94f;
                 break;
@@ -192,7 +192,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 60, 1200, 82, 2000, 96, 3400, 104, 4400, 99, 5600, 89.5f, 6100, 74, 6800, 32);
                 s.gears = new[] { 3.670f, 2.100f, 1.360f, 1.000f, 0.820f }; s.reverseGear = 3.530f; s.finalDrive = 4.10f;
                 s.wheelRadius = 0.282f; s.tyreWidth = 0.175f; s.grip = 0.84f;
-                s.travel = 0.20f; s.frequencyFront = 1.25f; s.frequencyRear = 1.40f; s.damping = 0.28f; s.antiRollFront = 10500; s.antiRollRear = 0;
+                s.travel = 0.22f; s.frequencyFront = 1.12f; s.frequencyRear = 1.26f; s.damping = 0.25f; s.antiRollFront = 9500; s.antiRollRear = 0;
                 s.maxSteer = 36; s.brakeForce = 8800; s.brakeFront = 0.67f; s.handbrakeForce = 5200;
                 s.engineSound = "i4_lada"; s.enginePitch = 0.95f;
                 break;
@@ -205,7 +205,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 38, 1200, 53, 2000, 61, 3000, 64, 4000, 60, 5000, 53.5f, 5600, 46, 6200, 36, 6800, 16);
                 s.gears = new[] { 3.428f, 2.109f, 1.379f, 1.000f, 0.795f }; s.reverseGear = 3.600f; s.finalDrive = 5.125f;
                 s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.75f;
-                s.travel = 0.17f; s.frequencyFront = 1.55f; s.frequencyRear = 1.85f; s.damping = 0.33f; s.antiRollFront = 11000; s.antiRollRear = 0;
+                s.travel = 0.19f; s.frequencyFront = 1.40f; s.frequencyRear = 1.67f; s.damping = 0.29f; s.antiRollFront = 10000; s.antiRollRear = 0;
                 s.maxSteer = 38; s.brakeForce = 5900; s.brakeFront = 0.68f; s.handbrakeForce = 3300;
                 s.engineSound = "i3_tiny"; s.enginePitch = 0.96f;
                 break;
@@ -218,7 +218,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 78, 1200, 112, 2000, 130, 3000, 143, 4000, 150, 5000, 144, 5800, 132, 6500, 104, 7200, 42);
                 s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.971f, 0.763f }; s.reverseGear = 3.333f; s.finalDrive = 4.176f;
                 s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.91f;
-                s.travel = 0.18f; s.frequencyFront = 1.30f; s.frequencyRear = 1.42f; s.damping = 0.34f; s.antiRollFront = 9000; s.antiRollRear = 5000;
+                s.travel = 0.20f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.30f; s.antiRollFront = 8000; s.antiRollRear = 4500;
                 s.maxSteer = 37; s.brakeForce = 11400; s.brakeFront = 0.70f; s.handbrakeForce = 5600; s.abs = true;
                 s.engineSound = "i4_small"; s.enginePitch = 1.02f;
                 break;
@@ -231,7 +231,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 74, 1200, 106, 2000, 124, 3000, 137, 3800, 141, 5000, 137, 5800, 130, 6400, 106, 7100, 42);
                 s.gears = new[] { 3.545f, 1.952f, 1.276f, 0.892f, 0.707f }; s.reverseGear = 3.333f; s.finalDrive = 4.18f;
                 s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.90f;
-                s.travel = 0.18f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.34f; s.antiRollFront = 8500; s.antiRollRear = 4500;
+                s.travel = 0.20f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.30f; s.antiRollFront = 7500; s.antiRollRear = 4000;
                 s.maxSteer = 37; s.brakeForce = 11600; s.brakeFront = 0.70f; s.handbrakeForce = 5700; s.abs = true;
                 s.engineSound = "i4_small"; s.enginePitch = 0.97f;
                 break;
@@ -244,7 +244,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 118, 1200, 165, 2000, 195, 3000, 213, 4600, 225, 5400, 215, 5900, 200, 6500, 165, 7200, 65);
                 s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.943f; s.finalDrive = 2.89f;
                 s.wheelRadius = 0.335f; s.tyreWidth = 0.225f; s.grip = 0.94f;
-                s.travel = 0.18f; s.frequencyFront = 1.18f; s.frequencyRear = 1.30f; s.damping = 0.37f; s.antiRollFront = 13000; s.antiRollRear = 7000;
+                s.travel = 0.20f; s.frequencyFront = 1.06f; s.frequencyRear = 1.17f; s.damping = 0.33f; s.antiRollFront = 11500; s.antiRollRear = 6500;
                 s.maxSteer = 36; s.brakeForce = 15600; s.brakeFront = 0.69f; s.handbrakeForce = 7200; s.abs = true;
                 s.engineSound = "i4_big"; s.enginePitch = 1.0f;
                 break;
@@ -257,7 +257,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 130, 1200, 215, 1600, 300, 2000, 350, 3000, 353, 4000, 352, 5000, 344, 5400, 330, 6000, 285, 6500, 225, 7200, 80);
                 s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.940f; s.finalDrive = 2.77f;
                 s.wheelRadius = 0.339f; s.tyreWidth = 0.245f; s.grip = 0.98f;
-                s.travel = 0.17f; s.frequencyFront = 1.28f; s.frequencyRear = 1.40f; s.damping = 0.40f; s.antiRollFront = 14500; s.antiRollRear = 8000;
+                s.travel = 0.19f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.35f; s.antiRollFront = 13000; s.antiRollRear = 7000;
                 s.maxSteer = 36; s.brakeForce = 16800; s.brakeFront = 0.68f; s.handbrakeForce = 7400; s.abs = true;
                 s.engineSound = "i4_turbo"; s.enginePitch = 1.0f;
                 break;
@@ -270,7 +270,7 @@ public static class CarSpecLibrary
                 s.torque = Curve(600, 105, 1200, 180, 1600, 245, 2000, 274, 3000, 275, 4500, 268, 5600, 216, 6200, 175, 7000, 65);
                 s.gears = new[] { 4.584f, 2.964f, 1.912f, 1.446f, 1.000f, 0.746f }; s.reverseGear = 2.943f; s.finalDrive = 3.53f;
                 s.wheelRadius = 0.355f; s.tyreWidth = 0.225f; s.grip = 0.93f;
-                s.travel = 0.21f; s.frequencyFront = 1.22f; s.frequencyRear = 1.35f; s.damping = 0.37f; s.antiRollFront = 15000; s.antiRollRear = 8000;
+                s.travel = 0.23f; s.frequencyFront = 1.10f; s.frequencyRear = 1.22f; s.damping = 0.33f; s.antiRollFront = 13500; s.antiRollRear = 7000;
                 s.maxSteer = 35; s.brakeForce = 16200; s.brakeFront = 0.68f; s.handbrakeForce = 7300; s.abs = true;
                 s.engineSound = "i4_turbo"; s.enginePitch = 1.10f;
                 break;

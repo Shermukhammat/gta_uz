@@ -45,12 +45,12 @@ public class Radar : MonoBehaviour
         raw.texture = Ui.Skin.radarMap; raw.raycastTarget = false;
         raw.color = Ui.Skin.radarMap ? Color.white : new Color(0.2f, 0.24f, 0.25f);
         line = Ui.Box(move, "Route", Ui.Center, Vector2.zero, Vector2.zero).gameObject.AddComponent<UiLine>();
-        line.color = Ui.Warm; line.width = 9f; line.raycastTarget = false;
+        line.color = Ui.Route; line.width = 9f; line.raycastTarget = false;
         me = Ui.Box(rt, "Me", Ui.Center, Vector2.zero, new Vector2(46, 46));
         Ui.Pic(me, "arrow_me", Color.white);
         Ui.Pic(Ui.Box(rt, "Rim", Ui.Center, Vector2.zero, new Vector2(Size + 14, Size + 14)), "ring", new Color(0.93f, 0.96f, 0.98f, 0.85f));
         var north = Ui.Box(rt, "Target", Ui.Center, Vector2.zero, new Vector2(44, 44));
-        Ui.Pic(north, "pin", Ui.Warm);
+        Ui.Pic(north, "pin", Ui.Route);
         target = new Blip { rt = north, target = true };
         north.gameObject.SetActive(false);
     }
@@ -158,6 +158,6 @@ public class Radar : MonoBehaviour
             foreach (var q in Gps.path) tmp.Add(new Vector2(q.x, q.z));
             line.SetPoints(tmp);
         }
-        line.width = 8f / Mathf.Max(0.3f, pxPerMetre);
+        line.width = 9f / Mathf.Max(0.3f, pxPerMetre);
     }
 }

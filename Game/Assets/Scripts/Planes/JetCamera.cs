@@ -1,6 +1,7 @@
 using UnityEngine;
 
-/// The view while flying: close behind, further behind, or from the pilot's seat. Swipe to look around.
+/// The view while flying: close behind, further behind, or from the pilot's seat. Swipe to look around: the view stays there
+/// (Settings.FreeCamera), the camera button brings it back first.
 [DefaultExecutionOrder(200)]
 public class JetCamera : MonoBehaviour
 {
@@ -10,7 +11,7 @@ public class JetCamera : MonoBehaviour
 
     Camera cam;
     Quaternion turn;
-    Vector2 orbit; float touched;
+    Vector2 orbit; float touched; bool homing;
     float fov = 60f, back, shake;
     Vector3 watch; bool watching;
     float nearClip;
@@ -20,19 +21,26 @@ public class JetCamera : MonoBehaviour
 
     public void Settle()
     {
-        watching = false; orbit = Vector2.zero; back = 0f;
+        watching = homing = false; orbit = Vector2.zero; back = 0f;
         turn = pilot.Now.transform.rotation;
         LateUpdate();
     }
 
-    public void Next() { view = (View)(((int)view + 1) % 3); back = 0f; }
+    /// The camera button: a turned view goes back first, the next press changes the view.
+    public void Next()
+    {
+        if (Turned) { homing = true; return; }
+        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero;
+    }
+    public bool Turned => !homing && orbit.magnitude > 14f;
 
     /// Finger movement in pixels.
     public void Orbit(Vector2 d)
     {
         float k = 200f / Mathf.Max(1f, Screen.height);
-        orbit.x = Mathf.Clamp(orbit.x + d.x * k, -170f, 170f); orbit.y = Mathf.Clamp(orbit.y - d.y * k, -50f, 70f);
-        touched = Time.time;
+        orbit.x = Mathf.Repeat(orbit.x + d.x * k + 180f, 360f) - 180f; orbit.y = Mathf.Clamp(orbit.y - d.y * k, -50f, 75f);
+        if (view == View.Seat) orbit.x = Mathf.Clamp(orbit.x, -140f, 140f);
+        touched = Time.time; homing = false;
     }
 
     /// The jet is gone: stay and look at the fire.
@@ -49,7 +57,9 @@ public class JetCamera : MonoBehaviour
         }
         var j = pilot.Now; if (!j) return;
         var f = j.Flight; var t = j.transform;
-        if (Time.time - touched > 1.4f) orbit = Vector2.Lerp(orbit, Vector2.zero, 1f - Mathf.Exp(-3f * dt));
+        bool slipped = orbit.magnitude < 6f && Time.time - touched > 1f;
+        if (homing || slipped || !Settings.FreeCamera && Time.time - touched > 1.4f) orbit = Vector2.Lerp(orbit, Vector2.zero, 1f - Mathf.Exp(-(homing ? 7f : 3f) * dt));
+        if (homing && orbit.magnitude < 0.5f) homing = false;
         Quaternion look = Quaternion.Euler(orbit.y, orbit.x, 0f);
         float burn = pilot.Input.burner ? 1f : 0f;
         back = Mathf.Lerp(back, burn, 1f - Mathf.Exp(-2.2f * dt));

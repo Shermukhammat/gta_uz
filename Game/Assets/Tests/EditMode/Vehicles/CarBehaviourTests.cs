@@ -86,6 +86,46 @@ public class CarBehaviourTests
         }
     }
 
+    /// What the player asked for: the car turns at once when he presses the arrow, also at speed, and stops soon.
+    [Test]
+    public void ThePlayerTurnsAtOnceAndStopsSoon([ValueSource(nameof(Cars))] string id)
+    {
+        if (id == "bus") Assert.Ignore("a bus stays a bus");
+        bool van = id == "damas" || id == "labo";
+        foreach (float kmh in new[] { 30f, 60f, 90f })
+            using (var b = new DriveBench(id))
+            {
+                b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(Pace(id, kmh)); b.Run(0.2f, () => Buttons(0f, 0.4f, 0f, false));
+                float turned = 0f; b.Run(0.5f, () => { Buttons(1f, 0.4f, 0f, false); turned += b.YawRate * DriveBench.Dt * Mathf.Rad2Deg; });
+                Assert.Greater(turned, kmh < 40f ? 20f : kmh < 70f ? 14f : 10f, $"degrees turned half a second after pressing the arrow at {kmh} km/h");
+            }
+        using (var b = new DriveBench(id))
+        {
+            b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(100f); b.travelled = Vector3.zero;
+            for (int i = 0; i < 400 && b.Forward > 0.1f; i++) { Buttons(0f, 0f, 1f, false); b.Step(); }
+            Assert.Less(b.travelled.magnitude, van ? 42f : 34f, "metres to stop from 100 km/h");
+        }
+    }
+
+    /// Springs and shock absorbers like in a real car: the nose dips under the brakes, comes back up when the car stands,
+    /// swings once or twice and is calm again.
+    [Test]
+    public void TheNoseDipsAndSettles([ValueSource(nameof(Cars))] string id)
+    {
+        using (var b = new DriveBench(id))
+        {
+            b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(Pace(id, 60f)); b.Run(0.4f, () => Buttons(0f, 0.3f, 0f, false));
+            float dive = 0f, back = -9f, late = 0f;
+            for (int i = 0; i < 300 && b.Forward > 0.1f; i++) { Buttons(0f, 0f, 1f, false); b.Step(); dive = Mathf.Min(dive, b.Pitch); }
+            float stopped = b.Pitch; Buttons(0f, 0f, 0f, true);
+            b.Run(0.8f, () => back = Mathf.Max(back, b.Pitch)); b.Run(1.2f); float calm = b.Pitch;
+            b.Run(0.6f, () => late = Mathf.Max(late, Mathf.Abs(b.Pitch - calm)));
+            Assert.That(-dive, id == "bus" ? Is.InRange(0.8f, 6f) : Is.InRange(2.8f, 6f), "dip of the nose, degrees");
+            Assert.Greater(back - stopped, id == "bus" ? 0.8f : 2.5f, "the nose comes back up");
+            Assert.Less(late, 0.4f, "calm 2 s after the stop");
+        }
+    }
+
     /// Foot off the gas in the middle of a fast bend tightens the line but does not spin the car.
     [Test]
     public void LiftOffInABend([ValueSource(nameof(Cars))] string id)

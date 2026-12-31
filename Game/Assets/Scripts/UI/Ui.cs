@@ -9,7 +9,8 @@ public static class Ui
     public static UiSkin Skin;
 
     public static readonly Color Accent = new Color(1f, 0.36f, 0.12f);         // the orange of the logo
-    public static readonly Color Warm = new Color(1f, 0.74f, 0.24f);           // money, route
+    public static readonly Color Warm = new Color(1f, 0.74f, 0.24f);           // money
+    public static readonly Color Route = new Color(0.45f, 0.16f, 1f);          // the way on the map: no road, water or park has this colour
     public static readonly Color Red = new Color(0.98f, 0.33f, 0.25f);
     public static readonly Color Glass = new Color(0.03f, 0.05f, 0.075f, 0.62f);
     public static readonly Color GlassDark = new Color(0.02f, 0.035f, 0.055f, 0.88f);

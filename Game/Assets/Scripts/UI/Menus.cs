@@ -261,6 +261,7 @@ public partial class Menus : MonoBehaviour
         Choice(p, ref y, "Grafika", new[] { "Avto", "Past", "O‘rta", "Yuqori" },
             () => Quality.IsAutomatic ? 0 : (int)Quality.Tier + 1, i => Quality.Choose(i == 0 ? (QualityTier?)null : (QualityTier)(i - 1)));
         Choice(p, ref y, "Boshqaruv", new[] { "Tugmalar", "Rul", "Qiyalik" }, () => (int)Settings.Steer, i => Settings.Steer = (SteerMode)i);
+        Choice(p, ref y, "Kamera", new[] { "Erkin", "O‘zi qaytadi" }, () => Settings.FreeCamera ? 0 : 1, i => Settings.FreeCamera = i == 0);
         Range(p, ref y, "Rul sezgirligi", 0.6f, 1.6f, () => Settings.SteerSensitivity, v => Settings.SteerSensitivity = v);
         Range(p, ref y, "Ovoz", 0f, 1f, () => AudioDirector.Master, v => AudioDirector.Master = v);
         Range(p, ref y, "Musiqa", 0f, 1f, () => AudioDirector.Music, v => AudioDirector.Music = v);
@@ -379,9 +380,9 @@ public class MapPage : MonoBehaviour, IDragHandler, IPointerClickHandler, IScrol
         var m = Ui.Box(world, "Map", Ui.Center, r.center, r.size);
         var raw = m.gameObject.AddComponent<RawImage>(); raw.texture = Ui.Skin.radarMap; raw.raycastTarget = false;
         line = Ui.Box(world, "Route", Ui.Center, Vector2.zero, Vector2.zero).gameObject.AddComponent<UiLine>();
-        line.color = Ui.Warm; line.raycastTarget = false;
+        line.color = Ui.Route; line.raycastTarget = false;
         me = Ui.Box(world, "Me", Ui.Center, Vector2.zero, new Vector2(64, 64)); Ui.Pic(me, "arrow_me", Ui.Accent);
-        pin = Ui.Box(world, "Pin", Ui.Center, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.1f)); Ui.Pic(pin, "pin", Ui.Warm);
+        pin = Ui.Box(world, "Pin", Ui.Center, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.1f)); Ui.Pic(pin, "pin", Ui.Route);
     }
 
     public void Open()
@@ -421,7 +422,7 @@ public class MapPage : MonoBehaviour, IDragHandler, IPointerClickHandler, IScrol
         pin.anchoredPosition = new Vector2(Radar.Gps.Target.x, Radar.Gps.Target.z);
         tmp.Clear();
         foreach (var q in Radar.Gps.path) tmp.Add(new Vector2(q.x, q.z));
-        line.width = 9f / zoom;
+        line.width = 11f / zoom;
         line.SetPoints(tmp);
     }
 

@@ -293,12 +293,12 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         }
     }
 
-    /// Uneven ground, about -0.7 .. 0.7. Long, middle and short bumps; each fades out at the speed where it would come faster
-    /// than the physics can follow, because then it is only trembling.
+    /// Uneven ground. Long waves on which the body gently rises and falls, then middle and short bumps, about -0.7 .. 0.7.
+    /// Each fades out at the speed where it would come faster than the physics can follow, because then it is only trembling.
     static float Rough(Vector3 p, float speed)
     {
         float h = 0f;
-        Add(0.35f, 0.9f); Add(1.3f, 0.7f); Add(4.1f, 0.3f);
+        Add(0.045f, 9f); Add(0.11f, 4.5f); Add(0.35f, 0.9f); Add(1.3f, 0.7f); Add(4.1f, 0.3f);
         return h;
         void Add(float perMetre, float size)
         {

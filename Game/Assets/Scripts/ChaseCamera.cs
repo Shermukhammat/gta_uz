@@ -12,6 +12,8 @@ public enum CameraView { Near, Far, Driver, Bonnet }
 /// - On foot: free orbit around the person, or through the person's eyes. With a raised gun (Aiming) close over the right
 ///   shoulder, the crosshair is the middle of the picture. Kick() is the recoil, Turn() the help for the thumb.
 /// - Swipe on empty screen (CameraOrbitPad) looks around, pinch or mouse wheel zooms, a sphere cast keeps it out of walls.
+///   The view is free: it stays where the player turned it, also while driving, all the way round and from the ground to
+///   almost straight above. The camera button or a double tap brings it back behind the car (Behind).
 /// Follow() starts it, Release() leaves the camera to somebody else (menu). GameInput.CameraDown changes the view; the choice
 /// is kept on the device, one for the car and one for walking.
 [RequireComponent(typeof(Camera))]
@@ -61,9 +63,12 @@ public class ChaseCamera : MonoBehaviour
 
     [Header("Orbit (swipe)")]
     public float degreesPerScreenHeight = 220f;        // swipe the full screen height = 220 degrees
-    public float minPitch = -5f, maxPitch = 42f;
+    [Tooltip("The view stays where the player turned it. Off: it goes back behind the car by itself.")]
+    public bool free = true;
+    public float magnet = 7f;                          // degrees: so little to the side is a thumb that slipped, it glides back while driving
+    public float minPitch = -12f, maxPitch = 80f;
     public float walkMinPitch = -28f, walkMaxPitch = 60f;
-    public float returnDelay = 1.5f, returnDelayAtSpeed = 0.5f, returnSmooth = 2.5f;
+    public float returnDelay = 1.5f, returnDelayAtSpeed = 0.5f, returnSmooth = 2.5f;       // when the view is not free
 
     [Header("Zoom (pinch / wheel)")]
     public float minZoom = -1.2f, maxZoom = 4.5f;      // metres added to the distance
@@ -87,6 +92,7 @@ public class ChaseCamera : MonoBehaviour
     Vector3 dir = Vector3.forward, lastTarget;
     float orbitYaw, orbitPitch, zoom, releaseTimer, slope, pivotY, pull, lastSpeed, clear = 99f, knock, walkYaw, walkPitch = 12f;
     int dragging;
+    bool homing; float homeYaw;                            // on the way back behind the car or the person
     float aim; Vector2 kick, kickGoal;                     // 0..1 over the shoulder; recoil up and right, degrees
     float nearClip = 0.2f;
     Vector3 slowSpeed, head;                               // driver: pull on the head in car axes, m/s2. On foot: eyes from the feet, m
@@ -117,6 +123,8 @@ public class ChaseCamera : MonoBehaviour
     public float AimBlend => aim;
     /// A finger turns the view right now.
     public bool Dragging => dragging > 0;
+    /// In the car: the player has turned the view away from its normal place.
+    public bool Turned => Following && !onFoot && !homing && (Mathf.Abs(orbitYaw) > 12f || Mathf.Abs(orbitPitch) > 10f);
     bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver);
 
     void Awake()
@@ -188,7 +196,16 @@ public class ChaseCamera : MonoBehaviour
         Switch(wasInHead);
     }
 
-    /// What the camera button does.
+    /// Turns the view back: behind the car, ahead from the driver's seat, behind the person.
+    public void Behind()
+    {
+        if (!Following || dragging > 0) return;
+        homing = true; if (onFoot) homeYaw = target.eulerAngles.y;
+    }
+
+    /// The camera button: a turned view goes back to its normal place first, the next press changes the view.
+    public void Button() { if (Turned) Behind(); else NextView(); }
+
     public void NextView()
     {
         if (onFoot) SetWalkView(!walkInHead);
@@ -236,7 +253,7 @@ public class ChaseCamera : MonoBehaviour
     public void Orbit(Vector2 screenDelta)
     {
         float k = degreesPerScreenHeight / Mathf.Max(1f, Screen.height);
-        releaseTimer = 0f;
+        releaseTimer = 0f; homing = false;
         if (onFoot)
         {
             k *= Mathf.Lerp(1f, aimSwipe, aim);
@@ -265,7 +282,7 @@ public class ChaseCamera : MonoBehaviour
         if (!following) return;
         if (!target) { following = false; Announce(); return; }
         MouseWheel();
-        if (GameInput.CameraDown && !Game.Paused) NextView();
+        if (GameInput.CameraDown && !Game.Paused) Button();
         if ((target.position - lastTarget).sqrMagnitude > 15f * 15f) Settle();       // the target was moved to another place
         lastTarget = target.position;
         if (dragging == 0) releaseTimer += dt;
@@ -308,7 +325,7 @@ public class ChaseCamera : MonoBehaviour
     /// Forget all smoothing: used when the target is new or was moved.
     void Settle()
     {
-        dir = Flat(target.forward); slope = 0f; pivotY = target.position.y; pull = 0f; clear = 99f; knock = 0f;
+        homing = false; dir = Flat(target.forward); slope = 0f; pivotY = target.position.y; pull = 0f; clear = 99f; knock = 0f;
         lastSpeed = ride != null ? ride.ForwardSpeed : 0f; lastTarget = target.position; orbitYaw = orbitPitch = 0f;
         bend = 0f; head = onFoot ? EyesFromFeet() : Vector3.zero;
         slowSpeed = ride != null ? ride.Body.GetPointVelocity(target.TransformPoint(DriverEye)) : Vector3.zero;
@@ -324,6 +341,18 @@ public class ChaseCamera : MonoBehaviour
 
     void ReturnOrbit(float dt, float speedK)
     {
+        if (homing)
+        {
+            float h = Ease(8f, dt);
+            orbitYaw = Mathf.LerpAngle(orbitYaw, 0f, h); orbitPitch = Mathf.Lerp(orbitPitch, 0f, h);
+            if (Mathf.Abs(orbitYaw) + Mathf.Abs(orbitPitch) < 0.5f) { orbitYaw = orbitPitch = 0f; homing = false; }
+            return;
+        }
+        if (free)
+        {
+            if (dragging == 0 && releaseTimer > 1f && speedK > 0.06f && Mathf.Abs(orbitYaw) < magnet) orbitYaw = Mathf.Lerp(orbitYaw, 0f, Ease(returnSmooth, dt));
+            return;
+        }
         if (dragging > 0 || releaseTimer <= Mathf.Lerp(returnDelay, returnDelayAtSpeed, speedK)) return;
         float a = Ease(returnSmooth, dt);
         orbitYaw = Mathf.LerpAngle(orbitYaw, 0f, a); orbitPitch = Mathf.Lerp(orbitPitch, 0f, a);
@@ -397,7 +426,7 @@ public class ChaseCamera : MonoBehaviour
     Pose DriverEyes(float dt)
     {
         float kmh = ride != null ? ride.SpeedKmh : 0f;
-        if (kmh > 6f) ReturnOrbit(dt, 1f);                   // eyes back on the road when driving; a parked driver looks where he likes
+        if (kmh > 6f || homing) ReturnOrbit(dt, 1f);         // when the view is not free: eyes back on the road when driving
         LimitHead();
 
         Vector3 eyes = DriverEye;
@@ -452,9 +481,10 @@ public class ChaseCamera : MonoBehaviour
     {
         float near = Smooth(aim);
         if (aim < 0.5f) walkPitch = Mathf.MoveTowards(walkPitch, Mathf.Clamp(walkPitch, walkMinPitch, walkMaxPitch), 90f * dt);     // the gun went down while looking far up
-        // After a while without a swipe the view turns slowly the way the person walks, but never when walking towards it.
+        if (homing) { walkYaw = Mathf.LerpAngle(walkYaw, homeYaw, Ease(8f, dt)); homing = Mathf.Abs(Mathf.DeltaAngle(walkYaw, homeYaw)) > 0.5f; }
+        // When the view is not free it turns slowly the way the person walks, after a while without a swipe, but never when walking towards it.
         Vector2 stick = GameInput.Move;
-        if (dragging == 0 && releaseTimer > 1.2f && stick.sqrMagnitude > 0.1f && !Aiming)
+        if (!free && dragging == 0 && releaseTimer > 1.2f && stick.sqrMagnitude > 0.1f && !Aiming)
             walkYaw = Mathf.Repeat(walkYaw + stick.x * 55f * Mathf.Clamp01(stick.y + 0.6f) * dt, 360f);
 
         float y = target.position.y;

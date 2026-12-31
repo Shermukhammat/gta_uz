@@ -12,8 +12,62 @@ static class Measure
     }
     static DriveBench Rolling(string id, float kmh) { var b = new DriveBench(id); b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh); b.Run(0.3f, () => Hands(0f, b.Kmh < kmh ? 0.7f : 0f, 0f, false, false)); b.travelled = Vector3.zero; b.time = 0f; return b; }
 
+    static void Hump(Vector3 at, Quaternion turn, float high, float length)
+    {
+        at.y = 0f; float slope = Mathf.Atan2(high, length * 0.5f) * Mathf.Rad2Deg;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var q = turn * Quaternion.Euler(side * slope, 0f, 0f);
+            CarFactory.Block("Hump", at + turn * new Vector3(0f, high * 0.5f, side * length * 0.25f) - q * Vector3.up * 0.25f, new Vector3(6f, 0.5f, length * 0.52f), q);
+        }
+    }
+
+    /// What the springs and shock absorbers do: braking to a stop, a speed bump, a drop, a quick left and right.
+    static int Ride(string[] cars)
+    {
+        foreach (string id in cars)
+        {
+            using (var b = Rolling(id, 60f))
+            {
+                float stop = 0f; string line = "";
+                for (int i = 0; i < 200; i++) { Hands(0f, 0f, i < 10 ? 0f : 1f, false, false); b.Step(); if (stop == 0f && b.Forward < 0.1f) stop = b.time; if (i % 5 == 0) line += FormattableString.Invariant($" {b.Pitch:F1}"); }
+                Console.WriteLine(FormattableString.Invariant($"{id,-9} brake at 0.2 s from 60, stands at {stop:F2} s; pitch every 0.1 s:{line}"));
+            }
+            using (var b = Rolling(id, 60f))
+            {
+                string line = ""; for (int i = 0; i < 175; i++) { Hands(i < 10 ? 0f : i < 60 ? 1f : i < 110 ? -1f : 0f, 0.5f, 0f, false, false); b.Step(); if (i % 5 == 0) line += FormattableString.Invariant($" {b.Roll:F1}"); }
+                Console.WriteLine($"{id,-9} right at 0.2 s, left at 1.2 s, straight at 2.2 s; roll every 0.1 s:{line}");
+            }
+            foreach (float kmh in new[] { 20f, 45f, 80f })
+                using (var b = Rolling(id, kmh))
+                {
+                    // A speed bump: 7 cm high, 0.9 m long with sloping sides, 10 m ahead.
+                    Hump(b.car.transform.position + b.car.transform.forward * 10f, b.car.transform.rotation, 0.07f, 0.9f);
+                    float y0 = b.car.Body.position.y, top = 0f, low = 0f, p0 = 0f, p1 = 0f; string line = ""; b.time = 0f; float start = -1f;
+                    for (int i = 0; i < 400; i++)
+                    {
+                        Hands(0f, b.Kmh < kmh ? 0.4f : 0f, 0f, false, false); b.Step(); float y = b.car.Body.position.y - y0;
+                        if (start < 0f && Vector3.Dot(b.travelled, b.car.transform.forward) > 10f - 2.2f) start = i;
+                        if (start < 0f) continue;
+                        top = Mathf.Max(top, y); low = Mathf.Min(low, y); p0 = Mathf.Min(p0, b.Pitch); p1 = Mathf.Max(p1, b.Pitch);
+                        if ((i - (int)start) % 2 == 0 && i - start < 50) line += FormattableString.Invariant($" {y * 100f:F0}/{b.Pitch:F1}/{b.car.Machine.wheels[0].travel * 100f:F0}/{b.car.Machine.wheels[2].travel * 100f:F0}");
+                    }
+                    Console.WriteLine(FormattableString.Invariant($"{id,-9} speed bump at {kmh:F0}: body up {top * 100f:F1} cm, down {low * 100f:F1} cm, pitch {p0:F1} .. {p1:F1}; height cm / pitch / front and rear wheel cm every 0.04 s:{line}"));
+                }
+            using (var b = new DriveBench(id))
+            {
+                b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.6f); float y0 = b.car.Body.position.y; string line = "";
+                b.car.Body.position += Vector3.up * 0.5f; b.car.transform.position = b.car.Body.position;
+                for (int i = 0; i < 120; i++) { b.Step(); if (i % 5 == 0) line += FormattableString.Invariant($" {(b.car.Body.position.y - y0) * 100f:F0}"); }
+                Console.WriteLine($"{id,-9} dropped from 0.5 m; height in cm every 0.1 s:{line}");
+            }
+        }
+        return 0;
+    }
+
     public static int Run(string[] a)
     {
+        if (a.Length > 0 && a[0] == "ride") return Ride(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "tracker", "damas" });
         string[] cars = a.Length > 0 ? a : new[] { "nexia2", "spark", "damas", "malibu2", "equinox" };
         foreach (bool wheel in new[] { false, true })
         {
