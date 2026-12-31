@@ -11,7 +11,7 @@ public class AutoGearbox : Gearbox
     float sinceShift, hill, mood, limitTime, lowTime, biteStart, biteEnd;
     float shift = -1f, pullBefore, soft = 1f, softFrom;           // s since the shift began (-1 = none), Nm, 0..1, Nm
     int from, target = 1;
-    bool downshift, sound;
+    bool downshift, sound, direct, light = true, kick;             // kick: the pedal has just been floored
     /// Part of the rev range used with the pedal on the floor. The player's gas button is always on the floor, so his car
     /// shifts earlier: quiet and relaxed instead of screaming to the limit in every gear.
     public float top = 0.97f;
@@ -23,14 +23,16 @@ public class AutoGearbox : Gearbox
     public override void Setup(CarSpec s)
     {
         base.Setup(s);
+        direct = s.electric;
         biteStart = idle + 0.02f * redline; biteEnd = idle + 0.38f * (redline - idle);
         Select(1);
     }
 
     public override void Work(EngineModel engine, float wheelSpeed, float pedal, float strongest, float h, out float ratio, out float gas, out float grip)
     {
-        // Like a torque converter: bites as the revs rise, lets go near idle.
         ratio = Of(target); gas = pedal;
+        if (direct) { grip = strongest; return; }                 // an electric motor always turns with the wheels
+        // Like a torque converter: bites as the revs rise, lets go near idle.
         grip = strongest * Smooth((engine.Rpm - biteStart) / (biteEnd - biteStart));
         if (soft < 1f) { soft = Mathf.Min(1f, soft + h / TakeOver); grip = Mathf.Min(grip, Mathf.Lerp(softFrom, strongest, soft * soft)); }
         if (shift < 0f) return;
@@ -93,6 +95,7 @@ public class AutoGearbox : Gearbox
         // What the driver has in mind: up with the pedal, slowly down after it. Phone pedals are on or off, so the gears
         // must not follow every tap.
         mood = Mathf.MoveTowards(mood, throttle, dt * (throttle > mood ? 4f : 0.42f));
+        if (throttle < 0.5f) { light = true; kick = false; } else if (throttle > 0.8f && light) { light = false; kick = true; }
 
         if (Shifting) return;
         if (target < 1) return;
@@ -110,7 +113,7 @@ public class AutoGearbox : Gearbox
         }
 
         // down
-        if (target > 1 && sinceShift > (throttle > 0.8f ? 0.45f : 0.7f) && !hold)
+        if (target > 1 && sinceShift > (kick ? 0.05f : throttle > 0.8f ? 0.45f : 0.7f) && !hold)
         {
             float low = Mathf.Lerp(idle + 0.12f * (redline - idle), idle + 0.36f * (redline - idle), brake);
             float room = brake > 0.05f ? redline * 0.72f : UpAt(throttle) * 0.88f;
@@ -132,5 +135,5 @@ public class AutoGearbox : Gearbox
         }
     }
 
-    void Begin(int gear, bool down) { from = target; target = gear; downshift = down; shift = 0f; soft = 1f; limitTime = lowTime = 0f; }
+    void Begin(int gear, bool down) { from = target; target = gear; downshift = down; shift = 0f; soft = 1f; limitTime = lowTime = 0f; if (down) kick = false; }
 }

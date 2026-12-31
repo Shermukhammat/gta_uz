@@ -1,4 +1,6 @@
-import ctypes as C, numpy as np
+import ctypes as C, numpy as np, os, subprocess
+HERE=os.path.dirname(os.path.abspath(__file__)); LIB=os.path.join(HERE,'libeng.so')      # made from engsynth.c when it is not there yet
+if not os.path.exists(LIB): subprocess.run(['gcc','-O3','-march=native','-ffast-math','-shared','-fPIC','-o',LIB,os.path.join(HERE,'engsynth.c'),'-lm'],check=True)
 MAXC=6
 class Eng(C.Structure):
     _fields_=[('fs',C.c_double),('rpm',C.c_double),('load',C.c_double),('ncyl',C.c_int),('valves',C.c_int),('fire',C.c_double*MAXC),
@@ -6,7 +8,7 @@ class Eng(C.Structure):
       ('muff_area',C.c_double),('muff_damp',C.c_double),('tail_lp',C.c_double),('intake_len',C.c_double),('airbox_f',C.c_double),('airbox_q',C.c_double),
       ('g_exh',C.c_double),('g_int',C.c_double),('g_mech',C.c_double),('g_click',C.c_double),('g_flow',C.c_double),('g_belt',C.c_double),
       ('diesel',C.c_double),('vary',C.c_double),('uneven',C.c_double),('seed',C.c_int),('cycles',C.c_int)]
-lib=C.CDLL('./libeng.so'); lib.eng_len.argtypes=[C.POINTER(Eng)]; lib.eng_len.restype=C.c_int
+lib=C.CDLL(LIB); lib.eng_len.argtypes=[C.POINTER(Eng)]; lib.eng_len.restype=C.c_int
 F=np.ctypeslib.ndpointer(np.float32,flags='C'); lib.eng_render.argtypes=[C.POINTER(Eng),F,F,F]; lib.eng_render.restype=C.c_int
 FS=88200
 BASE=dict(ncyl=4,valves=8,fire=[0,180,540,360],cyl_l=0.375,cr=9.2,runner=[0.36,0.31,0.33,0.39],pipe1=1.25,pipe2=1.7,muff=0.42,tail=0.55,

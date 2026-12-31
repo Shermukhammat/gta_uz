@@ -43,6 +43,7 @@ public class CarPartsTests
         foreach (string id in CarSpecLibrary.Ids)
         {
             var spec = Spec(id); var e = new EngineModel(); e.Setup(spec);
+            if (spec.electric) continue;                                    // ElectricCarTests
             e.SetOn(true, false);
             for (int i = 0; i < 400 * 3; i++) e.Turn(e.Torque(0f, 0.0025f), 0.0025f);
             Assert.That(e.Rpm, Is.InRange(spec.idleRpm * 0.93f, spec.idleRpm * 1.12f), id + " idle");

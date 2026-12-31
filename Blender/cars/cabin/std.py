@@ -11,3 +11,4 @@ def wrap(name,**kw):
 wrap('cobalt',cell=28,cloth=35,arm=28);wrap('gentra',cell=29,cloth=32,arm=29,wood=[(.015,-.215,.02),(.015,-.118,.02),(.40,-.118,.05),(.60,-.150,.05),(.42,-.205,.05)]);wrap('lacetti',cell=29,cloth=32,arm=29,wood=[(.015,-.215,.02),(.015,-.118,.02),(.40,-.118,.05),(.60,-.150,.05),(.42,-.205,.05)]);wrap('onix',cell=27,cloth=29,arm=27);wrap('spark',cell=28,cloth=32,arm=27);wrap('nexia3',cell=38,cloth=29,arm=38);wrap('damas',cell=28,cloth=35,arm=28,winder=True)
 wrap('tico',cell=28,cloth=32,arm=28,winder=True)
 wrap('tesla',cell=27,cloth=31,arm=41)
+wrap('k5',cell=27,cloth=41,arm=41)

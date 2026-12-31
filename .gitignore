@@ -57,3 +57,6 @@ __pycache__/
 # Cut out of the car models by Unity (CarPieceBuilder) whenever the car prefabs are made
 /Game/Assets/Cars/Pieces/
 /Game/Assets/Cars/Pieces.meta
+
+# compiled by Tools/audio/engines.py
+/Tools/audio/libeng.so

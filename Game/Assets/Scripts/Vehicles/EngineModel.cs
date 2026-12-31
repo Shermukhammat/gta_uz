@@ -1,12 +1,14 @@
 using UnityEngine;
 
-/// Petrol or diesel engine: torque curve, idle control, rev limiter, engine braking, start, stall and stop.
+/// Petrol or diesel engine: torque curve, idle control, rev limiter, engine braking, start, stall and stop. Or an electric motor.
 /// Speed is in rad/s inside, rpm outside. Plain class, no scene.
 public class EngineModel
 {
     public const float ToRpm = 60f / (2f * Mathf.PI);
     const int Step = 100;                          // rpm between two table entries
     const float CutTime = 0.055f;                  // s without spark each time it hits the limiter: the stutter
+    const float BatteryTakes = 65000f;             // W an electric car can put back into its battery
+    const float LightFoot = 0.22f;                 // pedal of an electric car at which it neither pulls nor brakes
 
     float[] table;                                 // full-throttle torque
     float idle, redline, inertia, brakeAtRedline;
@@ -24,10 +26,15 @@ public class EngineModel
     public float MaxTorque { get; private set; }
     public float Idle => idle;
     public float Redline => redline;
+    /// An electric motor: it stands still with the car, needs no starter, turns both ways, and gives power back when the foot comes off.
+    public bool Electric { get; private set; }
+    /// Nm with which an electric motor brakes the car right now.
+    public float Back { get; private set; }
 
     public void Setup(CarSpec s)
     {
-        idle = s.idleRpm; redline = s.redlineRpm; inertia = Mathf.Max(0.02f, s.engineInertia); brakeAtRedline = s.engineBrake;
+        Electric = s.electric;
+        idle = Electric ? 0f : s.idleRpm; redline = s.redlineRpm; inertia = Mathf.Max(0.02f, s.engineInertia); brakeAtRedline = s.engineBrake;
         table = new float[Mathf.CeilToInt(redline * 1.2f / Step) + 2];
         MaxTorque = 1f;
         for (int i = 0; i < table.Length; i++)
@@ -48,6 +55,7 @@ public class EngineModel
     /// Friction and pumping losses with the pedal up (Nm). They grow fast with the revs: a low gear at speed brakes hard.
     public float Drag(float rpm)
     {
+        if (Electric) return GiveBack(rpm);
         float k = Mathf.Clamp(rpm / redline, 0f, 1.3f);
         return brakeAtRedline * (0.26f + 0.18f * k + 0.56f * k * k);
     }
@@ -55,8 +63,20 @@ public class EngineModel
     public void SetOn(bool on, bool instantly)
     {
         if (on == On && !instantly) return;
-        On = on; cut = 0f; startTime = on && !instantly ? 0.75f : 0f;
-        if (instantly) Speed = on ? idle / ToRpm : 0f;
+        On = on; cut = 0f; startTime = on && !instantly && !Electric ? 0.75f : 0f;
+        if (instantly && !Electric) Speed = on ? idle / ToRpm : 0f;
+    }
+
+    /// Braking of an electric motor: the same at every town speed, less on a fast road because the battery takes only so much, and it
+    /// fades out just before the car stands.
+    float GiveBack(float rpm) => Mathf.Min(brakeAtRedline, BatteryTakes * ToRpm / Mathf.Max(rpm, 1f)) * Mathf.Clamp01((rpm - 90f) / 600f);
+
+    float Motor(float throttle)
+    {
+        float rpm = Rpm, fast = Mathf.Abs(rpm);
+        Load = On ? throttle : 0f;
+        Back = On ? GiveBack(fast) * (1f - Mathf.Clamp01(throttle / LightFoot)) : 0f;
+        return (On ? throttle * FullTorque(fast) : 0f) - Mathf.Sign(rpm) * Back - Mathf.Clamp(rpm * 0.02f, -1.5f, 1.5f);
     }
 
     /// The rolling car has turned a dead engine fast enough: it runs again.
@@ -68,6 +88,7 @@ public class EngineModel
     /// Torque at the flywheel before the clutch. throttle 0..1.
     public float Torque(float throttle, float h)
     {
+        if (Electric) return Motor(throttle);
         float rpm = Rpm, drag = Drag(rpm);
         if (!On) { Load = 0f; return rpm > 1f ? -drag * 1.8f : 0f; }
         if (startTime > 0f)
@@ -89,5 +110,9 @@ public class EngineModel
         return t * (full * weak * weak + drag) - drag;
     }
 
-    public void Turn(float torque, float h) => Speed = Mathf.Max(0f, Speed + torque / inertia * h);
+    public void Turn(float torque, float h)
+    {
+        Speed += torque / inertia * h;
+        if (!Electric && Speed < 0f) Speed = 0f;
+    }
 }

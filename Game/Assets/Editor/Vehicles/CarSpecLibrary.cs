@@ -8,11 +8,13 @@ using UnityEngine;
 ///   kun.uz, spot.uz    Onix 1.2T: 132 hp, AT6, 10.9 s (maker)  auto-data.net  Onix II sedan 1.2T: sizes, 1117 kg, 190 Nm
 ///   vazbook.ru         VAZ-2104: gear ratios, 17 s, 143 km/h  opelbook.ru  F16 gearbox ratios used in the Nexia
 ///   chevrolet.uz       Damas: 100 km/h                         mercedes-benz-bus.com  Conecto 12 m: 220 kW, 1200 Nm, sizes
+///   auto-data.net, autospot.ru, favorit-motors.ru  Kia K5 2.0: sizes, 150 hp, AT6, 10.6 s, 210 km/h
+///   cars-data.com, tesla.com  Model 3 with rear motor: 420 Nm, 6.1 s, 225 km/h, 1701 kg, sizes, one gear 9:1
 /// Not published, so chosen by us: centre of gravity, springs, anti-roll bars, brakes, and the gear ratios of Spark, Cobalt,
 /// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed).
 public static class CarSpecLibrary
 {
-    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox" };
+    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla" };
 
     /// What the real car does. zeroTo = seconds to "sprint" km/h, top = km/h.
     public struct Real { public float sprint, zeroTo, top; public string source; }
@@ -36,6 +38,8 @@ public static class CarSpecLibrary
             case "malibu1": return new Real { sprint = 100, zeroTo = 9.9f, top = 205, source = "auto-data.net, 2.4" };
             case "malibu2": return new Real { sprint = 100, zeroTo = 7.0f, top = 235, source = "auto-data.net, 2.0 turbo" };
             case "equinox": return new Real { sprint = 100, zeroTo = 9.4f, top = 205, source = "auto-data.net, 1.5 turbo" };
+            case "k5": return new Real { sprint = 100, zeroTo = 10.6f, top = 210, source = "autospot.ru, favorit-motors.ru, 2.0 with 150 hp" };
+            case "tesla": return new Real { sprint = 100, zeroTo = 6.1f, top = 225, source = "cars-data.com, rear motor" };
             case "vaz2104": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "vazbook.ru" };
             default: return new Real { sprint = 60, zeroTo = 19.0f, top = 85, source = "typical 12 m city bus, limiter" };
         }
@@ -47,7 +51,7 @@ public static class CarSpecLibrary
         switch (id)
         {
             case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": return 2;
-            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": return 6;
+            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": return 6;
             default: return 0;
         }
     }
@@ -74,7 +78,7 @@ public static class CarSpecLibrary
 
     public static void Fill(CarSpec s, string id)
     {
-        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id);
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id);
         switch (id)
         {
             case "nexia1":
@@ -271,6 +275,32 @@ public static class CarSpecLibrary
                 s.travel = 0.19f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.35f; s.antiRollFront = 13000; s.antiRollRear = 7000;
                 s.maxSteer = 36; s.brakeForce = 16800; s.brakeFront = 0.68f; s.handbrakeForce = 7400; s.abs = true;
                 s.engineSound = "i4_turbo"; s.enginePitch = 1.0f;
+                break;
+            case "k5":
+                s.brand = "KIYIK"; s.displayName = "Shahzoda"; s.blurb = "2.0, 150 ot kuchi, avtomat. Biznes sedan: keng, sokin, chiroyli.";
+                s.paints = new[] { White, Black, Grey, Silver, Red, Blue }; s.trafficShare = 0.06f;
+                s.mass = 1510; s.size = new Vector3(1.860f, 1.445f, 4.905f); s.wheelbase = 2.850f; s.trackFront = 1.618f; s.trackRear = 1.625f;
+                s.cogHeight = 0.54f; s.frontWeight = 0.60f; s.dragCd = 0.27f; s.frontalArea = 2.23f; s.efficiency = 0.86f; s.shiftTime = 0.24f;
+                s.idleRpm = 700; s.redlineRpm = 6500; s.engineInertia = 0.16f; s.engineBrake = 50;
+                s.torque = Curve(600, 100, 1200, 142, 2000, 166, 3000, 183, 4000, 192, 5000, 186, 6200, 170, 6600, 146, 7300, 58);
+                s.gears = new[] { 4.400f, 2.726f, 1.834f, 1.392f, 1.000f, 0.774f }; s.reverseGear = 3.440f; s.finalDrive = 3.37f;
+                s.wheelRadius = 0.327f; s.tyreWidth = 0.225f; s.grip = 0.95f;
+                s.travel = 0.19f; s.frequencyFront = 1.13f; s.frequencyRear = 1.24f; s.damping = 0.34f; s.antiRollFront = 12000; s.antiRollRear = 6500;
+                s.maxSteer = 36; s.brakeForce = 15700; s.brakeFront = 0.69f; s.handbrakeForce = 6900; s.abs = true;
+                s.engineSound = "i4_big"; s.enginePitch = 1.04f;
+                break;
+            case "tesla":
+                s.brand = "TOK"; s.displayName = "Chaqmoq"; s.blurb = "Elektromotor, 283 ot kuchi. Tovushsiz uchadi, gaz qo‘yib yuborilsa o‘zi sekinlaydi.";
+                s.paints = new[] { White, Black, Grey, Red, Blue, Silver }; s.trafficShare = 0.03f; s.drive = DriveType.RearWheel; s.electric = true;
+                s.mass = 1790; s.size = new Vector3(1.849f, 1.443f, 4.694f); s.wheelbase = 2.875f; s.trackFront = 1.580f; s.trackRear = 1.580f;
+                s.cogHeight = 0.47f; s.frontWeight = 0.48f; s.dragCd = 0.23f; s.frontalArea = 2.22f; s.efficiency = 0.93f;
+                s.idleRpm = 0; s.redlineRpm = 16500; s.engineInertia = 0.045f; s.engineBrake = 92;
+                s.torque = Curve(0, 396, 2500, 396, 4900, 394, 5800, 342, 6800, 292, 8000, 248, 10000, 198, 12000, 160, 14000, 131, 15800, 108, 16300, 72, 16700, 0, 18000, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = 9.0f;
+                s.wheelRadius = 0.330f; s.tyreWidth = 0.235f; s.grip = 0.95f;
+                s.travel = 0.18f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.36f; s.antiRollFront = 10000; s.antiRollRear = 5000;
+                s.maxSteer = 36; s.brakeForce = 18600; s.brakeFront = 0.64f; s.handbrakeForce = 8200; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = 1f;
                 break;
             case "equinox":
                 s.brand = "TULPOR"; s.displayName = "Qoplon"; s.blurb = "1.5 turbo, 172 ot kuchi, to‘rt g‘ildirak yuritma. Tog‘ ham, shahar ham.";

@@ -6,8 +6,8 @@ The shader (UZCarPlate.hlsl) writes the number of the car on the empty plate, so
 
 Layout in pixels (the shader has the same numbers):
     empty plate          x 0-256, y 0-60: border, line behind the region, flag, UZ
-    figure k (0..35)     34 wide, 60 high: k < 22 at x 256 + 34 k, y 0;  others at x 34 (k - 22), y 60
-    y 120-180            free
+    figure k (0..35)     in the middle of a field 64 wide and 59 high: 12 fields beside the empty plate, then 16 in each row.
+                         At most 29 wide and 44 high: the empty room around them keeps the neighbours out of the smaller copies of the picture
 """
 import glob, os, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -15,15 +15,15 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, '..', '..', 'Game', 'Assets', 'UI', 'Fonts', 'BarlowCondensed-SemiBold.ttf')
 SIGNS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-W, H, S = 34, 60, 8                                                 # size of a figure, drawn 8 times larger
+W, H, S = 64, 59, 8                                                 # field of a figure, drawn 8 times larger
 GROUND, INK = (229, 229, 224), (17, 18, 20)
 
 
 def figure(c):
-    """One figure, 53 pixels high and at most 29 wide: wide letters are narrower, like on real plates."""
+    """One figure, 44 pixels high and at most 29 wide: wide letters are narrower, like on real plates."""
     im = Image.new('RGB', (W * S, H * S), GROUND); f = ImageFont.truetype(FONT, 76 * S)
     l, t, r, b = f.getbbox(c); g = Image.new('L', (r - l, b - t), 0); ImageDraw.Draw(g).text((-l, -t), c, font=f, fill=255)
-    h = 53 * S; w = min(29 * S, round((r - l) * h / (b - t)))
+    h = 44 * S; w = min(29 * S, round((r - l) * 53 * S / (b - t)))            # as wide as if they were 53 high: the shader makes them higher again
     if c == '1': w = min(w, 17 * S)
     if c == 'I': w = min(w, 8 * S)
     g = g.resize((w, h), Image.LANCZOS)
@@ -45,7 +45,7 @@ def empty():
 def strip():
     im = Image.new('RGB', (1024, 180), GROUND); im.paste(empty(), (0, 0))
     for k, c in enumerate(SIGNS):
-        im.paste(figure(c), (256 + W * k, 0) if k < 22 else (W * (k - 22), 60))
+        im.paste(figure(c), (W * ((k + 4) % 16), H * ((k + 4) // 16)))
     return im
 
 

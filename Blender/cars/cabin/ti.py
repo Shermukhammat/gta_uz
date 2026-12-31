@@ -4,7 +4,7 @@ from co import *
 from on import place
 import cars
 def tico(sh):
-    C=cars.nexia10(sh);hx=-.32;C.update(eye=(hx,1.135,-.075),hub=(hx,.812,.418),tilt=30,seat=(hx,.500,-.155),floor=.228,cowlclean=True,wall=.93,back=-1.02,cowl=.58,sill=.27,cloth='seat2',insert=32,plain=28,seatback=28,rear=(.500,-.86,1.06),rooftop=1.352,wmax=.72,mirror=(0,1.245),pillar=28,carpet=34,
+    C=cars.nexia10(sh);hx=-.32;C.update(eye=(hx,1.135,-.075),hub=(hx,.812,.418),tilt=30,seat=(hx,.500,-.155),floor=.228,cowlclean=True,wall=.83,back=-1.02,cowl=.58,sill=.27,cloth='seat2',insert=32,plain=28,seatback=28,rear=(.500,-.86,1.06),rooftop=1.352,wmax=.72,mirror=(0,1.245),pillar=28,carpet=34,
         belt=line([-1.2,-.8,-.4,0,.4,.6,.8],[.93,.925,.915,.905,.885,.878,.885]),concell=28,armcell=28,pocket=28,contop=.375,gear=.265,conback=-.30,floorw=.60,tunnel=(.10,.10),stackend=(.460,.50),lever='manual',surround=28,conw=.14,seats=dict(w=.44),visx=.29)
     C['doorz']=(.690,-.150,-.78);C['cardfront']=.70
     C['dash']=dict(C['dash'],top=.900,z=.655,wall=.93,low=.55,cells=[27]*8+[28]*4+[6])

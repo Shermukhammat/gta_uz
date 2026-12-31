@@ -43,6 +43,7 @@ public class TrafficAudio : MonoBehaviour
             }
             float speed = alive ? v.car.SpeedKmh : 0f;
             v.engine.volume = v.fade * (0.35f + 0.35f * Mathf.Clamp01(speed / 60f)) * (alive && v.car.Spec ? 0.08f + v.car.Spec.EngineLoudness : 0.5f);
+            if (alive && v.car.Spec && v.car.Spec.electric) v.engine.volume *= Mathf.Clamp01(speed / 8f);      // no idling
             Gate(v.engine);
             v.horn.volume = Mathf.MoveTowards(v.horn.volume, alive && v.car.Input.horn ? 0.7f : 0f, dt * 12f);
             Gate(v.horn);

@@ -39,7 +39,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public CarInput Input => input;
     public float SpeedKmh { get; private set; }
     public float ForwardSpeed { get; private set; }
-    public float Rpm => simulated ? machine.engine.Rpm : fakeRpm;
+    public float Rpm => simulated ? Mathf.Abs(machine.engine.Rpm) : fakeRpm;
     public float Load => simulated ? machine.engine.Load : fakeLoad;
     public int Gear => simulated ? (driver == null ? 0 : machine.Box.Gear) : fakeGear;
     public bool Shifting => simulated && machine.Box.Shifting;
@@ -543,7 +543,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         {
             l = ExtraLamps;
             if (headLamps) l |= Lamps.Head | Lamps.Tail;
-            if (controls.brake > 0.02f) l |= Lamps.Brake;
+            if (controls.brake > 0.02f || machine.MotorBrakes) l |= Lamps.Brake;
             if (machine.Box.Gear < 0) l |= Lamps.Reverse;
         }
         rig.SetLamps(l);

@@ -72,8 +72,8 @@ def common(I,D,sh,C):
 # ------------------------------------------------------------------ Chaqqon
 def spark(sh):
     """round instrument on the steering column, silver centre with upright vents, a band in the colour of the car"""
-    top=.990;C=dict(eye=(-.33,1.245,-.10),hub=(-.308,.9705,.3586),tilt=29.9,seat=(-.33,.635,.02),floor=.27,wall=1.02,back=-1.15,cowl=.62,sill=.36,cloth='seat',plain=31,seatback=27,rear=(.60,-.86,1.10),rooftop=1.47,mirror=(0,1.335),pillar=29,
-        belt=lambda z:float(np.interp(z,[-1.1,-.8,-.4,0,.2,.4,.60],[1.12,1.10,1.07,1.01,.98,.957,.985])),cardcells=[41,28,28,28,28,28,28,28,28,28],insert=None,armcell=27,pocket=27,vis=(1.368,.33,15),stackend=(.545,.50),concell=27,contop=.475,gear=.30,conback=-.30,floorw=.66,tunnel=(.10,.10))
+    top=.990;C=dict(eye=(-.33,1.245,-.10),hub=(-.308,.9705,.3586),tilt=29.9,seat=(-.33,.635,.02),floor=.27,wall=.725,back=-1.15,cowl=.62,sill=.36,cloth='seat',plain=31,seatback=27,rear=(.60,-.86,1.10),rooftop=1.47,mirror=(0,1.335),pillar=29,
+        belt=lambda z:float(np.interp(z,[-1.1,-.8,-.4,0,.2,.4,.60],[1.12,1.10,1.07,1.01,.98,.957,.985])),cardcells=[41,28,28,28,28,28,28,28,28,28],insert=None,armcell=27,pocket=27,vis=(1.368,.33,15),stackend=(.545,.50),concell=27,contop=.522,gear=.30,conback=-.30,floorw=.66,tunnel=(.10,.10))
     C['doorz']=(.585,-.244,-1.02);C['cardfront']=.765
     C['dash']=dict(top=top,z=.600,wall=1.02,low=.62,sweep=.035,bump=lambda x:.016*math.exp(-((abs(x)-.36)/.17)**2)-.006,face=[(.034,.012),(.040,.017),(.128,.022),(.136,.013),(.150,.008),(.250,.018),(.330,.040),(.372,.090)],cells=[27,27,27,27,41,41,0,41,28,28,28,41,6])
     C['linerline']=h=1.345;C['liner']=lambda m,n,h=h:30 if m[1]>h else 29

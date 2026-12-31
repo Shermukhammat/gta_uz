@@ -11,9 +11,9 @@ float CarPlateMark(float2 uv) { return (uv.y > 0.93 && _Number.x >= 0.0) ? 8.0 :
 // uv: without the mark. dx, dy: its derivatives.
 half3 CarPlate(float2 uv, float2 dx, float2 dy)
 {
-    float2 at = float2(uv.x, 1.0 - uv.y) * 1024.0, size = float2(1.504, 1.41);      // place on the plate; pixels of the picture for one of the plate
+    float2 at = float2(uv.x, 1.0 - uv.y) * 1024.0, size = float2(1.504, 1.17);      // place on the plate; pixels of the picture for one of the plate
     float slot, first = 0.0, count = 2.0;
-    if (at.x < 49.6) { slot = (at.x - 13.4) / 16.4; size = float2(2.073, 1.606); }                    // the region, smaller
+    if (at.x < 49.6) { slot = (at.x - 13.4) / 16.4; size = float2(2.073, 1.333); }                    // the region, smaller
     else
     {
         bool firm = _Number.w < 0.0;
@@ -23,14 +23,15 @@ half3 CarPlate(float2 uv, float2 dx, float2 dy)
         slot = s; first = 2.0; count = 6.0;
     }
     float2 to = at; float down = (at.y - 30.0) * size.y;
-    if (slot >= 0.0 && slot < count && abs(down) < 29.5)
+    if (slot >= 0.0 && slot < count && abs(down) < 25.0)
     {
         float k = first + floor(slot), pair = floor(k * 0.5 + 0.25);
         float two = abs(dot(_Number, float4(pair < 0.5, pair > 0.5 && pair < 1.5, pair > 1.5 && pair < 2.5, pair > 2.5)));
         float high = floor(two / 64.0 + 0.001), c = k - 2.0 * pair > 0.5 ? high : two - 64.0 * high;
         if (c < 35.5)
         {
-            to = float2((c < 21.5 ? 256.0 + 34.0 * c : 34.0 * (c - 22.0)) + frac(slot) * 34.0, (c < 21.5 ? 30.0 : 90.0) + down);
+            float row = floor((c + 4.0) / 16.0 + 0.001);                                              // 12 figures beside the empty plate, then 16 in a row
+            to = float2((c + 4.0 - 16.0 * row) * 64.0 + 15.0 + frac(slot) * 34.0, 29.5 + 59.0 * row + down);
             dx *= size; dy *= size;
         }
     }

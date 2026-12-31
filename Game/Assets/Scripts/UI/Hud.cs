@@ -260,10 +260,10 @@ public class Hud : MonoBehaviour
         if (gear != lastGear)
         {
             lastGear = gear;
-            gearText.text = gear == -5 ? "P" : gear < 0 ? "R" : gear == 0 ? "N" : numbers[gear];
+            gearText.text = gear == -5 ? "P" : gear < 0 ? "R" : gear == 0 ? "N" : car.Spec && car.Spec.electric ? "D" : numbers[gear];
             gearText.color = gear == -1 ? Ui.Red : gear == -5 ? Ui.Warm : Ui.White;
         }
-        float red = car.Spec ? car.Spec.redlineRpm : 6000f, k = Mathf.Clamp01(car.Rpm / red);
+        float red = car.Spec ? car.Spec.redlineRpm : 6000f, k = car.Spec && car.Spec.electric ? car.Load * 0.77f : Mathf.Clamp01(car.Rpm / red);      // an electric car shows its pull
         rpmFill.localScale = new Vector3(k, 1f, 1f);
         var c = k > 0.92f ? Ui.Red : k > 0.78f ? Ui.Warm : Ui.White;
         if (rpmPic.color != c) rpmPic.color = c;

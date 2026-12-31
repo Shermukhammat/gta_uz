@@ -1,2 +1,2 @@
-cars scene apk | test shots
-0.3.3: 13 cars with new bodies, insides and distance levels, crashes with parts that fall off, own plates, real prices
+cars scene apk | test shots crash
+0.3.4: airbags, injuries, being thrown out, clean plates, Kia K5 and Tesla Model 3 with an electric motor, repaired pillars and floors

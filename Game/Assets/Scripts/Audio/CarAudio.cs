@@ -100,12 +100,14 @@ public class CarAudio : MonoBehaviour
         }
         // The starter clip already contains the first second of idling.
         engineFade = Mathf.MoveTowards(engineFade, run ? 1f : 0f, dt * (run ? 0.8f : 4f));
-        float targetRpm = active ? Mathf.Max(car.Rpm, set.rpm[0] * 0.7f) : set.rpm[0];
+        bool electric = active && car.Spec && car.Spec.electric;
+        float targetRpm = active ? Mathf.Max(car.Rpm, set.rpm[0] * (electric ? 0.4f : 0.7f)) : set.rpm[0];
         rpm = Mathf.Lerp(rpm, targetRpm, 1f - Mathf.Exp(-22f * dt));
         load = Mathf.Lerp(load, active ? car.Load : 0f, 1f - Mathf.Exp(-14f * dt));
         float pitchTrim = active && car.Spec ? car.Spec.enginePitch : 1f;
         float r = rpm * pitchTrim, top = set.rpm[set.rpm.Length - 1];
         float gain = engineFade * engineVolume * loudness * duck * (0.42f + 0.33f * load + 0.30f * Mathf.Clamp01(rpm / top));
+        if (electric) gain *= Mathf.Clamp01(car.Rpm / 900f);                    // standing still there is nothing to hear
         float wOn = Mathf.Sqrt(load), wOff = Mathf.Sqrt(1f - load);
         for (int i = 0; i < set.rpm.Length; i++)
         {

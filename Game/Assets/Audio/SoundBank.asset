@@ -281,6 +281,24 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 3d420d3d4a8d5c546ad38db6c1e7b716, type: 3}
     start: {fileID: 8300000, guid: 106e0e54af762eb47a28753715e9382b, type: 3}
     stop: {fileID: 8300000, guid: 157dab7c1a55d3b40a3120f70884ee22, type: 3}
+  - id: ev
+    rpm:
+    - 1200
+    - 12000
+    - 3000
+    - 6500
+    on:
+    - {fileID: 8300000, guid: 333bc4d4038249aea85f3e4e738c16dc, type: 3}
+    - {fileID: 8300000, guid: 9fbf198f3fc744c49e8a418d37769460, type: 3}
+    - {fileID: 8300000, guid: 94f446a925dc464ca42da824a41fe5a6, type: 3}
+    - {fileID: 8300000, guid: 20121562e27a4506af4398e4b978e883, type: 3}
+    off:
+    - {fileID: 8300000, guid: 32b2636a83ad4abda9bf1d74649cb38a, type: 3}
+    - {fileID: 8300000, guid: 3d2dfae806f94bd6b3983bc07769cf7e, type: 3}
+    - {fileID: 8300000, guid: 707f1b257d22401da71d66882a4f9191, type: 3}
+    - {fileID: 8300000, guid: 3cdc78d59efc4527bd6726e340b66421, type: 3}
+    start: {fileID: 8300000, guid: ce0e8ff6cebc415b80b681a355d662f3, type: 3}
+    stop: {fileID: 8300000, guid: 3d2f333d1db5419faee0c642219d3e28, type: 3}
   - id: i3_tiny
     rpm:
     - 850

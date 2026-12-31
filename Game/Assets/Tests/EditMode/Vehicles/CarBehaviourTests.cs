@@ -304,6 +304,7 @@ public class CarBehaviourTests
     [Test]
     public void ShiftsUpOnceThroughTheGears([ValueSource(nameof(Cars))] string id)
     {
+        if (id == "tesla") Assert.Ignore("one gear");
         using (var b = new DriveBench(id))
         {
             b.Place(Vector3.zero); b.Run(1f); b.hands.gas = 1f;
@@ -393,7 +394,7 @@ public class CarBehaviourTests
         {
             CarFactory.Ground(600f);
             CarFactory.Block("Ramp", new Vector3(0f, 0.2f, 30f), new Vector3(8f, 1f, 9f), Quaternion.Euler(-8f, 0f, 0f));
-            b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh);
+            b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh); if (b.spec.electric) b.hands.gas = 0.22f;      // foot off would brake it with the motor
             float pitch = 0f, hang = 0f, jump = 0f; var before = new float[4]; var fell = new float[4]; bool air = false;
             for (int i = 0; i < 4; i++) before[i] = b.car.Rig.wheels[i].localPosition.y;
             b.Run(4f, () =>

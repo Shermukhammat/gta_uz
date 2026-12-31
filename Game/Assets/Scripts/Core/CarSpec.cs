@@ -29,6 +29,7 @@ public class CarSpec : ScriptableObject
     public float frontalArea = 1.95f;         // m^2
 
     [Header("Engine")]
+    public bool electric;                     // a motor instead: pulls from standstill, one gear, no idling. engineBrake = Nm it brakes with, foot off
     public float idleRpm = 850f;
     public float redlineRpm = 6200f;
     public AnimationCurve torque = new AnimationCurve(new Keyframe(800, 85), new Keyframe(3200, 123), new Keyframe(5400, 104), new Keyframe(6400, 70));   // Nm at full throttle
@@ -71,7 +72,8 @@ public class CarSpec : ScriptableObject
     /// How loud the engine is. Modern cars are well insulated: you hear them only when they pull.
     public float EngineLoudness => id switch
     {
-        "tracker" or "onix" or "malibu2" or "equinox" => 0.30f,
+        "tesla" => 0.13f,
+        "tracker" or "onix" or "malibu2" or "equinox" or "k5" => 0.30f,
         "nexia3" or "cobalt" or "spark" or "gentra" or "malibu1" => 0.38f,
         "nexia2" or "lacetti" => 0.44f,
         "bus" => 0.65f,

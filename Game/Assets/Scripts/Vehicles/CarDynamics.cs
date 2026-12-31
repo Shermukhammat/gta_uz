@@ -87,6 +87,8 @@ public class CarDynamics
     /// The gearbox in use.
     public Gearbox Box => byHand ? manual : (Gearbox)gearbox;
     public bool ByHand => byHand;
+    /// The motor of an electric car slows it down so much that its brake lamps must be on (1.3 m/s2, the rule for real ones).
+    public bool MotorBrakes => engine.Electric && engine.Back * Mathf.Abs(Box.Of(Box.Gear)) > 0.105f * Mass * G * wheels[0].rolling;
     /// A gear ground and stayed out in the last step.
     public bool Ground => byHand && manual.Ground;
 

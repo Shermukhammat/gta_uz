@@ -271,12 +271,23 @@ def doorcard(B,sh,C,side,z0,z1,arm=True,front=True):
     c=f(lerp(z1,z0,.58),9);rbox(B,c+V3(-side*.018,.055,0),(.036,.10,abs(z1-z0)*.52),C['pocket'],.016);rbox(B,c+V3(-side*.018,.106,0),(.022,.004,abs(z1-z0)*.47),6,.001,None,0)
 def floor(B,sh,C):
     """carpet with the tunnel, the sills under the doors, the wall in front of the feet and its sides"""
-    y=C['floor'];z1=C['wall'];z0=C['back'];t=C.get('tunnel',(.10,.10));w=min(sh.half(C['sill'],z,s) for z in(.3,0,-.3) for s in(-1,1))-.035;h=C['sill']+.03-y;X=[-w,-w+.012,-w+.05,-t[0]-.06,-t[0],0,t[0],t[0]+.06,w-.05,w-.012,w];Y=[h,h*.8,0,0,t[1],t[1]+.012,t[1],0,0,h*.8,h];Z=np.linspace(z0,z1-.10,6)
+    q=[a[0][1] for x in(-.5,-.3,.3,.5) for z in(.5,.2,-.2) for a in[sh.tb.ray_cast(Vector((x,.45,z)),Vector((0,-1,0)),.4)] if a[0] is not None]      # the body has a belly of its own: the carpet lies on it
+    if q: C['floor']=max(C['floor'],float(np.median(q))+.008)
+    y=C['floor'];z1=C['wall'];z0=C['back'];t=C.get('tunnel',(.10,.10));w=min([q for q in(sh.half(C['sill'],z,s) for z in(.3,0,-.3) for s in(-1,1)) if q>.5] or [.70])-.035;h=max(.02,C['sill']+.03-y);X=[-w,-w+.012,-w+.05,-t[0]-.06,-t[0],0,t[0],t[0]+.06,w-.05,w-.012,w];Y=[h,h*.8,0,0,t[1],t[1]+.012,t[1],0,0,h*.8,h];Z=np.linspace(z0,z1-.10,6)
     P=np.array([[(x,y+a,z) for z in Z] for x,a in zip(X,Y)]);T=quads(P);k=np.repeat([27,27]+[C.get('carpet',34)]*6+[27,27],10);B.add(T,k,face=(0,3,0),crease=40)
     P=np.array([[(x,y+a,z1-.10),(x,y+max(a,.09),z1),(x,C['cowl'],z1+.02)] for x,a in zip(X,Y)]);B.add(quads(P),6,face=(0,.8,-2))
+    ledge(B,sh,w,y+h,z0,z1,27);foot(B,sh,y,C['cowl']+.20,z1+.03)
     zd=C['doorz'][0]
     for s in(-1,1):
         P=np.array([[(s*(max(.3,sh.half(q,min(z,C.get('kickz',.80)),s)-.03)),q,z) for z in(zd-.02,(zd+z1)/2,z1+.02)] for q in np.linspace(C['sill'],C['cowl']+.16,4)]);B.add(quads(P),27,face=(0,.6,.6))
+def ledge(B,sh,w,y,z0,z1,cell_):
+    """top of the sills: from the carpet out to the skin of the body, so that nothing is open under the door cards"""
+    Z=np.linspace(z0,z1+.03,12)
+    for s in(-1,1):
+        H=np.array([max(w+.02,min(sh.half(y,z,s),.95)) for z in Z]);H=np.maximum(H,np.median(H)-.03);G=[sh.tb.ray_cast(Vector((s*1.5,y-.004,z)),Vector((-s,0,0)),1.4)[0] for z in Z];H=np.array([max(h,abs(g[0])-.014) if g is not None and w<abs(g[0])<h+.09 else h for h,g in zip(H,G)]);P=np.array([[(s*w,y,z),(s*(h+.004),y+.001,z)] for z,h in zip(Z,H)]);B.add(quads(P),cell_,face=(0,3,0))
+def foot(B,sh,y0,y1,z):
+    """dark sheet behind the footwell and its sides"""
+    X=np.linspace(-1,1,7);P=np.array([[(x*max(.45,min(sh.half(y,z-.06),.9)-.01),y,z) for y in np.linspace(y0-.02,y1,4)] for x in X]);B.add(quads(P),6,face=(0,.6,-3))
 def console(B,C):
     """between the seats: tray, automatic lever with its gate, cup holders, handbrake"""
     y0,z0=C['stackend'];yf=C['floor'];k=C['concell'];zg=C['gear'];top=C['contop'];w=C.get('conw',.17)/2;Z=[z0+.03,z0-.05,zg+.10,zg-.09,zg-.16,C['conback']];Y=[y0,y0-.01,top+.012,top,top-.035,top-.045];P=[]
@@ -387,5 +398,5 @@ def build_keep(A,id_):
     save(sh,id_)
     x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['wheelHub']=x(new);J['driverEye']=x(K_['eye']);J['needles']=nd;J['oldInside']=True;json.dump(J,open(sh.dir+id_+'.json','w'));print('  triangles',{o.name:len(o.data.polygons) for o in O})
 if __name__=='__main__':
-    import n1,co,ge,on,da,ti,te,std
+    import n1,co,ge,on,da,ti,te,ki,std
     for i in sys.argv[2:]: (build_keep if i in cars.KEEP else build)(sys.argv[1],i)

@@ -356,7 +356,9 @@ public class CarPieces : MonoBehaviour
             }
         for (int i = (int)CarPart.WindB; i <= (int)CarPart.WindDR; i++) if ((windows & 1 << i) != 0) Shatter((CarPart)i, true);
         if ((windows & DriverDoor) != 0) Shatter(CarPart.DoorL, true);
-        if (Any) Refresh();
+        bool any = glass != 0;
+        foreach (var p in parts) any |= p.state != PieceState.Fixed;
+        if (any) Refresh();
     }
 
     void Vanish(Part p)
