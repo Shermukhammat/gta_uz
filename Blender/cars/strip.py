@@ -6,6 +6,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from doors import U,read,write,parts
+import fbx
 def main(A,ids):
     for i in ids:
         f=A+'/Cars/Models/'+i+'.fbx';bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.fbx(filepath=f);J=json.load(open(f[:-3]+'json'));pv=J['doorPivot'];O=bpy.data.objects
@@ -26,6 +27,5 @@ def main(A,ids):
             if not keep.all(): write(O[n],tuple(q[keep] for q in X[n]))
         print('strip',i,gone,'triangles')
         if not gone: continue
-        for o in O:o.select_set(o.type=='MESH')
-        bpy.ops.export_scene.fbx(filepath=f,use_selection=True,object_types={'MESH'},axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='SRGB',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
+        fbx.save(f)
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])

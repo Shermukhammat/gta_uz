@@ -2,7 +2,9 @@
    python3 doors.py <Assets> <id> [<id> ...]      changes Cars/Models/<id>.fbx (Body_LOD0/1, Door_LOD0/1, DoorGlass)
 What belongs to the door is told by RULES: functions of the centres of the triangles (n,3) and of the connected parts, Unity axes.
 Run hinges.py afterwards."""
-import bpy,sys,json,numpy as np
+import bpy,sys,os,json,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import fbx
 def U(v): return np.stack([-v[...,0],v[...,2],-v[...,1]],-1)
 def read(o):
     """corners of all triangles in car space: places, normals, texture places, colours"""
@@ -63,6 +65,5 @@ def main(A,ids):
             for w,q in(('to the door',new&~mine),('back to the body',mine&~new)):
                 for a in np.unique(k[q]): g=q&(k==a);print('   ',w,int(g.sum()),'of',int((k==a).sum()),'tris',*(f'{n} {P[g][...,j].min():.2f}..{P[g][...,j].max():.2f}' for j,n in enumerate('xyz')))
             print('door',i,l,'body',len(B[0]),'->',int((~new).sum()),'door',len(D[0]),'->',int(new.sum()));write(b,tuple(q[~new] for q in X));write(d,tuple(q[new] for q in X))
-        for o in O:o.select_set(o.type=='MESH')
-        bpy.ops.export_scene.fbx(filepath=f,use_selection=True,object_types={'MESH'},axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='SRGB',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
+        fbx.save(f)
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])

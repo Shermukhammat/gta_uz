@@ -49,6 +49,7 @@ public static class CarAssembler
         }
         AssetDatabase.SaveAssets();
         Debug.Log($"[Cars] {ok} of {ids.Length} prefabs built in {Prefabs}");
+        if (ok < ids.Length) throw new Exception($"[Cars] {ids.Length - ok} cars could not be made, the old prefabs do not fit the new models");
     }
 
     public static Info Load(string id) => JsonUtility.FromJson<Info>(File.ReadAllText($"{Models}/{id}.json"));

@@ -4,7 +4,8 @@ places of eye, steering wheel and needles into <id>.json. CarAssembler uses thes
 Needs the bpy module (pip install bpy). Look at the result with look.py."""
 import sys,os,json,math,re,hashlib
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import bpy
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import bpy,fbx
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from shape import *
@@ -297,7 +298,7 @@ def needle(l=.05):
     B=Bag();B.add([[(-.0016,-.012,-.002),(-.0007,l,-.002),(.0007,l,-.002)],[(-.0016,-.012,-.002),(.0007,l,-.002),(.0016,-.012,-.002)]],37,face=(0,0,-1));lathe(B,(0,0,-.0015),(0,0,-1),[(.0062,0),(.0058,.0035),(0,.004)],[41,41],14);return B
 def save(sh,id_):
     out=sh.dir+id_+'_cabin.fbx'
-    bpy.ops.export_scene.fbx(filepath=out,use_selection=True,object_types={'MESH'},axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='SRGB',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
+    fbx.save(out,list(bpy.context.selected_objects))
     if not os.path.exists(out+'.meta'):             # a fixed name for Unity, so that the prefabs keep their link to it
         s=open(sh.dir+id_+'.fbx.meta').read();open(out+'.meta','w',newline='\n').write(re.sub(r'^guid: \w+',"guid: "+hashlib.md5(('uzdrive cabin '+id_).encode()).hexdigest(),s,flags=re.M))
 def build(A,id_):

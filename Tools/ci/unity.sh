@@ -51,9 +51,9 @@ run() {                                                           # run <most mi
 bad=0
 for job in "$@"; do
   case $job in
-    cars)  run 45 cars -quit -executeMethod ShowroomBuilder.BuildEverything || bad=1 ;;
+    cars)  run 45 cars -quit -executeMethod ShowroomBuilder.BuildEverything || { bad=1; echo "stopped: the cars are not right" >> $OUT/status.txt; break; } ;;
     shots) run 30 shots -executeMethod CarShots.Run -shots /repo/Tools/ci/cars.json || bad=1 ;;
-    scene) run 45 scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
+    scene) run 45 scene -quit -executeMethod GameBuilder.BuildScene || { bad=1; echo "stopped: no scene" >> $OUT/status.txt; break; } ;;
     test)  run 30 test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;

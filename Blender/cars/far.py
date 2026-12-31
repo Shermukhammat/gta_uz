@@ -7,6 +7,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from doors import U,read,write,join
+import fbx
 BOX=(640,480,960,800)                                   # place of the wheel in the pictures, empty in all cars
 def back(P): return np.stack([-P[...,0],-P[...,2],P[...,1]],-1)          # Unity axes to Blender axes (U is the other way)
 def tree(P): return BVHTree.FromPolygons([tuple(p) for p in P.reshape(-1,3)],[(3*k,3*k+1,3*k+2) for k in range(len(P))])
@@ -112,7 +113,6 @@ def main(A,ids):
             d=np.hypot(P2[...,1]-c[1],P2[...,2]-c[2]).max(1);gone|=(d<r*1.09)&(abs(P2[...,0]-c[0]).max(1)<w*.5+.075)
         full=np.concatenate([U(read(O[n])[0]) for n in('Body_LOD0','Door_LOD0','Glass','DoorGlass') if n in O]+[U(read(O['Door_LOD0'])[0])+np.array([J['doorPivot'][a] for a in 'xyz'])]);t=tree(full);C=(P2.mean(1),(P2[:,0]+P2[:,1])/2,(P2[:,1]+P2[:,2])/2,(P2[:,2]+P2[:,0])/2,P2[:,0],P2[:,1],P2[:,2]);d=np.array([[t.find_nearest(Vector(p))[3] for p in q] for q in C]).max(0);spike=(d>.07)&~gone
         keep=tuple(q[~(gone|spike)] for q in b2);b3=simple(keep,900);dark=core(keep);write(O['Body_LOD2'],join(keep,dark,*W2));write(O['Body_LOD3'],join(b3,dark,*W3))
-        for o in O:o.select_set(o.type=='MESH')
-        bpy.ops.export_scene.fbx(filepath=f,use_selection=True,object_types={'MESH'},axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='SRGB',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
+        fbx.save(f)
         T={n:len(O[n].data.polygons) for n in('Body_LOD0','Body_LOD1','Wheel_FL_LOD1','Body_LOD2','Body_LOD3')};print('FAR',i,'wheels out of level 2:',int(gone.sum()),'spikes:',int(spike.sum()),T);J['tris'].update({n:len(O[n].data.polygons) for n in O.keys() if n in J['tris']});json.dump(J,open(f[:-3]+'json','w'))
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])
