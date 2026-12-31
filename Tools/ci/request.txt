@@ -1,2 +1,2 @@
-cars scene | probe play test
-Only a look, no app: why pictures of the city take minutes here, the play mode tests, and pushing other cars with the real physics
+cars scene apk | play test shots
+0.3.5: crash fixes, a wheel that comes off, five new cars, end scenes. First run in Unity since the crash work
