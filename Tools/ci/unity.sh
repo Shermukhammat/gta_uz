@@ -78,7 +78,7 @@ for job in "$@"; do
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
     crash) run 25 crash -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/crash.json || bad=1 ;;
-    ends)  run 30 ends -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/ends.json || bad=1 ;;
+    ends)  run 20 ends -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/ends.json || bad=1 ;;
     apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac

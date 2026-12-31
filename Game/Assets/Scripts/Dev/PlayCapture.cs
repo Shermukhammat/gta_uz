@@ -271,12 +271,13 @@ public class PlayCapture : MonoBehaviour
             string line = "[HEAR]"; foreach (var l in loud) line += $" {l.Key}={l.Value:F2}";
             Debug.Log(line); loud.Clear();
         }
-        // Between two pictures nothing is drawn: a computer without a graphics card needs seconds for each frame. The last frames before a picture are.
+        // The game itself draws nothing but the sky: a computer without a graphics card needs minutes for some of its frames. Only the pictures are drawn (Render).
         var view = job.real || job.wav ? null : Camera.main;
         if (view)
         {
             if (view.cullingMask != 0) seesAll = view.cullingMask;
-            view.cullingMask = busy > 0 || nextShot < job.shots.Length && t >= job.shots[nextShot] - 4.5f * job.step ? seesAll : 0;
+            view.cullingMask = 0;
+            if (busy > 0 || nextShot < job.shots.Length && t >= job.shots[nextShot] - 4.5f * job.step) Wake();
         }
         if (nextShot < job.shots.Length && t >= job.shots[nextShot]) StartCoroutine(Shoot(nextShot++));
         if (render != null) { var r = render; render = null; r(); }
@@ -290,13 +291,15 @@ public class PlayCapture : MonoBehaviour
         yield return null;
         var cam = Camera.main;
         if (!cam) { Debug.LogWarning("[PLAY] no main camera"); busy--; yield break; }
-        var rt = new RenderTexture(job.width, job.height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        // Smooth edges: drawn twice as large and then reduced. The four samples of the usual way take minutes without a graphics card.
+        int big = job.real ? 1 : 2;
+        var rt = new RenderTexture(job.width * big, job.height * big, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = job.real ? 4 : 1 };
         rt.Create();
         cam.targetTexture = rt;
         var changed = new List<Canvas>();
         if (job.ui)
         {
-            var over = Over(cam); over.targetTexture = rt;                 // canvas scalers read the size from here
+            var over = Over(cam, job.real); over.targetTexture = rt;       // canvas scalers read the size from here
             foreach (var c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
                 if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay)
                 { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = over; c.planeDistance = 1f; changed.Add(c); }
@@ -345,7 +348,7 @@ public class PlayCapture : MonoBehaviour
 
     Camera over;
     /// The interface is drawn over the finished picture by a camera of its own, like on the phone: colour changes of the game's camera do not touch it.
-    Camera Over(Camera game)
+    Camera Over(Camera game, bool now)
     {
         if (!over)
         {
@@ -354,9 +357,16 @@ public class PlayCapture : MonoBehaviour
             var d = over.GetUniversalAdditionalCameraData(); d.renderType = CameraRenderType.Overlay; d.renderPostProcessing = false; d.renderShadows = false;
         }
         var stack = game.GetUniversalAdditionalCameraData().cameraStack;
-        if (!stack.Contains(over)) stack.Add(over);
+        if (now && !stack.Contains(over)) stack.Add(over);
         over.enabled = true;
         return over;
+    }
+
+    /// Bodies that nobody has looked at yet move their bones too, or the picture shows them in their old pose.
+    void Wake()
+    {
+        foreach (var a in FindObjectsByType<Animator>(FindObjectsSortMode.None)) a.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        foreach (var s in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) s.updateWhenOffscreen = true;
     }
 
     void SaveReal(int i, RenderTexture rt)
@@ -371,18 +381,26 @@ public class PlayCapture : MonoBehaviour
 
     void Render(int i, Camera cam, RenderTexture rt, List<Canvas> changed)
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Debug.Log($"[SHOT] {i} at {job.shots[i]:F1} s ...");
         Canvas.ForceUpdateCanvases();
         // Bodies are skinned once per frame, after LateUpdate. A picture taken before that needs the bones of now.
         foreach (var skin in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) skin.forceMatrixRecalculationPerRender = true;
-        int sees = cam.cullingMask; if (job.ui) cam.cullingMask = sees & ~(1 << 5);
+        int sees = cam.cullingMask, all = job.real || seesAll == -1 ? sees : seesAll;
+        cam.cullingMask = job.ui ? all & ~(1 << 5) : all;
+        if (job.ui) Over(cam, true);
         var req = new RenderPipeline.StandardRequest { destination = rt };          // with the camera of the interface on top
         if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req); else cam.Render();
         cam.cullingMask = sees;
-        RenderTexture.active = rt;
+        if (over) cam.GetUniversalAdditionalCameraData().cameraStack.Remove(over);
+        var small = RenderTexture.GetTemporary(job.width, job.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(rt, small);                                                    // half the size: each pixel is the middle of four
+        RenderTexture.active = small;
         var tex = new Texture2D(job.width, job.height, TextureFormat.RGB24, false);
         tex.ReadPixels(new Rect(0, 0, job.width, job.height), 0, 0);
         tex.Apply();
-        RenderTexture.active = null;
+        RenderTexture.active = null; RenderTexture.ReleaseTemporary(small);
+        Debug.Log($"[SHOT] {i} took {watch.ElapsedMilliseconds * 0.001f:F1} s");
         File.WriteAllBytes(Path.Combine(job.@out, $"play_{i:00}_{job.shots[i]:F1}s.png"), tex.EncodeToPNG());
         cam.targetTexture = null;
         foreach (var c in changed) if (c) c.renderMode = RenderMode.ScreenSpaceOverlay;

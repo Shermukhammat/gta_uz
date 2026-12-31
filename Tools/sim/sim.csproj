@@ -16,6 +16,6 @@
     <Compile Include="$(A)Scripts/Core/TrafficLightHead.cs;$(A)Scripts/Core/RoadNetwork.cs;$(A)Scripts/Core/GameRoot.cs" />
     <Compile Include="$(A)Editor/Vehicles/CarSpecLibrary.cs;$(A)Editor/Vehicles/CarFactory.cs" />
     <Compile Include="$(A)Tests/EditMode/Vehicles/*.cs" Exclude="$(A)Tests/EditMode/Vehicles/CarDamageTests.cs;$(A)Tests/EditMode/Vehicles/CarPiecesTests.cs;$(A)Tests/EditMode/Vehicles/AirbagTests.cs;$(A)Tests/EditMode/Vehicles/CarPrefabTests.cs" />
-    <Compile Include="$(A)Tests/PlayMode/World/LightThingsTests.cs;$(A)Tests/PlayMode/Life/TrafficPushTests.cs;$(A)Tests/EditMode/Life/BumpRulesTests.cs" />
+    <Compile Include="$(A)Tests/PlayMode/World/LightThingsTests.cs;$(A)Tests/PlayMode/Life/TrafficPushTests.cs;$(A)Tests/EditMode/Life/BumpRulesTests.cs;$(A)Tests/EditMode/Life/LaneRouteTests.cs;$(A)Scripts/Police/LaneRoute.cs" />
   </ItemGroup>
 </Project>

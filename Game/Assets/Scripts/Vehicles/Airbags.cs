@@ -134,7 +134,8 @@ public class Airbags : MonoBehaviour
                     if (p.part != CarPart.WindDR) continue;
                     top = p.center.y + p.size.y * 0.5f; low = top - Mathf.Min(0.42f, p.size.y); x = Mathf.Abs(p.center.x) - p.size.x * 0.5f - 0.015f; to = Mathf.Min(to, p.center.z + p.size.z * 0.5f - 0.1f);
                 }
-                at = new Vector3(side * x, (top + low) * 0.5f, (from + to) * 0.5f); size = new Vector3(to - from, top - low, 0.11f);
+                at = new Vector3(side * x, (top + low) * 0.5f, (from + to) * 0.5f);
+                size = new Vector3(to - from, top - low, Mathf.Clamp(x - Mathf.Abs(rig.driverEye.x) - 0.13f, 0.05f, 0.11f));           // it ends a hand beside the head
                 turn = Quaternion.LookRotation(new Vector3(side, 0f, 0f), Vector3.up);
                 return true;
         }

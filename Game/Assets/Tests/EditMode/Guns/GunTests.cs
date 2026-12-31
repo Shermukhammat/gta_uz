@@ -47,7 +47,7 @@ public class GunTests
             s.Aim(w, new Vector3(0f, 1.2f, 9f));
             int shots = 0; for (float t = 0f; t < 3f; t += GunStand.Dt) { if (s.hold.Shoot(s.person.gameObject, false)) shots++; s.Step(GunStand.Dt); }
             Assert.AreEqual(3f * w.perSecond, shots, 1.2f + w.perSecond * 0.12f, "shots in 3 seconds");
-            Assert.Greater(man.hits, shots * w.pellets * 0.6f);
+            Assert.Greater(man.hits, shots * w.pellets * 0.5f);                  // the pellets of the shotgun are spread by chance
             Assert.AreEqual(Ballistics.Damage(w, man.last.point.z - s.hold.Muzzle.position.z), man.last.damage, w.damage * 0.03f);
             Assert.AreSame(s.person.gameObject, man.last.shooter); Assert.IsFalse(man.last.byPlayer);
         }
@@ -86,7 +86,7 @@ public class GunTests
     public void HandsStayOnTheGun([ValueSource(nameof(Guns))] string id)
     {
         float worstR = 0f, worstL = 0f, worstAim = 0f; string where = "";
-        foreach (var who in new[] { "bolta", "aziza", "m_sport", "m_worker", "f_atlas", "m_elder" })
+        foreach (var who in new[] { "bolta", "aziza", "m_sport", "m_worker", "f_office" })          // everybody in the game who may hold one
             using (var s = new GunStand(who))
             {
                 var w = GunStand.Gun(id);

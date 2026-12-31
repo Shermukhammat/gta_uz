@@ -120,6 +120,7 @@ public static class LifeChecks
                     if (a > c.lane || la.group < 0 || lb.group < 0) continue;
                     la.Sample(0f, out _, out var da); lb.Sample(0f, out _, out var db);
                     if (Mathf.Abs(Vector3.Dot(da, db)) > 0.75f) continue;                   // same or opposite direction: turning cars give way
+                    if (Nearest(la, lb) > 2.3f) continue;                                   // they pass each other side by side (NetworkBuilder.Signals)
                     foreach (var p in phases)
                         if (System.Array.IndexOf(p.green, la.group) >= 0 && System.Array.IndexOf(p.green, lb.group) >= 0) return $"junction {j}: groups {la.group} and {lb.group} are green together";
                 }
@@ -139,6 +140,14 @@ public static class LifeChecks
             }
         }
         return null;
+    }
+
+    /// Metres between two ways where they are closest to each other.
+    static float Nearest(RoadNetwork.Lane a, RoadNetwork.Lane b)
+    {
+        float least = float.MaxValue;
+        for (float s = 0f; s <= a.length; s += 0.25f) { a.Sample(s, out var p, out _); least = Mathf.Min(least, b.Project(p, out _)); }
+        return Mathf.Sqrt(least);
     }
 }
 #endif

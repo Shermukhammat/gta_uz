@@ -17,20 +17,24 @@ public class PoliceTests
     [Test]
     public void RoutesAreConnected()
     {
-        var net = Roads; var finder = new LaneRoute(net); var way = new List<int>(); int found = 0, tried = 0;
-        var rnd = new System.Random(5);
-        for (int i = 0; i < 40; i++)
+        var net = Roads; var finder = new LaneRoute(net); var way = new List<int>();
+        var rnd = new System.Random(5); var streets = new List<int>();
+        for (int i = 0; i < net.lanes.Length; i++) if (!net.lanes[i].IsConnector) streets.Add(i);
+        for (int i = 0; i < 150; i++)
         {
-            int a = rnd.Next(net.lanes.Length), b = rnd.Next(net.lanes.Length);
-            if (net.lanes[a].IsConnector || net.lanes[b].IsConnector) continue;
-            tried++;
+            int a = streets[rnd.Next(streets.Count)], b = streets[rnd.Next(streets.Count)];
             float m = finder.Find(a, 1f, b, 1f, way);
-            if (m < 0f) continue;
-            found++;
+            Assert.GreaterOrEqual(m, 0f, $"no way from lane {a} ({net.lanes[a].street}) to lane {b} ({net.lanes[b].street})");
             Assert.AreEqual(a, way[0]); Assert.AreEqual(b, way[way.Count - 1]);
-            for (int k = 1; k < way.Count; k++) CollectionAssert.Contains(net.lanes[way[k - 1]].next, way[k]);
+            for (int k = 1; k < way.Count; k++) Assert.IsTrue(Follows(net, way[k - 1], way[k]), $"lane {way[k]} does not follow lane {way[k - 1]}");
         }
-        Assert.Greater(found, tried * 0.8f);
+    }
+
+    /// Straight on, or after a change to a lane beside it.
+    static bool Follows(RoadNetwork net, int a, int b)
+    {
+        for (int m = 0; m < net.lanes.Length; m++) if (net.SideBySide(a, m)) foreach (int n in net.lanes[m].next) if (net.SideBySide(n, b)) return true;
+        return a == b;
     }
 
     [Test]

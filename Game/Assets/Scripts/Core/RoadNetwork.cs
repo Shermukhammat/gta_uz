@@ -134,6 +134,15 @@ public class RoadNetwork : ScriptableObject
     [NonSerialized] Dictionary<long, List<int>> laneGrid;
     [NonSerialized] Dictionary<long, List<int>> walkGrid;
 
+    /// The same lane, or another one of the same street in the same direction.
+    public bool SideBySide(int a, int b)
+    {
+        if (a == b) return true;
+        for (int m = lanes[a].left, k = 0; m >= 0 && k < 8; m = lanes[m].left, k++) if (m == b) return true;
+        for (int m = lanes[a].right, k = 0; m >= 0 && k < 8; m = lanes[m].right, k++) if (m == b) return true;
+        return false;
+    }
+
     static long Key(int x, int z) => ((long)x << 32) ^ (uint)z;
     static int C(float v) => Mathf.FloorToInt(v / Cell);
 

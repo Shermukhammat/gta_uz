@@ -48,6 +48,8 @@ public class LifePlayTests
         GameInput.Scripted = null; GameInput.Touch.Release();
         Time.captureDeltaTime = 0f;
         if (world) Object.DestroyImmediate(world);
+        // Whoever got out of a car stands in the scene by himself, no longer under World, and would open the doors of the next test.
+        foreach (var p in Object.FindObjectsByType<PlayerOnFoot>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p) Object.DestroyImmediate(p.gameObject);
         foreach (var c in Object.FindObjectsByType<BoxCar>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (c) Object.DestroyImmediate(c.gameObject);
         foreach (var p in Object.FindObjectsByType<Person>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p) Object.DestroyImmediate(p.gameObject);
         CarRegistry.Kept.Clear();
@@ -55,6 +57,9 @@ public class LifePlayTests
     }
 
     static IEnumerator Wait(float seconds) { float t = 0f; while (t < seconds) { t += Time.deltaTime; yield return null; } }
+
+    /// People of the city on the street around this place. (The whole crowd stays as big as it is: when somebody gets out, another one far away goes.)
+    static int Around(Vector3 at, float radius) { int n = 0; foreach (var p in Object.FindObjectsByType<CityPerson>(FindObjectsSortMode.None)) if ((p.transform.position - at).sqrMagnitude < radius * radius) n++; return n; }
 
     int Moving() { int n = 0; foreach (var c in traffic.Cars) if (c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Physics) n++; return n; }
 
@@ -99,7 +104,8 @@ public class LifePlayTests
                 if (known.TryGetValue(c, out var use) && use != TrafficCar.Use.Pool) { known[c] = c.use; continue; }
                 known[c] = c.use; born++;
                 if (c.use != TrafficCar.Use.Lane) continue;
-                foreach (var o in CarRegistry.All) if (o != c.car) closest = Mathf.Min(closest, (o.transform.position - c.Position).magnitude);
+                // Parked cars may stand beside the lane, they appear by the same rules but closer.
+                foreach (var o in CarRegistry.All) if (o != c.car && traffic.Find(o)?.use != TrafficCar.Use.Parked) closest = Mathf.Min(closest, (o.transform.position - c.Position).magnitude);
             }
             foreach (var c in new List<TrafficCar>(known.Keys)) if (c.use == TrafficCar.Use.Pool) known[c] = TrafficCar.Use.Pool;
             yield return null;
@@ -136,13 +142,13 @@ public class LifePlayTests
         Assert.IsTrue(player.CanEnter);
         var door = target.rig;
         float widest = 0f, entered = 0f;
-        int people = crowd.Count;
+        int people = Around(target.car.transform.position, 7f), most = 0;
         yield return Press(() => GameInput.Touch.enterExit = true);
-        t = 0f; while (Game.Mode != PlayerMode.Driving && t < 9f) { t += Time.deltaTime; widest = Mathf.Max(widest, door.DoorOpen); if (entered == 0f && player.Now == PlayerOnFoot.State.GettingIn) entered = t; yield return null; }
-        Debug.Log($"[Life] at the door after {entered:F2} s, in the driver's seat after {t:F2} s, door opened to {widest:F2}, people {people} -> {crowd.Count}");
+        t = 0f; while (Game.Mode != PlayerMode.Driving && t < 9f) { t += Time.deltaTime; widest = Mathf.Max(widest, door.DoorOpen); most = Mathf.Max(most, Around(target.car.transform.position, 7f)); if (entered == 0f && player.Now == PlayerOnFoot.State.GettingIn) entered = t; yield return null; }
+        Debug.Log($"[Life] at the door after {entered:F2} s, in the driver's seat after {t:F2} s, door opened to {widest:F2}, people beside the car {people} -> {most}");
         Assert.Greater(widest, 0.98f, "the door must open");
         Assert.AreEqual(PlayerMode.Driving, Game.Mode); Assert.AreSame(target.car, Game.PlayerCar); Assert.IsTrue(target.car.Simulated); Assert.IsNull(traffic.Find(target.car));
-        Assert.Greater(crowd.Count, people, "the old driver must be on the street");
+        Assert.Greater(most, people, "the old driver must be on the street");
         yield return Wait(1f);
         Assert.Less(door.DoorOpen, 0.01f, "the door must be closed again"); Assert.AreEqual(PlayerOnFoot.State.Driving, player.Now);
         // Drive 40 m, then leave.

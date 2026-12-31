@@ -20,7 +20,7 @@ public class CarBehaviourTests
                     CarFactory.Block("Hill", new Vector3(0f, 0f, 0f), new Vector3(200f, 2f, 200f), Quaternion.Euler(-slope, 0f, 0f));
                     b.car.Driver = empty ? null : b.hands;
                     b.Place(new Vector3(0f, 1.2f, 0f), yaw);
-                    b.Run(id == "bus" ? 5f : 2f);                                 // a bus rocks longer on its springs
+                    b.Run(id == "bus" ? 5f : 3f);                                 // until it no longer rocks on its springs
                     Vector3 p = b.car.Body.position; float fastest = 0f;
                     b.Run(15f, () => fastest = Mathf.Max(fastest, b.Velocity.magnitude));
                     Assert.Less((b.car.Body.position - p).magnitude, 0.005f, $"moved, m (yaw {yaw}, empty {empty})");

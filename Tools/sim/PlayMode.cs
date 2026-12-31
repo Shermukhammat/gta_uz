@@ -143,4 +143,18 @@ namespace UnityEngine
     }
 }
 namespace UnityEngine.TestTools { public class UnityTestAttribute : Attribute { } }
-namespace NUnit.Framework { public class TimeoutAttribute : Attribute { public TimeoutAttribute(int ms) { } } }
+namespace NUnit.Framework
+{
+    public class TimeoutAttribute : Attribute { public TimeoutAttribute(int ms) { } }
+    public static class CollectionAssert
+    {
+        public static void AreEqual(System.Collections.IEnumerable want, System.Collections.IEnumerable got, string note = "")
+        {
+            var a = new System.Collections.Generic.List<object>(); foreach (var x in want) a.Add(x);
+            var b = new System.Collections.Generic.List<object>(); foreach (var x in got) b.Add(x);
+            string line = "expected <" + string.Join(", ", a) + ">, got <" + string.Join(", ", b) + "> " + note;
+            Assert.AreEqual(a.Count, b.Count, line);
+            for (int i = 0; i < a.Count; i++) Assert.IsTrue(Equals(a[i], b[i]), line);
+        }
+    }
+}

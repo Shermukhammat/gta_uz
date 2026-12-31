@@ -2,12 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The shortest way along the lanes from one place to another, in driving direction. Used by the police.
+/// Before a junction a car may change to a lane beside its own: without that, a third of all places could not be reached.
 public class LaneRoute
 {
     readonly RoadNetwork net;
     readonly float[] cost; readonly int[] from; readonly int[] seen;
     readonly List<(float cost, int lane)> heap = new List<(float, int)>(256);
     int round;
+    const float Change = 6f;                 // metres that each lane to the side counts: nobody weaves without a reason
 
     public LaneRoute(RoadNetwork net)
     {
@@ -15,7 +17,8 @@ public class LaneRoute
         cost = new float[net.lanes.Length]; from = new int[net.lanes.Length]; seen = new int[net.lanes.Length];
     }
 
-    /// Fills way with lanes from start to goal, both included. Returns the metres driven, or -1 when there is no way.
+    /// Fills way with lanes from start to goal, both included; each one follows the lane before it or a lane beside that one.
+    /// Returns the metres driven, or -1 when there is no way.
     public float Find(int start, float startS, int goal, float goalS, List<int> way)
     {
         way.Clear();
@@ -23,20 +26,30 @@ public class LaneRoute
         if (start == goal && goalS >= startS) { way.Add(start); return goalS - startS; }
         round++; heap.Clear();
         // The start lane is left at once, so that a goal behind the car on the same lane is reached by going around.
-        foreach (int n in net.lanes[start].next) Reach(n, start, net.lanes[start].length - startS);
+        Onwards(start, net.lanes[start].length - startS);
         while (heap.Count > 0)
         {
             var (c, l) = Pop();
             if (c > cost[l] + 0.001f) continue;
-            if (l == goal)
+            if (l == goal || net.SideBySide(l, goal))
             {
-                for (int k = l, i = 0; i < 4000; i++) { way.Add(k); if (from[k] == start) break; k = from[k]; }
+                for (int k = l, i = 0; i < 4000; i++) { way.Add(k == l ? goal : k); if (from[k] == start) break; k = from[k]; }
                 way.Add(start); way.Reverse();
                 return c + goalS;
             }
-            foreach (int n in net.lanes[l].next) Reach(n, l, c + net.lanes[l].length);
+            Onwards(l, c + net.lanes[l].length);
         }
         return -1f;
+    }
+
+    /// Everywhere a car can go at the end of this lane, also from the lanes beside it.
+    void Onwards(int lane, float c)
+    {
+        foreach (int n in net.lanes[lane].next) Reach(n, lane, c);
+        float more = Change;
+        for (int m = net.lanes[lane].left; m >= 0 && more < 7f * Change; m = net.lanes[m].left, more += Change) foreach (int n in net.lanes[m].next) Reach(n, lane, c + more);
+        more = Change;
+        for (int m = net.lanes[lane].right; m >= 0 && more < 7f * Change; m = net.lanes[m].right, more += Change) foreach (int n in net.lanes[m].next) Reach(n, lane, c + more);
     }
 
     void Reach(int lane, int by, float c)
