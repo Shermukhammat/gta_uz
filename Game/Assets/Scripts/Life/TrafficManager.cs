@@ -37,6 +37,7 @@ public class TrafficManager : MonoBehaviour
     public readonly List<ICar> others = new List<ICar>(4);
     readonly List<TrafficCar> pool = new List<TrafficCar>(32);
     readonly HashSet<int> emptied = new HashSet<int>();                 // parking places the player took a car from
+    readonly HashSet<int> reserved = new HashSet<int>();                // parking places that are the player's or a shop's
     KerbPlace[] kerb;                                                   // one per parking place, filled when needed
     readonly List<int> beside = new List<int>(16);
     readonly List<int> lanes = new List<int>(256);
@@ -80,16 +81,32 @@ public class TrafficManager : MonoBehaviour
     public void FillNow(float seconds = 1.5f) => fillUntil = Time.time + seconds;
 
     // ======================================================================== for others
-    /// Removes calm traffic and parked cars around a place at once.
-    public void ClearAround(Vector3 pos, float radius)
+    /// Removes calm traffic and parked cars around a place at once. left = also cars that the player left there.
+    public void ClearAround(Vector3 pos, float radius, bool left = false)
     {
         for (int i = cars.Count - 1; i >= 0; i--)
         {
             var c = cars[i];
-            if (c.use == TrafficCar.Use.Left || c.car == Game.PlayerCar || CarRegistry.Kept.Contains(c.car)) continue;
+            if (c.use == TrafficCar.Use.Left && !left || c.car == Game.PlayerCar || CarRegistry.Kept.Contains(c.car)) continue;
             if ((c.Position - pos).sqrMagnitude < radius * radius) Recycle(c);
         }
     }
+
+    /// Cars that the player left within these metres.
+    public void LeftAround(Vector3 pos, float radius, List<ICar> into)
+    {
+        foreach (var c in cars) if (c.use == TrafficCar.Use.Left && c.car != Game.PlayerCar && !CarRegistry.Kept.Contains(c.car) && (c.Position - pos).sqrMagnitude < radius * radius) into.Add(c.car);
+    }
+
+    /// Nobody of the city parks here any more (a number of RoadNetwork.parking). Who stands there goes away.
+    public void Reserve(int spot)
+    {
+        if (!reserved.Add(spot)) return;
+        for (int i = cars.Count - 1; i >= 0; i--) if (cars[i].spot == spot && cars[i].use == TrafficCar.Use.Parked) Recycle(cars[i]);
+    }
+
+    /// Could the player see something the size of a car there?
+    public bool Seen(Vector3 p) { if (!cam) cam = Camera.main; return cam && Seen(p, Flat(p - cam.transform.position)); }
 
     /// A car the player left behind: it stays where it is and is forgotten when it is far away and out of sight.
     public void Adopt(ICar car)
@@ -471,6 +488,7 @@ public class TrafficManager : MonoBehaviour
 
     bool SpotFree(int spot)
     {
+        if (reserved.Contains(spot)) return false;
         foreach (var c in cars) if (c.spot == spot) return false;
         return true;
     }

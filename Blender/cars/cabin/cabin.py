@@ -10,6 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from shape import *
 import cars,trim,card
+LIFT=dict(s07=.085)      # this salon is built as that of a lower sister car and then lifted
 # ------------------------------------------------------------------ the body of the car
 class Shell:
     """triangles of the body in Unity axes, and how much room there is inside"""
@@ -22,6 +23,8 @@ class Shell:
             if o.type!='MESH':continue
             o.data.calc_loop_triangles();m=np.array(o.matrix_world);P=np.empty(len(o.data.vertices)*3);o.data.vertices.foreach_get('co',P);P=P.reshape(-1,3)@m[:3,:3].T+m[:3,3];I=np.empty(len(o.data.loop_triangles)*3,int);o.data.loop_triangles.foreach_get('vertices',I);T=P[I].reshape(-1,3,3)
             s.part[o.name]=np.stack([-T[...,0],T[...,2],-T[...,1]],-1)[:,::-1]
+        s.dy=LIFT.get(id_,0.)
+        if s.dy: s.part={k:v-np.array([0,s.dy,0]) for k,v in s.part.items()}
         s.body=np.concatenate([s.part['Body_LOD0']]);s.door=s.part.get('Door_LOD0',np.zeros((0,3,3)));s.glass=np.concatenate([s.part[k] for k in('Glass','DoorGlass') if k in s.part]);s.all=np.concatenate([s.body,s.door])
         s.tb,s.tg=tree(s.all),tree(s.glass)
     def ray(s,o,d,far=5.):
@@ -38,7 +41,7 @@ class Shell:
             for y in np.linspace(y0+.02,belt(z)-.035,9):
                 for sd in(-1,1):
                     o,i=ray(y,z,sd,1),ray(y,z,sd,0)
-                    if o[0] is not None and .5<abs(o[0][0])<(.96 if s.id=='l07' else .92): S.append((y,z,abs(o[0][0]),abs(i[0][0]) if i[0] is not None else 0))
+                    if o[0] is not None and .5<abs(o[0][0])<(.98 if s.id in('l07','s07') else .92): S.append((y,z,abs(o[0][0]),abs(i[0][0]) if i[0] is not None else 0))
         S=np.array(S);ok=np.ones(len(S),bool)
         for _ in range(4): k=np.linalg.lstsq(np.array([A(y,z) for y,z in S[ok,:2]]),S[ok,2],rcond=None)[0];e=np.abs(np.array([A(y,z) for y,z in S[:,:2]])@k-S[:,2]);ok=e<max(.008,2.2*np.median(e))
         w=lambda y,z:float(A(y,z)@k);d=np.array([w(y,z) for y,z in S[:,:2]])-S[:,3];ys=np.linspace(y0,belt((z0+z1)/2),8);D=[]
@@ -217,6 +220,10 @@ def wheel(C):
     w,h=C['pad'];m=36;a=np.linspace(0,2*np.pi,m+1);e=2/C.get('square',3.2);shape=np.c_[w*np.sign(np.cos(a))*np.abs(np.cos(a))**e,h*np.sign(np.sin(a))*np.abs(np.sin(a))**e*np.where(np.sin(a)<0,1,1)];shape[:,0]*=1+C.get('wide',.0)*shape[:,1]/h
     rings=[(1.0,dz+.016),(1.03,dz-.006),(.97,dz-.020),(.80,dz-.028),(.45,dz-.032),(.02,dz-.033)];P=np.array([[(*(shape[i]*k),z) for k,z in rings] for i in range(m+1)]);B.add(quads(P),C.get('padcell',27),face=(0,0,-2),crease=50)
     round_pic(B,(0,C.get('mark',0),dz-.0342),(0,0,-1),.0235,'wheel_mark',(32,32),31.5,24);lathe(B,(0,C.get('mark',0),dz-.0335),(0,0,-1),[(.0262,-.001),(.0252,.0016),(.0233,.0008)],[40,40],24)
+    for sx in((-1,1) if C.get('vee') else ()): # slanted lower spokes that meet at the bottom: wood in a silver edge
+        a0,a1=V3(sx*(w*1.02),-.012,dz-.006),V3(sx*.040,-(r-.010),.002);t=np.linspace(0,1,9);A_=np.array([a0*(1-q)+a1*q+V3(sx*.012*np.sin(q*np.pi),0,-.004*np.sin(q*np.pi)) for q in t]);d=unit(a1-a0);o_=V3(-d[1],d[0],0)*sx;o_=o_*np.sign(o_[0]*sx or 1);W_=.034-.010*t
+        P=np.array([[p-o_*k_+V3(0,0,.012),p-o_*k_+V3(0,0,-.003),p-o_*(k_-.006)+V3(0,0,-.006),p+o_*(k_-.006)+V3(0,0,-.006),p+o_*k_+V3(0,0,-.003),p+o_*k_+V3(0,0,.012)] for p,k_ in zip(A_,W_/2)]);T=quads(P);n_=len(T)//5
+        B.add(T,spread([33,33,41,33,41],9),face=(0,-.09,-1),crease=50);x0,y0,x1,y1=BOX['wood'];K=P[:,2:4]+V3(0,0,-.0006);T=quads(K);u=np.clip((T[...,1]+.18)/.18,0,1);v=np.clip((T[...,0]*sx-.02)/.08,0,1);B.add(T,uv=np.stack([(x0+4+(x1-x0-8)*u)/1024,1-(y0+3+(y1-y0-6)*v)/1024],-1),face=(0,-.09,-1))
     for sx in(-1,1):                          # switches beside the pad
         if C.get('balls'): lathe(B,(sx*(w+.030),.002,dz*.62-.006),(0,0,-1),[(.0125,-.004),(.0120,.002),(.0095,.002),(.0085,.006),(.0055,.0095),(0,.0105)],[33,41,33,33,33],16)
         if C.get('switches',True):
@@ -360,7 +367,7 @@ def build(A,id_):
     print('  parts: inside',I.tris(),'door',D.tris(),'wheel',W.tris())
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for q in list(bpy.data.meshes): bpy.data.meshes.remove(q)
-    hub=V3(*C['hub']);R=tilt(C['tilt']);w=W.cat()[0]@R.T+hub;solid=np.concatenate([sh.all,I.cat()[0]]+([D.cat()[0]] if D.v else [])+[w]);T=tree(solid);pv=J['doorPivot'];pv=(pv['x'],pv['y'],pv['z'])
+    hub=V3(*C['hub']);R=tilt(C['tilt']);w=W.cat()[0]@R.T+hub;solid=np.concatenate([sh.all,I.cat()[0]]+([D.cat()[0]] if D.v else [])+[w]);T=tree(solid);pv=J['doorPivot'];pv=(pv['x'],pv['y']-sh.dy,pv['z'])
     objs=[obj('Interior',I,T),obj('SteeringWheel',W,T,hub,R)]
     if D.v: objs.append(obj('DoorCard',D,T,pv))
     nd=[]
@@ -370,8 +377,14 @@ def build(A,id_):
         objs.append(obj(f'Needle{i}',needle(q['len']),T,q['at'],tilt(q['tilt'])));nd.append(dict(kind=q['kind'],at=dict(zip('xyz',[round(float(x),4) for x in q['at']])),tilt=q['tilt'],zero=q['zero'],full=q['full'],top=q['top']))
     m=bpy.data.materials.new('Cabin')
     for o in objs:o.data.materials.append(m);bpy.context.scene.collection.objects.link(o);o.select_set(True)
+    if sh.dy:
+        from mathutils import Matrix
+        for o in objs:
+            if o.name=='Interior': o.data.transform(Matrix.Translation((0,0,sh.dy)))
+            else: o.location.z+=sh.dy
+        for q in nd: q['at']['y']=round(q['at']['y']+sh.dy,4)
     save(sh,id_)
-    x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['driverEye']=x(ey);J['driverSeat']=x(C['seat']);J['driverDoor']['z']=round(C['seat'][2]+.29,4);J['wheelHub']=x(hub);J['wheelTilt']=C['tilt'];J['needles']=nd;json.dump(J,open(sh.dir+id_+'.json','w'))
+    x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1])+sh.dy,4),z=round(float(p[2]),4));J['driverEye']=x(ey);J['driverSeat']=x(C['seat']);J['driverDoor']['z']=round(C['seat'][2]+.29,4);J['wheelHub']=x(hub);J['wheelTilt']=C['tilt'];J['needles']=nd;json.dump(J,open(sh.dir+id_+'.json','w'))
     print('  triangles',{o.name:len(o.data.polygons) for o in objs},os.path.getsize(sh.dir+id_+'_cabin.fbx')//1024,'KB')
 def build_keep(A,id_):
     """the inside that came with the model stays; it gets pictures on its empty screens, hands, and a steering wheel that is only the wheel and turns around its middle"""
@@ -409,5 +422,5 @@ def build_keep(A,id_):
     save(sh,id_)
     x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['wheelHub']=x(new);J['driverEye']=x(K_['eye']);J['needles']=nd;J['oldInside']=True;json.dump(J,open(sh.dir+id_+'.json','w'));print('  triangles',{o.name:len(o.data.polygons) for o in O})
 if __name__=='__main__':
-    import n1,co,ge,on,da,ti,te,ki,std,de
+    import n1,co,ge,on,da,ti,te,ki,std,de,ma,mz
     for i in sys.argv[2:]: (build_keep if i in cars.KEEP else build)(sys.argv[1],i)

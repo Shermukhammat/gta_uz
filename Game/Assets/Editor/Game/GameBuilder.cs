@@ -18,29 +18,28 @@ public static class GameBuilder
     public const string ScenePath = "Assets/Scenes/City.unity";
     const string CatalogPath = "Assets/Data/CarCatalog.asset";
     const string Apk = "Builds/UZDrive.apk";
-    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "l07h", "l07", "han", "zeekr", "tico", "damas", "labo", "vaz2104", "bus" };
+    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "l07h", "l07", "s07h", "s07", "han", "zeekr", "matiz", "tico", "damas", "labo", "vaz2104", "bus" };
 
     /// Names in the game. All invented: Uzbek words that do not sound like the real cars.
     /// Prices in thousand so'm are the real ones of the car behind it, looked up on 2026-12-31. Sold new: official price lists
     /// (autostrada.uz: cobalt, onix, tracker, damas, labo; kursiv.media: chazor; spot.uz, October 2024: yuanup). Only used: middle of the offers (zamin.uz after OLX, 2026-12-20: nexia2,
-    /// nexia3, spark, gentra, malibu1, malibu2; a-bozor.uz: nexia1, tico, equinox, k5, tesla, han, zeekr, l07 (as SL03, both versions cost the same); uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
+    /// nexia3, spark, gentra, malibu1, malibu2, matiz; a-bozor.uz: nexia1, tico, equinox, k5, tesla, han, zeekr, l07 (as SL03) and s07 (both versions of each cost about the same); uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
     static readonly Dictionary<string, (string name, string make, int price)> Names = new()
     {
         ["nexia1"] = ("Legenda 1", "DEV", 32000), ["nexia2"] = ("Legenda 2", "DEV", 62900), ["nexia3"] = ("Legenda 3", "TULPOR", 106100),
         ["spark"] = ("Chaqqon", "TULPOR", 81700), ["cobalt"] = ("Sardor", "TULPOR", 146100), ["onix"] = ("Lochin", "TULPOR", 164750), ["tracker"] = ("Burgut", "TULPOR", 198450),
-        ["tico"] = ("Chumoli", "DEV", 15000), ["damas"] = ("Karvon", "DEV", 78150), ["labo"] = ("Mehnatkash", "DEV", 93770),
+        ["tico"] = ("Chumoli", "DEV", 15000), ["matiz"] = ("Kapalak", "DEV", 44700), ["damas"] = ("Karvon", "DEV", 78150), ["labo"] = ("Mehnatkash", "DEV", 93770),
         ["lacetti"] = ("Jayron", "DEV", 73000), ["gentra"] = ("Safar", "DEV", 134600),
         ["malibu1"] = ("Sulton 1", "TULPOR", 145200), ["malibu2"] = ("Sulton 2", "TULPOR", 259400), ["equinox"] = ("Qoplon", "TULPOR", 290000),
         ["k5"] = ("Shahzoda", "KIYIK", 277000), ["tesla"] = ("Chaqmoq", "TOK", 269000),
         ["yuanup"] = ("Yulduz", "ORZU", 266700), ["chazor"] = ("Bahor", "ORZU", 255900), ["han"] = ("Xoqon", "ORZU", 388000),
         ["zeekr"] = ("Shunqor", "NUR", 508500), ["l07"] = ("To‘lqin", "MOVIY", 271000), ["l07h"] = ("To‘lqin Gibrid", "MOVIY", 271000),
+        ["s07"] = ("Bo‘ron", "MOVIY", 304000), ["s07h"] = ("Bo‘ron Gibrid", "MOVIY", 304000),
         ["vaz2104"] = ("To‘rtlik", "", 18000), ["bus"] = ("Avtobus", "", 350000)
     };
     /// People of the city who wear national clothes or caps. The user wants modern clothes on the streets.
     static readonly string[] NationalDress = { "m_elder", "m_elder2", "f_atlas", "f_mother", "f_buvi" };
 
-    /// The one car a new player has. Every other one is bought, in the menu or in a showroom.
-    const string FirstCar = "nexia2";
     static readonly string[] Guns = { "pistol", "smg", "shotgun", "rifle" };
 
     [MenuItem("UZ Drive/1. Rebuild game scene")]
@@ -102,13 +101,20 @@ public static class GameBuilder
             spot = new GameObject("MenuSpot").transform; spot.SetParent(game, false);
             spot.SetPositionAndRotation(roads.playerSpawn, Quaternion.Euler(0f, roads.playerSpawnYaw, 0f));
         }
-        HomeGarage home = null;
-        if (house && Part("Spot1") && Part("Door"))
+        var home = New<HomeGarage>(game, "HomeGarage");                 // the player's cars live here: the game cannot do without it
+        home.catalog = catalog; home.markerMaterial = glow; home.door = Part("Door");
+        home.spots = new Transform[3];
+        for (int i = 0; i < home.spots.Length; i++)
         {
-            home = New<HomeGarage>(game, "HomeGarage");
-            home.catalog = catalog; home.markerMaterial = glow; home.door = Part("Door");
-            home.spots = new[] { Part("Spot1"), Part("Spot2"), Part("Spot3") };
+            home.spots[i] = Part("Spot" + (i + 1));
+            if (home.spots[i]) continue;
+            Debug.LogWarning($"[Builder] the house has no Spot{i + 1}: that car stands beside the start place");
+            home.spots[i] = new GameObject("Spot" + (i + 1)).transform; home.spots[i].SetParent(home.transform, false);
+            home.spots[i].SetPositionAndRotation(spot.TransformPoint(new Vector3(3.2f * (i + 1), 0f, 0f)), spot.rotation);
         }
+        home.desk = new GameObject("Desk").transform; home.desk.SetParent(home.transform, false);
+        if (house) home.desk.SetPositionAndRotation(house.TransformPoint(new Vector3(-4.375f, 0f, -1.1f)), house.rotation);          // between the second and the third door of the garage
+        else home.desk.SetPositionAndRotation(spot.TransformPoint(new Vector3(-3f, 0f, 0f)), spot.rotation);
 
         var flow = New<GameFlow>(game, "GameFlow");
         flow.catalog = catalog; flow.hud = hud; flow.menus = menus; flow.cam = cam; flow.chase = chase; flow.menuCamera = menuCam;
@@ -163,8 +169,8 @@ public static class GameBuilder
             s.prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Cars/{id}.prefab");
             if (!s.prefab) Debug.Log("[Builder] no prefab yet for " + id);
             else if (s.prefab.GetComponent<CarController>().spec != s) throw new System.Exception($"[Builder] {id}: its prefab does not have its numbers, it would drive like a Nexia 2. Make the prefabs again (UZ > Cars > Build all car prefabs)");
-            if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = id == FirstCar ? 0 : n.price * 1000; }
-            s.manualShare = s.electric || id == "k5" ? 0f : id is "nexia1" or "tico" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
+            if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = n.price * 1000; }
+            s.manualShare = s.electric || id == "k5" ? 0f : id is "nexia1" or "tico" or "matiz" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
             if (engines.All(e => e.id != s.engineSound)) Debug.LogError($"[Builder] {id} wants the engine sound {s.engineSound}, the bank does not have it");
             EditorUtility.SetDirty(s);
             list.Add(s);
@@ -218,8 +224,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.6";
-        PlayerSettings.Android.bundleVersionCode = 9;
+        PlayerSettings.bundleVersion = "0.3.7";
+        PlayerSettings.Android.bundleVersionCode = 10;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

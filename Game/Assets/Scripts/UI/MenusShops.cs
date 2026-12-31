@@ -1,64 +1,9 @@
-using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// Buying: the gun shop, and prices on the car page (the showroom uses the same page).
+/// The page of the gun shop.
 public partial class Menus
 {
-    /// A car was bought or chosen in the showroom: GameFlow lets the player drive it away.
-    public Action<CarSpec> DroveOff;
-    /// The player leaves the showroom without a car.
-    public Action LeftShowroom;
-
-    bool showroom;
-    Text carsTitle, carPrice, carMoney;
-
-    // ------------------------------------------------------------------ cars
-    void BuildPrice(Transform t)
-    {
-        carPrice = Ui.Label(Ui.Box(t, "Price", Ui.BottomRight, new Vector2(-94, 378), new Vector2(700, 60), new Vector2(1, 0.5f)), "", 54, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
-        carMoney = Ui.Label(Ui.Box(t, "Money", Ui.TopRight, new Vector2(-80, -84), new Vector2(700, 60), new Vector2(1, 0.5f)), "", 44, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
-        BuildPlate(t);
-    }
-
-    void MarkPrice()
-    {
-        carPlate.Show(MyCars.Plate(Current));
-        bool mine = MyCars.Has(Current);
-        carPrice.text = mine ? "" : TaxiJob.Som(Current.price);
-        carMoney.text = !mine || showroom ? TaxiJob.Som(Wallet.Money) : "";
-        pick.label.text = mine ? showroom ? "HAYDASH" : "TANLASH" : "SOTIB OLISH";
-        pick.label.fontSize = mine ? 62 : 50;
-        pick.icon.sprite = Ui.Skin.Get(mine ? "check" : Wallet.Money >= Current.price ? "key" : "lock");
-    }
-
-    void PickCar()
-    {
-        if (!MyCars.Has(Current))
-        {
-            int price = Current.price;
-            if (!MyCars.Buy(Current)) { Sfx.Play2D("ui_back"); Toast.Say("Pul yetmaydi, yana " + TaxiJob.Som(price - Wallet.Money) + " kerak"); return; }
-            Sfx.Play2D("cash");
-            Toast.Say("Tabriklaymiz! " + Current.displayName + " endi sizniki");
-        }
-        Settings.CarId = Current.id;
-        if (showroom) { showroom = false; Go(Page.None); DroveOff?.Invoke(Current); return; }
-        ShowCar();
-        Go(Page.Home);
-    }
-
-    /// The door of the showroom. The world goes on, the car stands on the showroom's place (GameFlow).
-    public void ShowShowroom() { showroom = true; carsTitle.text = "AVTOSALON"; Go(Page.Cars); }
-
-    void LeaveCars()
-    {
-        if (PlateOpen) { ClosePlate(); return; }
-        if (!showroom) { Go(Page.Home); return; }
-        showroom = false; carsTitle.text = "MASHINALAR";
-        Go(Page.None); LeftShowroom?.Invoke();
-    }
-
-    // ------------------------------------------------------------------ guns
     class GunCard { public WeaponSpec gun; public Text price; public TapButton buy; }
     GunCard[] cards;
     Text gunMoney;

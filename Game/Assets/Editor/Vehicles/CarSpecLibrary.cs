@@ -16,17 +16,20 @@ using UnityEngine;
 ///   auto-data.net, ev-database.org        Zeekr 001 with two motors: 400 kW, 686 Nm, 3.8 s, 200 km/h, 2350 kg, 255/45 R21, sizes
 ///   auto-data.net, carnewschina.com       Deepal L07: electric 185 kW, 310 Nm, 6.2 s, 170 km/h, 1825 kg, Cd 0.215, 56.1 kWh; with a petrol engine that makes current
 ///                                         160 kW, 320 Nm, 7.5 s, 175 km/h, 28.4 kWh, 45 l (its weight is not published: 1790 kg is a guess); 245/45 R19, sizes
+///   auto-data.net, cars-data.com  Matiz 0.8: 52 hp, 69 Nm, 17 s, 144 km/h, 806 kg, 145/70 R13, 38 l, sizes (gear ratios: the usual set of this gearbox)
+///   auto-data.net, carnewschina.com       Deepal S07: electric 190 kW, 320 Nm, 6.7 s, 180 km/h, 1950 kg, 66.8 kWh; with a petrol engine that makes current 175 kW, 320 Nm,
+///                                         7.7 s, 180 km/h, 31.7 kWh, 45 l (1895 kg with the smaller battery, so about 1980 kg); 235/55 R19, sizes
 /// Not published, so chosen by us: centre of gravity, springs, anti-roll bars, brakes, and the gear ratios of Spark, Cobalt,
 /// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed).
 public static class CarSpecLibrary
 {
-    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h" };
+    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "matiz", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h" };
 
     /// Cars that are driven by a motor: one gear, nothing to change.
-    public static readonly string[] Electric = { "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h" };
+    public static readonly string[] Electric = { "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h" };
 
     /// Two versions of one car share the model: the second one takes the files of the first.
-    public static string ModelOf(string id) => id == "l07h" ? "l07" : id;
+    public static string ModelOf(string id) => id switch { "l07h" => "l07", "s07h" => "s07", _ => id };
 
     /// What the real car does. zeroTo = seconds to "sprint" km/h, top = km/h.
     public struct Real { public float sprint, zeroTo, top; public string source; }
@@ -43,6 +46,7 @@ public static class CarSpecLibrary
             case "onix": return new Real { sprint = 100, zeroTo = 10.9f, top = 185, source = "kun.uz, spot.uz (maker); top speed autoentusiastas.com.br for the 1.0T" };
             case "tracker": return new Real { sprint = 100, zeroTo = 9.4f, top = 185, source = "autoentusiastas.com.br" };
             case "tico": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "auto-data.net" };
+            case "matiz": return new Real { sprint = 100, zeroTo = 17.0f, top = 144, source = "auto-data.net, cars-data.com, 0.8" };
             case "damas": return new Real { sprint = 100, zeroTo = 24.5f, top = 115, source = "auto-data.net; top speed not published, maker says 100" };
             case "labo": return new Real { sprint = 100, zeroTo = 23.0f, top = 118, source = "same engine as Damas, 90 kg lighter; not published" };
             case "lacetti": return new Real { sprint = 100, zeroTo = 10.7f, top = 187, source = "auto-data.net, 1.6 16V" };
@@ -58,6 +62,8 @@ public static class CarSpecLibrary
             case "zeekr": return new Real { sprint = 100, zeroTo = 3.8f, top = 200, source = "auto-data.net, ev-database.org, two motors" };
             case "l07": return new Real { sprint = 100, zeroTo = 6.2f, top = 170, source = "auto-data.net, carnewschina.com, 185 kW" };
             case "l07h": return new Real { sprint = 100, zeroTo = 7.5f, top = 175, source = "auto-data.net, 160 kW, petrol engine only makes current" };
+            case "s07": return new Real { sprint = 100, zeroTo = 6.7f, top = 180, source = "auto-data.net, 190 kW" };
+            case "s07h": return new Real { sprint = 100, zeroTo = 7.7f, top = 180, source = "auto-data.net, 175 kW, petrol engine only makes current" };
             case "vaz2104": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "vazbook.ru" };
             default: return new Real { sprint = 60, zeroTo = 19.0f, top = 85, source = "typical 12 m city bus, limiter" };
         }
@@ -69,7 +75,7 @@ public static class CarSpecLibrary
         switch (id)
         {
             case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": return 2;
-            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": case "yuanup": case "chazor": case "han": case "zeekr": case "l07": case "l07h": return 6;
+            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": case "yuanup": case "chazor": case "han": case "zeekr": case "l07": case "l07h": case "s07": case "s07h": return 6;
             default: return 0;
         }
     }
@@ -202,6 +208,19 @@ public static class CarSpecLibrary
                 s.travel = 0.18f; s.frequencyFront = 1.30f; s.frequencyRear = 1.44f; s.damping = 0.27f; s.antiRollFront = 4500; s.antiRollRear = 1500;
                 s.maxSteer = 37; s.brakeForce = 5700; s.brakeFront = 0.73f; s.handbrakeForce = 2900;
                 s.engineSound = "i3_tiny"; s.enginePitch = 1f;
+                break;
+            case "matiz":
+                s.brand = "DEV"; s.displayName = "Kapalak"; s.blurb = "0.8, 52 ot kuchi. Shaharning eng kichik va eng epchil mashinasi.";
+                s.paints = new[] { White, Silver, Red, Blue, Green, Beige }; s.trafficShare = 0.14f;
+                s.mass = 880; s.size = new Vector3(1.495f, 1.485f, 3.495f); s.wheelbase = 2.340f; s.trackFront = 1.315f; s.trackRear = 1.280f;
+                s.cogHeight = 0.55f; s.frontWeight = 0.61f; s.dragCd = 0.36f; s.frontalArea = 1.86f;
+                s.idleRpm = 880; s.redlineRpm = 6400; s.engineInertia = 0.080f; s.engineBrake = 23;
+                s.torque = Curve(600, 40, 1200, 54, 2000, 61, 3000, 66, 4600, 69, 5400, 65, 5900, 62, 6500, 50, 7100, 22);
+                s.gears = new[] { 3.818f, 2.210f, 1.423f, 1.029f, 0.837f }; s.reverseGear = 3.583f; s.finalDrive = 4.44f;
+                s.wheelRadius = 0.268f; s.tyreWidth = 0.145f; s.grip = 0.84f;
+                s.travel = 0.18f; s.frequencyFront = 1.27f; s.frequencyRear = 1.40f; s.damping = 0.28f; s.antiRollFront = 5200; s.antiRollRear = 1800;
+                s.maxSteer = 38; s.brakeForce = 7200; s.brakeFront = 0.73f; s.handbrakeForce = 3600;
+                s.engineSound = "i3_tiny"; s.enginePitch = 1.05f;
                 break;
             case "damas":
                 s.brand = "DEV"; s.displayName = "Karvon"; s.blurb = "0.8, 38 ot kuchi, orqa yuritma. Bozorning ishchi oti."; s.efficiency = 0.92f;
@@ -388,6 +407,23 @@ public static class CarSpecLibrary
                 s.travel = 0.18f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.36f; s.antiRollFront = 11500; s.antiRollRear = 5600;
                 s.maxSteer = 36; s.brakeForce = 19400; s.brakeFront = 0.64f; s.handbrakeForce = 8600; s.abs = true;
                 s.engineSound = "ev"; s.enginePitch = range ? 0.98f : 1.02f;
+                break;
+            case "s07": case "s07h":
+                bool fed = id == "s07h";                                            // the same idea as in the L07
+                s.brand = "MOVIY"; s.displayName = fed ? "Bo‘ron Gibrid" : "Bo‘ron";
+                s.blurb = fed ? "Gibrid krossover, 238 ot kuchi, orqa yuritma. Shaharda tokda yuradi, uzoq yo‘lda benzin yordam beradi."
+                              : "Elektr krossover, 258 ot kuchi, orqa yuritma. Baland, keng va jimjit.";
+                s.paints = new[] { White, Grey, C(0x5F7F78), Black, Blue, Silver }; s.trafficShare = fed ? 0.05f : 0.03f; s.drive = DriveType.RearWheel; s.electric = true;
+                s.mass = fed ? 2055 : 2025; s.size = new Vector3(1.930f, 1.625f, 4.750f); s.wheelbase = 2.900f; s.trackFront = 1.640f; s.trackRear = 1.650f;
+                s.cogHeight = 0.56f; s.frontWeight = fed ? 0.51f : 0.48f; s.dragCd = 0.258f; s.frontalArea = 2.57f; s.efficiency = 0.97f;
+                s.idleRpm = 0; s.redlineRpm = fed ? 14500 : 16000; s.engineInertia = 0.045f; s.engineBrake = fed ? 88 : 84;
+                s.torque = fed ? Curve(0, 320, 2500, 320, 5200, 318, 6000, 278, 7000, 239, 8500, 197, 10000, 167, 12000, 139, 13400, 124, 14250, 74, 14700, 0, 16000, 0)
+                               : Curve(0, 320, 2500, 320, 5650, 318, 6500, 279, 7500, 242, 9000, 201, 10500, 173, 12000, 151, 14000, 129, 15000, 118, 15800, 74, 16250, 0, 17500, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = fed ? 11.0f : 12.2f;
+                s.wheelRadius = 0.370f; s.tyreWidth = 0.235f; s.grip = 0.94f;
+                s.travel = 0.20f; s.frequencyFront = 1.14f; s.frequencyRear = 1.25f; s.damping = 0.36f; s.antiRollFront = 14800; s.antiRollRear = 7200;
+                s.maxSteer = 36; s.brakeForce = 20700; s.brakeFront = 0.64f; s.handbrakeForce = 9200; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = fed ? 0.95f : 0.99f;
                 break;
             case "equinox":
                 s.brand = "TULPOR"; s.displayName = "Qoplon"; s.blurb = "1.5 turbo, 172 ot kuchi, to‘rt g‘ildirak yuritma. Tog‘ ham, shahar ham.";

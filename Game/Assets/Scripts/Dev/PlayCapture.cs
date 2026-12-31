@@ -19,7 +19,7 @@ using UnityEngine.Rendering.Universal;
 ///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt die caught
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   probe (how long does each part of the picture take on this computer)
-///   start (leave the menu) home cars hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
+///   start (leave the menu) home cars shop othertab mend sell yes lots buylot closesheet garage desk bay_Repair bay_CarPark dent hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
 /// "look":[right,up] turns the view by degrees, like a swipe.
 /// "to":[x,z,yaw] puts the player's car there first. "gear":2 moves the gear lever.
 /// Also logs [PLAY] lines: time, mode, position, speed, gear, rpm.
@@ -59,7 +59,7 @@ public class PlayCapture : MonoBehaviour
         DontDestroyOnLoad(c.gameObject);
         c.job = JsonUtility.FromJson<Job>(File.ReadAllText(f));
         Directory.CreateDirectory(c.job.@out);
-        if (c.job.car != "") Settings.CarId = c.job.car;
+        if (c.job.car != "") MyCars.Wish = c.job.car;
         Time.captureDeltaTime = c.job.step; EndScene.FilmStep = c.job.step;
         GameInput.Scripted = c.Feed;
         if (c.job.wav) { AudioRenderer.Start(); c.sound = new List<float>(48000 * 2 * (int)(c.job.seconds + 1f)); }
@@ -103,6 +103,16 @@ public class PlayCapture : MonoBehaviour
                 case "pause": GameInput.Touch.pause = true; break;
                 case "start": Menu.Hide(); Menu.StartPressed?.Invoke(); break;
                 case "cars": Menu.SendMessage("GoCars"); break;
+                case "shop": Menu.SendMessage("GoShop"); break;
+                case "othertab": Menu.SendMessage("GoTab"); break;               // the other half of the page with the cars
+                case "mend": Menu.SendMessage("MendCar"); break;
+                case "sell": Menu.SendMessage("AskToSell"); break;
+                case "yes": Menu.SendMessage("GoYes"); break;
+                case "lots": Menu.SendMessage("OpenLots"); break;
+                case "buylot": Menu.SendMessage("GoLot"); break;
+                case "closesheet": Menu.SendMessage("CloseSheets"); break;
+                case "garage": FindAnyObjectByType<GameFlow>().EnterGarage(); break;
+                case "desk": PlayerOnFoot.Instance.BeginOnFoot(HomeGarage.Instance.desk.position, HomeGarage.Instance.desk.eulerAngles.y + 180f); break;
                 case "settings": Menu.SendMessage("GoSettings"); break;
                 case "hero": Menu.SendMessage("GoHero"); break;
                 case "home": Menu.SendMessage("GoHome"); break;
@@ -139,7 +149,6 @@ public class PlayCapture : MonoBehaviour
                 case "unwatch": Eye.enabled = true; break;
                 case "probe": render = Probe; break;     // how long does each part of the picture take on this computer?
                 case "showroom":
-                    foreach (var c in Menu.catalog.cars) if (c.price == 0 && c.id != Game.PlayerCar?.Spec.id) c.price = 3000000;
                     FindAnyObjectByType<GameFlow>().EnterShowroom(new RoadNetwork.Poi { name = "Avtosalon", type = PoiType.CarDealer, pos = Game.Focus.position, yaw = Game.Focus.eulerAngles.y }); break;
                 case "taxistop":                         // to the place where the passenger waits or wants to go
                     var at2 = (Vector3)typeof(TaxiJob).GetField("stop", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(FindAnyObjectByType<TaxiJob>());
@@ -192,6 +201,14 @@ public class PlayCapture : MonoBehaviour
                     if (dp == null) { Debug.LogError("[PLAY] no " + s); break; }
                     PlayerOnFoot.Instance.BeginOnFoot(ShopDoors.Place(dp), dp.yaw + 180f); Debug.Log($"[PLAY] door {dp.name} {dp.pos}"); break;
                 case "door": FindAnyObjectByType<Hud>().DoorPressed?.Invoke(); Debug.Log($"[PLAY] door pressed: health {Health.Now:F0}, stars {Wanted.Stars}, money {Wallet.Money}, guns {Arsenal.Any}, held {Arsenal.Held}"); break;
+                case string s when s.StartsWith("bay_"):    // his car on the place in front of the nearest repair shop or car park (Repair, CarPark)
+                    RoadNetwork.Poi bp2 = null; float bd = 1e9f;
+                    foreach (var q in Game.Roads.pois) if (q.type.ToString() == s.Substring(4) && (q.pos - Game.Focus.position).sqrMagnitude < bd) { bd = (q.pos - Game.Focus.position).sqrMagnitude; bp2 = q; }
+                    int bay = bp2 == null ? -1 : bp2.type == PoiType.Repair ? RepairShop.Bay(Game.Roads, bp2) : -1;
+                    if (bp2 == null || Game.PlayerCar == null) { Debug.LogError("[PLAY] no " + s); break; }
+                    if (bay >= 0) Game.PlayerCar.Teleport(Game.Roads.parking[bay].pos + Vector3.up * 0.2f, Quaternion.Euler(0f, Game.Roads.parking[bay].yaw, 0f)); else Game.PlayerCar.Teleport(bp2.pos + Vector3.up * 0.2f, Quaternion.Euler(0f, bp2.yaw + 90f, 0f));
+                    Debug.Log($"[PLAY] bay of {bp2.name} {bp2.pos}: place {bay}"); break;
+                case "dent": CarDamage.Of(Game.PlayerCar)?.Damage(30f); break;
                 case "confiscate": Arsenal.Confiscate(); break;
                 case "caught": Arrest.Set(1f); break;
                 case "die": Health.Hurt(1000f); break;

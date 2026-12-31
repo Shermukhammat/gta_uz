@@ -3,8 +3,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// Turns some of the city's shops into gun shops, car showrooms and a police post and hangs a sign over their doors. The hospital
-/// exists already, it only gets its own type. Can run again and again; run it after the city was made new.
+/// Turns some of the city's shops into gun shops, car showrooms, repair shops and a police post and hangs a sign over their doors. The hospital
+/// exists already, it only gets its own type. The car parks one can buy get a point at their row of parking places.
+/// Can run again and again; run it after the city was made new.
 public static class CityPlaces
 {
     static readonly (float x, float z, PoiType type, string name)[] Wanted =
@@ -15,6 +16,18 @@ public static class CityPlaces
         (201.3f, 360.9f, PoiType.Police, "Posbonlar"),
         (-684.5f, 76.7f, PoiType.CarDealer, "Avtosalon"),         // close to the player's home, parking places in front of the door
         (800.1f, 184.2f, PoiType.CarDealer, "Avtosalon"),
+        (231.4f, 514.0f, PoiType.Repair, Repairs),
+    };
+
+    const string Repairs = "Ustaxona";
+    /// Small shops that had no name yet, each with a parking place in front of the door. yaw = where the door looks.
+    static readonly (float x, float z, float yaw)[] Free =
+    {
+        (-700.0f, 153.4f, -102f),                                 // 200 m from the player's home, on the way to the showroom
+        (-512.5f, -383.6f, 45f),
+        (324.3f, -99.7f, 172f),
+        (651.0f, -113.7f, -6f),
+        (657.9f, -445.0f, 3f),
     };
 
     public static void Prepare(RoadNetwork roads)
@@ -31,15 +44,37 @@ public static class CityPlaces
             if (best < 0) { Debug.LogError($"[Places] no shop at {w.x}, {w.z} for {w.type}"); continue; }
             roads.pois[best].type = w.type; roads.pois[best].name = w.name;
         }
+
+        var all = roads.pois.Where(p => p.type != PoiType.CarPark && !(p.type == PoiType.Repair && Free.Any(f => new Vector2(p.pos.x - f.x, p.pos.z - f.z).sqrMagnitude < 9f))).ToList();
+        foreach (var f in Free) all.Add(new RoadNetwork.Poi { name = Repairs, type = PoiType.Repair, pos = new Vector3(f.x, Height(roads, f.x, f.z), f.z), yaw = f.yaw });
+        foreach (var l in Garages.All)
+        {
+            if (l.price <= 0) continue;
+            var row = Garages.Row(roads, l);
+            if (row.Length < l.places) { Debug.LogError($"[Places] {l.name} has {row.Length} of {l.places} parking places"); continue; }
+            Vector3 mid = Vector3.zero; foreach (int i in row) mid += roads.parking[i].pos / row.Length;
+            float yaw = roads.parking[row[0]].yaw;                                                   // the noses point away from the lane
+            all.Add(new RoadNetwork.Poi { name = l.name, type = PoiType.CarPark, pos = mid - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 3.9f, yaw = yaw + 180f });
+        }
+        roads.pois = all.ToArray();
+        foreach (var p in roads.pois) if (p.type == PoiType.Repair && RepairShop.Bay(roads, p) < 0) Debug.LogError($"[Places] no parking place in front of the repair shop at {p.pos}");
         EditorUtility.SetDirty(roads);
+    }
+
+    /// The ground beside the nearest parking place: the pavement is a kerb higher.
+    static float Height(RoadNetwork roads, float x, float z)
+    {
+        float best = 1e9f, y = 0f;
+        foreach (var k in roads.parking) { float d = new Vector2(k.pos.x - x, k.pos.z - z).sqrMagnitude; if (d < best) { best = d; y = k.pos.y; } }
+        return y + 0.15f;
     }
 
     public static void Signs(RoadNetwork roads, Transform parent)
     {
         Physics.SyncTransforms();
-        foreach (var p in roads.pois.Where(p => p.type == PoiType.GunShop || p.type == PoiType.CarDealer || p.type == PoiType.Police))
+        foreach (var p in roads.pois.Where(p => p.type is PoiType.GunShop or PoiType.CarDealer or PoiType.Police or PoiType.Repair))
         {
-            string id = p.type == PoiType.GunShop ? "sign_guns" : p.type == PoiType.CarDealer ? "sign_dealer" : "sign_police", path = $"Assets/World/Signs/{id}";
+            string id = p.type switch { PoiType.GunShop => "sign_guns", PoiType.CarDealer => "sign_dealer", PoiType.Repair => "sign_repair", _ => "sign_police" }, path = $"Assets/World/Signs/{id}";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
             if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, path + ".mat"); }
             m.SetTexture("_BaseMap", PoliceBuilder.Picture(path + ".png")); m.SetColor("_BaseColor", Color.white * 0.9f); EditorUtility.SetDirty(m);

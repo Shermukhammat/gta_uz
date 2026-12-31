@@ -4,8 +4,8 @@ using UnityEngine;
 /// rest pose, so the turn of a bone is the turn from its rest direction to the wanted one, with the joint as a hinge.
 public class Limb
 {
-    readonly Transform upper, lower, end;
-    readonly Quaternion restUpper, restLower;
+    readonly Transform upper, lower, end, root;             // root = collar bone of an arm, hips of a leg
+    readonly Quaternion restUpper, restLower, restRoot;
     readonly Vector3 lowerAxis, upperRest;
     readonly float upperLength, lowerLength;
 
@@ -13,7 +13,7 @@ public class Limb
 
     public Limb(Transform upper, Transform lower, Transform end)
     {
-        this.upper = upper; this.lower = lower; this.end = end;
+        this.upper = upper; this.lower = lower; this.end = end; root = upper.parent; restRoot = root.localRotation;
         upperRest = upper.localPosition;
         Vector3 u = lower.localPosition, l = end.localPosition, hinge = Vector3.Cross(u, l);
         restUpper = Quaternion.Inverse(Quaternion.LookRotation(u, hinge));
@@ -21,8 +21,34 @@ public class Limb
         lowerAxis = l.normalized; upperLength = u.magnitude; lowerLength = l.magnitude;
     }
 
-    /// Back to where the body has it. Call before the pose of a frame when Reach was used.
-    public void Unstretch() => upper.localPosition = upperRest;
+    public float Length => upperLength + lowerLength;
+
+    /// Back to where the body has it. Call before the pose of a frame when Reach or Lean was used.
+    public void Unstretch() { upper.localPosition = upperRest; root.localRotation = restRoot; }
+
+    /// The shoulder goes along with a far hand, like everybody's does: turns the collar bone towards the target until the arm is
+    /// long enough, but at most so many degrees. Only for arms.
+    public void Lean(Vector3 target, float size, float most)
+    {
+        Vector3 from = root.position, joint = upper.position - from, to = target - from; float arm = Length * size * 0.985f;
+        if ((to - joint).sqrMagnitude <= arm * arm) return;
+        Vector3 axis = Vector3.Cross(joint, to);
+        if (axis.sqrMagnitude < 1e-10f) return;
+        axis = axis.normalized; most = Mathf.Min(most, Vector3.Angle(joint, to));
+        float low = 0f, high = most;
+        if ((to - Quaternion.AngleAxis(most, axis) * joint).sqrMagnitude < arm * arm)
+            for (int i = 0; i < 6; i++) { float mid = (low + high) * 0.5f; if ((to - Quaternion.AngleAxis(mid, axis) * joint).sqrMagnitude < arm * arm) high = mid; else low = mid; }
+        root.rotation = Quaternion.AngleAxis(high, axis) * root.rotation;
+    }
+
+    /// How far a target must come along this direction (length 1) until the arm gets there, at most so many metres.
+    public float Short(Vector3 target, Vector3 along, float most, float size)
+    {
+        Vector3 v = target - upper.position; float arm = Length * size * 0.985f, b = Vector3.Dot(v, along), c = v.sqrMagnitude - arm * arm;
+        if (c <= 0f) return 0f;
+        float d = b * b - c;                                // |v + along * x| = arm
+        return Mathf.Clamp(d < 0f ? -b : -b - Mathf.Sqrt(d), 0f, most);
+    }
 
     /// Moves the shoulder so far that the hand can get there. Only for views where nobody sees the shoulder.
     public void Reach(Vector3 target, float size)

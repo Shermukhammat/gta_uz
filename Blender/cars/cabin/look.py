@@ -19,7 +19,7 @@ for id_ in ids:
         if o.type=='MESH' and o.name not in want: bpy.data.objects.remove(o)
     old=set(bpy.data.objects)
     if new: bpy.ops.import_scene.fbx(filepath=R+id_+'_cabin.fbx')
-    body=mat(R+id_+'_albedo.png',R+id_+'_mask.png',(.05,.17,.36),0,True);cab=mat(R+'cabin_albedo.png',R+'cabin_mask.png',(.05,.17,.36),1.6);gl=bpy.data.materials.new('g');gl.use_nodes=True;n=gl.node_tree.nodes;t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.82,.84,.84,1);gl.node_tree.links.new(t.outputs[0],n['Material Output'].inputs[0])
+    body=mat(R+id_+'_albedo.png',R+id_+'_mask.png',(.05,.17,.36),0,True);pre=(id_+'_') if os.path.exists(R+id_+'_cabin_albedo.png') else '';cab=mat(R+pre+'cabin_albedo.png',R+pre+'cabin_mask.png',(.05,.17,.36),1.6);gl=bpy.data.materials.new('g');gl.use_nodes=True;n=gl.node_tree.nodes;t=n.new('ShaderNodeBsdfTransparent');t.inputs[0].default_value=(.82,.84,.84,1);gl.node_tree.links.new(t.outputs[0],n['Material Output'].inputs[0])
     for o in bpy.data.objects:
         if o.type!='MESH':continue
         c=o.name in('Interior','SteeringWheel') or o not in old and new;o.data.materials.clear();o.data.materials.append(cab if c else gl if 'Glass' in o.name else body)
@@ -28,7 +28,7 @@ for id_ in ids:
         if o.name.startswith('Needle') and J['needles'][int(o.name[6:])]['kind']=='digits':      # the figures that CabinGauges puts there, here 64
             q=J['needles'][int(o.name[6:])];h=q['size']/2;w=q['size']*.65;V=[];U=[]
             for i,c in enumerate((10,6,4)): x=(i-1.5)*w;a,b=(4+c*26)/1024,(30+c*26)/1024;V+=[(-x,0,-h),(-x,0,h),(-x-w,0,h),(-x-w,0,-h)];U+=[(b,1-44/1024),(b,1-4/1024),(a,1-4/1024),(a,1-44/1024)]
-            me=bpy.data.meshes.new('d');me.from_pydata(V,[],[(3,2,1,0),(7,6,5,4),(11,10,9,8)]);l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',[k for f in range(3) for v in(0,1,2,3) for k in U[f*4+v]]);me.color_attributes.new('Col','BYTE_COLOR','CORNER').data.foreach_set('color_srgb',[1,0,8/255,1]*12);me.materials.append(cab);o.data=me;o.matrix_world=Matrix.Translation(P(q['at']))@Matrix.Rotation(math.radians(q['tilt']),4,'X')
+            me=bpy.data.meshes.new('d');me.from_pydata(V,[],[(3,2,1,0),(7,6,5,4),(11,10,9,8)]);l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',[k for f in range(3) for v in(0,1,2,3) for k in U[f*4+v]]);me.color_attributes.new('Col','BYTE_COLOR','CORNER').data.foreach_set('color_srgb',[1,0,8/255,1]*12);me.materials.append(mat(R+'cabin_albedo.png',R+'cabin_mask.png',(1,1,1),1.6));o.data=me;o.matrix_world=Matrix.Translation(P(q['at']))@Matrix.Rotation(math.radians(q['tilt']),4,'X')
         elif o.name.startswith('Needle'): q=J['needles'][int(o.name[6:])];o.matrix_world=Matrix.Translation(P(q['at']))@Matrix.Rotation(math.radians(q['tilt']),4,'X')@Matrix.Rotation(math.radians(q['zero']+(q['full']-q['zero'])*.3),4,'Y')@o.matrix_world.to_3x3().to_4x4()
     s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.samples=10 if big else 7;s.cycles.use_denoising=True;s.cycles.max_bounces=4;s.render.resolution_x=W;s.render.resolution_y=H;s.view_settings.view_transform='Standard'
     bpy.ops.mesh.primitive_plane_add(size=400);p=bpy.context.object;pm=bpy.data.materials.new('p');pm.use_nodes=True;pm.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.16,.16,.165,1);p.data.materials.append(pm)

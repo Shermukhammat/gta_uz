@@ -79,7 +79,7 @@ namespace UnityEngine
     {
         public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public float this[int i] { get => i == 0 ? x : i == 1 ? y : i == 2 ? z : w; set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else w = value; } }
-        public static Vector4 zero => default; public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0);
+        public static Vector4 zero => default; public static Vector4 one => new Vector4(1, 1, 1, 1); public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0); public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
     }
     public struct Vector2Int { public int x, y; public Vector2Int(int x, int y) { this.x = x; this.y = y; } }
 
@@ -163,7 +163,8 @@ namespace UnityEngine
     public struct Color
     {
         public float r, g, b, a; public Color(float r, float g, float b, float a = 1f) { this.r = r; this.g = g; this.b = b; this.a = a; }
-        public static Color white => new Color(1, 1, 1); public static Color black => new Color(0, 0, 0); public static Color clear => new Color(0, 0, 0, 0);
+        public static Color white => new Color(1, 1, 1); public static Color black => new Color(0, 0, 0); public static Color clear => new Color(0, 0, 0, 0); public static Color red => new Color(1, 0, 0); public static Color blue => new Color(0, 0, 1);
+        static bool Near(float a, float b) => Math.Abs(a - b) < 1e-5f; public static bool operator ==(Color a, Color b) => Near(a.r, b.r) && Near(a.g, b.g) && Near(a.b, b.b) && Near(a.a, b.a); public static bool operator !=(Color a, Color b) => !(a == b);
         public static Color operator *(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a * k); public static Color Lerp(Color a, Color b, float t) { t = Mathf.Clamp01(t); return new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
     }
     public struct Color32 { public byte r, g, b, a; public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; } }

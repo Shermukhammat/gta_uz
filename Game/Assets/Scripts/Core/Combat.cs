@@ -114,5 +114,11 @@ public static class Wallet
     public static bool Pay(long som) { if (Money < som) return false; Money -= som; return true; }
     /// 1500000 as people write it: "1 500 000 so‘m".
     public static string Som(long v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " so‘m";
+    /// For buttons: "90 ming", "12,73 mln", "1,05 mlrd". What does not fit into two figures is left out.
+    public static string Short(long v)
+    {
+        string In(long unit) => (v / (unit / 100) / 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture).Replace('.', ',');
+        return v >= 1000000000 ? In(1000000000) + " mlrd" : v >= 1000000 ? In(1000000) + " mln" : v >= 1000 ? In(1000) + " ming" : v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Changed = null; money = -1; }
 }

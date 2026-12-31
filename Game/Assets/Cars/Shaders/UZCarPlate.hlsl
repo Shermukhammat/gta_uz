@@ -35,6 +35,10 @@ half3 CarPlate(float2 uv, float2 dx, float2 dy)
             dx *= size; dy *= size;
         }
     }
-    return SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, float2(to.x, 1024.0 - to.y) / 1024.0, dx, dy).rgb;
+    // The level of the picture is worked out here. Given the gradient, some drivers still measure the jump from one figure to the next and draw a dark line there.
+    float2 px = dx * 1024.0, py = dy * 1024.0;
+    float area = abs(px.x * py.y - px.y * py.x), wide = max(dot(px, px), dot(py, py));
+    float level = 0.5 * max(log2(max(area, 1e-5)), log2(max(wide, 1e-5)) - 2.0);                        // seen from the side: at most one level sharper than its long way asks for
+    return SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(to.x, 1024.0 - to.y) / 1024.0, max(level, 0.0)).rgb;
 }
 #endif

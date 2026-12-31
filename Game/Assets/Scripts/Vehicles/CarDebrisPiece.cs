@@ -83,14 +83,15 @@ public class CarDebrisPiece : MonoBehaviour
     void Balance()
     {
         Vector3 axle = transform.right, v = Body.linearVelocity, way = Vector3.Cross(axle, Vector3.up);                  // where it rolls
-        float turning = Mathf.Abs(Vector3.Dot(Body.angularVelocity, axle)) * Wheel.y, much = Mathf.Clamp01((turning - 1.6f) / 3.5f);
+        float turn = Vector3.Dot(Body.angularVelocity, axle), turning = Mathf.Abs(turn) * Wheel.y, much = Mathf.Clamp01((turning - 1.6f) / 3.5f);
         if (way.sqrMagnitude < 0.25f) return;                                                                            // it lies
         way.Normalize(); v.y = 0f;
         if (v.sqrMagnitude > 0.25f) Body.AddForce(v.normalized * -Drag, ForceMode.Acceleration);
-        if (much < 0.1f && Face != 0f) Body.AddTorque(way * (Face * 7f), ForceMode.Acceleration);
-        if (much <= 0f || v.sqrMagnitude < 1f) return;
-        float lean = Mathf.Asin(Mathf.Clamp(axle.y, -1f, 1f)), leans = Vector3.Dot(Body.angularVelocity, way);
-        Body.AddTorque(way * (much * (-lean * 55f - leans * 9f)) - Vector3.up * (much * lean * 2.5f * Mathf.Sign(Vector3.Dot(Body.angularVelocity, axle))), ForceMode.Acceleration);
+        if (much < 0.1f && Face != 0f) Body.AddTorque(way * (Face * 14f), ForceMode.Acceleration);
+        if (turning < 0.3f) return;
+        // The slower it gets the more it leans to its inner side, so that is the side it falls on (tried with 400 falls of three sizes).
+        float lean = Mathf.Asin(Mathf.Clamp(axle.y, -1f, 1f)), leans = Vector3.Dot(Body.angularVelocity, way), want = Face * (1f - much) * 0.45f;
+        Body.AddTorque(way * (Mathf.Max(much, 0.35f) * ((want - lean) * 55f - leans * 9f)) - Vector3.up * (much * lean * 2.5f * Mathf.Sign(turn)), ForceMode.Acceleration);
     }
 
     /// Gives back what it looks like and rests in the pool.

@@ -96,7 +96,7 @@ public class GunTests
                         Vector3 dir = Quaternion.Euler(-up, yaw, 0f) * Vector3.forward, target = new Vector3(0f, 1.45f, 0f) + dir * 12f;
                         s.Aim(w, target);
                         var m = s.hold.Model; float size = s.person.scale;
-                        float l = Vector3.Distance(GunBody.LeftPalm(s.person), m.leftHand.position), r = Vector3.Distance(GunBody.RightPalm(s.person), m.transform.position);
+                        float l = GunBody.LeftOff(s.person, m), r = Vector3.Distance(GunBody.RightPalm(s.person), m.transform.position);
                         if (l > worstL) { worstL = l; where = $"{who} up {up} yaw {yaw}"; }
                         worstR = Mathf.Max(worstR, r / size); worstAim = Mathf.Max(worstAim, Vector3.Angle(m.transform.forward, target - m.muzzle.position));
                     }

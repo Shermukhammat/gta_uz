@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
-/// Runs the game: start menu in the living city, the chosen car, driving, walking, pause and rescue.
+/// Runs the game: start menu in the living city, the cars on the page of the garage and the showroom, driving, walking, pause and rescue.
 public class GameFlow : MonoBehaviour
 {
     public CarCatalog catalog;
@@ -19,10 +19,12 @@ public class GameFlow : MonoBehaviour
     public Downfall downfall;
     public WeaponSpec[] guns = new WeaponSpec[0];      // in the order of the shop
 
-    Transform heroStand, stand;               // stand = where the car in the menu or in the showroom stands
-    RoadNetwork.Poi showroom;                 // the showroom the player is in, else null
+    Transform heroStand, stage, stand;        // stand = where the car of the page stands: menuSpot, or the stage in front of a showroom
     readonly PlayerDriver driver = new PlayerDriver();
-    ICar car;                                 // the player's own car
+    ICar car;                                 // the car on the page
+    OwnCar shown;                             // which one of his that is, null = a new one
+    ICar came; OwnCar cameOwn;                // the car he sat in when he opened the page in the city
+    Vector3 backAt; float backYaw;            // where he stands again when he had none
     float helpless;
 
     void Start()
@@ -34,7 +36,11 @@ public class GameFlow : MonoBehaviour
         player.SetHero(Settings.Hero);
         player.MakeDriver = () => { driver.Rest(); return driver; };
         player.chaseCamera = chase;
-        menus.CarPreview = ShowCar;
+        menus.OwnPreview = ShowOwn;
+        menus.NewPreview = ShowNew;
+        menus.Bought = o => { home.Take(o, car); shown = o; };
+        menus.DroveOff = DriveOff;
+        menus.LeftCars = LeaveCars;
         menus.StartPressed = StartGame;
         menus.ToMenuPressed = ToMenu;
         menus.HeroPreview = ShowHero;
@@ -45,11 +51,9 @@ public class GameFlow : MonoBehaviour
         hud.TaxiPressed = taxi.Toggle;
         taxi.Show = hud.ShowJob;
         taxi.Changed = hud.TaxiOn;
-        menus.DroveOff = _ => { showroom = null; StartGame(); };
-        menus.LeftShowroom = LeaveShowroom;
-        if (doors) doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else EnterShowroom(p); };
+        if (doors) doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else EnterShowroom(p); };
         if (downfall) downfall.Before = () => { taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
-        if (home) home.Rested = () => { Health.Restore(); hud.Blink(); Toast.Say("Dam oldingiz. O‘yin saqlandi"); };
+        home.Rested = () => { Health.Restore(); hud.Blink(); Toast.Say("Dam oldingiz. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;
         Settings.Changed += ApplySettings;
@@ -80,28 +84,47 @@ public class GameFlow : MonoBehaviour
         if (!CarPapers.Of(c).mine) Toast.Say(c.Spec.displayName);
     }
 
-    // ------------------------------------------------------------------ menu
-    void ShowCar(CarSpec spec, int paint)
+    // ------------------------------------------------------------------ the car on the page
+    /// One of his cars. It comes from its place in the garage and goes back there when he looks at another one.
+    void ShowOwn(OwnCar o)
     {
-        if (car as Object == null || car.Spec != spec)
-        {
-            RemoveCar();
-            Vector3 p = stand.position;
-            if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(p, showroom == null ? 9f : 3f);
-            car = Instantiate(spec.prefab, p, stand.rotation).GetComponent<ICar>();
-            car.transform.name = "PlayerCar " + spec.id;
-            car.Teleport(p, stand.rotation);
-        }
-        var papers = CarPapers.Of(car);
-        papers.mine = true;
-        string number = MyCars.Plate(spec);
-        if (CarLook.Of(car) is CarLook look && look && look.Number != number && !Plates.Taken(number)) look.Set(number);      // taken: the same car also stands in the garage
-        if (spec.paints.Length > 0 && car.Rig) car.Rig.SetPaint(spec.paints[Mathf.Clamp(paint, 0, spec.paints.Length - 1)]);
-        if (!menus.OnHeroPage) menuCamera.target = car.transform;
-        menuCamera.distance = 3.6f + spec.size.z * 0.62f;
-        if (Game.Mode == PlayerMode.Menu) Game.ShowMenu(car.transform);
+        if (o == null) return;
+        if (shown != o || !car.Alive()) { ClearStand(); car = home.Bring(o, stand.position, stand.rotation); shown = o; }
+        Look();
     }
 
+    /// A new car of the shop.
+    void ShowNew(CarSpec spec, Color paint, string number)
+    {
+        if (shown != null || !car.Alive() || car.Spec != spec)
+        {
+            ClearStand();
+            car = Instantiate(spec.prefab, stand.position, stand.rotation).GetComponent<ICar>();
+            car.transform.name = "New " + spec.id;
+            car.Teleport(stand.position, stand.rotation);
+            CarPapers.Of(car).mine = true;
+        }
+        if (car.Rig) car.Rig.SetPaint(paint);
+        var look = CarLook.Of(car);
+        if (look && look.Number != number) look.Set(number);
+        Look();
+    }
+
+    void Look()
+    {
+        if (!car.Alive()) return;
+        if (!menus.OnHeroPage) menuCamera.target = car.transform;
+        menuCamera.distance = 3.6f + car.Spec.size.z * 0.62f;
+    }
+
+    void ClearStand()
+    {
+        if (shown != null) home.SendHome(shown);
+        else if (car.Alive()) Destroy(car.transform.gameObject);
+        car = null; shown = null;
+    }
+
+    // ------------------------------------------------------------------ menu
     /// Hero page of the menu: the person stands beside the car. -1 = back to the car.
     void ShowHero(int i)
     {
@@ -115,46 +138,63 @@ public class GameFlow : MonoBehaviour
         menuCamera.angle = 180f;
     }
 
-    void RemoveCar()
-    {
-        if (car as Object != null)
-        {
-            if (CarRegistry.Kept.Contains(car)) car.Driver = null;          // it lives in the garage now
-            else Destroy(car.transform.gameObject);
-        }
-        car = null;
-    }
-
     void ToMenu()
     {
         taxi.End(null);
-        player.Hide();
+        LeaveCar();
         Radar.Gps.Clear();
-        RemoveCar();
-        stand = menuSpot; showroom = null;
+        ClearStand(); came = null; cameOwn = null;
+        stand = menuSpot;
         Wanted.Set(0); Health.Restore();
-        if (home) home.Refresh();
-        ShowCar(menus.Current, Settings.PaintOf(menus.Current.id));
-        chase.Release();
-        menuCamera.enabled = true;
-        Game.ShowMenu(car.transform);
+        if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(menuSpot.position, 9f, true);
+        home.Refresh(menuSpot.position);
+        OpenPage();
         menus.ShowHome();
     }
 
-    // ------------------------------------------------------------------ showroom
-    /// The door of the showroom: the car page of the menu, with the car on the showroom's own place.
-    public void EnterShowroom(RoadNetwork.Poi p)
+    /// He is out of sight. His own car waits where it stands, one from the street belongs to the city again.
+    ICar LeaveCar()
     {
-        showroom = p;
-        if (stand == menuSpot) stand = new GameObject("ShowroomStand").transform;
-        stand.SetPositionAndRotation(Spot(p, out float yaw), Quaternion.Euler(0f, yaw, 0f));
+        var c = Game.Mode == PlayerMode.Driving ? Game.PlayerCar : null;
         player.Hide();
-        car = null;                                    // the car he came with stays outside
+        if (c.Alive() && home.Own(c) == null && TrafficManager.Instance) TrafficManager.Instance.Adopt(c);
+        return c;
+    }
+
+    void OpenPage()
+    {
         chase.Release();
         menuCamera.enabled = true;
         Game.ShowMenu(stand);
-        hud.Blink();
+    }
+
+    // ------------------------------------------------------------------ garage and showroom
+    /// The desk in his garage: his cars come to the yard in front of the house, one after the other.
+    public void EnterGarage()
+    {
+        var d = home.desk ? home.desk : menuSpot;
+        Enter(menuSpot.position, menuSpot.rotation, 5f, d.position, d.eulerAngles.y);
+        menus.ShowGarage(cameOwn);
+    }
+
+    /// The door of the showroom: the same page, with new cars on the showroom's own place.
+    public void EnterShowroom(RoadNetwork.Poi p)
+    {
+        Vector3 at = Spot(p, out float yaw);
+        Enter(at, Quaternion.Euler(0f, yaw, 0f), 3f, p.pos, p.yaw);
         menus.ShowShowroom();
+    }
+
+    void Enter(Vector3 p, Quaternion q, float radius, Vector3 back, float yaw)
+    {
+        taxi.End(null);
+        came = LeaveCar(); cameOwn = home.Own(came); backAt = back; backYaw = yaw;
+        if (!stage) stage = new GameObject("Stage").transform;
+        stage.SetPositionAndRotation(p, q);
+        stand = stage;
+        home.Stage(p, radius);
+        OpenPage();
+        hud.Blink();
     }
 
     /// The free place in front of the showroom: the nearest parking place, else beside the street door.
@@ -170,30 +210,38 @@ public class GameFlow : MonoBehaviour
         return best;
     }
 
-    void LeaveShowroom()
+    /// Out of the page and on with what he did before, in the car he came with if it is still his.
+    void LeaveCars()
     {
-        var p = showroom; showroom = null;
-        RemoveCar();
+        ClearStand();
+        home.PutBack(null);
         menuCamera.enabled = false;
-        player.BeginOnFoot(p.pos, p.yaw);
+        var c = cameOwn != null ? home.Of(cameOwn) : came;
+        came = null; cameOwn = null;
+        if (c.Alive()) Drive(c); else player.BeginOnFoot(backAt, backYaw);
         hud.Blink();
     }
 
     // ------------------------------------------------------------------ play
-    void StartGame()
+    /// He gets into this car of his on the page and drives away with it.
+    void DriveOff(OwnCar o)
     {
+        ShowOwn(o);
+        var c = car; car = null; shown = null; came = null; cameOwn = null;
+        home.PutBack(c);
         menuCamera.enabled = false;
-        if (!MyCars.Has(car.Spec)) ShowCar(FirstOwned(), 0);        // looked at a car he does not own yet
-        player.BeginInCar(car);
-        chase.Follow(car.transform, false);
-        Toast.Say(PlayerPrefs.GetInt("been_here", 0) == 0 ? "Toshkentga xush kelibsiz! Garajingizga 3 ta mashina sig‘adi" : "Toshkentga xush kelibsiz!");
-        PlayerPrefs.SetInt("been_here", 1);
+        Drive(c);
+        hud.Blink();
     }
 
-    CarSpec FirstOwned()
+    void Drive(ICar c) { player.BeginInCar(c); chase.Follow(c.transform, false); }
+
+    void StartGame()
     {
-        foreach (var c in catalog.cars) if (c && c.prefab && c.playable && MyCars.Has(c)) return c;
-        return catalog.cars[0];
+        DriveOff(MyCars.Now);
+        bool first = PlayerPrefs.GetInt("been_here", 0) == 0;
+        Toast.Say(first ? $"Toshkentga xush kelibsiz! Garajingizga {MyCars.Places} ta mashina sig‘adi" : "Toshkentga xush kelibsiz!");
+        PlayerPrefs.SetInt("been_here", 1);
     }
 
     void Update()

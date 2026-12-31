@@ -25,8 +25,8 @@ public class GunLegs
         }
     }
 
-    /// weight = how far the gun is up, turn = degrees from the hips to the real way, moving 0..1.
-    public void Step(float weight, float turn, float moving, float stance, float dt)
+    /// weight = how far the gun is up, turn = degrees from the hips to the real way, moving 0..1, twist = degrees the hips turn while he stands.
+    public void Step(float weight, float turn, float moving, float stance, float twist, float dt)
     {
         if (leg[1] == null || weight <= 0.01f) { stand = 0f; return; }
         float want = weight * (1f - moving) * stance;
@@ -43,7 +43,7 @@ public class GunLegs
         l += new Vector3(-0.015f, 0f, 0.13f) * (stand * size); r += new Vector3(0.035f, 0f, -0.15f) * (stand * size);
         l.y += Mathf.Sin(stand * Mathf.PI) * lift * 0.035f; r.y += Mathf.Sin(stand * Mathf.PI) * lift * 0.02f;
         rt = Quaternion.AngleAxis(26f * stand, Vector3.up) * rt;
-        hips.position -= Vector3.up * (0.028f * stand * size);
+        hips.position -= Vector3.up * (0.028f * stand * size); hips.rotation = Quaternion.AngleAxis(twist * stand, Vector3.up) * hips.rotation;
         leg[0].Solve(origin + facing * l, lt, lp, 1f, size, 0f);
         leg[1].Solve(origin + facing * r, rt, rp, 1f, size, 0f);
     }

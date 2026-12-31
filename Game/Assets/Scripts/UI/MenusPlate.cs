@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// The number plate on the car page: free to choose while the car is not bought yet, later a new one costs money (Plates.Price).
+/// The number plate on the page with the cars: free to choose for a new car, later a new one costs money (Plates.Price).
 public partial class Menus
 {
     /// The number as it looks on the car.
@@ -72,13 +72,13 @@ public partial class Menus
     }
 
     bool PlateOpen => platePage && platePage.activeSelf;
+    string PlateNow => shop ? fresh : mine.plate;
 
     void OpenPlate()
     {
-        if (!Current) return;
         platePage.SetActive(true);
         platePage.transform.SetAsLastSibling();
-        wanted = MyCars.Plate(Current);
+        wanted = PlateNow;
         plateField.SetTextWithoutNotify(wanted);
         MarkPlate();
     }
@@ -87,25 +87,23 @@ public partial class Menus
 
     void MarkPlate()
     {
-        string old = MyCars.Plate(Current);
-        bool good = Plates.Valid(wanted), same = wanted == old, used = good && !same && Plates.Taken(wanted), free = !MyCars.Has(Current);
+        bool good = Plates.Valid(wanted), same = wanted == PlateNow, used = good && !same && Plates.Taken(wanted), free = shop;
         newPlate.Show(good ? wanted : "");
         int cost = free ? 0 : Plates.Price(wanted);
         plateHint.text = !good ? "Masalan: 01A777AA yoki 01777AAA" : used ? "Bu raqam band, boshqasini tanlang" : free ? "Mashina olguncha raqam tanlash bepul" : same ? "Bu hozirgi raqamingiz" : "Chiroyli raqam qimmatroq";
         plateHint.color = used || !good ? Ui.Red : Ui.Dim;
-        plateCost.text = !good || used || same ? "" : free ? "BEPUL" : TaxiJob.Som(cost);
+        plateCost.text = !good || used || same ? "" : free ? "BEPUL" : Wallet.Som(cost);
         plateTake.label.text = free || same ? "SAQLASH" : "TO‘LASH";
         plateTake.icon.sprite = Ui.Skin.Get(good && !used && Wallet.Money >= cost ? "check" : "lock");
     }
 
     void TakePlate()
     {
-        string old = MyCars.Plate(Current);
-        if (wanted == old) { ClosePlate(); return; }
+        if (wanted == PlateNow) { ClosePlate(); return; }
         if (!Plates.Valid(wanted) || Plates.Taken(wanted)) { Sfx.Play2D("ui_back"); MarkPlate(); return; }
-        int cost = MyCars.Has(Current) ? Plates.Price(wanted) : 0;
-        if (cost > 0 && !Wallet.Pay(cost)) { Sfx.Play2D("ui_back"); Toast.Say("Pul yetmaydi, yana " + TaxiJob.Som(cost - Wallet.Money) + " kerak"); return; }
-        MyCars.SetPlate(Current, wanted);
+        int cost = shop ? 0 : Plates.Price(wanted);
+        if (cost > 0 && !Wallet.Pay(cost)) { Poor(cost); return; }
+        if (shop) fresh = wanted; else MyCars.SetPlate(mine, wanted);
         Sfx.Play2D(cost > 0 ? "cash" : "ui_ok");
         Toast.Say("Yangi raqam: " + Plates.Pretty(wanted));
         ClosePlate();

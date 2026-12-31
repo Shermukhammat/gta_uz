@@ -5,18 +5,18 @@ import sys,math
 from PIL import Image,ImageDraw,ImageFont,ImageFilter,ImageChops
 S=4
 # palette cells of 24 px in the bottom row: number -> colour, metal, glow, smoothness
-CELLS={27:((74,75,79),0,0,.26),28:((104,105,108),0,0,.30),29:((150,150,147),0,0,.28),30:((186,184,178),0,0,.05),31:((56,58,64),0,0,.05),32:((116,118,124),0,0,.05),
+CELLS={42:((84,122,124),0,0,.05),27:((74,75,79),0,0,.26),28:((104,105,108),0,0,.30),29:((150,150,147),0,0,.28),30:((186,184,178),0,0,.05),31:((56,58,64),0,0,.05),32:((116,118,124),0,0,.05),
  33:((190,193,197),.22,0,.55),34:((50,50,53),0,0,.02),35:((128,126,120),0,0,.10),36:((12,12,14),0,0,.92),37:((255,92,30),0,1,.3),38:((168,160,146),0,0,.10),39:((92,30,34),0,0,.12),40:((214,216,220),.75,0,.86),41:((36,37,40),0,0,.40)}
 # pictures: name -> box in the atlas (x0,y0,x1,y1)
 BOX=dict(wood=(270,522,474,556),wood_oak=(936,464,1020,556),radio_o1=(4,484,232,554),clima_o1=(4,560,232,642),dial_spark=(612,564,804,756),lcd_spark=(812,564,956,664),gate=(964,564,1020,692),dials_n2=(2,772,432,922),radio_spark=(440,772,668,908),clima_spark=(440,914,668,984),
  radio_n2=(676,772,904,842),clima_n2=(676,848,904,930),vent=(912,772,1020,856),vent_round=(936,4,1020,88),speaker=(936,94,1020,178),windows=(936,184,1020,226),mirror=(2,928,178,976),
  clus_tracker=(480,184,928,368),screen_map=(268,560,592,752),digits=(4,4,290,44),clus_cobalt=(4,48,424,190),clus_gentra=(4,194,444,338),clus_nexia1=(4,342,444,476),clus_modern=(478,4,930,154),clus_damas=(480,372,700,482),radio_2din=(704,372,932,490),radio_n1=(480,494,708,550),clima_slide=(712,494,932,550),
- seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),seat_n2=(204,664,264,760),air_n2=(676,935,836,997),audio_n2=(840,935,948,997),hazard=(956,937,982,959),wheel_mark=(936,392,1000,456))
+ seat=(2,664,98,760),seat2=(104,664,200,760),clock=(188,932,268,962),airbag=(276,932,346,954),lights=(812,672,956,756),pedal=(936,232,976,292),grain=(936,300,1020,384),seat_n2=(204,664,264,760),air_n2=(676,935,836,997),audio_n2=(840,935,948,997),hazard=(956,937,982,959),wheel_mark=(936,392,1000,456),seat_t=(908,860,972,924),seat_mz=(974,860,1020,924))
 W=(238,240,242)
 def main(A):
     M=A+'/Cars/Models/';al=Image.open(M+'cabin_albedo.png').convert('RGB');ma=Image.open(M+'cabin_mask.png').convert('RGBA');F=A+'/UI/Fonts/BarlowCondensed-'
     font=lambda px,w='SemiBold':ImageFont.truetype(F+w+'.ttf',int(px*S))
-    for k,(c,m,g,s) in CELLS.items(): b=(k*24,1000,k*24+24,1024);al.paste(c,b);ma.paste((0,int(m*255),int(g*255),int(s*255)),b)
+    for k,(c,m,g,s) in CELLS.items(): b=(k*24,1000,min(k*24+24,1024),1024);al.paste(c,b);ma.paste((0,int(m*255),int(g*255),int(s*255)),b)
     class Pic:
         """albedo, metal, glow and smoothness of one picture, drawn 4 times larger; coordinates in atlas pixels from its corner"""
         def __init__(s,name,bg=(14,14,16),smooth=.5,metal=0):
@@ -209,6 +209,17 @@ def main(A):
         else:
             for i in range(13):p.rect(i*8,0,i*8+3,96,l1);p.rect(i*8+4.6,0,i*8+5.6,96,l2)
         p.a=ImageChops.overlay(p.a,Image.merge('RGB',(im,im,im)));p.save()
+    p=Pic('seat_t',(112,109,113),.05);rs=__import__('numpy').random.default_rng(7)           # Tico made in Asaka: grey cloth with small light, rose and blue flecks
+    for i in range(16):p.rect(0,i*4+3,64,i*4+3.7,(92,89,94))
+    for i in range(150):
+        x,y=rs.uniform(0,64,2);l=rs.uniform(1.6,4.2);p.line([(x,y),(x+l,y+rs.uniform(-1.2,1.2))],[(176,170,170),(158,128,136),(116,124,150),(70,68,74)][rs.integers(4)],.8)
+    p.a=ImageChops.overlay(p.a,Image.merge('RGB',(im,im,im)).resize(p.a.size));p.save()
+    p=Pic('seat_mz',(66,68,78),.05);rs=__import__('numpy').random.default_rng(11)          # Matiz: dark grey blue cloth, thin dark curves, small green and orange flecks
+    for i in range(26):
+        x,y=rs.uniform(0,46),rs.uniform(0,64);a=rs.uniform(0,360);r=rs.uniform(8,22);p.on(lambda d,f:d.arc(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),a,a+rs.uniform(50,110),fill=f,width=int(.8*S)),[(34,36,44),(112,116,130)][i%2])
+    for i in range(16):
+        x,y=rs.uniform(1,44),rs.uniform(1,62);p.line([(x,y),(x+1.8,y+1.2)],[(60,190,150),(226,140,70),(110,110,220)][i%3],1.5)
+    p.a=ImageChops.overlay(p.a,Image.merge('RGB',(im,im,im)).resize(p.a.size));p.save()
     # ---- Legenda 1 after photos: speedometer in the middle, temperature on the left, fuel on the right; heater with three knobs; cassette radio
     p=Pic('clus_nexia1',(24,22,21),.5);g=(236,236,230);arc=lambda x,y,r,a,b,c,w:p.on(lambda d,f:d.arc(((x-r)*S,(y-r)*S,(x+r)*S,(y+r)*S),a-90,b-90,fill=f,width=int(w*S)),c,.7)
     p.rect(8,14,134,112,(17,16,16),24);p.rect(306,14,432,112,(17,16,16),24);p.disc(220,84,82,(17,16,16));p.rect(138,112,302,134,(24,22,21));p.rect(8,114,432,130,(15,14,14),6)
@@ -255,4 +266,5 @@ def main(A):
     for q in(1,-1):p.poly([(32+q*2,48),(32+q*20,20),(32+q*2,33)],(200,203,208),metal=1,smooth=.9);p.poly([(32+q*2,28),(32+q*20,17),(32+q*2,16)],(200,203,208),metal=1,smooth=.9)
     p.save()
     al.save(M+'cabin_albedo.png');ma.save(M+'cabin_mask.png')
+BOX['ev']=(166,62,410,176);BOX['map_in']=(278,570,582,746)          # parts of pictures above, for the screens of electric cars
 if __name__=='__main__': main(sys.argv[1])

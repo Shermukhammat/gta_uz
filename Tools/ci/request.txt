@@ -1,2 +1,2 @@
-cars scene apk | play test shots ends town
-0.3.6: the new cars drive with their own numbers, Deepal L07 electric and hybrid, police cars change lanes, hospital, pharmacy, kiosk and police station do something
+cars scene apk | play test shots garage ends town
+0.3.7: owned cars with saved damage, garage page with sell and repair, repair shops, car parks, S07, Malibu 1, Matiz, new Tico hood, cleaner plates, both hands on the long guns

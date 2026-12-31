@@ -194,7 +194,7 @@ public class CarPiecesTests
     {
         using (var b = Bench(id))
         {
-            var d = On(b); CarDebris.Sweep(); float v = 34f; b.SetSpeed(v * 3.6f); b.Step(); Vector3 rest = b.car.Rig.WheelRest(1); var box = b.car.Rig.bounds;
+            Random.InitState(7); var d = On(b); CarDebris.Sweep(); float v = 34f; b.SetSpeed(v * 3.6f); b.Step(); Vector3 rest = b.car.Rig.WheelRest(1); var box = b.car.Rig.bounds;
             d.Hit(new CarImpact { point = b.car.transform.TransformPoint(new Vector3(box.max.x, rest.y, rest.z + 0.1f)), normal = b.car.transform.TransformDirection(new Vector3(-0.8f, 0f, -0.6f)), impulse = b.car.Body.mass * v, speed = v });
             Assert.AreEqual(1 << 1, b.car.WheelsOff, "the front right wheel, and only that one");
             var wheel = CarDebris.All.Single(p => p.Wheel != Vector2.zero);

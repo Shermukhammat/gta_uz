@@ -250,8 +250,12 @@ public class CarDamage : MonoBehaviour
         Damage(amount, transform.InverseTransformPoint(at).z > Box.max.z - 1.3f ? amount * 1.4f : amount * 0.3f);
     }
 
+    /// Goes up with everything that happens to the car: tells the garage that there is something new to save.
+    public int Changes { get; private set; }
+
     void Changed()
     {
+        Changes++;
         car.Weak = Mathf.Clamp01((SmokeAt - Mathf.Min(Engine, Burning ? 0f : 100f)) / (SmokeAt - FireAt));
         bool on = Exploded || Burning || Engine < SmokeAt || Steam > 0f;
         if (on && isActiveAndEnabled) { if (!Active.Contains(this)) Active.Add(this); CrashEffects.Wake(); }

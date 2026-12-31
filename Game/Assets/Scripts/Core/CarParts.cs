@@ -35,5 +35,7 @@ public class DamageSheet
     public Vector4 dead, crack;
     public Vector4[] dents;                  // place and radius
     public Vector3[] pushes;                 // where to and how deep
-    public bool Clean => health >= 99.5f && engine >= 99.5f && glass == 0 && bags == 0 && wheels == 0 && (dents == null || dents.Length == 0) && (stress == null || Array.TrueForAll(stress, s => s < 0.5f));
+    /// Nothing that anybody could see or feel.
+    public bool Clean => health >= 99.5f && engine >= 99.5f && glass == 0 && bags == 0 && wheels == 0 && fold < 0.02f && crack.w <= 0f && dead.x + dead.y + dead.z + dead.w < 0.5f
+                      && (dents == null || dents.Length == 0) && (stress == null || Array.TrueForAll(stress, s => s < 0.5f)) && (bent == null || Array.TrueForAll(bent, b => Mathf.Abs(b) <= 1f));
 }

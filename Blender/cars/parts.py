@@ -31,7 +31,8 @@ CAR=dict(
  damas=dict(boot=(.62,.80,.95,1.08),back=(.40,.47),front=(.40,.47,.66),hood=False,zones=[(REST,(0,1.3,0),(.53,3,3),(DOORR,)),(REST,(0,0,-9),(9,9,9),(FRONT,BACK,BOOT)),(FRONT,(0,.30,1.495),(1,.715,9),(REST,)),(BACK,(0,.30,-9),(1,.527,-1.52),(REST,)),(BACK,(.56,.30,-9),(1,.668,-1.485),(REST,)),(BOOT,(0,.525,-9),(.552,1.80,-1.38),(REST,)),(BOOT,(0,1.03,-9),(.606,1.80,-1.38),(REST,)),(FRONT,(0,.38,1.495),(1,.70,9),(REST,),True),(BACK,(0,.38,-9),(1,.52,-1.5),(REST,),True)],more=[(FRONT,'side',.55,1.40),(FRONT,'side',.45,1.32),(FRONT,'side',.66,1.35),(REST,'front',.0,1.0),(REST,'front',.3,1.05),(REST,'front',.2,.8),(REST,'side',.6,-.9),(REST,'side',.64,1.15),(REST,'side',.9,1.45),(BACK,'rear',.62,.60),(BACK,'side',.60,-1.72),(BACK,'side',.45,-1.72),(BOOT,'rear',.45,1.12),(BOOT,'rear',.52,.68),(REST,'side',.9,-1.6),(REST,'side',1.3,-1.6)]),
  cobalt=dict(boot=(.68,.8,.95),back=(.3,.45,.56),zones=[(REST,(0,0,-1.65),(1,2,0),(BOOT,))]),                    # the frame of the rear window stays
  onix=dict(boot=(.74,.85,1.0),back=(.35,.5,.6)),
- tico=dict(boot=(.60,.68,.80),back=(.27,.35,.44),front=(.27,.35,.43)),
+ tico=dict(lines=True,boot=(.60,.68,.80),back=(.27,.35,.44),front=(.27,.35,.43),more=[(BOOT,'rear',.522,1.069),(BOOT,'rear',.539,.99),(BOOT,'rear',.546,.95),(BOOT,'rear',.515,1.108),(BOOT,'rear',.555,.901),(REST,'rear',.569,1.051),(REST,'rear',.586,.973),(REST,'rear',.554,1.109),(REST,'rear',.601,.914),(REST,'rear',.59,.86)],zones=[(REST,(.44,.62,1.5),(.66,.80,1.95),(FRONT,),False,True)]),
+ matiz=dict(lines=True,boot=(.62,.74,.88),back=(.28,.38,.50),front=(.28,.38,.52),more=[(REST,'side',.60,1.30),(REST,'side',.59,1.44),(FRONT,'side',.51,1.42),(FRONT,'side',.52,1.50),(FRONT,'side',.45,1.45)],whole=[(REST,(-.70,.58,1.10),(-.36,.92,1.64)),(REST,(.36,.58,1.10),(.70,.92,1.64))],zones=[(FRONT,(.36,.54,1.50),(.466,.646,9),(REST,),True),(BACK,(.60,0,-1.72),(.80,.50,-1.42),(REST,)),(BACK,(.38,0,-1.72),(.80,.40,-1.434),(REST,)),(REST,(.38,.60,1.10),(.70,.92,1.64),(COVER,FRONT,HOOD),False,True),(REST,(.60,.5405,1.33),(.80,.60,1.46),(FRONT,)),(REST,(.60,.5475,1.455),(.80,.60,1.545),(FRONT,)),(FRONT,(.60,.45,1.45),(.80,.5405,1.56),(REST,)),(REST,(0,.88,.55),(.66,1.08,.98),(HOOD,COVER),False,True)]),
  k5=dict(boot=(.74,.85,.97),back=(.3,.45,.56),arch=.07,whole=[(BOOT,(-.66,.60,-2.6),(.66,1.04,-2.33))],zones=[(COVER,(0,1.05,-2.26),(.70,1.079,-1.93),(REST,))]),      # chrome under the lid
  tesla=dict(electric=True,boot=(.72,.80,.95),back=(.3,.42,.55),hoodx=(0,.3,.38),roof=(.27,-.62),more=[(REST,'top',.57,-1.62),(REST,'top',.57,-1.2),(REST,'top',.66,-1.75),(REST,'top',.62,1.85),(REST,'top',.76,1.3)],whole=[(REST,(-.75,.88,-2.07),(.75,1.46,1.30))]),      # one glass from the hood to the boot: roof = where the windscreen ends and the rear window begins
  yuanup=dict(electric=True,twins=True,panel=.55,boot=(.78,.88,1.15),back=(.34,.42,.58),more=[(REST,'side',.86,-1.85),(REST,'side',1.12,-1.75),(REST,'side',.95,-1.6)],zones=[(REST,(.55,.36,-1.87),(1,1.0,-1.1),(BACK,BOOT))]),
@@ -39,16 +40,22 @@ CAR=dict(
  han=dict(electric=True,twins=True,arch=.07,mirror=((.815,.985,.50),(1.1,1.2,.78)),boot=(.75,.86,1.03),back=(.28,.36,.55)),
  zeekr=dict(electric=True,twins=True,boot=(.76,.90,1.0),back=(.28,.42,.60),whole=[(REST,(-.88,.785,1.64),(-.57,.99,2.17)),(REST,(.57,.785,1.64),(.88,.99,2.17)),(HOOD,(-.06,.80,2.2),(.06,.87,2.31)),(BOOT,(-.672,.93,-2.55),(.672,1.16,-2.2))],zones=[(FRONT,(.35,.74,1.5),(1,1.0,2.4),(COVER,)),(BACK,(.5,.6,-2.45),(1,1.1,-1.8),(COVER,)),(REST,(.668,.962,-2.45),(1,1.15,-1.6),(BACK,),True)]),      # the main lamps sit in the bumper
  l07=dict(electric=True,boot=(.90,.96,1.03),back=(.30,.42,.62,.76),hoodx=(0,.3,.42),roof=(.27,-.62),more=[(REST,'top',.57,-1.62),(REST,'top',.57,-1.2),(REST,'top',.66,-1.75),(REST,'top',.70,-2.0),(REST,'top',.76,1.3),(REST,'side',.97,-1.9),(REST,'side',.97,-2.1),(REST,'side',.85,-1.75),(BACK,'side',.70,-2.1),(BACK,'side',.80,-2.2)],whole=[(REST,(-.75,.88,-2.07),(.75,1.47,1.30)),(BOOT,(-.68,1.0,-2.51),(.68,1.13,-2.02)),(BOOT,(-.62,.91,-2.45),(.62,.955,-2.27))]),      # reshaped from the Tesla: one glass from the hood to the boot
+ s07=dict(electric=True,twins=True,boot=(.70,.85,1.16),back=(.28,.42,.525,.57),front=(.26,.36,.55,.70),hoodx=(0,.3,.55),more=[(REST,'side',.88,-1.75),(REST,'side',.93,-1.6),(REST,'side',1.16,-1.95),(REST,'side',1.17,-1.75),(BOOT,'rear',0,1.13),(BOOT,'rear',.3,1.13),(BOOT,'rear',.55,1.13),(BOOT,'rear',.4,1.033),(BOOT,'rear',.2,1.10)],whole=[(REST,(-.87,.795,1.82),(-.385,.965,2.28)),(REST,(.385,.795,1.82),(.87,.965,2.28)),(HOOD,(-.06,.80,2.2),(.06,.88,2.40)),(FRONT,(-.95,.39,1.85),(-.36,.79,2.45)),(FRONT,(.36,.39,1.85),(.95,.79,2.45)),(BOOT,(-.70,.99,-2.55),(.70,1.14,-2.1))],zones=[(REST,(.38,.79,1.80),(.90,.97,2.32),(COVER,FRONT,HOOD),False,True),(FRONT,(.36,.55,1.93),(1,.823,2.5),(HOOD,COVER)),(FRONT,(.50,.55,1.93),(1,.842,2.5),(HOOD,COVER)),(FRONT,(.25,.25,1.99),(1,.56,2.5),(REST,)),(FRONT,(.50,.55,1.93),(1,.875,2.5),(COVER,)),(FRONT,(.70,.55,1.93),(1,.87,2.5),(HOOD,)),(REST,(.69,1.012,-2.55),(1,1.17,-1.3),(BOOT,),True),(REST,(.765,.98,-2.02),(1,1.02,-1.3),(BOOT,),True)]),
+ malibu1=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(REST,'side',.90,-1.90),(REST,'side',.80,-1.85),(REST,'side',.95,-1.75),(FRONT,'front',0,.832),(FRONT,'front',.47,.80),(FRONT,'front',.45,.62),(FRONT,'front',.2,.72),(FRONT,'front',.35,.73),(FRONT,'front',.12,.832),(FRONT,'front',.25,.832),(FRONT,'front',.36,.833),(FRONT,'front',.42,.835),(FRONT,'front',.47,.83),(REST,'front',.55,.83),(REST,'front',.60,.85),(REST,'front',.66,.868),(HOOD,'top',.75,1.4),(HOOD,'top',.75,1.2),(HOOD,'top',.73,1.54),(HOOD,'top',.755,1.3),(BOOT,'top',.565,-2.05),(BOOT,'top',.55,-2.02),(FRONT,'side',.60,1.80),(FRONT,'side',.50,1.75),(FRONT,'side',.68,1.90),(REST,'side',.80,1.70),(REST,'side',.85,1.60),(REST,'side',.78,1.80)],whole=[(REST,(-.80,.63,1.7),(-.50,.86,2.25)),(REST,(.50,.63,1.7),(.80,.86,2.25)),(BOOT,(-.64,.78,-2.6),(-.36,1.0,-2.1)),(BOOT,(.36,.78,-2.6),(.64,1.0,-2.1)),(BOOT,(-.2,1.0,-2.6),(.2,1.10,-2.1))],zones=[(REST,(.50,.63,1.70),(.82,.86,2.25),(COVER,FRONT,HOOD),False,True),(FRONT,(0,.55,1.95),(.44,.832,2.6),(HOOD,COVER)),(FRONT,(.43,.55,1.90),(.53,.79,2.6),(HOOD,COVER)),(FRONT,(0,.77,1.75),(.513,.875,2.6),(COVER,)),(FRONT,(0,.80,1.95),(.32,.8465,2.6),(HOOD,)),(BOOT,(.40,1.05,-2.15),(.580,1.15,-1.965),(REST,)),(BOOT,(.40,1.03,-2.24),(.600,1.15,-2.06),(REST,)),(FRONT,(0,.20,1.75),(.95,.66,2.6),(COVER,))]),
  malibu2=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(HOOD,'top',.70,z) for z in(1.15,1.3,1.5,1.7,1.85)]))
 # gaps the model does not have: box (Unity metres, both sides), place and direction of the plane; the strip becomes a dark line
 CUTS=dict(
  han=[((.70,.70,1.0),(.95,1.10,1.80),(.885,0,1.79),(.9938,0,-.111)),((.73,.90,.98),(.815,1.10,1.06),(0,0,1.02),(0,0,1)),((.55,.96,-2.50),(.68,1.20,-1.97),(.613,0,0),(1,0,0)),((.60,.55,-2.16),(.98,.93,-1.72),(0,.89,-2.10),(0,.769,.639)),((.70,.50,1.74),(1,.80,1.92),(0,.74,1.86),(0,.316,-.949))],
  tesla=[((.40,.93,-2.20),(.68,1.25,-1.70),(.55,1.0,-1.97),(.957,0,.29)),((.66,.56,-2.14),(1,.90,-1.66),(0,.73,-1.90),(0,.838,.545)),((.66,.56,1.77),(1,.72,1.95),(0,.635,1.865),(0,.707,-.707)),((.37,.64,2.04),(.50,.82,2.16),(.44,0,2.105),(.64,0,-.77))],
  l07=[((.60,.55,-2.10),(1,.90,-1.70),(0,.75,-1.91),(0,.64,.768)),((.60,.40,1.80),(1,.74,2.02),(0,.60,1.92),(0,0,1)),((.45,.87,-2.50),(.66,1.02,-2.12),(.575,0,0),(1,0,0)),((.45,.99,-2.30),(.75,1.25,-1.93),(.625,0,0),(1,0,0))],
+ s07=[((.60,.60,1.88),(1,.90,2.10),(0,.77,1.982),(0,-.263,.965)),((.58,.84,1.02),(.90,1.16,1.90),(.75,0,1.4575),(.993,0,.122)),((.60,.60,-2.10),(1,1.04,-1.80),(0,.60,-1.885),(0,.32,.947)),((.60,.15,-1.96),(1,.60,-1.82),(0,0,-1.885),(0,0,1)),((.55,1.025,-2.50),(.80,1.30,-1.90),(.685,1.10,0),(.949,.314,0))],
+ matiz=[((.60,.49,1.22),(.80,.60,1.62),(.74,.5235,1.346),(0,.991,-.132))],
+ malibu1=[((.66,.84,1.56),(.81,.93,1.68),(.788,.855,1.609),(-.072,.437,-.897)),((.50,1.02,-2.25),(.72,1.16,-1.93),(.628,1.033,-2.239),(.875,-.399,.273)),((.47,.73,1.85),(.56,.87,2.08),(.515,0,0),(1,0,0))],
  gentra=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
  lacetti=[((.40,.40,-2.42),(.95,.80,-1.50),(0,.58,-1.55),(0,.98,.196))],
  damas=[((-.1,.30,-1.90),(.70,.60,-1.50),(0,.527,0),(0,1,0)),((.55,1.03,-1.80),(.66,1.80,-1.40),(.605,0,0),(1,0,0)),((.45,.53,-1.80),(.60,1.03,-1.50),(.55,0,0),(1,0,0)),((.54,.95,-1.80),(.61,1.10,-1.50),(0,1.03,0),(0,1,0))],
  nexia3=[((.40,.40,-2.42),(.95,.85,-1.45),(0,.62,-1.50),(0,.986,.166))])
+DROP=dict(malibu1=[((-.84,.95,-.34),(-.69,1.31,-.18))])                         # loose bits of the body completely in this box are left out (teeth of the door's frame on the pillar)
 DARK=((3*32+16)/1024,16/1024)
 def split(X,sel,p,n):
     """cuts the chosen triangles along a plane"""
@@ -99,7 +106,9 @@ def graph(X,fences=()):
     comp=connected_components(coo_matrix((np.ones(len(a)),(a,b)),(n,n)),directed=False)[1]; return c,f,ar/2,a,b,cost,comp
 def body(i,X,J,G,D,fences,paint):
     """part of every triangle of the near body (D = the driver's door in its place)"""
-    P,N,T,C=X; c,f,ar,a,b,cost,comp=graph(X,fences); n=len(P); K=CAR[i]; t=tree(P); q=P.reshape(-1,3); lo,hi=q.min(0),q.max(0); W=[np.array([v['x'],v['y'],v['z']]) for v in J['wheels']]; R=J['wheelRadius']; seed={}
+    P,N,T,C=X; c,f,ar,a,b,cost,comp=graph(X,fences); n=len(P); K=CAR[i]; t=tree(P); q=P.reshape(-1,3)
+    if K.get('lines'): thin=~paint&(2*ar/np.linalg.norm(P-P[:,[1,2,0]],axis=2).max(1)<.009); cost=cost+2*(thin[a]!=thin[b])          # the model has its gaps as thin dark strips
+    lo,hi=q.min(0),q.max(0); W=[np.array([v['x'],v['y'],v['z']]) for v in J['wheels']]; R=J['wheelRadius']; seed={}
     def ray(lab,p,d):
         h=t.ray_cast(Vector(p),Vector(d),6)
         if h[0] is not None: seed[h[2]]=lab
@@ -162,7 +171,7 @@ def body(i,X,J,G,D,fences,paint):
     for k,w in K.get('wide',{}).items(): out[(out==k)&(abs(c[:,0])>w)]=REST
     for k,lo_,hi_ in K.get('whole',()):                                                                 # every loose piece that lies completely in this box, lamps too (a light band across the boot lid)
         for z in np.unique(comp[((c>lo_)&(c<hi_)).all(1)]): j=comp==z; out[j]=k if ((P[j]>np.array(lo_))&(P[j]<np.array(hi_))).all() else out[j]
-    for k,lo_,hi_,only,*lamps in K.get('zones',()): q=np.abs(c*[1,0,0])+c*[0,1,1]; out[((q>=lo_)&(q<=hi_)).all(1)&np.isin(out,only)&~(lamp&(k!=REST)&(not lamps))]=k
+    for k,lo_,hi_,only,*o in K.get('zones',()): q=np.abs(c*[1,0,0])+c*[0,1,1]; out[((q>=lo_)&(q<=hi_)).all(1)&np.isin(out,only)&~(lamp&(k!=REST)&(not(o and o[0])))&~(paint&(len(o)>1 and o[1]))]=k          # and: lamps too, only what is not painted (the bowls of the lamps)
     # a second painted sheet close under the hood would show as white teeth over the engine
     if (out==HOOD).any():
         h=P[out==HOOD]; th=tree(h); z0,z1=h[...,2].min(),h[...,2].max()
@@ -368,6 +377,10 @@ def main(A,ids):
             for g in CUTS.get(i,()): X,q=gap(X,*g); F+=q
         else: F=[z for g in CUTS.get(i,()) for z in fences(*g)]
         t_=X[2].mean(1); paint=M_[((1-t_[:,1])*1024).astype(int).clip(0,1023),(t_[:,0]*1024).astype(int).clip(0,1023),0]>128
+        for lo_,hi_ in DROP.get(i,()):
+            k_=graph(X)[6]; stay=np.ones(len(X[0]),bool)
+            for z in np.unique(k_[((X[0].mean(1)>lo_)&(X[0].mean(1)<hi_)).all(1)]): j=k_==z; q=X[0][j]; stay[j]=not(((q>np.array(lo_))&(q<np.array(hi_))).all() and np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1).sum()/2<.006)
+            print('dropped',int((~stay).sum())); X=tuple(q[stay] for q in X); paint=paint[stay]
         lab,comp,c,n,ar,cowl=body(i,X,J,G[0],np.concatenate([D[0],DG[0]]),F,paint); right=DG[0]*np.array([-1,1,1]); e=np.concatenate([D[0],DG[0]]).reshape(-1,3); out=(X[0][...,2].min(1)<e[:,2].min()-.03)|(X[0][...,2].max(1)>e[:,2].max()+.05)|(X[0][...,1].min(1)<e[:,1].min()-.04); lab[(lab==DOORR)&out]=REST; frame(X[0],lab,D[0],DG[0]); lab=mirrors(X[0],lab,DOORR,MIRR,comp,right,CAR[i].get('mirror')); dl=mirrors(D[0],np.full(len(D[0]),DOORL),DOORL,MIRL,graph(D)[6],DG[0],CAR[i].get('mirror')); gl=windows(G[0],DG[0],CAR[i].get('roof'))
         new=inner(i,X[0],lab,J,A_,M_,cowl); m=X[0].mean(1); W=J['wheels']; g=G[0].reshape(-1,3); g=g[abs(g[:,0])<.35]; low=np.where(m[:,2]>0,g[(g[:,2]>0)&(g[:,1]>.6)][:,1].min(),g[g[:,2]<-.6][:,1].min()); bay=(abs(m[:,0])<.85)&(m[:,1]>.40)&((m[:,2]>cowl-.30)|(m[:,2]<W[2]['z']-.05)); code=np.floor(X[3][:,0,2]*255/16).astype(int); ask=(lab==REST)&bay&~((code>0)&(code!=10))
         roof=tree(np.concatenate([X[0],G[0][gl==WINF]]))

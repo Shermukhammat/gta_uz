@@ -4,10 +4,38 @@ using UnityEngine;
 public class CityWorld : MonoBehaviour { public CityData data; readonly System.Collections.Generic.HashSet<int> gone = new System.Collections.Generic.HashSet<int>(); public void Hide(int copy, bool on) { if (on) gone.Add(copy); else gone.Remove(copy); } public bool Hidden(int copy) => gone.Contains(copy); }
 public static class WheelStub { public static void Show(CarController car, int i, bool off) { } }
 public static class CrashEffects { public static void Splinters(Vector3 at, bool leaves) { } public static void Sparks(Vector3 at, Vector3 speed, int count) { } }
-public class CarContactShadow : MonoBehaviour { } public class CarDamage : MonoBehaviour { public bool Exploded; public float Engine = 100f; public static CarDamage Of(ICar c) => null; } public static class CarEffects { public static void Wake() { } }
+public class CarContactShadow : MonoBehaviour { }  public static class CarEffects { public static void Wake() { } }
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraClear : MonoBehaviour { } public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
 public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static void Init() { } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } } public class PedestrianManager : MonoBehaviour { public static PedestrianManager Instance; public void Report(TrafficSim s) { } }
-public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } public class CarLook : MonoBehaviour { public static CarLook Of(ICar c) => null; public void Renew() { } }
+public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
+/// The damage of a car without its pictures: only what is saved.
+public class CarDamage : MonoBehaviour
+{
+    DamageSheet sheet = new DamageSheet();
+    public bool Exploded, Burning; public int Changes; public float Engine => sheet.engine; public float Health => sheet.health; public bool Hurt => !sheet.Clean;
+    public static CarDamage Of(ICar c) => c.Alive() && c.transform.TryGetComponent<CarDamage>(out var d) ? d : null;
+    static DamageSheet Copy(DamageSheet s) => s == null ? new DamageSheet() : JsonUtility.FromJson<DamageSheet>(JsonUtility.ToJson(s));
+    public DamageSheet Save() => Copy(sheet);
+    public void Load(DamageSheet s) { sheet = Copy(s); Changes++; }
+    public void Repair() { sheet = new DamageSheet(); Exploded = false; Changes++; }
+    public void Explode() { Exploded = true; Changes++; }
+    public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
+}
+/// The number plate of a car without its picture.
+public class CarLook : MonoBehaviour
+{
+    public string Number { get; private set; }
+    public static CarLook Of(ICar c) { if (!c.Alive()) return null; if (!c.transform.TryGetComponent<CarLook>(out var l)) l = c.transform.gameObject.AddComponent<CarLook>(); return l; }
+    public void Set(string n) { if (n != Number) { Plates.Free(Number); Plates.Take(n); } Number = n; }
+    public void Renew() { Plates.Free(Number); Number = null; Set(Plates.New()); }
+}
+public class EndScene { public static bool Playing; }
+public class Marker : MonoBehaviour
+{
+    public static Marker Make(Transform parent, Material m, float radius, float height, Color c) { var g = new GameObject("Marker"); g.transform.SetParent(parent, false); return g.AddComponent<Marker>(); }
+    public void Put(Vector3 p) { transform.position = p; Show(true); }
+    public void Show(bool on) { if (gameObject.activeSelf != on) gameObject.SetActive(on); }
+}

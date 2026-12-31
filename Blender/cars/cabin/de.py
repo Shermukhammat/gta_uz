@@ -34,6 +34,11 @@ def l07(sh):
         # light wood round the window switches
         for s in(-1,1): pass
     C['make']=make;return C
-cars.CARS['l07']=l07
+def s07(sh):
+    # the taller sister: same salon, 8.5 cm higher (LIFT in cabin.py)
+    te.header(sh,[(.40,.20)]);C=l07(sh);C.update(rooftop=1.470,belt=line([-1.1,-.9,-.7,-.5,-.3,-.1,.1,.3,.5,.7,.9],[1.072,1.054,1.039,1.019,1.010,.995,.990,.984,.977,.973,.975]))
+    C['doorz']=(.800,-.235,-1.05);return C
+cars.CARS['l07']=l07;cars.CARS['s07']=s07
 import std
 std.wrap('l07',cell=31,cloth=27,arm=31)
+std.wrap('s07',cell=31,cloth=27,arm=31)

@@ -10,8 +10,10 @@ public static class Plates
     /// Regions outside the city of Tashkent (01) and the villages around it (10).
     static readonly int[] Far = { 20, 25, 30, 40, 50, 60, 70, 75, 80, 85, 90, 95 };
     static readonly HashSet<string> taken = new HashSet<string>();
+    /// Numbers of the player's cars, also of those that are not in the world right now.
+    static readonly HashSet<string> held = new HashSet<string>();
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => taken.Clear();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { taken.Clear(); held.Clear(); }
 
     /// A number that no other car has now. Give it back with Free.
     public static string New()
@@ -21,7 +23,7 @@ public static class Plates
             float r = Random.value;
             string n = (r < 0.80f ? 1 : r < 0.91f ? 10 : Far[Random.Range(0, Far.Length)]).ToString("00"), figures = Random.Range(1, 1000).ToString("000");
             n += Random.value < 0.88f ? Letter() + figures + Letter() + Letter() : figures + Letter() + Letter() + Letter();
-            if (taken.Add(n) || i > 200) return n;
+            if (!held.Contains(n) && taken.Add(n) || i > 200) return n;
         }
     }
 
@@ -30,7 +32,11 @@ public static class Plates
     /// false: another car has it already.
     public static bool Take(string number) => Valid(number) && taken.Add(number);
     public static void Free(string number) { if (number != null) taken.Remove(number); }
-    public static bool Taken(string number) => number != null && taken.Contains(number);
+    public static bool Taken(string number) => number != null && (taken.Contains(number) || held.Contains(number));
+    /// A car of the player has this number until LetGo, whoever frees it on the street.
+    public static void Hold(string number) { if (Valid(number)) held.Add(number); }
+    public static void LetGo(string number) { if (number == null) return; held.Remove(number); taken.Remove(number); }
+    public static bool Owned(string number) => number != null && held.Contains(number);
 
     /// What a number of one's own choice costs, so'm. 777, 005 or 300 with three equal letters is the dearest.
     public static int Price(string n)

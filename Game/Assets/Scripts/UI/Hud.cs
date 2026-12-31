@@ -16,7 +16,7 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, engineButton, taxiButton, jumpButton, doorButton, seatButton;
+    TapButton enterButton, lightsButton, engineButton, taxiButton, jumpButton, doorButton, driveDoor, seatButton;
     CombatHud combat;
     Text doorText;
     GameObject shifter, clutch;
@@ -155,6 +155,7 @@ public class Hud : MonoBehaviour
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;
+        driveDoor = Ui.Slant(t, "", Ui.Bottom, new Vector2(0, 288), new Vector2(660, 104), () => DoorPressed?.Invoke(), true, "poi_service", 44);
     }
 
     void BuildWalk()
@@ -179,13 +180,13 @@ public class Hud : MonoBehaviour
         ((RectTransform)enterButton.transform).anchoredPosition = armed ? new Vector2(-600, 250) : new Vector2(-350, 262);
     }
 
-    /// Button at the door of a shop. null = no door here.
+    /// Button at the door of a shop, on foot and in the car. null = no door here.
     public Action DoorPressed;
     public void ShowDoor(string icon, string name)
     {
-        doorButton.gameObject.SetActive(icon != null);
+        doorButton.gameObject.SetActive(icon != null); driveDoor.gameObject.SetActive(icon != null);
         if (icon == null) return;
-        doorButton.icon.sprite = Ui.Skin.Get(icon); doorText.text = name;
+        doorButton.icon.sprite = driveDoor.icon.sprite = Ui.Skin.Get(icon); doorText.text = driveDoor.label.text = name;
     }
 
     /// Line at the top while working as a taxi. null = hide.

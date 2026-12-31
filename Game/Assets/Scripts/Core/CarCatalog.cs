@@ -3,6 +3,8 @@ using UnityEngine;
 /// All cars of the game in menu order (Assets/Data/CarCatalog.asset).
 public class CarCatalog : ScriptableObject
 {
+    /// The car everybody starts with. It costs nothing the first time and always comes back.
+    public const string First = "nexia2";
     public CarSpec[] cars = new CarSpec[0];
 
     public CarSpec Find(string id)

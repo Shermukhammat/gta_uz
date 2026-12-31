@@ -47,6 +47,13 @@ public class GunBody
         return p.armL[2].position + p.armL[2].rotation * new Vector3(-a.x, a.y, a.z) * p.scale;
     }
 
+    /// How far the left palm is from the part of the gun it may hold: the marked place, or a little further back for short arms.
+    public static float LeftOff(Person p, GunModel m)
+    {
+        Vector3 palm = LeftPalm(p), at = m.leftHand.position, back = -m.transform.forward;
+        return Vector3.Distance(palm, at + back * Mathf.Clamp(Vector3.Dot(palm - at, back), 0f, GunPose.Of(m.kind).leftBack));
+    }
+
     static float Yaw(Quaternion q) { Vector3 f = q * Vector3.forward; return Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg; }
     static float Ease(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
     static void Mix(ref Vector3 p, ref Quaternion q, Vector3 p1, Quaternion q1, float k) { if (k <= 0f) return; p = Vector3.Lerp(p, p1, k); q = Quaternion.Slerp(q, q1, k); }
@@ -77,7 +84,8 @@ public class GunBody
         if (!gun) return;
         armR.Unstretch(); armL.Unstretch();
         float up = Ease(raise), work = reloading ? reload.work : 0f, s = size;
-        if (!eyes) legs.Step(up, way, moving, pose.stock ? 1f : 0.7f, dt);
+        float side = Mathf.DeltaAngle(root.eulerAngles.y, yaw);         // the aim against the way he stands
+        if (!eyes) legs.Step(up, way, moving, pose.stock ? 1f : 0.7f, Mathf.Clamp(pose.hips + side * 0.4f, -35f, 40f), dt);
         Quaternion aimYaw = Quaternion.Euler(0f, yaw, 0f), aim = Quaternion.Euler(pitch, yaw, 0f), grip = GripTurn();
 
         // ---------------------------------------------------------------- chest and head
@@ -86,7 +94,8 @@ public class GunBody
         {
             Quaternion now = chest.rotation, look = Quaternion.Euler(pitch + pose.headDown, yaw, -pose.headRoll * up);
             Quaternion c = Quaternion.Euler(0f, yaw + pose.chestYaw, 0f) * Quaternion.Euler(pose.lean + pitch * pose.follow - kick.y * 0.25f, 0f, 0f);
-            c = Quaternion.Slerp(now, Quaternion.Slerp(c, now, 0.12f), turned);
+            // The little that stays of the animation turns along, so he holds the gun in the same way whether he aims ahead or to a side.
+            c = Quaternion.Slerp(now, Quaternion.Slerp(c, Quaternion.Euler(0f, side, 0f) * now, 0.12f), turned);
             Quaternion headNow = head.rotation;
             spine.rotation = Quaternion.Slerp(spine.rotation, Quaternion.Slerp(hips.rotation, c, 0.5f), turned);
             chest.rotation = c;
@@ -158,6 +167,7 @@ public class GunBody
         Quaternion lh = palmTurn * Quaternion.Inverse(palmL);
         Vector3 lw = palm - lh * inPalmL * s, lp = yawOnly * Vector3.Lerp(new Vector3(-0.6f, -0.9f, -0.25f), pose.elbowL, eyes ? 1f : up);
         if (eyes) armL.Reach(lw, s);
+        else if (left > 0f) { armL.Lean(lw, s, 44f * left); if (!reloading && pose.leftBack > 0f) lw -= turn * Vector3.forward * armL.Short(lw, turn * Vector3.back, pose.leftBack, s); }
         armL.Solve(lw, lh, Vector3.Lerp(armL.Pole().normalized, lp.normalized, left), left, s);
         if (fingersL) fingersL.localRotation = Quaternion.Slerp(fingersL.localRotation, Quaternion.AngleAxis(reloading ? Mathf.Lerp(pose.leftCurl, 38f, reload.grip) : pose.leftCurl, curlL), left);
         if (!reloading) gun.SetMagazine(0f, true);

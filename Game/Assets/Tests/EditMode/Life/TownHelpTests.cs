@@ -123,7 +123,7 @@ public class TownHelpTests
         foreach (TownHelp.What w in System.Enum.GetValues(typeof(TownHelp.What)))
         {
             if (w == TownHelp.What.None) { Assert.IsNull(TownHelp.Words(w)); continue; }
-            if (w == TownHelp.What.Shop) continue;                                          // the shop has its own page
+            if (w == TownHelp.What.Shop || w == TownHelp.What.Repair || w == TownHelp.What.Whole || w == TownHelp.What.Lot || w == TownHelp.What.Garage) continue;      // ShopDoors has the words for these
             Assert.IsNotEmpty(TownHelp.Words(w), w.ToString()); Assert.IsNotEmpty(TownHelp.Thanks(w), w.ToString());
         }
         Assert.AreEqual("Shifoxona: 1 500 000 so‘m", TownHelp.BillWords(false, 1500000, false));
