@@ -65,6 +65,24 @@ def liner(I,D,sh,C,above,flat,calm,cover):
     for q in f:
         for a in range(3): nei[q[a]].update((q[a-1],q[a-2]))
     for _ in range(C.get('calm',4)): r_=np.minimum(r_,np.array([.35*r_[a]+.65*np.mean([r_[b] for b in nei[a]])+.0012 if nei[a] else r_[a] for a in range(len(v))]))
+    if C.get('evenroof'):                               # the roof lining hangs as one even sheet at the height of its lower parts: no steps where the body has a glass roof
+        q=O+dv*r_[:,None];u_=np.array([bool(n) for n in nei])&(dv[:,1]>.30)&(np.abs(q[:,0])<.62)&(q[:,1]>C['rooftop']-C['evenroof'])
+        from scipy.optimize import linprog
+        B_=lambda x,z:np.stack([np.ones_like(x),z,z*z,x*x],1);rm_=nd.minimum_filter(r,int(3.5/RES)|1);lim=np.array([float(at(rm_,v[i:i+1])[0])-.012 for i in np.flatnonzero(u_)]);X_=O+dv[u_]*lim[:,None]
+        z0_,z1_=C.get('roofz',(-.80,.36));j_=(np.abs(X_[:,0])<.52)&(X_[:,2]>z0_)&(X_[:,2]<z1_);X_=X_[j_];A_=B_(X_[:,0],X_[:,2])          # the highest gentle arch under all beams of the body
+        k_=linprog(-A_.mean(0),A_ub=A_,b_ub=X_[:,1],bounds=[(None,None),(None,None),(-.25,-.02),(-.25,-.03)]).x
+        print('  roof arch',k_.round(3).tolist(),'height at',[(z,round(float(B_(np.array([0.]),np.array([z]))[0]@k_),3)) for z in(.3,0.,-.3,-.6,-.9)],'under the skin mm',np.round(np.percentile(X_[:,1]-A_@k_,[0,50,100])*1000).tolist())
+        for i in np.flatnonzero(np.array([bool(n) for n in nei])&(dv[:,1]>.30)):
+            f_=lambda t:(O+dv[i]*t)[1]-float((B_(np.array([O[0]+dv[i,0]*t]),np.array([O[2]+dv[i,2]*t]))@k_)[0]);p_=O+dv[i]*r_[i]
+            if abs(p_[0])>.72 or p_[1]<C['rooftop']-C['evenroof']-.03: continue
+            top=r_[i]
+            if f_(top)<=0:                                    # a dent: up to the sheet, as far as nothing of the body is in the way
+                if abs(p_[0])>.62: continue
+                top=max(top,float(at(rm_,v[i:i+1])[0])-.012)
+                if f_(top)<=0: r_[i]=top;continue
+            a0,b0=.2,top
+            for _ in range(24): m_=(a0+b0)/2;a0,b0=(m_,b0) if f_(m_)<0 else (a0,m_)
+            h_=np.clip((.70-abs(p_[0]))/.22,0,1);h_=h_*h_*(3-2*h_);r_[i]=h_*a0+(1-h_)*top      # at the doors the edge stays at the skin
     Q=O+dv*r_[:,None]
     fc=C.get('framecell',27)
     def put(B,on,t,low):
@@ -92,9 +110,9 @@ def liner(I,D,sh,C,above,flat,calm,cover):
             w=corners(L,st);w2=np.roll(w,-1,0);mid=w.mean(0);i1=kd.query(w)[1];i2=np.roll(i1,-1);a_,b__=Q[i1],Q[i2]
             out=lambda q:O+dirs(q)*(np.where(np.isfinite(at(r,q)),at(r,q),1)-.012)[:,None]
             g=lambda q:q+(q-mid)/np.linalg.norm(q-mid,axis=1)[:,None]*1.2
-            g1,g2=out(g(w)),out(g(w2));hi=lambda P,l=C['belt'](0)+.12:P[:,1]>l
-            ok=hi(a_)&hi(b__)&(np.linalg.norm(g1-a_,axis=1)<.24)&(np.linalg.norm(g2-b__,axis=1)<.24)
-            ok&=(np.linalg.norm(g1-g2,axis=1)<2.2*np.linalg.norm(a_-b__,axis=1)+.02)&(np.linalg.norm(a_-b__,axis=1)<.20)&(np.linalg.norm(w-w2,axis=1)<9)
+            e_=dirs(g(w));dd_=np.where(np.isfinite(at(r,g(w))),at(r,g(w)),9.)-.012;dd_=np.minimum(dd_,nd.median_filter(dd_,7,mode='wrap')+.03);dd_=np.maximum(dd_,nd.median_filter(dd_,7,mode='wrap')-.03);g1=O+e_*dd_[:,None];g2=np.roll(g1,-1,0)
+            hi=lambda P:P[:,1]>C['belt'](0)+.12
+            ok=hi(a_)&hi(b__)&(np.linalg.norm(g1-a_,axis=1)<.32)&(np.linalg.norm(g2-b__,axis=1)<.32)&(np.linalg.norm(w-w2,axis=1)<9)
             t=np.concatenate([np.stack([a_,b__,g2],1)[ok],np.stack([a_,g2,g1],1)[ok]])
             if len(t): c0=O+dirs(mid)*.9;B=I;B.add(t,C.get('rimcell',41),face=c0,crease=60);print('  door head',len(t))
     for w in wl:                                        # the reveal: from the lining out to the glass
