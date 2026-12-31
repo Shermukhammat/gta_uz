@@ -127,7 +127,7 @@ public partial class Menus : MonoBehaviour
     {
         var t = NewPage(Page.Home).transform;
         Scrim(t);
-        Logo(t, Ui.Skin.logoStacked, Ui.TopLeft, new Vector2(64, -180), 292);
+        Logo(t, Ui.Skin.logoStacked, Ui.TopLeft, new Vector2(88, -172), 296);
         Ui.Slant(t, "BOSHLASH", Ui.TopLeft, new Vector2(96, -384), new Vector2(520, 124), () => { Go(Page.None); StartPressed?.Invoke(); }, true, "play", 66);
         var entries = new (string text, string icon, Action act)[]
         {

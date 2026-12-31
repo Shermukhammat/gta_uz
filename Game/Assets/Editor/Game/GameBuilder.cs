@@ -250,7 +250,7 @@ public static class GameBuilder
         }
         PlayerSettings.SplashScreen.show = true;
         PlayerSettings.SplashScreen.showUnityLogo = false;
-        PlayerSettings.SplashScreen.backgroundColor = new Color32(9, 17, 24, 255);
+        PlayerSettings.SplashScreen.backgroundColor = new Color32(23, 10, 51, 255);      // the night of the logo
         PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(2f, AssetDatabase.LoadAssetAtPath<Sprite>(splash)) };
         AssetDatabase.SaveAssets();
     }

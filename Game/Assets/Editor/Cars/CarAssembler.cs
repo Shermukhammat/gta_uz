@@ -24,7 +24,7 @@ public static class CarAssembler
         public Vector3[] wheels;                    // FL FR RL RR centres
         public float wheelRadius = 0.3f, tyreWidth = 0.18f, wheelbase = 2.5f, mass = 1050f;
         public Vector3 driverSeat, driverDoor, driverEye, exhaust;
-        public bool hasDoor; public Vector3 doorPivot;          // hinge line of the driver's door
+        public bool hasDoor; public Vector3 doorPivot, doorHinge;   // the door meshes are made around doorPivot, the door turns around doorHinge (Blender/cars/hinges.py)
         public Vector3 wheelHub; public float wheelTilt;        // steering wheel centre and column angle, 0 = none
         public Hand[] needles = new Hand[0];                    // needles of the instruments, when the car has its own cabin (<id>_cabin.fbx)
         public Vector3[] headLamps, tailLamps;
@@ -134,11 +134,13 @@ public static class CarAssembler
             Transform door = null, steering = null;
             if (info.hasDoor)                               // own transform on the hinge; from LOD2 on it is part of the body
             {
-                door = Child(body, "Door", info.doorPivot);
-                var d0 = Part("Door_LOD0", door, mat, rename: "LOD0"); var d1 = Part("Door_LOD1", door, mat, rename: "LOD1");
+                Vector3 hinge = info.doorHinge == Vector3.zero ? info.doorPivot : info.doorHinge;
+                door = Child(body, "Door", hinge);
+                Renderer Leaf(string name, Material m, string rename) { var r = Part(name, door, m, rename: rename); if (r) r.transform.localPosition = info.doorPivot - hinge; return r; }
+                var d0 = Leaf("Door_LOD0", mat, "LOD0"); var d1 = Leaf("Door_LOD1", mat, "LOD1");
                 lods[0].Add(d0); lods[1].Add(d1); paint.Add(d0); paint.Add(d1);
-                lods[0].Add(Part("DoorGlass", door, glass, rename: "Glass"));
-                inner.Add(Part("DoorCard", door, cabin, rename: "Card"));
+                lods[0].Add(Leaf("DoorGlass", glass, "Glass"));
+                inner.Add(Leaf("DoorCard", cabin, "Card"));
             }
             if (info.wheelTilt > 0f)
             {

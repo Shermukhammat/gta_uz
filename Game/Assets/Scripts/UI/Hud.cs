@@ -16,7 +16,7 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, cameraButton, taxiButton, jumpButton, doorButton, seatButton;
+    TapButton enterButton, lightsButton, engineButton, cameraButton, taxiButton, jumpButton, doorButton, seatButton;
     CombatHud combat;
     Text doorText;
     GameObject shifter, clutch;
@@ -154,6 +154,7 @@ public class Hud : MonoBehaviour
         Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
         cameraButton = Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
+        engineButton = Ui.Round(t, "engine", Ui.TopRight, new Vector2(-308, -206), 96, () => GameInput.Touch.engine = true);
         Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
         taxiButton = Ui.Round(t, "taxi", Ui.TopLeft, new Vector2(378, -200), 104, () => TaxiPressed?.Invoke(), 0.62f);
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
@@ -268,6 +269,9 @@ public class Hud : MonoBehaviour
         if (rpmPic.color != c) rpmPic.color = c;
         bool lit = car.Rig && (car.Rig.LampState & Lamps.Head) != 0;
         lightsButton.on = lit;
+        bool runs = car.Ignition;
+        if (engineButton.on && !runs && car.Driver != null) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");
+        engineButton.on = runs;
         bool turned = chaseCamera && chaseCamera.Turned;                  // the button brings a turned view back
         if (turned && !cameraButton.on && PlayerPrefs.GetInt("tip_camera", 0) == 0) { PlayerPrefs.SetInt("tip_camera", 1); ShowToast("Orqaga qaytarish: kamera tugmasi"); }
         cameraButton.on = turned;

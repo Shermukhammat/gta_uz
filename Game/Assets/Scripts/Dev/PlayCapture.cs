@@ -15,6 +15,7 @@ using UnityEngine.Rendering.Universal;
 ///   "shots":[1,3,5] }
 /// "wav":true also records the sound into play.wav.
 /// Each key sets all held inputs until the next key. "press" is one of enterExit jump camera lights reset pause
+///   in_<car id> (sits in a new car of this kind) watch watchin unwatch (a still camera at the driver's door) engine
 ///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt caught (for the second version)
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   start (leave the menu) home cars hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
@@ -95,6 +96,7 @@ public class PlayCapture : MonoBehaviour
                 case "jump": GameInput.Touch.jump = true; break;
                 case "camera": GameInput.Touch.camera = true; break;
                 case "lights": GameInput.Touch.lights = true; break;
+                case "engine": GameInput.Touch.engine = true; break;
                 case "reset": GameInput.Touch.reset = true; break;
                 case "pause": GameInput.Touch.pause = true; break;
                 case "start": Menu.Hide(); Menu.StartPressed?.Invoke(); break;
@@ -115,6 +117,24 @@ public class PlayCapture : MonoBehaviour
                 case "money": Wallet.Add(5000000); break;
                 case "gunshop": Menu.ShowGuns(); break;
                 case "hide": Menu.Hide(); break;
+                case string s when s.StartsWith("in_"):      // sits in a new car of this kind, on the place of the one he has now
+                    foreach (var cs in Menu.catalog.cars)
+                    {
+                        if (!cs || cs.id != s.Substring(3) || Game.PlayerCar == null) continue;
+                        var was = Game.PlayerCar.transform; Vector3 cp = was.position; Quaternion cr = was.rotation;
+                        was.gameObject.SetActive(false); Destroy(was.gameObject);
+                        var mine = Instantiate(cs.prefab, cp, cr).GetComponent<ICar>(); mine.Teleport(cp, cr); mine.Rig.SetPaint(cs.paints[0]); CarPapers.Of(mine).mine = true;
+                        PlayerOnFoot.Instance.BeginInCar(mine); Eye.enabled = true; Eye.Follow(mine.transform, false); Debug.Log("[PLAY] in " + cs.id);
+                        break;
+                    }
+                    break;
+                case "watch":                            // the camera stands beside the driver's door and does not move
+                    var wt = Game.PlayerCar.transform; Eye.enabled = false;
+                    Camera.main.transform.position = wt.TransformPoint(new Vector3(-3.7f, 1.55f, 2.3f)); Camera.main.transform.LookAt(wt.TransformPoint(new Vector3(-0.75f, 0.85f, 0.05f))); break;
+                case "watchin":                          // the same from behind, into the open door
+                    var wi = Game.PlayerCar.transform; Eye.enabled = false;
+                    Camera.main.transform.position = wi.TransformPoint(new Vector3(-3.1f, 1.5f, -2.4f)); Camera.main.transform.LookAt(wi.TransformPoint(new Vector3(-0.7f, 0.85f, 0.25f))); break;
+                case "unwatch": Eye.enabled = true; break;
                 case "showroom":
                     foreach (var c in Menu.catalog.cars) if (c.price == 0 && c.id != Game.PlayerCar?.Spec.id) c.price = 3000000;
                     FindAnyObjectByType<GameFlow>().EnterShowroom(new RoadNetwork.Poi { name = "Avtosalon", type = PoiType.CarDealer, pos = Game.Focus.position, yaw = Game.Focus.eulerAngles.y }); break;

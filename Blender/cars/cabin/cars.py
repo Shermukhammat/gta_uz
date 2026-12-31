@@ -54,7 +54,7 @@ def hood(B,cx,y0,w,h,z0,z1,cell_=27,inner=41,th=.013,sq=(3.2,2.4),sink=.05):
 def head(x,y,z): return V3(x,y,z)
 def doors(I,D,sh,C):
     """cards of all doors: the driver's own one goes with his door"""
-    z1,zb,z0=C['doorz'];K.doorcard(D if len(sh.door) else I,sh,C,-1,zb+.012,z1);K.doorcard(I,sh,C,1,zb+.012,z1)
+    z1,zb,z0=C['doorz'];zf=C.get('cardfront',z1);K.doorcard(D if len(sh.door) else I,sh,C,-1,zb+.012,zf);K.doorcard(I,sh,C,1,zb+.012,zf)
     if z0 is not None:
         for s in(-1,1): K.doorcard(I,sh,C,s,z0,zb-.05,front=False)
     for s in(-1,1):                                   # foot of the pillar between the doors
@@ -71,7 +71,7 @@ def spark(sh):
     """round instrument on the steering column, silver centre with upright vents, a band in the colour of the car"""
     top=.990;C=dict(eye=(-.33,1.245,-.10),hub=(-.308,.9705,.3586),tilt=29.9,seat=(-.33,.635,.02),floor=.27,wall=1.02,back=-1.15,cowl=.62,sill=.36,cloth='seat',plain=31,seatback=27,rear=(.60,-.86,1.10),rooftop=1.47,mirror=(0,1.335),pillar=29,
         belt=lambda z:float(np.interp(z,[-1.1,-.8,-.4,0,.2,.4,.60],[1.12,1.10,1.07,1.01,.98,.957,.985])),cardcells=[41,28,28,28,28,28,28,28,28,28],insert=None,armcell=27,pocket=27,vis=(1.368,.33,15),stackend=(.545,.50),concell=27,contop=.475,gear=.30,conback=-.30,floorw=.66,tunnel=(.10,.10))
-    C['doorz']=(.585,-.335,-1.02)
+    C['doorz']=(.585,-.244,-1.02);C['cardfront']=.765
     C['dash']=dict(top=top,z=.600,wall=1.02,low=.62,sweep=.035,bump=lambda x:.016*math.exp(-((abs(x)-.36)/.17)**2)-.006,face=[(.034,.012),(.040,.017),(.128,.022),(.136,.013),(.150,.008),(.250,.018),(.330,.040),(.372,.090)],cells=[27,27,27,27,41,41,0,41,28,28,28,41,6])
     C['liner']=lambda m,n:30 if m[1]>1.345 else 29
     C['wheel']=dict(rim=.178,pad=(.060,.052),square=2.6,spokes=[(98,.060,.036,33),(262,.060,.036,33),(180,.066,.050,33)],swy=.008)
@@ -100,7 +100,7 @@ def nexia2(sh):
     """hooded cluster with two dials, two vents in the middle over radio and three knobs, dark above and light grey below"""
     top=.902;hx=-.36;C=dict(eye=(-.36,1.135,-.155),hub=(-.36,.7942,.3844),tilt=24,seat=(-.36,.5,-.235),floor=.17,wall=1.06,back=-1.25,cowl=.60,sill=.27,cloth='seat2',plain=32,seatback=28,rear=(.47,-1.12,1.24),rooftop=1.36,wmax=.84,mirror=(0,1.258),pillar=29,
         belt=lambda z:float(np.interp(z,[-1.2,-.8,0,.4,.62,.8],[.905,.892,.862,.842,.835,.86])),cardcells=[41,28,28,28,29,28,28,28,29,29],insert=32,armcell=28,pocket=28,vis=(1.288,.12,9),stackend=(.470,.52),concell=28,contop=.395,gear=.235,conback=-.42,floorw=.72,tunnel=(.11,.12))
-    C['doorz']=(.72,-.33,-1.10)
+    C['doorz']=(.72,-.262,-1.10)
     C['dash']=dict(top=top,z=.625,wall=1.06,low=.55,sweep=.02,hz=.8,face=[(.030,.006),(.110,.018),(.122,.006),(.136,.000),(.150,.004),(.270,.020),(.345,.045),(.385,.10)],cells=[27,27,27,27,27,27,41,27,29,29,29,41,6])
     C['liner']=lambda m,n:30 if m[1]>1.245 else 29
     C['wheel']=dict(rim=.187,pad=(.082,.056),square=3.4,wide=.05,spokes=[(76,.040,.032,41),(284,.040,.032,41),(128,.042,.030,41),(232,.042,.030,41)],mark=.004,switches=False)

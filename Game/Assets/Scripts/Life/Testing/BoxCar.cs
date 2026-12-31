@@ -16,7 +16,9 @@ public class BoxCar : MonoBehaviour, ICar
     public Rigidbody Body => rb ? rb : rb = GetComponent<Rigidbody>();
     public CarSpec Spec => spec;
     public CarRig Rig => rig ? rig : rig = GetComponent<CarRig>();
-    public ICarDriver Driver { get; set; }
+    ICarDriver driver; bool key;
+    public ICarDriver Driver { get => driver; set { driver = value; key = value != null; } }
+    public bool Ignition { get => driver != null && key; set => key = value; }
     public CarInput Input => input;
     public float SpeedKmh => Body.isKinematic ? 0f : Body.linearVelocity.magnitude * 3.6f;
     public float ForwardSpeed => Body.isKinematic ? 0f : Vector3.Dot(Body.linearVelocity, transform.forward);
@@ -24,7 +26,7 @@ public class BoxCar : MonoBehaviour, ICar
     public float Load => input.throttle;
     public int Gear => ForwardSpeed < -0.5f ? -1 : 1;
     public bool Shifting => false;
-    public bool EngineOn => Driver != null;
+    public bool EngineOn => Ignition;
     public bool HandbrakeOn => input.handbrake;
     public float SteerAngle => angle;
     public int WheelCount => 4;

@@ -16,6 +16,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     const float SteeringRatio = 13f;          // degrees of the steering wheel for one degree at the tyres
     const float FastestHands = 1000f;         // degrees per second the driver turns the steering wheel
     const float GuideRate = 10f, GuideMost = 9f;      // Guide(): per second, rad/s2
+    const float GasStarts = 0.4f;             // seconds the player must hold the gas to start an engine he switched off
 
     Rigidbody rb;
     CarRig rig;
@@ -25,8 +26,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     ICarDriver driver;
     CarInput input;
     CarControls controls;
-    bool ready, simulated = true, fresh = true, headLamps;
-    float steer, hands, flipped, still, bumpWait, kerbWait, scrapeWait, safeTimer;
+    bool ready, simulated = true, fresh = true, headLamps, key;
+    float steer, hands, flipped, still, bumpWait, kerbWait, scrapeWait, safeTimer, gasHeld;
     Vector3 safePos; Quaternion safeRot = Quaternion.identity; bool hasSafe;
     // for the picture: state before the last physics step, and how far the visible ground is from the one the springs feel
     readonly float[] oldTravel = new float[4], oldAngle = new float[4], oldSteer = new float[4], turned = new float[4], offset = new float[4], oldOffset = new float[4];
@@ -42,7 +43,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public float Load => simulated ? machine.engine.Load : fakeLoad;
     public int Gear => simulated ? (driver == null ? 0 : machine.Box.Gear) : fakeGear;
     public bool Shifting => simulated && machine.Box.Shifting;
-    public bool EngineOn => driver != null && (!simulated || machine.engine.On);
+    public bool EngineOn => driver != null && key && (!simulated || machine.engine.On);
     public bool HandbrakeOn => driver == null || input.handbrake;
     public float SteerAngle => simulated ? machine.SteerAngle : 0f;
     public int WheelCount => 4;
@@ -70,11 +71,25 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
             if (driver == value) return;
             driver = value;
             pedals.Reset(ForwardSpeed);
-            machine.SetIgnition(value != null, value != null && Mathf.Abs(ForwardSpeed) > 3f);
+            Turn(value != null, value != null && Mathf.Abs(ForwardSpeed) > 3f);
             if (value != null && Mathf.Abs(ForwardSpeed) < 1f) machine.FirstGear();      // not in reverse because the last driver backed into the place
             still = 0f;
             if (simulated) rb.WakeUp();
         }
+    }
+
+    /// The key. The engine starts by itself when somebody gets in and stops when he leaves; in between it can be switched.
+    public bool Ignition
+    {
+        get => driver != null && key;
+        set { Init(); if (driver != null && key != value) Turn(value, false); }
+    }
+
+    void Turn(bool on, bool running)
+    {
+        key = on; gasHeld = 0f;
+        machine.SetIgnition(on, running);
+        if (rig) rig.SetDash(on ? 1f : 0f);
     }
 
     public WheelState GetWheel(int i)
@@ -174,6 +189,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     void Start()
     {
         LegacyStart();
+        if (driver == null) rig.SetDash(0f);
         if (!GetComponent<CarContactShadow>()) gameObject.AddComponent<CarContactShadow>();
         if (!GetComponent<CarDamage>()) gameObject.AddComponent<CarDamage>();
         CarEffects.Wake();
@@ -214,6 +230,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
 
         input = driver != null ? driver.Read(this, dt) : default;
         bool easy = driver is PlayerDriver;
+        gasHeld = easy && !key && input.throttle > 0.3f ? gasHeld + dt : 0f;
+        if (gasHeld > GasStarts) Ignition = true;
         machine.gearbox.top = easy ? 0.70f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
         float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
@@ -410,7 +428,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
                 rb.linearVelocity = fakeVelocity; rb.angularVelocity = fakeSpin;
                 ForwardSpeed = Vector3.Dot(fakeVelocity, transform.forward);
                 machine.Clear(); pedals.Reset(ForwardSpeed); fresh = true; steer = 0f;
-                machine.SetIgnition(driver != null, true);
+                machine.SetIgnition(Ignition, true);
                 rb.WakeUp();
             }
             else
@@ -446,7 +464,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         float wheelRpm = Mathf.Abs(ForwardSpeed) / machine.wheels[0].rolling * EngineModel.ToRpm;
         if (fakeGear < box.Count && wheelRpm * box.Of(fakeGear) > box.UpAt(0.4f)) fakeGear++;
         else if (fakeGear > 1 && wheelRpm * box.Of(fakeGear - 1) < box.UpAt(0.4f) * 0.72f) fakeGear--;
-        float idle = driver != null ? spec.idleRpm : 0f;
+        float idle = Ignition ? spec.idleRpm : 0f;
         fakeRpm = Mathf.Lerp(fakeRpm, Mathf.Max(idle, wheelRpm * box.Of(fakeGear)), 0.2f);
         float pull = dt > 0f ? (ForwardSpeed - before) / dt : 0f;
         fakeLoad = Mathf.Lerp(fakeLoad, driver == null ? 0f : Mathf.Clamp01(0.12f + pull * 0.3f + ForwardSpeed * 0.008f), 0.12f);
@@ -455,7 +473,9 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     // ------------------------------------------------------------------ what you see
     void Update()
     {
-        if (GameInput.LightsDown && ReferenceEquals(Game.PlayerCar, this)) headLamps = !headLamps;
+        if (!ReferenceEquals(Game.PlayerCar, this)) return;
+        if (GameInput.LightsDown) headLamps = !headLamps;
+        if (GameInput.EngineDown) Ignition = !Ignition;
     }
 
     void LateUpdate()

@@ -3,6 +3,7 @@
 # Without jobs it only tries the sign-in.
 #   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures (Tools/ci/cars.json)
 #   test   edit mode tests                                                   apk   the app
+#   doors  films getting out of and into every car (Tools/ci/doors.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
 CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
@@ -52,6 +53,7 @@ for job in "$@"; do
     scene) run scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
     test)  run test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
     tour)  run tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
+    doors) run doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
     apk)   run apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac

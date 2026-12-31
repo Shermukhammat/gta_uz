@@ -162,6 +162,17 @@
 "lamps": 4
 },
 {
+"car": "cobalt",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
 "car": "gentra",
 "view": "eye",
 "paint": [
@@ -212,6 +223,17 @@
 ],
 "dust": 0.1,
 "lamps": 4
+},
+{
+"car": "gentra",
+"view": "door",
+"door": 62,
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1
 },
 {
 "car": "lacetti",
@@ -266,6 +288,17 @@
 "lamps": 4
 },
 {
+"car": "lacetti",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
 "car": "nexia1",
 "view": "eye",
 "paint": [
@@ -316,6 +349,17 @@
 ],
 "dust": 0.1,
 "lamps": 4
+},
+{
+"car": "nexia1",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
 },
 {
 "car": "nexia3",
@@ -370,6 +414,17 @@
 "lamps": 4
 },
 {
+"car": "nexia3",
+"view": "door",
+"door": 62,
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1
+},
+{
 "car": "onix",
 "view": "eye",
 "paint": [
@@ -420,6 +475,17 @@
 ],
 "dust": 0.1,
 "lamps": 4
+},
+{
+"car": "onix",
+"view": "door",
+"door": 62,
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1
 },
 {
 "car": "tracker",
@@ -474,6 +540,17 @@
 "lamps": 4
 },
 {
+"car": "tracker",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
 "car": "malibu2",
 "view": "eye",
 "paint": [
@@ -526,6 +603,17 @@
 "lamps": 4
 },
 {
+"car": "malibu2",
+"view": "door",
+"door": 62,
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1
+},
+{
 "car": "equinox",
 "view": "eye",
 "paint": [
@@ -578,6 +666,17 @@
 "lamps": 4
 },
 {
+"car": "equinox",
+"view": "door",
+"door": 62,
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1
+},
+{
 "car": "damas",
 "view": "eye",
 "paint": [
@@ -628,6 +727,17 @@
 ],
 "dust": 0.1,
 "lamps": 4
+},
+{
+"car": "damas",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
 },
 {
 "car": "nexia2",

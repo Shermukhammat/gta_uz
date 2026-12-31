@@ -37,6 +37,8 @@ def _(c):
 def _(c):
     c.move_to(52,20); c.curve_to(88,20,88,80,52,80); c.curve_to(44,66,44,34,52,20); c.close_path(); c.fill_preserve(); c.stroke()
     for y in (26,42,58,74): c.move_to(34,y+3); c.line_to(12,y+9); c.stroke()
+@icon('engine')
+def _(c): c.set_line_width(9); c.new_sub_path(); c.arc(50,54,30,-P*.5+.62,P*1.5-.62); c.stroke(); c.move_to(50,14); c.line_to(50,48); c.stroke()      # the sign on start buttons
 @icon('camera')
 def _(c):
     rr(c,14,32,54,40,8); c.fill(); poly(c,(73,46),(88,36),(88,68),(73,58)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); c.arc(41,52,11,0,2*P); c.fill(); over(c); c.arc(41,52,5,0,2*P); c.fill()

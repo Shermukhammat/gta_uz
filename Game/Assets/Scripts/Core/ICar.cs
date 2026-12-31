@@ -53,6 +53,8 @@ public interface ICar
 
     /// null = nobody inside: engine off, parking brake on.
     ICarDriver Driver { get; set; }
+    /// The key: turned on by itself when somebody gets in, off when he gets out. In between it can be switched.
+    bool Ignition { get; set; }
     CarInput Input { get; }           // what the driver asked for in the last physics step
 
     float SpeedKmh { get; }           // always >= 0
