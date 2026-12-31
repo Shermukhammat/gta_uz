@@ -52,7 +52,7 @@ public static class CarShots
             rig.lod.ForceLOD(s.lod);
             rig.SetLamps(Lamps.None); rig.SetPaint(s.paint != null && s.paint.Length > 2 ? new Color(s.paint[0], s.paint[1], s.paint[2]) : new Color(0.86f, 0.87f, 0.86f)); rig.SetLamps((Lamps)s.lamps);
             rig.GetComponent<CarLook>().Set(s.plate, s.dust);
-            rig.SetDoor(s.door); rig.TurnSteeringWheel(s.steer * 14f);
+            rig.SetDoor(s.door); rig.TurnSteeringWheel(s.steer * 14f); rig.SetInside(s.view.StartsWith("eye"));
             for (int q = 0; q < 4; q++) rig.PoseWheel(q, s.bump, q < 2 ? s.steer : 0f, s.turn);
             var b = rig.bounds; float half = b.size.z * 0.5f, h = b.size.y, w = b.size.x * 0.5f; Vector3 mid = new Vector3(0, h * 0.46f, b.center.z), p, l; float f;
             switch (s.view)
@@ -81,7 +81,7 @@ public static class CarShots
             cam.fieldOfView = s.fov > 0 ? s.fov : f;
             go.transform.position = rig.transform.TransformPoint(p); go.transform.LookAt(rig.transform.TransformPoint(l));
             ShotTool.Capture(cam, job.width, job.height, Path.Combine(job.@out, (s.name != "" ? s.name : s.car + "_" + s.view) + ".png"));
-            rig.lod.ForceLOD(-1); rig.SetDoor(0f); rig.TurnSteeringWheel(0f);
+            rig.lod.ForceLOD(-1); rig.SetDoor(0f); rig.TurnSteeringWheel(0f); rig.SetInside(false);
             for (int q = 0; q < 4; q++) rig.PoseWheel(q, 0f, 0f, 0f);
         }
         UnityEngine.Object.DestroyImmediate(go);

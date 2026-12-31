@@ -52,3 +52,4 @@ desktop.ini
 # written by dotnet
 /Tools/sim/obj/
 /Tools/sim/bin/
+__pycache__/

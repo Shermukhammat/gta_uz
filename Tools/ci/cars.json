@@ -1,0 +1,655 @@
+{
+"scene": "Assets/Scenes/Showroom.unity",
+"out": "/out/cars",
+"width": 1218,
+"height": 540,
+"quality": 0,
+"shots": [
+{
+"car": "nexia2",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia2",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia2",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia2",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "nexia2",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "spark",
+"view": "eye",
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1
+},
+{
+"car": "spark",
+"view": "eyeleft",
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1
+},
+{
+"car": "spark",
+"view": "eyeright",
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1
+},
+{
+"car": "spark",
+"view": "front34",
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "spark",
+"view": "rear34",
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "cobalt",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "cobalt",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "cobalt",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "cobalt",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "cobalt",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "gentra",
+"view": "eye",
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1
+},
+{
+"car": "gentra",
+"view": "eyeleft",
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1
+},
+{
+"car": "gentra",
+"view": "eyeright",
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1
+},
+{
+"car": "gentra",
+"view": "front34",
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "gentra",
+"view": "rear34",
+"paint": [
+0.03,
+0.03,
+0.035
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "lacetti",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "lacetti",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "lacetti",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "lacetti",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "lacetti",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "nexia1",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia1",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia1",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "nexia1",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "nexia1",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "nexia3",
+"view": "eye",
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1
+},
+{
+"car": "nexia3",
+"view": "eyeleft",
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1
+},
+{
+"car": "nexia3",
+"view": "eyeright",
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1
+},
+{
+"car": "nexia3",
+"view": "front34",
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "nexia3",
+"view": "rear34",
+"paint": [
+0.35,
+0.36,
+0.38
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "onix",
+"view": "eye",
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1
+},
+{
+"car": "onix",
+"view": "eyeleft",
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1
+},
+{
+"car": "onix",
+"view": "eyeright",
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1
+},
+{
+"car": "onix",
+"view": "front34",
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "onix",
+"view": "rear34",
+"paint": [
+0.35,
+0.02,
+0.03
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "tracker",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "tracker",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "tracker",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "tracker",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "tracker",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "malibu2",
+"view": "eye",
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1
+},
+{
+"car": "malibu2",
+"view": "eyeleft",
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1
+},
+{
+"car": "malibu2",
+"view": "eyeright",
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1
+},
+{
+"car": "malibu2",
+"view": "front34",
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "malibu2",
+"view": "rear34",
+"paint": [
+0.02,
+0.02,
+0.025
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "equinox",
+"view": "eye",
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1
+},
+{
+"car": "equinox",
+"view": "eyeleft",
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1
+},
+{
+"car": "equinox",
+"view": "eyeright",
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1
+},
+{
+"car": "equinox",
+"view": "front34",
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "equinox",
+"view": "rear34",
+"paint": [
+0.05,
+0.09,
+0.16
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "damas",
+"view": "eye",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "damas",
+"view": "eyeleft",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "damas",
+"view": "eyeright",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "damas",
+"view": "front34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 1
+},
+{
+"car": "damas",
+"view": "rear34",
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1,
+"lamps": 4
+},
+{
+"car": "nexia2",
+"view": "door",
+"door": 62,
+"paint": [
+0.86,
+0.87,
+0.86
+],
+"dust": 0.1
+},
+{
+"car": "spark",
+"view": "door",
+"door": 62,
+"paint": [
+0.05,
+0.17,
+0.36
+],
+"dust": 0.1
+}
+]
+}

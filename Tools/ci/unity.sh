@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs inside the Unity image on GitHub: unity.sh <jobs>, for example "scene test apk". Results go to /out.
 # Without jobs it only tries the sign-in.
-#   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures
+#   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures (Tools/ci/cars.json)
 #   test   edit mode tests                                                   apk   the app
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
@@ -48,7 +48,7 @@ run() {                                                           # run <log nam
 bad=0
 for job in "$@"; do
   case $job in
-    cars)  run cars -quit -executeMethod CarShots.BuildAndShoot || bad=1 ;;
+    cars)  run cars -executeMethod CarShots.BuildAndShoot -shots /repo/Tools/ci/cars.json || bad=1 ;;
     scene) run scene -quit -executeMethod GameBuilder.BuildScene || bad=1 ;;
     test)  run test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
     tour)  run tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
