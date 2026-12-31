@@ -172,7 +172,7 @@ public class PoliceForce : MonoBehaviour
         c.transform.gameObject.SetActive(true);
         c.car.Simulated = true;
         c.car.Teleport(bestAt, Quaternion.LookRotation(bestDir));
-        c.car.Roll(bestDir * 11f);                      // already on its way
+        if (c.car is CarController own) own.Roll(bestDir * 11f); else c.car.Body.linearVelocity = bestDir * 11f;                       // already on its way
         c.enabled = true;
         c.Begin(routes, siren);
         c.car.Driver = c;
