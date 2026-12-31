@@ -76,6 +76,7 @@ public class Radar : MonoBehaviour
             case PoiType.Hospital: return "poi_hospital";
             case PoiType.Repair: return "poi_service";
             case PoiType.CarPark: return "garage";
+            case PoiType.Charge: return "poi_charge";
             default: return "star";
         }
     }
@@ -91,6 +92,7 @@ public class Radar : MonoBehaviour
             case PoiType.Hospital: return new Color(0.45f, 0.95f, 0.60f);
             case PoiType.Garage: case PoiType.CarPark: return new Color(0.35f, 0.92f, 0.90f);
             case PoiType.Repair: return new Color(1f, 0.60f, 0.30f);
+            case PoiType.Charge: return new Color(0.16f, 0.88f, 0.80f);
             case PoiType.Food: case PoiType.Bazaar: return new Color(1f, 0.78f, 0.32f);
             case PoiType.Mosque: return new Color(0.45f, 0.90f, 0.85f);
             case PoiType.Park: return new Color(0.55f, 0.88f, 0.45f);

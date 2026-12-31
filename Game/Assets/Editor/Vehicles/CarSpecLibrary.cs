@@ -80,6 +80,48 @@ public static class CarSpecLibrary
         }
     }
 
+    /// Tank (l), use (l for 100 km), battery (kWh), use (kWh for 100 km), and how many of them in the city run on gas.
+    /// Sources (read December 2026): auto-data.net Nexia, Damas, Tico, Matiz, Onix, Tracker, Lacetti, Gentra, Malibu 1 and 2, BYD, Zeekr, Deepal; autodata1.com Equinox;
+    /// autospot.ru Cobalt, Nexia 3, Spark, use of the K5. Not found, so chosen by us: tanks of the K5, the Labo (as the Damas), the VAZ-2104 and the bus, and how many run on gas.
+    static void Drinks(CarSpec s, string id)
+    {
+        s.grade = "AI-92"; s.battery = 0f; s.draw = 15f; s.gasShare = 0f; s.methaneShare = 0.6f;
+        void Petrol(float tank, float thirst, float gas = 0f, float methane = 0.6f, string grade = "AI-92") { s.tank = tank; s.thirst = thirst; s.gasShare = gas; s.methaneShare = methane; s.grade = grade; }
+        void Power(float kwh, float draw) { s.battery = kwh; s.draw = draw; }
+        switch (id)
+        {
+            case "nexia1": Petrol(50f, 7.7f, 0.90f); break;
+            case "nexia2": Petrol(50f, 7.3f, 0.90f); break;
+            case "nexia3": Petrol(45f, 6.8f, 0.75f); break;
+            case "spark": Petrol(35f, 6.2f, 0.65f, 0.3f); break;                // small boots: a bottle of propane fits, one of methane hardly
+            case "cobalt": Petrol(47f, 7.4f, 0.80f); break;
+            case "onix": Petrol(44f, 6.0f, 0.60f, 0.5f, "AI-95"); break;
+            case "tracker": Petrol(44f, 6.6f, 0.55f, 0.5f, "AI-95"); break;
+            case "tico": Petrol(30f, 6.0f, 0.85f, 0.25f); break;
+            case "matiz": Petrol(38f, 6.1f, 0.80f, 0.25f); break;
+            case "damas": Petrol(37f, 6.5f, 0.92f, 0.75f); break;
+            case "labo": Petrol(37f, 6.4f, 0.92f, 0.75f); break;
+            case "vaz2104": Petrol(45f, 8.8f, 0.85f); break;
+            case "bus": Petrol(250f, 36f, 0f, 0f, "Dizel"); break;
+            case "lacetti": Petrol(60f, 7.1f, 0.80f); break;
+            case "gentra": Petrol(60f, 7.0f, 0.80f); break;
+            case "malibu1": Petrol(73f, 7.8f, 0.60f); break;
+            case "malibu2": Petrol(49f, 7.4f, 0f, 0f, "AI-95"); break;
+            case "equinox": Petrol(59f, 8.6f, 0f, 0f, "AI-95"); break;
+            case "k5": Petrol(60f, 9.8f); break;
+            case "tesla": Petrol(0f, 0f); Power(57.5f, 14.5f); break;
+            case "yuanup": Petrol(0f, 0f); Power(45.1f, 14.5f); break;
+            case "han": Petrol(0f, 0f); Power(85.4f, 18.5f); break;
+            case "zeekr": Petrol(0f, 0f); Power(100f, 19.5f); break;
+            case "l07": Petrol(0f, 0f); Power(56.1f, 14f); break;
+            case "s07": Petrol(0f, 0f); Power(66.8f, 15.5f); break;
+            case "chazor": Petrol(48f, 4.6f); Power(8.3f, 14.5f); break;
+            case "l07h": Petrol(45f, 5.0f); Power(28.4f, 15f); break;
+            case "s07h": Petrol(45f, 5.6f); Power(31.7f, 17f); break;
+            default: Petrol(50f, 7.5f); break;
+        }
+    }
+
     /// Smooth curve through (rpm, Nm) points.
     static AnimationCurve Curve(params float[] p)
     {
@@ -102,7 +144,7 @@ public static class CarSpecLibrary
 
     public static void Fill(CarSpec s, string id)
     {
-        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id);
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id); Drinks(s, id);
         switch (id)
         {
             case "nexia1":

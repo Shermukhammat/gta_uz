@@ -13,6 +13,7 @@ public class OwnCar
     public bool stolen;                       // from the street, no papers
     public int place = -1;                    // in the garages (Garages.cs), -1 = none is left for it: only the menu brings it
     public DamageSheet damage = new DamageSheet();
+    public FuelSheet fuel = new FuelSheet();
 }
 
 /// The cars of the player: given at the start, bought, or taken from the street and parked in a garage. All of it is saved, also the damage.
@@ -99,7 +100,7 @@ public static class MyCars
     }
 
     /// A car from the street that he parked in his garage. place -1 = any. null = all places belong to other cars.
-    public static OwnCar Keep(string car, string plate, Color paint, DamageSheet damage, int place)
+    public static OwnCar Keep(string car, string plate, Color paint, DamageSheet damage, int place, FuelSheet fuel = null)
     {
         if (Full) return null;
         if (place < 0 || !Open(place)) place = FreePlace();
@@ -107,6 +108,7 @@ public static class MyCars
         if (other != null) other.place = FreePlace();
         var o = Add(car, plate, paint); o.stolen = true; o.place = place;
         if (damage != null) o.damage = damage;
+        if (fuel != null) o.fuel = fuel;
         Say();
         return o;
     }
@@ -161,7 +163,7 @@ public static class MyCars
     public static bool Burn(OwnCar o)
     {
         if (o == null || !cars.Contains(o)) return false;
-        if (o.gift) o.damage = new DamageSheet(); else Remove(o);
+        if (o.gift) { o.damage = new DamageSheet(); o.fuel = new FuelSheet(); } else Remove(o);
         Say();
         return o.gift;
     }
@@ -216,6 +218,7 @@ public static class MyCars
             {
                 if (o == null || catalog.Find(o.car) is var s && (!s || s.id != o.car)) continue;                  // a car that the game does not have any more
                 if (o.damage == null || o.damage.health <= 0f) o.damage = new DamageSheet();
+                o.fuel ??= new FuelSheet();
                 if (!Open(o.place) || At(o.place) != null) o.place = -1;
                 if (!Plates.Valid(o.plate) || Plates.Owned(o.plate)) o.plate = Plates.New();
                 Plates.Hold(o.plate); next = Mathf.Max(next, o.key + 1);

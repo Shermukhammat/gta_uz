@@ -62,6 +62,15 @@ public class CarSpec : ScriptableObject
     public float handbrakeForce = 3600f;      // N on the rear axle
     public bool abs = false;
 
+    [Header("Fuel")]
+    public float tank = 50f;                  // l, 0 = it has none
+    public float thirst = 7.3f;               // l for 100 km, town and road together
+    public string grade = "AI-92";            // what the pump has to give: AI-92, AI-95, Dizel
+    public float battery;                     // kWh it drives with, 0 = none. With a tank as well it is a hybrid
+    public float draw = 15f;                  // kWh for 100 km
+    [Range(0f, 1f)] public float gasShare;    // how many of them in the city run on gas, 0 = it cannot be fitted
+    [Range(0f, 1f)] public float methaneShare = 0.6f;   // of those: on methane, the others on propane
+
     [Header("Safety")]
     public int airbags;                       // 0 = none, 2 = in front of driver and passenger, 6 = also along the side windows (CrashHarm)
 

@@ -18,6 +18,8 @@ public class Hud : MonoBehaviour
     GameObject drive, walk, info, speedBox;
     TapButton enterButton, lightsButton, engineButton, taxiButton, jumpButton, doorButton, driveDoor, seatButton;
     CombatHud combat;
+    FuelGauge gauge;
+    Curtain curtain;
     Text doorText;
     GameObject shifter, clutch;
     bool manual;
@@ -28,6 +30,7 @@ public class Hud : MonoBehaviour
     Image rpmPic;
     CanvasGroup streetGroup, toastGroup;
     int lastSpeed = -1, lastGear = -99, lastGps = -1;
+    bool keyWas;
     string street = "";
     float streetTime, toastTime, nextStreet, fpsAcc; int fpsFrames;
     Rect lastSafe;
@@ -54,6 +57,7 @@ public class Hud : MonoBehaviour
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
         combat.Armed = MakeRoom; MakeRoom(true);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);
+        curtain = global::Curtain.Create(transform);
         Toast.Show = ShowToast;
         Settings.Changed += ApplySettings;
         Game.ModeChanged += OnMode;
@@ -83,7 +87,7 @@ public class Hud : MonoBehaviour
         float width = ((RectTransform)canvas.transform).rect.width;
         bool tight = manual && width < 2150f, inside = chaseCamera && chaseCamera.FirstPerson;
         speedBox.transform.localScale = Vector3.one * (tight || inside ? 1f : 1.22f);
-        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(inside ? Mathf.Min(-260f, 700f - width * 0.5f) : tight ? -50f : 0f, 26f);
+        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : -73f, 26f);        // the fuel stands to its right
     }
 
     void OnView(bool inside) => ApplySettings();
@@ -119,6 +123,7 @@ public class Hud : MonoBehaviour
         Ui.Pic(bar, "white", new Color(1, 1, 1, 0.16f));
         rpmFill = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(236, 9), new Vector2(0, 0.5f));
         rpmPic = Ui.Pic(rpmFill, "white", Ui.White);
+        gauge = FuelGauge.Create(box);
 
         var s = Ui.Box(t, "Street", Ui.TopLeft, new Vector2(330, -52), new Vector2(700, 56), new Vector2(0, 0.5f));
         streetGroup = s.gameObject.AddComponent<CanvasGroup>(); streetGroup.alpha = 0;
@@ -155,7 +160,7 @@ public class Hud : MonoBehaviour
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;
-        driveDoor = Ui.Slant(t, "", Ui.Bottom, new Vector2(0, 288), new Vector2(660, 104), () => DoorPressed?.Invoke(), true, "poi_service", 44);
+        driveDoor = Ui.Slant(t, "", Ui.Bottom, new Vector2(0, 346), new Vector2(680, 104), () => DoorPressed?.Invoke(), true, "poi_service", 44);
     }
 
     void BuildWalk()
@@ -209,6 +214,9 @@ public class Hud : MonoBehaviour
     /// Black screen that clears quickly: hides jumps of the camera.
     public void Blink() => black.color = Color.black;
 
+    /// A dark screen with a few words, longer than a blink. behind runs when nothing can be seen.
+    public void Curtain(string icon, string words, Action behind) => curtain.Fall(icon, words, behind);
+
     void ShowToast(string text) { toastText.text = text; toastTime = 3.2f; }
 
     void Update()
@@ -257,9 +265,10 @@ public class Hud : MonoBehaviour
         if (rpmPic.color != c) rpmPic.color = c;
         bool lit = car.Rig && (car.Rig.LampState & Lamps.Head) != 0;
         lightsButton.on = lit;
-        bool runs = car.Ignition;
-        if (engineButton.on && !runs && car.Driver != null) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");
-        engineButton.on = runs;
+        bool key = car.Ignition;
+        if (keyWas && !key && car.Driver != null && canvas.enabled) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
+        keyWas = key; engineButton.on = car.EngineOn;
+        gauge.Show(car);
         if (chaseCamera && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }
     }
 

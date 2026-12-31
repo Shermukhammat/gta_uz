@@ -21,6 +21,7 @@ public class HomeGarage : MonoBehaviour
 
     readonly Dictionary<OwnCar, ICar> living = new Dictionary<OwnCar, ICar>();
     readonly Dictionary<OwnCar, int> seen = new Dictionary<OwnCar, int>();      // CarDamage.Changes when it was saved last
+    readonly Dictionary<OwnCar, float> range = new Dictionary<OwnCar, float>(); // minutes of driving in it when it was saved last
     readonly List<OwnCar> all = new List<OwnCar>();
     Vector3[] at; Quaternion[] turn; bool[] real;           // every place: where it is, and whether the city has it
     RoadNetwork from;
@@ -131,6 +132,7 @@ public class HomeGarage : MonoBehaviour
         c.transform.name = "Own " + o.car;
         if (!CarDamage.Of(c) && c is CarController) c.transform.gameObject.AddComponent<CarDamage>();        // it would come with the next frame, too late for Load
         CarPapers.Of(c).mine = true;
+        CarFuel.Of(c).Take(o.fuel);
         Dress(o, c);
         Saved(o, c);
     }
@@ -242,11 +244,22 @@ public class HomeGarage : MonoBehaviour
 
     void Saved(OwnCar o, ICar c) { var harm = CarDamage.Of(c); seen[o] = harm ? harm.Changes : 0; }
 
-    void NoteAll()
+    /// Has it used (or got) fuel for at least this many minutes since the last time? The sheet itself belongs to the entry already.
+    bool Drank(OwnCar o, float least)
+    {
+        var s = MyCars.Spec(o); if (!s) return false;
+        float now = Fuels.Rest(s, o.fuel);
+        if (range.TryGetValue(o, out float was) && Mathf.Abs(now - was) < least) return false;
+        range[o] = now;
+        return true;
+    }
+
+    /// away: he may close the game now, everything counts. Else small changes of the fuel wait, so that the phone does not write all the time.
+    void NoteAll(bool away = true)
     {
         bool any = false;
         Copy();
-        foreach (var o in all) any |= Note(o);
+        foreach (var o in all) any |= Note(o) | Drank(o, away ? 0.02f : 1f);
         if (any) MyCars.Store();
     }
 
@@ -255,7 +268,7 @@ public class HomeGarage : MonoBehaviour
 
     void OnPlayerCar(ICar c)
     {
-        if (last != null && last != c && Own(last) is OwnCar left && Note(left)) MyCars.Store();
+        if (last != null && last != c && Own(last) is OwnCar left && (Note(left) | Drank(left, 0.02f))) MyCars.Store();
         last = c;
         if (c != null && Own(c) is OwnCar o) MyCars.Now = o;
     }
@@ -306,7 +319,7 @@ public class HomeGarage : MonoBehaviour
         Rings(me);
         Park(me);
         if (news != null && !EndScene.Playing && !Health.Down) { Toast.Say(news); news = null; }
-        if (Time.time >= save) { save = Time.time + 10f; NoteAll(); }
+        if (Time.time >= save) { save = Time.time + 10f; NoteAll(false); }
     }
 
     /// One of his cars: does it have to be somewhere else?
@@ -331,7 +344,7 @@ public class HomeGarage : MonoBehaviour
         {
             if (home > Far) PutAway(o); else c.Simulated = home < Wake;
         }
-        else if (off > Lost && home > 60f && !Seen(c.transform.position)) SendHome(o);
+        else if (off > Lost && home > 60f && !Chargers.Holds(c) && !Seen(c.transform.position)) SendHome(o);
         else c.Simulated = off < Wake || c.Simulated && c.SpeedKmh > 0.5f;
     }
 
@@ -393,7 +406,7 @@ public class HomeGarage : MonoBehaviour
         else
         {
             var look = CarLook.Of(c);
-            o = MyCars.Keep(c.Spec.id, look ? look.Number : "", c.Rig ? c.Rig.Paint : Color.white, harm ? harm.Save() : null, place);
+            o = MyCars.Keep(c.Spec.id, look ? look.Number : "", c.Rig ? c.Rig.Paint : Color.white, harm ? harm.Save() : null, place, CarFuel.Of(c).sheet);
             if (o == null) { Sfx.Play2D("ui_back"); Toast.Say($"Garaj to‘la ({MyCars.All.Count}/{MyCars.Places}). Avval mashina soting yoki yangi garaj oling"); return; }
             Take(o, c);
             MyCars.Now = o;

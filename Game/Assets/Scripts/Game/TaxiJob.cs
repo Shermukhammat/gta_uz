@@ -132,6 +132,7 @@ public class TaxiJob : MonoBehaviour
         Vector3 d = stop - car.transform.position; d.y = 0f;
         float away = d.magnitude;
         bool here = away < 9f && car.SpeedKmh < 4f;
+        if (!Radar.Gps.Active && (stage == Stage.ToClient || stage == Stage.Riding)) Radar.Gps.SetTarget(stop);      // he went to a gas station on the way
         switch (stage)
         {
             case Stage.ToClient:

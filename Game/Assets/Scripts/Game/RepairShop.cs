@@ -41,4 +41,15 @@ public static class RepairShop
         CarDamage.Of(c).Repair();
         return true;
     }
+
+    /// Gas equipment. false = this car cannot have it, has it already, or not enough money.
+    public static bool Fit(ICar c, Fuel gas)
+    {
+        if (!Takes(c) || !Fuels.IsGas(gas) || !Fuels.CanFit(c.Spec)) return false;
+        var f = CarFuel.Of(c);
+        if (f.sheet.kit == (int)gas || !Wallet.Pay(Fuels.KitPrice(gas))) return false;
+        Fuels.Fit(c.Spec, f.sheet, gas); f.Look();
+        if (HomeGarage.Instance && HomeGarage.Instance.Own(c) != null) MyCars.Store();
+        return true;
+    }
 }

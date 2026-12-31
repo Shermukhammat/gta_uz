@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 public enum TurnType : byte { Straight, Left, Right, UTurn }
-public enum PoiType : byte { Landmark, Fuel, Shop, Food, Bazaar, Mosque, Metro, BusStop, Park, Service, Garage, Station, GunShop, CarDealer, Police, Hospital, Airport, AirBase, Repair, CarPark }
+public enum PoiType : byte { Landmark, Fuel, Shop, Food, Bazaar, Mosque, Metro, BusStop, Park, Service, Garage, Station, GunShop, CarDealer, Police, Hospital, Airport, AirBase, Repair, CarPark, Charge }
 
 /// Streets as data: made by the city generator, used by traffic, people, the radar and the player spawn.
 /// Drive on the right. All positions are world space.

@@ -135,6 +135,27 @@ public class GarageTests
     }
 
     [UnityTest]
+    public IEnumerator FuelIsUsedAndSavedWithHisCar()
+    {
+        Make();
+        var red = Buy("cobalt", Color.red);
+        garage.Refresh(Home); yield return Wait(0.3f);
+        var c = Living(red); Assert.AreSame(red.fuel, CarFuel.Of(c).sheet, "one sheet for the car and its entry"); Assert.AreEqual(1f, CarFuel.Of(c).Level);
+        red.fuel.petrol = 20f;
+        Sit(c, Home + new Vector3(0f, 0f, 12f)); yield return Wait(1f);
+        float used = red.fuel.petrol; Assert.Greater(used, 20f, "the engine runs");
+        GetOut(Home + new Vector3(3f, 0f, 14f)); yield return Wait(0.3f);
+        Assert.AreEqual(used, red.fuel.petrol, 0.05f, "nobody inside");
+        used = red.fuel.petrol;
+        Object.DestroyImmediate(garage.gameObject);
+        foreach (var x in Object.FindObjectsByType<CarController>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Object.DestroyImmediate(x.gameObject);
+        CarRegistry.Kept.Clear(); MyCars.Forget();
+        Open(); garage.Refresh(Home); yield return Wait(0.3f);
+        Assert.AreEqual(used, MyCars.All[1].fuel.petrol, 1e-3f, "saved when he got out"); Assert.AreEqual(1f - used / Tank(MyCars.All[1]), CarFuel.Of(Living(MyCars.All[1])).Level, 0.01f);
+    }
+    static float Tank(OwnCar o) => MyCars.Spec(o).tank;
+
+    [UnityTest]
     public IEnumerator TheRepairShopMakesHisCarWholeAndItsEntryToo()
     {
         Make();
@@ -197,7 +218,7 @@ public class GarageTests
         var taken = Object.Instantiate(shop.Find("tico").prefab).GetComponent<ICar>(); taken.Rig.SetPaint(Color.blue); yield return null;
         Sit(taken, Spot(2)); CarDamage.Of(taken).Damage(20f); string number = CarLook.Of(taken).Number; yield return Wait(1.5f);
         Assert.AreEqual(3, MyCars.All.Count); var o = garage.Own(taken);
-        Assert.IsNotNull(o); Assert.IsTrue(o.stolen); Assert.AreEqual(2, o.place); Assert.AreEqual(Color.blue, o.paint); Assert.AreEqual(80f, o.damage.health, 1f);
+        Assert.IsNotNull(o); Assert.IsTrue(o.stolen); Assert.AreEqual(2, o.place); Assert.AreEqual(Color.blue, o.paint); Assert.AreEqual(80f, o.damage.health, 1f); Assert.AreSame(CarFuel.Of(taken).sheet, o.fuel, "with what is in it"); Assert.Greater(o.fuel.petrol, 0f);
         if (!string.IsNullOrEmpty(number)) Assert.AreEqual(number, o.plate, "it keeps its number");
         StringAssert.Contains("3/3", said[said.Count - 1]);
         // one more, on the place of the Spark, which is outside

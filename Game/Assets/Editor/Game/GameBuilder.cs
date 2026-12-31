@@ -122,10 +122,12 @@ public static class GameBuilder
         flow.taxi = New<TaxiJob>(game, "TaxiJob"); flow.taxi.markerMaterial = glow; flow.home = home; flow.sound = sound;
         flow.guns = Guns.Select(g => AssetDatabase.LoadAssetAtPath<WeaponSpec>($"Assets/Data/Weapons/{g}.asset")).Where(g => g).ToArray();
         flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
+        flow.doors.chargers = New<Chargers>(game, "Chargers"); flow.doors.hoseMaterial = HoseMaterial();
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         PoliceBuilder.Add(game);
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
         pilot.jets = CityBuilder.AddAirfields(game, scene, roads, glow);
+        CityBuilder.AddStations(game, roads);
         New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -153,6 +155,17 @@ public static class GameBuilder
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent");
         m.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Black rubber: hoses of the pumps, cables of the chargers. Too thin for light and shade.
+    static Material HoseMaterial()
+    {
+        const string path = "Assets/UI/Hose.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, path); }
+        m.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.04f));
         EditorUtility.SetDirty(m);
         return m;
     }

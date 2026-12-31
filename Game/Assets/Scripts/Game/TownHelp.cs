@@ -5,8 +5,8 @@ using UnityEngine;
 /// the bill of a bad end. At the hospital and at the police who has less pays what is there, so nobody gets stuck.
 public static class TownHelp
 {
-    /// The last four belong to cars, their price stands in RepairShop and Garages: ShopDoors.
-    public enum What : byte { None, Shop, Healthy, Doctor, Medicine, Snack, NoFine, Surrender, Guns, Repair, Whole, Lot, Garage }
+    /// From Lot on they belong to cars, their price stands in Garages, Chargers and Evacuator: ShopDoors.
+    public enum What : byte { None, Shop, Healthy, Doctor, Medicine, Snack, NoFine, Surrender, Guns, Lot, Garage, Workshop, Pump, Plug, Unplug, Charged, Tow }
 
     /// So'm: carried in after he went down; caught by the police, more for every star.
     public const int Revive = 1500000, Fine = 1000000, PerStar = 1500000;

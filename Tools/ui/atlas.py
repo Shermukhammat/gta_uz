@@ -147,6 +147,19 @@ def _(c): c.arc(50,34,20,0,7); c.fill(); c.arc(34,48,16,0,7); c.fill(); c.arc(66
 def _(c): rr(c,26,12,48,58,12); c.fill(); cut(c); rr(c,33,24,34,20,4); c.fill(); c.arc(38,58,4.5,0,7); c.fill(); c.arc(62,58,4.5,0,7); c.fill(); over(c); c.set_line_width(7); c.move_to(34,74); c.line_to(24,88); c.move_to(66,74); c.line_to(76,88); c.stroke()
 @icon('poi_service',96)
 def _(c): c.set_line_width(13); c.move_to(30,72); c.line_to(58,44); c.stroke(); c.arc(66,34,20,0,7); c.fill(); cut(c); poly(c,(66,34),(74,8),(96,26)); c.fill(); over(c)
+@icon('poi_charge',96)            # charging station: a post with a bolt and its cable
+def _(c): rr(c,20,14,40,72,8); c.fill(); cut(c); poly(c,(45,24),(29,51),(39,51),(35,74),(53,45),(43,45)); c.fill(); over(c); c.set_line_width(6); c.move_to(60,44); c.curve_to(73,44,64,74,73,76); c.curve_to(82,76,80,60,80,48); c.stroke(); rr(c,72,34,16,17,3); c.fill(); c.set_line_width(4.5); [(c.move_to(x,34),c.line_to(x,24),c.stroke()) for x in (76.5,83.5)]
+@icon('bolt',96)
+def _(c): poly(c,(59,9),(25,55),(47,55),(40,91),(75,43),(53,43)); c.fill_preserve(); c.set_line_width(6); c.stroke()
+@icon('gas_bottle',96)            # propane, methane
+def _(c): rr(c,27,31,46,58,17); c.fill(); c.rectangle(44,22,12,12); c.fill(); c.set_line_width(6); rr(c,36,11,28,15,5); c.stroke(); cut(c); c.rectangle(27,51,46,5.5); c.fill(); over(c)
+@icon('tow')                      # tow truck with its hook
+def _(c):
+    poly(c,(56,34),(74,34),(84,52),(94,56),(94,74),(8,74),(8,60),(56,60)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); poly(c,(63,41),(71,41),(77,52),(63,52)); c.fill()
+    for x in (26,76): c.arc(x,75,13,0,7); c.fill()
+    over(c)
+    for x in (26,76): c.arc(x,75,9,0,7); c.fill()
+    c.set_line_width(7); poly(c,(50,58),(18,22),close=False); c.stroke(); c.set_line_width(4.5); c.move_to(18,22); c.line_to(18,38); c.stroke(); c.new_sub_path(); c.arc(14.5,43,5.5,-P*.35,P*.95); c.stroke()
 @icon('poi_bazaar',96)
 def _(c): poly(c,(16,20),(84,20),(92,42),(8,42)); c.fill(); [(c.new_sub_path(),c.arc(18.5+i*21,42,10.5,0,P),c.fill()) for i in range(4)]; c.rectangle(18,56,64,28); c.fill(); cut(c); c.rectangle(28,62,18,22); c.fill(); over(c)
 # ------------------------------------------------------------------ guns, police, health
@@ -291,6 +304,19 @@ def _(c,w,h):
     c.arc(cx,cy,R-T/2,-P/2-.07,-P/2+.07); c.set_line_width(T-6); c.set_line_cap(C.LINE_CAP_BUTT); c.set_source_rgb(*SUN); c.stroke()
     rr(c,cx-88,cy-62,176,132,44); c.set_source(lin(0,cy-62,0,cy+70,(0,(.27,.285,.31)),(1,(.11,.115,.13)))); c.fill_preserve(); c.set_line_width(2.5); c.set_source_rgba(1,1,1,.14); c.stroke()
     mark(c,cx,cy+2,44,(.88,.90,.92))
+# ------------------------------------------------------------------ digits of a pump's display
+def lcd(c,w,h,on):
+    """One digit of seven bars, leaning a little. on = letters of the bars that are lit: a top, b/c right, d bottom, e/f left, g middle."""
+    t=12.; lean=9.; x0,x1,y0,y1=5.,w-lean-4.,4.,h-4.; ym=h/2; e=1.6
+    def P_(x,y): return x+lean*(1-y/h),y
+    def across(y): poly(c,*[P_(*q) for q in((x0+e,y),(x0+t/2+e,y-t/2),(x1-t/2-e,y-t/2),(x1-e,y),(x1-t/2-e,y+t/2),(x0+t/2+e,y+t/2))])
+    def down(x,a,b): poly(c,*[P_(*q) for q in((x,a+e),(x+t/2,a+t/2+e),(x+t/2,b-t/2-e),(x,b-e),(x-t/2,b-t/2-e),(x-t/2,a+t/2+e))])
+    L,R,T_,B=x0+t/2-1,x1-t/2+1,y0+t/2,y1-t/2
+    bars=dict(a=lambda:across(T_),g=lambda:across(ym),d=lambda:across(B),f=lambda:down(L,T_,ym),b=lambda:down(R,T_,ym),e=lambda:down(L,ym,B),c=lambda:down(R,ym,B))
+    c.set_source_rgb(1,1,1)
+    for k in on: bars[k](); c.fill()
+for _n,_on in enumerate(('abcdef','bc','abged','abgcd','fgbc','afgcd','afgedc','abc','abcdefg','abcdfg')):
+    item(f'lcd{_n}',64,104)(lambda c,w,h,on=_on: lcd(c,w,h,on))
 # ------------------------------------------------------------------ pack
 def main():
     N=2048; order=sorted(ITEMS,key=lambda i:-i[2]); x=y=2; row=0; big=C.ImageSurface(C.FORMAT_ARGB32,N,N); lines=[]
@@ -304,4 +330,4 @@ def main():
     al=a[...,3:4]; rgb=np.where(al>0,a[...,[2,1,0]]*255/np.maximum(al,1),255)          # straight alpha, white where empty: no dark fringes
     Image.fromarray(np.dstack([np.clip(rgb,0,255),al]).astype(np.uint8)).save('out/ui_atlas.png'); open('out/ui_atlas.txt','w').write('\n'.join(lines))
     im=Image.open('out/ui_atlas.png'); bg=Image.new('RGB',im.size,(70,86,98)); bg.paste(im,(0,0),im); bg.resize((1400,int(1400*H/N)),Image.LANCZOS).save('out/ui_atlas_check.jpg',quality=90)
-main()
+if __name__=='__main__': main()

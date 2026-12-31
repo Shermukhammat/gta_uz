@@ -325,7 +325,7 @@ public class PedestrianManager : MonoBehaviour
         for (int t = 0; t < 6; t++)
         {
             var poi = pois[rnd.Next(pois.Length)];
-            if (poi.type == PoiType.Garage || poi.type == PoiType.Fuel || poi.type == PoiType.Landmark) continue;
+            if (poi.type == PoiType.Garage || poi.type == PoiType.Fuel || poi.type == PoiType.Charge || poi.type == PoiType.Landmark) continue;
             if (Flat(poi.pos - focus) > farthest || Near(poi.pos, 6f) > 0) continue;
             int n = Mathf.Min(1 + rnd.Next(3), Wanted - bodies.Count);
             Quaternion q = Quaternion.Euler(0f, poi.yaw, 0f);

@@ -429,15 +429,16 @@ public class CarDamage : MonoBehaviour
         var rb = car.Body;
         rb.AddForce(Vector3.up * (rb.mass * Random.Range(4.2f, 5.4f)), ForceMode.Impulse);
         rb.AddTorque((transform.right * Random.Range(-1f, 1f) + transform.forward * Random.Range(-1f, 1f)) * (rb.mass * 1.3f), ForceMode.Impulse);
-        CrashEffects.Explosion(centre);
-        Blast(centre);
+        float big = Fuels.Blast(car.Spec, CarFuel.Of(car).sheet);              // gas bottles burst with a much larger ball of fire
+        CrashEffects.Explosion(centre, big);
+        Blast(centre, big);
         if (player) global::Health.Hurt(1000f);
     }
 
     /// Cars are thrown away and hurt (they may burn too), the player falls over, people run.
-    void Blast(Vector3 centre)
+    void Blast(Vector3 centre, float big)
     {
-        const float far = 8.5f;
+        float far = 8.5f * big;
         around.Clear();
         for (int i = 0; i < CarRegistry.All.Count; i++) around.Add(CarRegistry.All[i]);
         foreach (var c in around)

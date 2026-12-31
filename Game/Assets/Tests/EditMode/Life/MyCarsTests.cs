@@ -151,6 +151,20 @@ public class MyCarsTests
     }
 
     [Test]
+    public void FuelIsStillThereAfterARestart()
+    {
+        var o = Buy("cobalt"); Assert.AreEqual(1f, Fuels.Level(MyCars.Spec(o), o.fuel), "a new car is full");
+        o.fuel.petrol = 31.5f; o.fuel.kit = (int)Fuel.Methane; o.fuel.gas = 4f; o.fuel.onPetrol = true;
+        MyCars.Store(); Restart();
+        var f = MyCars.All[1].fuel; Assert.AreEqual(31.5f, f.petrol, 1e-4f); Assert.AreEqual((int)Fuel.Methane, f.kit); Assert.AreEqual(4f, f.gas, 1e-4f); Assert.IsTrue(f.onPetrol);
+        Assert.AreEqual(0f, MyCars.All[0].fuel.petrol, "the other car is still full");
+        MyCars.All[0].fuel.petrol = 50f; MyCars.Burn(MyCars.All[0]); Assert.AreEqual(0f, MyCars.All[0].fuel.petrol, "the new one is full");
+        var gas = new FuelSheet { petrol = 20f, kit = (int)Fuel.Propane, gas = 7f };
+        var kept = MyCars.Keep("damas", "01B555BB", Color.blue, null, 2, gas); Assert.AreSame(gas, kept.fuel, "a car from the street keeps what is in it");
+        Restart(); Assert.AreEqual(20f, MyCars.All[2].fuel.petrol, 1e-4f); Assert.AreEqual((int)Fuel.Propane, MyCars.All[2].fuel.kit);
+    }
+
+    [Test]
     public void DamageIsStillThereAfterARestart()
     {
         var o = Buy("zeekr");

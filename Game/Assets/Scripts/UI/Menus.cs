@@ -15,7 +15,7 @@ public partial class Menus : MonoBehaviour
     public bool OnHeroPage => page == Page.Hero;
     public bool Covers => page != Page.None;     // the driving screen is hidden behind a page
 
-    enum Page { None, Home, Cars, Hero, Settings, Credits, Pause, Map, Guns }
+    enum Page { None, Home, Cars, Hero, Settings, Credits, Pause, Map, Guns, Pump, Shop }
     Page page = Page.None, back = Page.Home;
     readonly Dictionary<Page, GameObject> pages = new Dictionary<Page, GameObject>();
     RectTransform root;
@@ -73,7 +73,8 @@ public partial class Menus : MonoBehaviour
             case Page.Map: if (back == Page.None) Hide(); else Go(back); break;
             case Page.Home: break;
             case Page.Cars: LeaveCars(); break;
-            case Page.Guns: Hide(); break;
+            case Page.Guns: case Page.Shop: Hide(); break;
+            case Page.Pump: LeavePump(); break;
             case Page.Settings: Go(back); break;
             default: Go(Page.Home); break;
         }
@@ -83,6 +84,7 @@ public partial class Menus : MonoBehaviour
     {
         if (pages.TryGetValue(page, out var old)) old.SetActive(false);
         if (page == Page.Hero && p != Page.Hero) HeroPreview?.Invoke(-1);
+        if (page == Page.Pump && p != Page.Pump) pump.Close();
         page = p;
         if (pages.TryGetValue(p, out var now)) now.SetActive(true);
         dim.color = new Color(0.01f, 0.02f, 0.03f, p == Page.Pause ? 0.60f : p == Page.Settings || p == Page.Credits ? 0.55f : p == Page.Map ? 0.92f : 0f);

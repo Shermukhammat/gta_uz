@@ -31,14 +31,17 @@ public static class Garages
 
     /// The parking places of the city that belong to a car park: side by side in one row, the nearest to its point in the middle. Numbers of
     /// RoadNetwork.parking, in the order of the row. Empty for the home, and when the city has no parking places there.
-    public static int[] Row(RoadNetwork roads, Lot lot)
+    public static int[] Row(RoadNetwork roads, Lot lot) => lot == null || lot.price <= 0 ? Array.Empty<int>() : Row(roads, lot.at, lot.places);
+
+    /// So many parking places side by side, the nearest to this point (x, z) in the middle.
+    public static int[] Row(RoadNetwork roads, Vector2 at, int places)
     {
-        if (!roads || lot == null || lot.price <= 0) return Array.Empty<int>();
+        if (!roads) return Array.Empty<int>();
         var all = roads.parking;
         int mid = -1; float best = 20f * 20f;
         for (int i = 0; i < all.Length; i++)
         {
-            float d = new Vector2(all[i].pos.x - lot.at.x, all[i].pos.z - lot.at.y).sqrMagnitude;
+            float d = new Vector2(all[i].pos.x - at.x, all[i].pos.z - at.y).sqrMagnitude;
             if (d < best) { best = d; mid = i; }
         }
         if (mid < 0) return Array.Empty<int>();
@@ -47,10 +50,10 @@ public static class Garages
         for (int i = 0; i < all.Length; i++)
         {
             Vector3 d = all[i].pos - all[mid].pos;
-            if (Mathf.Abs(Vector3.Dot(d, ahead)) < 0.6f && Mathf.Abs(Vector3.Dot(d, side)) < lot.places * 3.2f && Mathf.Abs(Mathf.DeltaAngle(all[i].yaw, all[mid].yaw)) < 8f) row.Add((Vector3.Dot(d, side), i));
+            if (Mathf.Abs(Vector3.Dot(d, ahead)) < 0.6f && Mathf.Abs(Vector3.Dot(d, side)) < places * 3.2f && Mathf.Abs(Mathf.DeltaAngle(all[i].yaw, all[mid].yaw)) < 8f) row.Add((Vector3.Dot(d, side), i));
         }
         row.Sort((a, b) => Mathf.Abs(a.along).CompareTo(Mathf.Abs(b.along)));
-        if (row.Count > lot.places) row.RemoveRange(lot.places, row.Count - lot.places);
+        if (row.Count > places) row.RemoveRange(places, row.Count - places);
         row.Sort((a, b) => a.along.CompareTo(b.along));
         return row.ConvertAll(r => r.i).ToArray();
     }

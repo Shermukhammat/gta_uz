@@ -129,22 +129,24 @@ public class CrashEffects : MonoBehaviour
                 leaves && i % 3 != 0 ? new Color(0.16f, R(0.26f, 0.38f), 0.09f, 1f) : new Color(0.34f, 0.25f, 0.16f, 1f));
     }
 
-    public static void Explosion(Vector3 at)
+    /// big: 1 = a car with petrol.
+    public static void Explosion(Vector3 at, float big = 1f)
     {
-        Sfx.Play("explosion", at, 1f);
+        float far = Mathf.Sqrt(big);
+        Sfx.Play("explosion", at, 1f, 1f / far);
         if (!Near(at) || !Wake()) return;
         var x = instance;
-        x.Emit(x.fire, at + Vector3.up, Vector3.zero, 13f, 0.22f, new Color(1f, 0.82f, 0.5f, 1f));                          // flash
-        for (int i = 0; i < 26; i++)
+        x.Emit(x.fire, at + Vector3.up, Vector3.zero, 13f * big, 0.22f, new Color(1f, 0.82f, 0.5f, 1f));                    // flash
+        for (int i = 0; i < 26 * big; i++)
         {
             Vector3 d = Random.insideUnitSphere; d.y = Mathf.Abs(d.y);
-            x.Emit(x.fire, at + d * 0.9f, d * R(3f, 10f) + Vector3.up * 1.5f, R(2.2f, 4.6f), R(0.45f, 1.1f), new Color(1f, R(0.32f, 0.6f), 0.12f, 0.95f));
+            x.Emit(x.fire, at + d * (0.9f * big), d * (R(3f, 10f) * big) + Vector3.up * 1.5f, R(2.2f, 4.6f) * far, R(0.45f, 1.1f) * far, new Color(1f, R(0.32f, 0.6f), 0.12f, 0.95f));
         }
-        for (int i = 0; i < 22; i++)
+        for (int i = 0; i < 22 * big; i++)
         {
             Vector3 d = Random.insideUnitSphere; d.y = Mathf.Abs(d.y);
             float g = R(0.04f, 0.12f);
-            x.Emit(x.smoke, at + d * 1.4f, d * R(1.5f, 6f) + Vector3.up * R(1f, 3.5f), R(3f, 6f), R(1.8f, 4f), new Color(g, g, g, 0.8f));
+            x.Emit(x.smoke, at + d * (1.4f * big), d * (R(1.5f, 6f) * far) + Vector3.up * (R(1f, 3.5f) * big), R(3f, 6f) * far, R(1.8f, 4f), new Color(g, g, g, 0.8f));
         }
         for (int i = 0; i < 30; i++)
             x.Emit(x.bits, at, Random.insideUnitSphere * 9f + Vector3.up * R(3f, 8f), R(0.1f, 0.3f), R(0.9f, 1.9f), new Color(0.05f, 0.05f, 0.05f, 1f));

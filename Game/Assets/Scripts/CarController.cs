@@ -55,6 +55,11 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
 
     /// 0 = healthy .. 1 = the engine hardly pulls any more. Set by CarDamage.
     public float Weak { get; set; }
+    /// Nothing left to burn (CarFuel): the engine dies and does not start again before something is in it. The key can stay on.
+    public bool Dry { get => dry; set { if (dry == value) return; Init(); dry = value; machine.SetIgnition(Ignition && !dry, false); } }
+    bool dry;
+    /// Share of its power the engine gives on what it burns now. Set by CarFuel.
+    public float Strength { get; set; } = 1f;
     /// Burnt out: nobody can drive it again.
     public bool Wrecked { get; set; }
     /// Degrees a bent front axle steers by itself, + = to the right. Set by CarDamage.
@@ -157,7 +162,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     void Turn(bool on, bool running)
     {
         key = on; gasHeld = 0f;
-        machine.SetIgnition(on, running);
+        machine.SetIgnition(on && !dry, running);
         if (rig) rig.SetDash(on ? 1f : 0f);
     }
 
@@ -307,7 +312,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         // wheels, a waiting driver has his foot lightly on the pedal.
         machine.holdFront = easy ? 1.4f : driver == null ? 0.12f : 0.3f; machine.holdRear = easy ? 1.4f : driver == null ? 0.6f : 0.3f;
         machine.footing = easy ? 1f - 0.5f * Mathf.Clamp01(stunned / 0.25f) : 1f - 0.68f * Mathf.Clamp01(shoved / 0.25f);
-        float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
+        float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak) * Strength, brake = Mathf.Clamp01(input.brake);
         if (WheelsOff != 0) gas *= Mathf.Clamp01((LimpTop - Mathf.Abs(ForwardSpeed)) / 4f);           // the whole car shakes: nobody drives faster on a brake disc
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
@@ -535,7 +540,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
                 rb.linearVelocity = fakeVelocity; rb.angularVelocity = fakeSpin;
                 ForwardSpeed = Vector3.Dot(fakeVelocity, transform.forward);
                 machine.Clear(); pedals.Reset(ForwardSpeed); fresh = true; steer = 0f;
-                machine.SetIgnition(Ignition, true);
+                machine.SetIgnition(Ignition && !dry, true);
                 rb.WakeUp();
             }
             else

@@ -3,24 +3,35 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The places one can use. On foot: gun shops, the car showroom, hospital, pharmacy, kiosks, the police station and the desk in his garage. In the car:
-/// the repair shops. Both: the car parks that are for sale. A ring of light shows where, a button with the price comes when he stands there.
-/// What they do for him: TownHelp, RepairShop, MyCars.
+/// repair shops, pumps and charging places, and the tow truck, which comes wherever he stands with an empty car. Both: the car parks that are for sale.
+/// A ring of light shows where, a button with the price comes when he stands there. What they do for him: TownHelp, RepairShop, MyCars, Chargers, Evacuator.
 public class ShopDoors : MonoBehaviour
 {
-    public Material markerMaterial;
+    public Material markerMaterial, hoseMaterial;
     public Hud hud;
+    public Chargers chargers;
     /// The player pressed the button of a shop that has a page of its own.
     public Action<RoadNetwork.Poi> Opened;
+    /// The same at a pump.
+    public Action<Stations.Station> Pumps;
 
-    class Door { public RoadNetwork.Poi poi; public Garages.Lot lot; public Vector3 at; public float ring = 0.7f, foot = 1.6f, car; public Marker mark; }      // foot, car = how close he has to be, m; 0 = not this way
+    class Door
+    {
+        public RoadNetwork.Poi poi; public Garages.Lot lot; public Stations.Station station;
+        public Vector3 at; public List<Stations.Bay> bays;          // at = the free one of the bays that is nearest to him
+        public float ring = 0.7f, foot = 1.6f, car;                 // foot, car = how close he has to be, m; 0 = not this way
+        public Marker mark;
+    }
     readonly List<Door> doors = new List<Door>();
+    readonly Door tow = new Door { poi = new RoadNetwork.Poi { name = "Evakuator" } };
+    Hose cable; ICar cabled;
     RoadNetwork from;
     Door here;
     TownHelp.What does;
     long cost = -1;
     float next;
 
-    void Start() => hud.DoorPressed = Press;
+    void Start() { hud.DoorPressed = Press; Hose.Rubber = hoseMaterial; }
 
     static bool Usable(RoadNetwork.Poi p) => p.type == PoiType.GunShop || p.type == PoiType.CarDealer || p.type == PoiType.Hospital || p.type == PoiType.Police
                                           || p.type == PoiType.Food || p.type == PoiType.Shop && (p.name == "Kiosk" || p.name == "Dorixona");
@@ -28,7 +39,8 @@ public class ShopDoors : MonoBehaviour
     /// Where one stands to use it. A kiosk stands on its point, everything else behind it.
     public static Vector3 Place(RoadNetwork.Poi p) => p.pos + Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward * (p.name == "Kiosk" ? 2.3f : 0f);
 
-    static string IconOf(RoadNetwork.Poi p) => p.type == PoiType.Shop ? p.name == "Dorixona" ? "poi_hospital" : "poi_food" : Radar.IconFor(p.type);
+    string IconOf(Door d) => d == tow ? "tow" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
+                           : d.poi.type == PoiType.Shop ? d.poi.name == "Dorixona" ? "poi_hospital" : "poi_food" : Radar.IconFor(d.poi.type);
 
     static Color ColourOf(RoadNetwork.Poi p) => p.type == PoiType.Hospital || p.name == "Dorixona" ? new Color(0.30f, 0.95f, 0.55f, 0.75f)
                                               : p.type == PoiType.Police ? new Color(0.35f, 0.60f, 1f, 0.80f) : new Color(1f, 0.55f, 0.22f, 0.75f);
@@ -41,6 +53,12 @@ public class ShopDoors : MonoBehaviour
         var home = HomeGarage.Instance;
         if (home && home.desk) doors.Add(new Door { poi = new RoadNetwork.Poi { name = "Garaj", type = PoiType.Garage, pos = home.desk.position, yaw = home.desk.eulerAngles.y }, at = home.desk.position });
         if (!from) return;
+        foreach (var s in Stations.All)
+        {
+            var d = new Door { poi = new RoadNetwork.Poi { name = s.name, type = PoiType.Fuel, pos = s.at, yaw = s.yaw }, station = s, bays = Stations.Bays(s, from), at = s.at, ring = 1.9f, foot = 0f, car = 2.4f };
+            foreach (var b in d.bays) if (b.spot >= 0 && TrafficManager.Instance) TrafficManager.Instance.Reserve(b.spot);
+            doors.Add(d);
+        }
         foreach (var p in from.pois)
         {
             if (Usable(p)) doors.Add(new Door { poi = p, at = Place(p) });
@@ -53,18 +71,40 @@ public class ShopDoors : MonoBehaviour
     }
 
     /// What this place has for him now. None = shut, or nothing to do for it.
-    static TownHelp.What Offer(Door d, bool here)
+    static TownHelp.What Offer(Door d)
     {
+        if (d.station != null) return Filling(d.station, Game.PlayerCar);
         switch (d.poi.type)
         {
-            case PoiType.Repair: return Wanted.Stars > 0 ? TownHelp.What.None : here && RepairShop.Takes(Game.PlayerCar) && RepairShop.Bill(Game.PlayerCar) == 0 ? TownHelp.What.Whole : TownHelp.What.Repair;
+            case PoiType.Repair: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Workshop;
             case PoiType.CarPark: return Wanted.Stars > 0 || MyCars.Owns(d.lot) ? TownHelp.What.None : TownHelp.What.Lot;
             case PoiType.Garage: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Garage;
             default: return TownHelp.At(d.poi.type, d.poi.name);
         }
     }
 
-    static long Price(Door d, TownHelp.What w) => w == TownHelp.What.Repair ? RepairShop.Bill(Game.PlayerCar) : w == TownHelp.What.Lot ? d.lot.price : TownHelp.Cost(w);
+    /// A station has something for him only in a car that can take what it sells.
+    static TownHelp.What Filling(Stations.Station s, ICar c)
+    {
+        if (Game.Mode != PlayerMode.Driving || !c.Alive() || Wanted.Stars > 0) return TownHelp.What.None;
+        var f = CarFuel.Of(c);
+        if (!Stations.Fits(s, c.Spec, f.sheet)) return TownHelp.What.None;
+        if (!s.charges) return TownHelp.What.Pump;
+        return Chargers.Fills(c) ? TownHelp.What.Unplug : Fuels.Share(c.Spec, f.sheet, Fuel.Power) > 0.985f ? TownHelp.What.Charged : TownHelp.What.Plug;
+    }
+
+    /// What it costs. For a car at the plug how full it is: the words on the button follow it.
+    static long Price(Door d, TownHelp.What w)
+    {
+        switch (w)
+        {
+            case TownHelp.What.Lot: return d.lot.price;
+            case TownHelp.What.Plug: return Chargers.Price(Game.PlayerCar, out _);
+            case TownHelp.What.Unplug: return Chargers.Percent(Game.PlayerCar);
+            case TownHelp.What.Tow: return Evacuator.Cost;
+            default: return TownHelp.Cost(w);
+        }
+    }
 
     static string Words(Door d, TownHelp.What w)
     {
@@ -72,8 +112,12 @@ public class ShopDoors : MonoBehaviour
         {
             case TownHelp.What.Shop: return d.poi.type == PoiType.GunShop ? "Ovchi do‘koni" : "Avtosalon";
             case TownHelp.What.Garage: return "Garaj";
-            case TownHelp.What.Repair: return "Ta’mirlash: " + Wallet.Som(Price(d, w));
-            case TownHelp.What.Whole: return "Mashina soz";
+            case TownHelp.What.Workshop: return "Ustaxona";
+            case TownHelp.What.Pump: return "Yoqilg‘i quyish";
+            case TownHelp.What.Plug: long som = Chargers.Price(Game.PlayerCar, out int minutes); return som == 0 ? "Zaryadga pul yetmaydi" : $"Zaryadlash: {Wallet.Som(som)}, {minutes} daqiqa";
+            case TownHelp.What.Unplug: return $"Zaryad {Price(d, w)}%. To‘xtatish";
+            case TownHelp.What.Charged: return "Batareya to‘la";
+            case TownHelp.What.Tow: return "Evakuator: " + (Evacuator.Cost > 0 ? Wallet.Som(Evacuator.Cost) : "bepul");
             case TownHelp.What.Lot: return $"Garaj olish: {Wallet.Short(d.lot.price)} ({d.lot.places} joy)";
             default: return TownHelp.Words(w);
         }
@@ -86,6 +130,7 @@ public class ShopDoors : MonoBehaviour
         if (Game.Mode == PlayerMode.OnFoot) return away < d.foot * d.foot;
         var c = Game.PlayerCar;
         if (Game.Mode != PlayerMode.Driving || c == null || c.SpeedKmh > 8f) return false;
+        if (d.station != null) return away < d.car * d.car;
         return d.poi.type == PoiType.Garage ? HomeGarage.Instance && HomeGarage.Instance.AtHome(c) : away < d.car * d.car && (d.poi.type != PoiType.Repair || RepairShop.Takes(c));
     }
 
@@ -94,9 +139,9 @@ public class ShopDoors : MonoBehaviour
         if (!d.mark)
         {
             if (!on) return;
-            d.mark = Marker.Make(transform, markerMaterial, d.ring, d.ring > 1f ? 0.8f : 1.1f, ColourOf(d.poi));
-            d.mark.transform.position = d.at + Vector3.up * 0.05f;
+            d.mark = Marker.Make(transform, markerMaterial, d.ring, d.ring > 1f ? 0.8f : 1.1f, d.station != null && d.station.charges ? new Color(0.10f, 0.83f, 0.77f, 0.75f) : ColourOf(d.poi));
         }
+        if (on) d.mark.transform.position = d.at + Vector3.up * 0.05f;
         d.mark.Show(on);
     }
 
@@ -109,30 +154,74 @@ public class ShopDoors : MonoBehaviour
         foreach (var d in doors)
         {
             float away = Game.Focus ? (Game.Focus.position - d.at).sqrMagnitude : 1e9f;
-            bool near = Game.Mode != PlayerMode.Menu && away < 4900f, on = near && At(d, away);
-            var w = near ? Offer(d, on) : TownHelp.What.None;
-            Show(d, w != TownHelp.What.None);
-            if (on && w != TownHelp.What.None) { now = d; what = w; }
+            bool near = Game.Mode != PlayerMode.Menu && away < 4900f;
+            var w = near ? Offer(d) : TownHelp.What.None;
+            if (w != TownHelp.What.None && d.station != null)
+            {
+                d.at = Stations.Free(d.station, d.bays, Game.PlayerCar, Game.Focus.position).pos;
+                away = (Game.Focus.position - d.at).sqrMagnitude;
+            }
+            bool on = w != TownHelp.What.None && At(d, away);
+            Show(d, w != TownHelp.What.None && !(on && d.station != null));
+            if (on) { now = d; what = w; }
         }
+        if (now == null && Game.Mode == PlayerMode.Driving && !EndScene.Playing && Evacuator.Needed(Game.PlayerCar)) { now = tow; what = TownHelp.What.Tow; }
+        Cable();
         long price = now == null ? 0 : Price(now, what);
         if (now == here && what == does && price == cost) return;
         here = now; does = what; cost = price;
-        if (now == null) hud.ShowDoor(null, null); else hud.ShowDoor(IconOf(now.poi), Words(now, what));
+        if (now == null) hud.ShowDoor(null, null); else hud.ShowDoor(IconOf(now), Words(now, what));
+    }
+
+    /// The cable of the charging car that is nearest to him.
+    void Cable()
+    {
+        ICar best = null; float d = 60f * 60f; Vector3 place = default;
+        if (chargers && Game.Focus) foreach (var k in chargers.All)
+        {
+            if (!k.car.Alive()) continue;
+            float away = (k.car.transform.position - Game.Focus.position).sqrMagnitude;
+            if (away < d) { d = away; best = k.car; place = k.place; }
+        }
+        if (best == cabled && (best == null || cable)) return;
+        if (cable) Destroy(cable.gameObject);
+        cabled = best; cable = null;
+        if (best == null) return;
+        foreach (var x in doors) if (x.station != null && x.station.charges) foreach (var b in x.bays) if ((b.pos - place).sqrMagnitude < 6f) { cable = Hose.Plug(b, best); return; }
     }
 
     void Press()
     {
         if (here == null) return;
-        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage) { Opened?.Invoke(here.poi); return; }
-        var what = Offer(here, true);                                       // stars, health or damage may have changed since the button came
+        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop) { Opened?.Invoke(here.poi); return; }
+        next = 0f;
+        var car = Game.PlayerCar;
+        if (does == TownHelp.What.Tow) { if (Evacuator.Needed(car)) Tow(car); return; }
+        var what = Offer(here);                                             // stars, health or fuel may have changed since the button came
         long price = Price(here, what);
-        if (what != does || what == TownHelp.What.None) { next = 0f; return; }
-        bool done = what == TownHelp.What.Repair ? RepairShop.Mend(Game.PlayerCar) : what == TownHelp.What.Lot ? MyCars.BuyLot(here.lot) : TownHelp.Take(what);
+        if (what != does || what == TownHelp.What.None) return;
+        switch (what)
+        {
+            case TownHelp.What.Pump: Pumps?.Invoke(here.station); return;
+            case TownHelp.What.Plug: if (!chargers.Begin(car)) { Sfx.Play2D("ui_back"); Toast.Say("Zaryadlash uchun pul yetmaydi"); } else Toast.Say("Zaryadlash boshlandi. Kutib turish shart emas, to‘lganda xabar keladi"); return;
+            case TownHelp.What.Unplug: chargers.Stop(car); return;
+            case TownHelp.What.Charged: Toast.Say("Batareya to‘la, ketavering"); return;
+        }
+        bool done = what == TownHelp.What.Lot ? MyCars.BuyLot(here.lot) : TownHelp.Take(what);
         if (!done) { Sfx.Play2D("ui_back"); Toast.Say("Pul yetmaydi, yana " + Wallet.Som(price - Wallet.Money) + " kerak"); return; }
         if (price > 0) Sfx.Play2D("cash");
-        if (what == TownHelp.What.Doctor || what == TownHelp.What.Surrender || what == TownHelp.What.Repair) hud.Blink();
-        Toast.Say(what == TownHelp.What.Repair ? Game.PlayerCar.Spec.displayName + " ta’mirlandi" : what == TownHelp.What.Whole ? "Mashinangiz butun, ta’mir shart emas"
-                  : what == TownHelp.What.Lot ? $"{here.lot.name} endi sizniki: yana {here.lot.places} ta mashina sig‘adi" : TownHelp.Thanks(what));
-        next = 0f;
+        if (what == TownHelp.What.Doctor || what == TownHelp.What.Surrender) hud.Blink();
+        Toast.Say(what == TownHelp.What.Lot ? $"{here.lot.name} endi sizniki: yana {here.lot.places} ta mashina sig‘adi" : TownHelp.Thanks(what));
+    }
+
+    /// The tow truck: the way there is not shown.
+    void Tow(ICar car)
+    {
+        hud.Curtain("tow", "Evakuator yo‘lda", () =>
+        {
+            if (!car.Alive() || car != Game.PlayerCar) return;
+            string word = Evacuator.Bring(car); if (word == null) return;
+            Sfx.Play2D("cash"); Toast.Say(word); next = 0f;
+        });
     }
 }

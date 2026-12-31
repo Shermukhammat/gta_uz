@@ -10,10 +10,11 @@ public static class WheelRules
     const float Crushed = 0.045f;                  // m that the body is pushed in per m/s
     const float Never = 8f, Surely = 18f;          // speed that is left when the crash has reached the wheel, m/s
 
-    /// Metres from a hit (space of the car) to the tyre, seen from above.
+    /// Metres from a hit (space of the car) to the tyre, seen from above. A nose is pushed in lengthways: what lies beside the hit is further away
+    /// for it, so a hit in the middle leaves the wheels of a narrow car too.
     public static float Gap(Vector3 at, Vector3 wheel, float radius, float width)
     {
-        float x = Mathf.Max(0f, Mathf.Abs(at.x - wheel.x) - width * 0.5f), z = Mathf.Max(0f, Mathf.Abs(at.z - wheel.z) - radius);
+        float x = Mathf.Max(0f, Mathf.Abs(at.x - wheel.x) - width * 0.5f) * 1.5f, z = Mathf.Max(0f, Mathf.Abs(at.z - wheel.z) - radius);
         return Mathf.Sqrt(x * x + z * z);
     }
 

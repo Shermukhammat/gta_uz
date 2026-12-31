@@ -61,3 +61,7 @@ __pycache__/
 # compiled by Tools/audio/engines.py
 /Tools/audio/libeng.so
 Tools/audio/out/
+
+# made with the game scene (StationBuilder)
+Game/Assets/World/Meshes/Stations.asset
+Game/Assets/World/Meshes/Stations.asset.meta

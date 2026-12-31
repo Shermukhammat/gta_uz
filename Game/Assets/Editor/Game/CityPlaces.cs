@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// Turns some of the city's shops into gun shops, car showrooms, repair shops and a police post and hangs a sign over their doors. The hospital
-/// exists already, it only gets its own type. The car parks one can buy get a point at their row of parking places.
+/// exists already, it only gets its own type. The car parks one can buy get a point at their row of parking places, gas stations and charging
+/// places come from the table Stations.
 /// Can run again and again; run it after the city was made new.
 public static class CityPlaces
 {
@@ -56,6 +57,9 @@ public static class CityPlaces
             float yaw = roads.parking[row[0]].yaw;                                                   // the noses point away from the lane
             all.Add(new RoadNetwork.Poi { name = l.name, type = PoiType.CarPark, pos = mid - Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * 3.9f, yaw = yaw + 180f });
         }
+        // Gas stations and charging places have their own table; the two the city was built with are in it too.
+        all.RemoveAll(p => p.type == PoiType.Fuel || p.type == PoiType.Charge);
+        foreach (var s in Stations.All) all.Add(new RoadNetwork.Poi { name = s.Title, type = s.charges ? PoiType.Charge : PoiType.Fuel, pos = s.at, yaw = s.yaw });
         roads.pois = all.ToArray();
         foreach (var p in roads.pois) if (p.type == PoiType.Repair && RepairShop.Bay(roads, p) < 0) Debug.LogError($"[Places] no parking place in front of the repair shop at {p.pos}");
         EditorUtility.SetDirty(roads);
