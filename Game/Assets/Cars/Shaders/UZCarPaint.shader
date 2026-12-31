@@ -19,6 +19,8 @@ Shader "UZ/CarPaint"
         _LampsA ("Lamps: head, high, tail, brake", Vector) = (0, 0, 0, 0)
         _LampsB ("Lamps: reverse, left, right", Vector) = (0, 0, 0, 0)
         _LampPower ("Lamp brightness", Range(0, 12)) = 4.5
+        _Glow ("Cabin: dials and screens shine in their own colour", Range(0, 3)) = 0
+        [HideInInspector] _Cull ("Back faces: 2 not drawn, 0 drawn dark (the driver's view)", Float) = 2
         _Plate ("Number plate", Float) = 0
         _PlateCells ("Plate cell: u, v, columns, rows", Vector) = (0, 0, 1, 1)
         [HideInInspector] _Char ("Burnt", Float) = 0
@@ -47,6 +49,8 @@ Shader "UZ/CarPaint"
         half _Dirt;
         half _LampPower;
         half _Fill;
+        half _Glow;
+        half _Cull;
         float _Plate;
         float4 _Dent0, _Dent1, _Dent2, _Dent3;
         float4 _Push0, _Push1, _Push2, _Push3;
@@ -64,7 +68,7 @@ Shader "UZ/CarPaint"
         {
             Name "Forward"
             Tags { "LightMode" = "UniversalForward" }
-            Cull Back ZWrite On ZTest LEqual
+            Cull [_Cull] ZWrite On ZTest LEqual
 
             HLSLPROGRAM
             #pragma target 2.0
@@ -126,8 +130,11 @@ Shader "UZ/CarPaint"
                 return o;
             }
 
-            half4 Frag(Varyings i) : SV_Target
+            half4 Frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                // The inner side of a body panel, only seen by the driver: dark, so that no sky shines through a gap beside the lining.
+                if (!IS_FRONT_VFACE(face, true, false)) return half4(MixFog(i.ambient.rgb * 0.03h + 0.002h, i.positionWS.w), 1.0h);
+
                 half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, i.uv);
                 half ao = i.normalWS.w, paint = mask.r, metal = mask.g;
@@ -178,7 +185,7 @@ Shader "UZ/CarPaint"
                 half broad = flake * CarSpecular(n, sun.direction, v, 0.42h) * 1.6h;
                 color += light * nl * (edge * (spec * fres + broad * _PaintColor.rgb));
 
-                color += i.lamp * mask.b;
+                color += (i.lamp + albedo * _Glow) * mask.b;
                 color = MixFog(color, i.positionWS.w);
                 return half4(color, 1.0h);
             }

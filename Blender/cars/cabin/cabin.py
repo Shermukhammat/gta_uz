@@ -1,0 +1,262 @@
+"""The inside of a car, built from numbers so that it fits the body:   python3 cabin.py <Assets> <id> [<id> ...]
+Reads Cars/Models/<id>.fbx and .json, writes Cars/Models/<id>_cabin.fbx (Interior, SteeringWheel, DoorCard, needles) and puts the
+places of eye, steering wheel and needles into <id>.json. CarAssembler uses these parts instead of the ones in <id>.fbx.
+Needs the bpy module (pip install bpy). Look at the result with look.py."""
+import sys,os,json,math,re,hashlib
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from shape import *
+import cars
+# ------------------------------------------------------------------ the body of the car
+class Shell:
+    """triangles of the body in Unity axes, and how much room there is inside"""
+    def __init__(s,A,id_):
+        s.id=id_;s.dir=A+'/Cars/Models/';s.J=json.load(open(s.dir+id_+'.json'));bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.fbx(filepath=s.dir+id_+'.fbx');J=s.J
+        for o in bpy.data.objects:
+            if o.name in('Door_LOD0','DoorGlass') and o.location.length<1e-4 and J.get('hasDoor'): q=J['doorPivot'];o.location=(-q['x'],-q['z'],q['y'])
+        bpy.context.view_layer.update();s.part={}
+        for o in bpy.data.objects:
+            if o.type!='MESH':continue
+            o.data.calc_loop_triangles();m=np.array(o.matrix_world);P=np.empty(len(o.data.vertices)*3);o.data.vertices.foreach_get('co',P);P=P.reshape(-1,3)@m[:3,:3].T+m[:3,3];I=np.empty(len(o.data.loop_triangles)*3,int);o.data.loop_triangles.foreach_get('vertices',I);T=P[I].reshape(-1,3,3)
+            s.part[o.name]=np.stack([-T[...,0],T[...,2],-T[...,1]],-1)[:,::-1]
+        s.body=np.concatenate([s.part['Body_LOD0']]);s.door=s.part.get('Door_LOD0',np.zeros((0,3,3)));s.glass=np.concatenate([s.part[k] for k in('Glass','DoorGlass') if k in s.part]);s.all=np.concatenate([s.body,s.door])
+        s.tb,s.tg=tree(s.all),tree(s.glass)
+    def ray(s,o,d,far=5.):
+        """(distance, is glass) of the first thing in this direction"""
+        b=s.tb.ray_cast(Vector(o),Vector(d),far);g=s.tg.ray_cast(Vector(o),Vector(d),far);b=b[3] if b[0] is not None else 99;g=g[3] if g[0] is not None else 99
+        return (g,True) if g<b+.004 else (b,False)
+    def half(s,y,z,side=1):
+        """half width of the car here, from the middle to the inside of its skin"""
+        r=[s.ray((0,y+dy,z+dz),(side,0,0))[0] for dy in(-.012,0,.012) for dz in(-.02,0,.02)];r=[q for q in r if q<1.2];return float(np.median(r)) if r else .6
+    def screen(s,x):
+        """lowest place of the windscreen above x: (z, y)"""
+        best=None
+        for z in np.arange(.2,1.7,.01):
+            g=s.tg.ray_cast(Vector((x,3,z)),Vector((0,-1,0)),4);b=s.tb.ray_cast(Vector((x,3,z)),Vector((0,-1,0)),4)
+            if g[0] is not None and (b[0] is None or g[3]<b[3]+.004):best=(z,3-g[3])
+        return best
+    def glass_ahead(s,x,y,z=0.):
+        h=s.tg.ray_cast(Vector((x,y,z)),Vector((0,0,1)),3);return z+h[3] if h[0] is not None else None
+def tree(T): return BVHTree.FromPolygons([tuple(p) for p in np.asarray(T).reshape(-1,3)],[(3*i,3*i+1,3*i+2) for i in range(len(T))])
+# ------------------------------------------------------------------ parts that all cars share
+def liner(I,D,sh,C):
+    """Roof lining, pillars and window frames: one smooth skin just inside the body, with holes that follow the edges of the glass.
+    A box of directions around the middle of the cabin is shot at the body; between a node that meets glass and one that meets metal the edge is searched."""
+    eye=C['eye'];zf,zr=C['doorz'][0]+.45,C.get('linerback',C['back']-.42);yb=C['belt'](0)-.05;yt=C['rooftop'];O=V3(0,lerp(yb,yt,.42),lerp(zr,zf,.52));X=.66;N=C.get('lgrid',(16,58,14));nb=len(sh.body)
+    gx,gz,gy=np.linspace(-X,X,N[0]+1),np.linspace(zr,zf,N[1]+1),np.linspace(yb,yt,N[2]+1);node={};P=[]
+    def nid(p):
+        k=tuple(np.round(p,5))
+        if k not in node: node[k]=len(P);P.append(p)
+        return node[k]
+    cells=[]
+    face=lambda U,V,f:[cells.append([nid(f(U[a],V[b])),nid(f(U[a+1],V[b])),nid(f(U[a+1],V[b+1])),nid(f(U[a],V[b+1]))]) for a in range(len(U)-1) for b in range(len(V)-1)]
+    face(gz,gy,lambda z,y:V3(-X,y,z));face(gz,gy,lambda z,y:V3(X,y,z));face(gx,gy,lambda x,y:V3(x,y,zf));face(gx,gy,lambda x,y:V3(x,y,zr));face(gx,gz,lambda x,z:V3(x,yt,z))
+    def shoot(d):
+        b=sh.tb.ray_cast(Vector(O),Vector(d),5);g=sh.tg.ray_cast(Vector(O),Vector(d),5);rb=b[3] if b[0] is not None else 99.;rg=g[3] if g[0] is not None else 99.;return min(rb,rg),rg,rg<rb-.035,b[0] is not None and b[2]>=nb      # metal right behind the glass (a black pillar) counts as metal
+    d=[unit(p-O) for p in P];h=[shoot(q) for q in d];V=[(q,a[0],a[1],a[3]) for q,a in zip(d,h)];ok=[not a[2] for a in h];edge={}
+    def cross(a,b):                                     # a: metal, b: glass
+        k=(a,b)
+        if k not in edge:
+            lo,hi=d[a],d[b];rl=h[a]
+            for _ in range(7):
+                m=unit(lo+hi);q=shoot(m)
+                if q[2]: hi=m;rg=q[1]
+                else: lo=m;rl=q
+            q=shoot(hi);edge[k]=len(V);V.append((lo,rl[0],q[1],rl[3]))
+        return edge[k]
+    F=[];rim=[]
+    for c in cells:
+        poly=[]
+        for k in range(4):
+            a,b=c[k],c[(k+1)%4]
+            if ok[a]: poly.append(a)
+            if ok[a]!=ok[b]: poly.append(cross(a,b) if ok[a] else cross(b,a))
+        if len(poly)<3: continue
+        e=[q for q in poly if q>=len(P)]
+        if len(e)==2: F.append(poly);rim.append(e+[poly])
+        elif len(e)==4:                                 # two opposite corners are metal: joined or apart, the middle tells
+            m=shoot(unit(sum(d[a] for a in c)));p=[[e[0],e[1]],[e[2],e[3]]] if not ok[c[0]] else [[e[1],e[2]],[e[3],e[0]]]
+            if not m[2]: V.append((unit(sum(d[a] for a in c)),m[0],m[1],m[3]));k=len(V)-1;F+=[[k,poly[a-1],poly[a]] for a in range(len(poly))]
+            else: F+=[[poly[a-1],poly[a],poly[(a+1)%6]] for a in range(6) if poly[a]<len(P)];p=[[p_[1],q_[0]] for p_,q_ in zip(p,p[1:]+p[:1])]
+            rim+=[a+[poly] for a in p]
+        else: F.append(poly)
+    R=np.array([v[1] for v in V]);Dn=np.array([v[0] for v in V]);nei=[set() for _ in V]
+    for q in F:
+        for a in range(len(q)): nei[q[a]].add(q[a-1]);nei[q[a-1]].add(q[a])
+    R[R>9]=np.nan;S=R.copy()
+    for a in range(len(V)):
+        if nei[a]: S[a]=np.nanmedian([R[a]]+[R[b] for b in nei[a]]) if np.isfinite(R[[a]+list(nei[a])]).any() else 1
+    R=np.where(np.isfinite(R),R,S);S=np.minimum(S,R)
+    for _ in range(2): S=np.array([min([S[a]]+[S[b]+.004 for b in nei[a]]) for a in range(len(V))])
+    for _ in range(7): S=np.minimum(R,np.array([.4*S[a]+.6*np.mean([S[b] for b in nei[a]]) if nei[a] else S[a] for a in range(len(V))]))
+    S=np.maximum(S,R-.075)-.009;Q=O+Dn*S[:,None];G=O+Dn*np.array([min(v[2],s_+.09) if v[2]<9 else s_+.03 for v,s_ in zip(V,S)])[:,None];hit=O+Dn*R[:,None]
+    dz=C['dash']['z'];gone=lambda q:all((hit[a][2]>dz-.05 and hit[a][1]<C['_dash'].gy[0]+.035) or (abs(hit[a][0])>.5 and hit[a][1]<C['belt'](hit[a][2])-.012) or abs(hit[a][0])>C.get('wmax',.80) for a in q);T=[[],[]];kc=[[],[]];rt=[[],[]]
+    ring={}
+    for a,b,_ in rim: ring.setdefault(a,set()).add(b);ring.setdefault(b,set()).add(a)
+    for _ in range(4):                                  # calm window edges
+        Z=Q.copy()
+        for a,n_ in ring.items():
+            if len(n_)==2: b,c=n_;Z[a]=.5*Q[a]+.25*(Q[b]+Q[c])
+        Q=Z
+    for q in F:
+        if gone(q): continue
+        w=1 if len(sh.door) and sum(V[a][3] for a in q)*2>len(q) else 0
+        for a in range(1,len(q)-1): t=Q[[q[0],q[a],q[a+1]]];T[w].append(t);kc[w].append(C['liner'](t.mean(0),None))
+    for a,b,q in rim:                                   # faces the hole
+        if gone([a,b]): continue
+        w=1 if len(sh.door) and V[a][3] and V[b][3] else 0;t=np.array([[Q[a],Q[b],G[b]],[Q[a],G[b],G[a]]]);n=np.cross(t[0,1]-t[0,0],t[0,2]-t[0,0])+np.cross(t[1,1]-t[1,0],t[1,2]-t[1,0]);t=t if n@((Q[a]+Q[b])/2-Q[q].mean(0))>0 else t[:,::-1];rt[w]+=list(t)
+    mid=hit.mean(0)
+    for w,B in((0,I),(1,D)):
+        if T[w]:
+            t=np.array(T[w]);n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);bad=(n*(O-t.mean(1))).sum(1)<0;t[bad]=t[bad][:,::-1];t=flat(t,C.get('lflat',5.5));B.add(t,[C['liner'](q,None) for q in t.mean(1)],crease=75)
+        if rt[w]: B.add(np.array(rt[w]),C.get('rimcell',41))
+    print('  liner',I.tris(),D.tris(),len(T[0]),len(T[1]),'rims',len(rt[0]),len(rt[1]))
+def flat(T,deg):
+    """joins neighbours that lie in one plane, the free edges stay as they are"""
+    P,I=np.unique(np.round(T.reshape(-1,3),5),axis=0,return_inverse=True);me=bpy.data.meshes.new('f');me.from_pydata(P.tolist(),[],I.reshape(-1,3).tolist());me.update();o=bpy.data.objects.new('f',me);bpy.context.scene.collection.objects.link(o);m=o.modifiers.new('d','DECIMATE');m.decimate_type='DISSOLVE';m.angle_limit=math.radians(deg);m.use_dissolve_boundaries=False
+    e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();Q=np.array([v.co for v in e.vertices]);J=np.array([t.vertices for t in e.loop_triangles]);bpy.data.objects.remove(o);return Q[J]
+def seat(B,x,hip,w=.50,lean=20,cloth='seat',plain=31,back=27,lap=.50,high=.56,head=True):
+    """hip = (y,z) of the driver's hip point"""
+    y0,z0=hip[0]-.095,hip[1];X=np.array([-1,-1.05,-1.0,-.88,-.74,-.60,-.3,0,.3,.60,.74,.88,1.0,1.05,1])*w/2;H=np.array([-.17,-.05,.015,.040,.030,.006,-.004,-.006,-.004,.006,.030,.040,.015,-.05,-.17])
+    L=np.array([0,.02,.07,.16,.28,.40,lap]);D=np.array([-.075,-.030,-.004,.004,.004,-.006,-.012]);S=np.array([.90,.95,1,1,1,1,1.]);P=np.array([[(x+X[j]*s,y0+D[i]*(H[j]>-.1)+H[j]*(1 if H[j]>-.1 else 1),z0-.14+lap-l) for j in range(15)] for i,(l,s) in enumerate(zip(L,S))]).transpose(1,0,2)
+    skin(B,P,X/w*2,L/lap,cloth,plain,(x,y0-.3,z0),(5,9))
+    front=np.array([[P[j,0],(P[j,0][0],y0-.17,P[j,0][2])] for j in range(15)]);B.add(quads(front),plain,face=(x,y0-.05,z0+2))
+    # back rest: sections from the hip upwards
+    a=math.radians(lean);u=V3(0,math.cos(a),-math.sin(a));n=V3(0,math.sin(a),math.cos(a));o=V3(x,y0-.02,z0-.125);h=np.array([0,.06,.16,.28,.40,.48,high-.03,high])
+    W=np.array([.94,1,1.02,1.0,.95,.88,.76,.55])*w/2;bol=np.array([.03,.045,.055,.050,.036,.022,.010,.0]);dep=np.array([.0,.0,.012,.008,.0,-.006,-.022,-.05]);tk=np.array([.10,.115,.115,.11,.10,.09,.075,.05]);U=np.array([-1,-1.04,-.97,-.86,-.72,-.58,-.3,0,.3,.58,.72,.86,.97,1.04,1]);f=np.array([-.6,-.2,.55,1,.75,.1,0,-.02,0,.1,.75,1,.55,-.2,-.6])
+    P=np.array([[o+u*h[i]+V3(1,0,0)*U[j]*W[i]+n*(dep[i]+bol[i]*max(f[j],0)+min(f[j],0)*.045) for i in range(8)] for j in range(15)]);skin(B,P[:,::-1],U,1-h[::-1]/high,cloth,plain,o+u*.3-n*.4,(5,9))
+    R=np.array([[P[0,i],o+u*h[i]+V3(-1,0,0)*W[i]*.86-n*tk[i],o+u*h[i]-n*tk[i]*1.06,o+u*h[i]+V3(1,0,0)*W[i]*.86-n*tk[i],P[14,i]] for i in range(8)]).transpose(1,0,2);B.add(quads(R),back,face=o+u*.3-n*3)
+    top=np.array([P[:,7],[o+u*(high+.004)+V3(1,0,0)*U[j]*W[7]*.9-n*tk[7]*.95 for j in range(15)]]);B.add(quads(top),plain,face=o+u*3)
+    if head:
+        R=np.stack([V3(1,0,0),u,n],1);rbox(B,o+u*(high+.120)+n*(-.040),(.250,.160,.085),plain,.038,R,2)
+        for sx in(-.055,.055): tube(B,[o+u*(high-.03)+n*(-.045)+V3(sx,0,0),o+u*(high+.06)+n*(-.04)+V3(sx,0,0)],.0055,40,6,caps=False)
+def skin(B,P,u,v,cloth,plain,inner,mid):
+    """grid of a seat: the middle in patterned cloth, the bolsters plain, one smooth surface"""
+    T=quads(P);nu,nv=P.shape[:2];box=BOX[cloth] if cloth else None;uv=np.repeat(np.array([cell(plain)])[None],len(T)*3,0).reshape(-1,3,2)
+    if cloth:
+        a,b=mid;fu=np.clip((np.asarray(u)-u[a])/(u[b]-u[a]),0,1);q=quv(P,box,fu,np.clip(v,0,1)).reshape(nu-1,nv-1,2,3,2);w=uv.reshape(nu-1,nv-1,2,3,2);w[a:b]=q[a:b];uv=w.reshape(-1,3,2)
+    B.add(T,uv=uv,away=inner,crease=60)
+def bench(B,y,z,w,lean=22,cloth='seat',plain=31,high=.56):
+    a=math.radians(lean);u=V3(0,math.cos(a),-math.sin(a));n=V3(0,math.sin(a),math.cos(a));R=np.stack([V3(1,0,0),u,n],1);rbox(B,(0,y-.10,z+.10),(w,.17,.48),plain,.045);rbox(B,V3(0,y-.05,z-.15)+u*high/2,(w,high,.13),plain,.045,R)
+    for sx in(-.27,.27): rbox(B,V3(sx*w/1.15,y-.05,z-.15)+u*(high+.06),(.24,.13,.09),plain,.035,R)
+def wheel(C):
+    """steering wheel in its own axes: x right, y up in the plane of the wheel, z along the column away from the driver"""
+    B=Bag();r=C['rim'];n=40;a=np.linspace(0,2*np.pi,n,endpoint=False);grip=.0150*(1+.10*np.exp(-((np.cos(a*1)**2-.62)/.25)**2));tube(B,np.c_[r*np.sin(a),r*np.cos(a),np.zeros(n)],grip,C.get('rimcell',41),9,closed=True,flat=(1,1.12),up=(0,0,1))
+    dz=.030                                   # the hub lies deeper than the rim
+    for ang,w0,w1,inlay in C['spokes']:
+        t=math.radians(ang);d=V3(math.sin(t),math.cos(t),0);s=V3(d[1],-d[0],0);R=np.linspace(.035,r-.004,6);P=[]
+        for i,q in enumerate(R):
+            k=i/5;w=lerp(w0,w1,ease(k))/2;z=dz*(1-ease(k))**1.1;P.append([d*q+s*w*c+V3(0,0,z+h) for c,h in((-1,.012),(-1,-.002),(-.75,-.008),(.75,-.008),(1,-.002),(1,.012))])
+        P=np.array(P);T=quads(P);B.add(T,spread([41,41,inlay,41,41],6),face=d*r*.5+V3(0,0,-1),crease=50);B.add(quads(P[:,[0,5]]),41,face=V3(0,0,1))
+    w,h=C['pad'];m=36;a=np.linspace(0,2*np.pi,m+1);e=2/C.get('square',3.2);shape=np.c_[w*np.sign(np.cos(a))*np.abs(np.cos(a))**e,h*np.sign(np.sin(a))*np.abs(np.sin(a))**e*np.where(np.sin(a)<0,1,1)];shape[:,0]*=1+C.get('wide',.0)*shape[:,1]/h
+    rings=[(1.0,dz+.016),(1.03,dz-.006),(.97,dz-.020),(.80,dz-.028),(.45,dz-.032),(.02,dz-.033)];P=np.array([[(*(shape[i]*k),z) for k,z in rings] for i in range(m+1)]);B.add(quads(P),C.get('padcell',27),face=(0,0,-2),crease=50)
+    round_pic(B,(0,C.get('mark',0),dz-.0342),(0,0,-1),.0235,'wheel_mark',(32,32),31.5,24);lathe(B,(0,C.get('mark',0),dz-.0335),(0,0,-1),[(.0262,-.001),(.0252,.0016),(.0233,.0008)],[40,40],24)
+    for sx in(-1,1):                          # switches beside the pad
+        if C.get('switches',True):
+            for j in range(3): rbox(B,(sx*(w+.020),.012-j*.017+C.get('swy',0),dz*.55-.008),(.020,.0125,.008),41 if j!=1 else 33,.003)
+    return B
+def column(B,C):
+    hub,t=V3(*C['hub']),C['tilt'];R=tilt(t);p=lambda x,y,z:hub+R@V3(x,y,z);rbox(B,p(0,-.018,.135),(.105,.105,.17),27,.026,R,2);tube(B,[p(0,0,.02),p(0,0,.08)],.034,41,14)
+    for sx,l in((-1,.150),(1,.145)): tube(B,[p(sx*.045,.006,.072),p(sx*.09,.010,.068),p(sx*(l-.02),.018,.060),p(sx*l,.021,.058)],[.0065,.0055,.0060,.0085],41,7);tube(B,[p(sx*(l-.014),.0195,.0595),p(sx*(l+.012),.0225,.0575)],.0092,27,8)
+    q=p(.058,-.028,.13);lathe(B,q,V3(1,0,-.35),[(.014,-.004),(.014,.003),(.011,.004),(0,.004)],[33,33,41],14)       # ignition lock
+def pedals(B,x,y,z):
+    for px,w,h,dy in((x+.13,.050,.115,-.01),(x-.02,.095,.062,.035)):
+        R=tilt(-32);rbox(B,(px,y+dy,z),(w,h,.012),6,.004,R);pic(B,V3(px,y+dy,z)+R@V3(0,0,-.0068),R@V3(0,0,-1),w*.9,h*.9,'pedal');tube(B,[V3(px,y+dy+.02,z+.01),V3(px,y+.25,z+.08)],.007,6,6,caps=False)
+def mirror(B,sh,x,y,w=.215,h=.056,aim=(-.33,1.2,-.1)):
+    zg=sh.glass_ahead(x,y+.045) or .5;c=V3(x,y,zg-.085);n=unit(unit(V3(*aim)-c)+V3(0,.03,-.55)*0+unit(V3(0,.02,-1))*.8);r,u,n=frame(n);R=np.stack([r,u,-n],1);rbox(B,c,(w,h,.026),41,.012,R,2);pic(B,c+n*.0135,n,w-.018,h-.014,'mirror');tube(B,[c-n*.012,V3(x,y+.045,zg-.012)],[.008,.011],41,8);rbox(B,(x,y+.05,zg-.012),(.045,.05,.012),41,.005)
+def visors(B,sh,C):
+    """sun visors folded up under the roof, right behind the windscreen"""
+    for sx in(-1,1):
+        x=sx*C.get('visx',.33);z=C['vis'][1];y=C['vis'][0];rbox(B,(x,y,z),(.36,.014,.15),30,.006,tilt(-C['vis'][2]))
+def doorcard(B,sh,C,side,z0,z1,arm=True,front=True):
+    """inside of a door: follows the skin of the body. side -1 left, z0 rear edge, z1 front edge"""
+    ys=C['sill'];nz=9;Z=np.linspace(z1,z0,nz);belt=np.array([C['belt'](z) for z in Z]);K=[('lip',0,-.004),('b',-.004,.030),('b1',-.028,.044),('u',-.075,.050),('i0',-.105,.052),('i1',-.195,.054),('a',-.215,.060),('a1',-.27,.056),('l',-.36,.052),('l1',None,.058)]
+    P=np.zeros((nz,len(K)+1,3))
+    for i,z in enumerate(Z):
+        hb=sh.half(belt[i]-.02,z,side)
+        for j,(nm,dy,t) in enumerate(K):
+            y=belt[i]+dy if dy is not None else ys+.05
+            y=max(y,ys+.05+.001*(len(K)-j));P[i,j]=(sh.half(min(y,belt[i]-.02),z,side) if j>1 else hb)-t,y,z
+        P[i,-1]=(P[i,-2][0]+.02,ys,z)
+    for j in range(P.shape[1]): x=P[:,j,0].copy();P[1:-1,j,0]=(x[:-2]+2*x[1:-1]+x[2:])/4
+    P[...,0]*=side;cells=C['cardcells'];look=(0,.8,(z0+z1)/2);T=quads(P);B.add(T,spread(cells,nz),face=look,crease=35);ins=C.get('insert')
+    if ins:
+        i=4;Q=P[:,i:i+2]-V3(side*.004,0,0);B.add(quads(Q),uv=quv(Q,BOX[ins]),face=look) if isinstance(ins,str) else B.add(quads(Q),ins,face=look)
+    f=lambda z,j:np.array([np.interp(z,Z[::-1],P[::-1,j,k]) for k in range(3)])
+    if arm:
+        za,zb=lerp(z1,z0,.36),lerp(z1,z0,.88);q=np.linspace(zb,za,7);S=[]
+        for k,z in enumerate(q):
+            b=f(z,6);e=math.sin(math.pi*min(1,max(0,k/6)))**.35;d=.062*e+.004;S.append([b+V3(0,.020,0),b+V3(-side*d*.75,.022,0),b+V3(-side*d,.010,0),b+V3(-side*d,-.018,0),b+V3(-side*d*.7,-.036,0),b+V3(0,-.05,0)])
+        S=np.array(S);B.add(quads(S),C['armcell'],face=look+V3(-side*.3,.4,0),crease=48)
+        if front: c=f(lerp(za,zb,.22),6);pic(B,c+V3(-side*.036,.0235,0),(0,1,0),.045,.10 if False else .055,'windows',up=(0,0,1))
+        c=f(za+.05,6);tube(B,[c+V3(-side*.012,.0,-.02),c+V3(-side*.05,.014,.0),c+V3(-side*.052,.045,.045),c+V3(-side*.010,.075,.075)],.0105,C['armcell'],8)       # pull handle
+    c=f(lerp(z1,z0,.30),3);rbox(B,c+V3(-side*.002,-.012,0),(.012,.040,.105),41,.006,None,0);rbox(B,c+V3(-side*.011,-.012,-.010),(.010,.018,.062),C.get('pull',40),.004,None,0)       # opener
+    if front:
+        c=f(lerp(z1,z0,.24),8);n=unit(V3(-side,.10,-.0));round_pic(B,c+n*.008,n,.072,'speaker',(42,42),40,26);lathe(B,c,n,[(.082,-.004),(.080,.008),(.072,.0085)],[27,27],26)
+    c=f(lerp(z1,z0,.58),9);rbox(B,c+V3(-side*.018,.055,0),(.036,.10,abs(z1-z0)*.52),C['pocket'],.016);rbox(B,c+V3(-side*.018,.106,0),(.022,.004,abs(z1-z0)*.47),6,.001,None,0)
+def floor(B,sh,C):
+    """carpet with the tunnel, the sills under the doors, the wall in front of the feet and its sides"""
+    y=C['floor'];z1=C['wall'];z0=C['back'];t=C.get('tunnel',(.10,.10));w=min(sh.half(C['sill'],z,s) for z in(.3,0,-.3) for s in(-1,1))-.035;h=C['sill']+.03-y;X=[-w,-w+.012,-w+.05,-t[0]-.06,-t[0],0,t[0],t[0]+.06,w-.05,w-.012,w];Y=[h,h*.8,0,0,t[1],t[1]+.012,t[1],0,0,h*.8,h];Z=np.linspace(z0,z1-.10,6)
+    P=np.array([[(x,y+a,z) for z in Z] for x,a in zip(X,Y)]);T=quads(P);k=np.repeat([27,27]+[34]*6+[27,27],10);B.add(T,k,face=(0,3,0),crease=40)
+    P=np.array([[(x,y+a,z1-.10),(x,y+max(a,.09),z1),(x,C['cowl'],z1+.02)] for x,a in zip(X,Y)]);B.add(quads(P),6,face=(0,.8,-2))
+    zd=C['doorz'][0]
+    for s in(-1,1):
+        P=np.array([[(s*(max(.3,sh.half(q,min(z,C.get('kickz',.80)),s)-.03)),q,z) for z in(zd-.02,(zd+z1)/2,z1+.02)] for q in np.linspace(C['sill'],C['cowl']+.16,4)]);B.add(quads(P),27,face=(0,.6,.6))
+def console(B,C):
+    """between the seats: tray, automatic lever with its gate, cup holders, handbrake"""
+    y0,z0=C['stackend'];yf=C['floor'];k=C['concell'];zg=C['gear'];top=C['contop'];w=C.get('conw',.17)/2;Z=[z0+.03,z0-.05,zg+.10,zg-.09,zg-.16,C['conback']];Y=[y0,y0-.01,top+.012,top,top-.035,top-.045];P=[]
+    for z,y in zip(Z,Y):P.append([(-w,yf+.02,z),(-w,y-.022,z),(-w+.006,y-.006,z),(-w+.024,y,z),(w-.024,y,z),(w-.006,y-.006,z),(w,y-.022,z),(w,yf+.02,z)])
+    P=np.array(P);B.add(quads(P),k,away=(0,yf,(z0+C['conback'])/2),crease=50);B.add([[P[-1,0],P[-1,i],P[-1,i+1]] for i in range(1,7)],k,face=(0,top,-3))
+    n=unit(V3(0,1,.10 if C['contop']<y0 else .02));c=V3(0,top+.0085,zg);rbox(B,c-V3(0,.004,0),(.088,.012,.185),27,.005,tilt(4));pic(B,c+n*.0035,n,.074,.165,'gate',up=(0,0,1))
+    b=c+V3(-.022,.002,-.018);t=b+V3(0,.105,-.022);tube(B,[b,t],[.0075,.0065],33,8);rbox(B,t+V3(0,.012,-.004),(.036,.052,.044),41,.015,tilt(8),3);rbox(B,t+V3(0,.020,-.004),(.0375,.016,.0455),33,.007,tilt(8))
+    for i in(0,1):q=V3(-.0 ,top-.030,zg-.155-.082*i);lathe(B,q,(0,1,0),[(.036,.002),(.036,.006),(.032,.006),(.031,-.0)],[41,41,6],18);lathe(B,q+V3(0,.0022,0),(0,1,0),[(.031,0),(0,0)],[6],18)
+    h=V3(C.get('hbx',.045),top-.045,C['conback']+.10);tube(B,[h,h+V3(0,.022,.10),h+V3(0,.052,.21)],[.012,.0115,.013],41,8);tube(B,[h+V3(0,.052,.21),h+V3(0,.057,.226)],.006,33,6)
+# ------------------------------------------------------------------ light and file
+def ao(v,n,T,rays=26,far=.55,low=.34):
+    k=np.arange(rays)+.5;ph=np.arccos(np.sqrt(1-k/rays));th=np.pi*(1+5**.5)*k;h=np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)];memo={};r=np.empty(v.shape[:2])
+    for a in range(len(v)):
+        cen=v[a].mean(0)
+        for b in range(3):
+            key=(*np.round(v[a,b],3),*np.round(n[a,b],1))
+            if key not in memo:
+                z=n[a,b];x=np.cross(z,[0,1,0] if abs(z[1])<.9 else [1,0,0]);x/=np.linalg.norm(x);y=np.cross(z,x);o=Vector(v[a,b]*.96+cen*.04+z*.004);occ=0
+                for q in h@np.array([x,y,z]):
+                    g=T.ray_cast(o,Vector(q),far)
+                    if g[0] is not None: occ+=1-g[3]/far*.75
+                memo[key]=1-occ/rays
+            r[a,b]=memo[key]
+    return np.clip(low+(1.12-low)*r,.05,1)
+def obj(name,B,T,at=(0,0,0),R=None,low=.34):
+    """R: columns right, up, forward of the part's own axes when it was built in them (steering wheel, needles)"""
+    v,n,uv=B.cat();at=np.asarray(at,float);w=v if R is None else v@R.T;wn=n if R is None else n@R.T;A=ao(w+(at if R is not None else 0),wn,T,low=low)
+    v=v-(at if R is None else 0);b=lambda q:np.stack([-q[...,0],-q[...,2],q[...,1]],-1)[:,::-1];v,n,uv,A=b(v),b(n),uv[:,::-1],A[:,::-1]
+    p,i=np.unique(np.round(v.reshape(-1,3),5),axis=0,return_inverse=True);i=i.reshape(-1,3);g=(i[:,0]!=i[:,1])&(i[:,1]!=i[:,2])&(i[:,0]!=i[:,2]);i,n,uv,A=i[g],n[g],uv[g],A[g];_,u=np.unique(np.sort(i,1),axis=0,return_index=True);u.sort();i,n,uv,A=i[u],n[u],uv[u],A[u]
+    me=bpy.data.meshes.new(name);me.from_pydata(p.tolist(),[],i.tolist());me.update();assert len(me.polygons)==len(i);l=me.uv_layers.new(name='UV');l.data.foreach_set('uv',uv.reshape(-1));c=me.color_attributes.new('Col','BYTE_COLOR','CORNER');k=np.ones((len(i)*3,4));k[:,0]=A.ravel();k[:,1]=0;k[:,2]=8/255;c.data.foreach_set('color_srgb',k.ravel())
+    me.polygons.foreach_set('use_smooth',np.ones(len(i),bool));me.normals_split_custom_set(n.reshape(-1,3).tolist());o=bpy.data.objects.new(name,me);o.location=(-at[0],-at[2],at[1]);return o
+def needle(l=.05):
+    """points to the top (y), turns around z"""
+    B=Bag();B.add([[(-.0016,-.012,-.002),(-.0007,l,-.002),(.0007,l,-.002)],[(-.0016,-.012,-.002),(.0007,l,-.002),(.0016,-.012,-.002)]],37,face=(0,0,-1));lathe(B,(0,0,-.0015),(0,0,-1),[(.0062,0),(.0058,.0035),(0,.004)],[41,41],14);return B
+def build(A,id_):
+    sh=Shell(A,id_);C=cars.CARS[id_](sh);J=sh.J;print('==',id_);I=Bag();D=Bag();C['make'](I,D,sh,C);W=wheel(C['wheel']);column(I,C)
+    ey=V3(*C['eye']);liner(I,D,sh,C)
+    print('  parts: inside',I.tris(),'door',D.tris(),'wheel',W.tris())
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    for q in list(bpy.data.meshes): bpy.data.meshes.remove(q)
+    hub=V3(*C['hub']);R=tilt(C['tilt']);w=W.cat()[0]@R.T+hub;solid=np.concatenate([sh.all,I.cat()[0]]+([D.cat()[0]] if D.v else [])+[w]);T=tree(solid);pv=J['doorPivot'];pv=(pv['x'],pv['y'],pv['z'])
+    objs=[obj('Interior',I,T),obj('SteeringWheel',W,T,hub,R)]
+    if D.v: objs.append(obj('DoorCard',D,T,pv))
+    nd=[]
+    for i,q in enumerate(C.get('needles',[])):
+        objs.append(obj(f'Needle{i}',needle(q['len']),T,q['at'],tilt(q['tilt'])));nd.append(dict(kind=q['kind'],at=dict(zip('xyz',[round(float(x),4) for x in q['at']])),tilt=q['tilt'],zero=q['zero'],full=q['full'],top=q['top']))
+    m=bpy.data.materials.new('Cabin')
+    for o in objs:o.data.materials.append(m);bpy.context.scene.collection.objects.link(o);o.select_set(True)
+    out=sh.dir+id_+'_cabin.fbx'
+    bpy.ops.export_scene.fbx(filepath=out,use_selection=True,object_types={'MESH'},axis_forward='-Z',axis_up='Y',bake_space_transform=True,apply_scale_options='FBX_SCALE_ALL',colors_type='SRGB',mesh_smooth_type='OFF',use_mesh_modifiers=False,add_leaf_bones=False,bake_anim=False)
+    if not os.path.exists(out+'.meta'):             # a fixed name for Unity, so that the prefabs keep their link to it
+        s=open(sh.dir+id_+'.fbx.meta').read();open(out+'.meta','w',newline='\n').write(re.sub(r'^guid: \w+',"guid: "+hashlib.md5(('uzdrive cabin '+id_).encode()).hexdigest(),s,flags=re.M))
+    x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['driverEye']=x(ey);J['wheelHub']=x(hub);J['wheelTilt']=C['tilt'];J['needles']=nd;json.dump(J,open(sh.dir+id_+'.json','w'))
+    print('  triangles',{o.name:len(o.data.polygons) for o in objs},os.path.getsize(out)//1024,'KB')
+if __name__=='__main__':
+    for i in sys.argv[2:]: build(sys.argv[1],i)

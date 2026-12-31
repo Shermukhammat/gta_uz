@@ -15,6 +15,7 @@ public static class CarAssembler
     static readonly string[] Corner = { "FL", "FR", "RL", "RR" };
 
     [Serializable] public class Box { public Vector3 c, s; }
+    [Serializable] public class Hand { public string kind; public Vector3 at; public float tilt, zero, full, top; }
     /// Written by Blender/cars/finish.py next to the FBX. Unity axes, metres.
     [Serializable] public class Info
     {
@@ -25,6 +26,7 @@ public static class CarAssembler
         public Vector3 driverSeat, driverDoor, driverEye, exhaust;
         public bool hasDoor; public Vector3 doorPivot;          // hinge line of the driver's door
         public Vector3 wheelHub; public float wheelTilt;        // steering wheel centre and column angle, 0 = none
+        public Hand[] needles = new Hand[0];                    // needles of the instruments, when the car has its own cabin (<id>_cabin.fbx)
         public Vector3[] headLamps, tailLamps;
         public Box[] colliders;
         public Vector2 plateStep; public int plateCols = 1, plateRows = 1;
@@ -37,7 +39,7 @@ public static class CarAssembler
     {
         var ids = Directory.GetFiles(Models, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToArray();
         Directory.CreateDirectory(Mats); Directory.CreateDirectory(Prefabs);
-        var glass = Glass(); cabin = Textured("Cabin", "cabin"); cabin.SetFloat("_Fill", 2.6f); cabin.SetFloat("_Dirt", 0f); EditorUtility.SetDirty(cabin);
+        var glass = Glass(); cabin = Textured("Cabin", "cabin"); cabin.SetFloat("_Fill", 2.6f); cabin.SetFloat("_Dirt", 0f); cabin.SetFloat("_Glow", 1.2f); EditorUtility.SetDirty(cabin);
         int ok = 0;
         foreach (var id in ids)
         {
@@ -98,6 +100,9 @@ public static class CarAssembler
         if (!fbx) throw new Exception("[Cars] no model for " + id);
         var parts = new Dictionary<string, MeshFilter>();
         foreach (var f in fbx.GetComponentsInChildren<MeshFilter>(true)) parts[f.name] = f;
+        // Blender/cars/cabin makes a better inside: it takes the place of the one in the model.
+        var cab = AssetDatabase.LoadAssetAtPath<GameObject>($"{Models}/{id}_cabin.fbx");
+        if (cab) foreach (var f in cab.GetComponentsInChildren<MeshFilter>(true)) parts[f.name] = f;
         var mat = Paint(info);
 
         var root = new GameObject(id) { layer = Layers.Car };
@@ -125,7 +130,7 @@ public static class CarAssembler
             for (int l = 0; l < 4; l++) lods[l] = new List<Renderer> { Part($"Body_LOD{l}", body, mat) };
             var paint = lods.Select(l => l[0]).Where(r => r).ToList();
             lods[0].Add(Part("Glass", body, glass));
-            lods[0].Add(Part("Interior", body, cabin));
+            var inner = new List<Renderer> { Part("Interior", body, cabin) };
             Transform door = null, steering = null;
             if (info.hasDoor)                               // own transform on the hinge; from LOD2 on it is part of the body
             {
@@ -133,13 +138,28 @@ public static class CarAssembler
                 var d0 = Part("Door_LOD0", door, mat, rename: "LOD0"); var d1 = Part("Door_LOD1", door, mat, rename: "LOD1");
                 lods[0].Add(d0); lods[1].Add(d1); paint.Add(d0); paint.Add(d1);
                 lods[0].Add(Part("DoorGlass", door, glass, rename: "Glass"));
+                inner.Add(Part("DoorCard", door, cabin, rename: "Card"));
             }
             if (info.wheelTilt > 0f)
             {
                 steering = Child(body, "SteeringWheel", info.wheelHub);
                 steering.localRotation = Quaternion.Euler(info.wheelTilt, 0f, 0f);      // +Z along the column, away from the driver
-                lods[0].Add(Part("SteeringWheel", steering, cabin, rename: "LOD0"));
+                inner.Add(Part("SteeringWheel", steering, cabin, rename: "LOD0"));
             }
+            CabinGauges gauges = null;
+            if (cab && info.needles != null && info.needles.Length > 0)
+            {
+                gauges = Child(body, "Gauges", Vector3.zero).gameObject.AddComponent<CabinGauges>();
+                gauges.needles = info.needles.Select((h, i) =>
+                {
+                    var r = Part("Needle" + i, gauges.transform, cabin); inner.Add(r);
+                    r.transform.localPosition = h.at; r.transform.localRotation = Quaternion.Euler(h.tilt, 0f, 0f);
+                    return new CabinGauges.Needle { hand = r.transform, rpm = h.kind == "rpm", zero = h.zero, full = h.full, top = h.top, rest = r.transform.localRotation };
+                }).ToArray();
+                gauges.gameObject.SetActive(false);
+            }
+            inner.RemoveAll(r => !r);
+            lods[0].AddRange(inner);
             var bodies = paint.Where(r => r).ToArray();
             var shadow = Part("Shadow", body, mat, shadow: true);
             lods[0].Add(shadow); lods[1].Add(shadow); lods[2].Add(shadow);
@@ -177,7 +197,7 @@ public static class CarAssembler
             group.size = size;
 
             rig.body = body; rig.lod = group;
-            rig.paintRenderers = bodies; rig.lampRenderers = bodies;
+            rig.paintRenderers = bodies; rig.lampRenderers = bodies; rig.cabinRenderers = inner.ToArray(); rig.cabinPaint = cab; rig.gauges = gauges;
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);
             rig.wheelRadius = info.wheelRadius;
             rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = info.driverEye; rig.exhaust = info.exhaust;

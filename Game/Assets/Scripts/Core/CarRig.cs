@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [System.Flags]
@@ -16,6 +17,9 @@ public class CarRig : MonoBehaviour
     public Transform[] wheels = new Transform[4];   // FL FR RL RR
     public Renderer[] paintRenderers;               // use the paint shader (_PaintColor)
     public Renderer[] lampRenderers;                // use the paint shader lamp properties
+    public Renderer[] cabinRenderers = new Renderer[0];   // the inside: dials and screens glow with the ignition
+    public bool cabinPaint;                         // the inside was made by Blender/cars/cabin: its white cell takes the colour of the car
+    public CabinGauges gauges;                      // moving needles, only while somebody looks through the driver's eyes, may be null
     public LODGroup lod;
     public Bounds bounds;                           // whole car, local space
     public float wheelRadius = 0.288f;
@@ -31,9 +35,13 @@ public class CarRig : MonoBehaviour
     static readonly int PaintId = Shader.PropertyToID("_PaintColor");
     static readonly int LampsAId = Shader.PropertyToID("_LampsA");   // head, high, tail, brake
     static readonly int LampsBId = Shader.PropertyToID("_LampsB");   // reverse, left, right, unused
+    static readonly int GlowId = Shader.PropertyToID("_Glow"), CullId = Shader.PropertyToID("_Cull");
     MaterialPropertyBlock mpb;
     Color paint = Color.white;
     Lamps lamps;
+    float dash = 1f;
+    bool inside;
+    static readonly Dictionary<Material, Material> twin = new Dictionary<Material, Material>();      // paint <-> the same paint with dark backs
     Vector3[] wheelRest;
     Quaternion doorRest, steerRest;
 
@@ -89,6 +97,37 @@ public class CarRig : MonoBehaviour
         Push();
     }
 
+    /// Light of the dials and screens: 0 = ignition off, 1 = on.
+    public void SetDash(float light)
+    {
+        if (Mathf.Approximately(light, dash)) return;
+        dash = light;
+        PushCabin();
+    }
+
+    /// The driver's view. The models have no inner side of the body panels: here their backs are drawn dark, so that no sky
+    /// shines through a gap, and the needles of the instruments move.
+    public void SetInside(bool on)
+    {
+        if (on == inside) return;
+        inside = on;
+        if (gauges) gauges.gameObject.SetActive(on);
+        if (paintRenderers == null) return;
+        foreach (var r in paintRenderers)
+        {
+            var m = r ? r.sharedMaterial : null;
+            if (!m || !m.HasProperty(CullId)) continue;
+            if (!twin.TryGetValue(m, out var other) || !other)
+            {
+                if (!on) continue;
+                other = new Material(m) { name = m.name + " inside", hideFlags = HideFlags.DontSave };
+                other.SetFloat(CullId, 0f);
+                twin[m] = other; twin[other] = m;
+            }
+            r.sharedMaterial = other;
+        }
+    }
+
     float On(Lamps l) => (lamps & l) != 0 ? 1f : 0f;
 
     void Push()
@@ -96,6 +135,21 @@ public class CarRig : MonoBehaviour
         if (mpb == null) mpb = new MaterialPropertyBlock();
         Apply(paintRenderers);
         Apply(lampRenderers);
+        PushCabin();
+    }
+
+    void PushCabin()
+    {
+        if (cabinRenderers == null) return;
+        if (mpb == null) mpb = new MaterialPropertyBlock();
+        foreach (var r in cabinRenderers)
+        {
+            if (!r) continue;
+            r.GetPropertyBlock(mpb);
+            if (cabinPaint) mpb.SetColor(PaintId, paint);
+            mpb.SetFloat(GlowId, dash * 1.2f);
+            r.SetPropertyBlock(mpb);
+        }
     }
 
     void Apply(Renderer[] rs)

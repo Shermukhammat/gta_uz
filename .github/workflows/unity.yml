@@ -82,6 +82,14 @@ jobs:
           path: Game/Library
           key: library-${{ github.run_id }}
 
+      # Prefabs, materials and the scene that Unity has made again, so that they can be committed.
+      - name: Pack what Unity has changed
+        if: always() && env.SIGNED_IN == 'true'
+        run: |
+          git ls-files -z -mo --exclude-standard -- Game/Assets Game/ProjectSettings Game/Packages > "$RUNNER_TEMP/changed.txt"
+          tr '\0' '\n' < "$RUNNER_TEMP/changed.txt" | tee "$RUNNER_TEMP/out/changed.txt" | head -60
+          sudo tar czf "$RUNNER_TEMP/changed.tgz" --null -T "$RUNNER_TEMP/changed.txt" && sudo chmod a+r "$RUNNER_TEMP/changed.tgz" && ls -la "$RUNNER_TEMP/changed.tgz"
+
       # A draft release: only people who may write to this repository can see it. (Artifacts of a public repository are public.)
       - name: Put everything into a draft release
         if: always()
@@ -91,4 +99,4 @@ jobs:
           cd "$RUNNER_TEMP/out"; ls -la
           tag="build-${{ github.run_number }}"
           (cd .. && tar czf result.tgz --exclude='*.apk' out)
-          gh release create "$tag" ../result.tgz $(ls *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag" --notes "Commit $GITHUB_SHA"
+          gh release create "$tag" ../result.tgz $(ls ../changed.tgz *.apk 2>/dev/null) --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag" --notes "Commit $GITHUB_SHA"

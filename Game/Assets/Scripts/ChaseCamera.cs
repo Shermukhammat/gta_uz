@@ -279,8 +279,8 @@ public class ChaseCamera : MonoBehaviour
     /// One picture. Tests call it themselves.
     public void Step(float dt)
     {
-        if (!following) return;
-        if (!target) { following = false; Announce(); return; }
+        if (!following) { See(null); return; }
+        if (!target) { following = false; See(null); Announce(); return; }
         MouseWheel();
         if (GameInput.CameraDown && !Game.Paused) Button();
         if ((target.position - lastTarget).sqrMagnitude > 15f * 15f) Settle();       // the target was moved to another place
@@ -295,7 +295,19 @@ public class ChaseCamera : MonoBehaviour
         cam.fieldOfView = p.fov;
         float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && view == CameraView.Bonnet ? BonnetClip : nearClip);
         if (cam.nearClipPlane != clip) cam.nearClipPlane = clip;
+        See(!onFoot && view == CameraView.Driver && ride != null ? ride.Rig : null);
     }
+
+    /// The car that is seen from inside.
+    void See(CarRig rig)
+    {
+        if (seen == rig) return;
+        if (seen) seen.SetInside(false);
+        seen = rig;
+        if (seen) seen.SetInside(true);
+    }
+    void OnDisable() => See(null);
+    CarRig seen;
 
     /// From the old pose to the new one on an arc around the target, not through it, with the target in view on the way.
     Pose Glide(Pose to, float dt)
