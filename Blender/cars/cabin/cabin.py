@@ -334,7 +334,7 @@ def save(sh,id_):
         s=open(sh.dir+id_+'.fbx.meta').read();open(out+'.meta','w',newline='\n').write(re.sub(r'^guid: \w+',"guid: "+hashlib.md5(('uzdrive cabin '+id_).encode()).hexdigest(),s,flags=re.M))
 def build(A,id_):
     sh=Shell(A,id_);C=cars.CARS[id_](sh);J=sh.J;print('==',id_);I=Bag();D=Bag();C['make'](I,D,sh,C);W=wheel(C['wheel']);column(I,C)
-    ey=V3(*C['eye']);trim.liner(I,D,sh,C,above,flat,calmroof,cover) if C.get('trim') else liner(I,D,sh,C)
+    ey=V3(*C['eye']);(trim.liner(I,D,sh,C,above,flat,calmroof,cover),trim.visors(I,C)) if C.get('trim') else liner(I,D,sh,C)
     print('  parts: inside',I.tris(),'door',D.tris(),'wheel',W.tris())
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for q in list(bpy.data.meshes): bpy.data.meshes.remove(q)

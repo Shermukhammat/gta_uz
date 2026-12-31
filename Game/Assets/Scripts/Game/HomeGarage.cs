@@ -5,7 +5,7 @@ using UnityEngine;
 /// is closed. Walking to the house door saves the game.
 public class HomeGarage : MonoBehaviour
 {
-    [Serializable] class Slot { public string car = ""; public Color paint = Color.white; public bool manual; }
+    [Serializable] class Slot { public string car = "", plate = ""; public Color paint = Color.white; public bool manual; }
     [Serializable] class Save { public Slot[] slots; }
 
     public CarCatalog catalog;
@@ -73,6 +73,7 @@ public class HomeGarage : MonoBehaviour
         cars[i].Teleport(spots[i].position, spots[i].rotation);
         CarDamage.Of(cars[i])?.Repair();
         if (cars[i].Rig) cars[i].Rig.SetPaint(slots[i].paint);
+        if (Plates.Valid(slots[i].plate)) CarLook.Of(cars[i])?.Set(slots[i].plate);
         var papers = CarPapers.Of(cars[i]);
         papers.mine = true; papers.manual = slots[i].manual;
     }
@@ -107,7 +108,8 @@ public class HomeGarage : MonoBehaviour
         cars[i] = c;
         var papers = CarPapers.Of(c);
         papers.mine = true;
-        slots[i] = new Slot { car = c.Spec.id, paint = c.Rig ? c.Rig.Paint : Color.white, manual = papers.manual };
+        var look = CarLook.Of(c);
+        slots[i] = new Slot { car = c.Spec.id, plate = look ? look.Number : "", paint = c.Rig ? c.Rig.Paint : Color.white, manual = papers.manual };
         CarRegistry.Kept.Add(c);
         Store();
         Sfx.Play2D("ui_ok", 0.8f);

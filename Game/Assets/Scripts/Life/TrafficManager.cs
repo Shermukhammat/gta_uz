@@ -280,7 +280,7 @@ public class TrafficManager : MonoBehaviour
         TrafficCar c = null;
         if (pick < 0 && cars.Count + pool.Count >= WantedCars + WantedParked + 2 && pool.Count > 0) pick = rnd.Next(pool.Count);
         if (pick >= 0 && forParking && pool[pick].Length > 6f) return null;
-        if (pick >= 0) { c = pool[pick]; pool.RemoveAt(pick); }
+        if (pick >= 0) { c = pool[pick]; pool.RemoveAt(pick); CarLook.Of(c.car)?.Renew(); }         // the same car again, but nobody shall know: another number
         else
         {
             var go = Instantiate(spec.prefab, poolRoot);

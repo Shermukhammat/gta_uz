@@ -11,16 +11,19 @@ public class Downfall : MonoBehaviour
     public Transform home;                    // used when the city has no clinic or police post
     /// Called when the screen is dark: end jobs, leave the car.
     public Action Before;
-    public const int Bill = 150000, Fine = 300000;
+    /// So'm. The fine grows with the stars. Who has less pays what is there, so nobody gets stuck.
+    public const int Bill = 1500000, Fine = 1000000, PerStar = 1500000;
     bool busy;
 
     void Awake() { Health.WentDown += Hurt; Arrest.Happened += Caught; }
     void OnDestroy() { Health.WentDown -= Hurt; Arrest.Happened -= Caught; }
 
-    void Hurt() { if (!busy) StartCoroutine(Run("YIQILDINGIZ", "Shifokorlar sizni topdi", PoiType.Hospital, Bill, false)); }
-    void Caught() { if (!busy) StartCoroutine(Run("QO‘LGA TUSHDINGIZ", "Jarima to‘landi, qurollar olib qo‘yildi", PoiType.Police, Fine, true)); }
+    public static long Costs(bool caught, int stars, long money) => Math.Min(caught ? Fine + (long)PerStar * stars : Bill, money);
 
-    IEnumerator Run(string title, string detail, PoiType to, int cost, bool takeGuns)
+    void Hurt() { if (!busy) { long c = Costs(false, 0, Wallet.Money); StartCoroutine(Run("YIQILDINGIZ", "Shifoxona: " + TaxiJob.Som(c), PoiType.Hospital, c, false)); } }
+    void Caught() { if (!busy) { long c = Costs(true, Wanted.Stars, Wallet.Money); StartCoroutine(Run("QO‘LGA TUSHDINGIZ", "Jarima: " + TaxiJob.Som(c) + ". Qurollar olib qo‘yildi", PoiType.Police, c, true)); } }
+
+    IEnumerator Run(string title, string detail, PoiType to, long cost, bool takeGuns)
     {
         busy = true;
         Arsenal.Away();
@@ -33,7 +36,7 @@ public class Downfall : MonoBehaviour
         Vector3 place = home.position; float yaw = home.eulerAngles.y;
         if (Nearest(to, out var p)) { place = p.pos; yaw = p.yaw; }
         Before?.Invoke();
-        Wallet.Pay(System.Math.Min(cost, Wallet.Money));
+        Wallet.Pay(Math.Min(cost, Wallet.Money));
         if (takeGuns) Arsenal.Lose();
         Wanted.Set(0); Health.Restore(); Arrest.Set(0f);
         player.BeginOnFoot(place, yaw);

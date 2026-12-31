@@ -8,6 +8,7 @@
 #define SAMPLER(s) SamplerState s
 #define SAMPLE_TEXTURE2D(t, s, uv) t.Sample(s, uv)
 #define SAMPLE_TEXTURE2D_LOD(t, s, uv, l) t.SampleLevel(s, uv, l)
+#define SAMPLE_TEXTURE2D_GRAD(t, s, uv, dx, dy) t.SampleGrad(s, uv, dx, dy)
 #define UNITY_BRANCH [branch]
 #define UNITY_LOOP [loop]
 #define FRONT_FACE_TYPE bool

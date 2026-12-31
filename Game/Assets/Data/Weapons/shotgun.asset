@@ -18,8 +18,8 @@ MonoBehaviour:
   prefab: {fileID: 3097367884280062553, guid: 67c531f765cccf64c80a4cacbced7bb7, type: 3}
   icon: {fileID: 21300000, guid: 4881eb01bfd486a42abed5a1ed47fce1, type: 3}
   twoHands: 1
-  price: 1900000
-  ammoPrice: 80000
+  price: 7600000
+  ammoPrice: 200000
   ammoPack: 12
   magazine: 6
   maxAmmo: 48

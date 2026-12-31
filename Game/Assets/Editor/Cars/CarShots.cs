@@ -8,11 +8,11 @@ using UnityEngine.Rendering.Universal;
 
 /// Pictures of the cars in the Showroom from the game's cameras.
 ///   Tools/unity.ps1 -Method CarShots.Run -NoQuit -Extra '-shots','C:\...\cars.json'
-/// { "out":"C:/.../shots", "width":1200, "height":600, "quality":0, "shots":[ { "car":"nexia2", "view":"chase", "paint":[.86,.87,.86], "lamps":0, "lod":-1, "plate":0, "dust":0.2 } ] }
+/// { "out":"C:/.../shots", "width":1200, "height":600, "quality":0, "shots":[ { "car":"nexia2", "view":"chase", "paint":[.86,.87,.86], "lamps":0, "lod":-1, "plate":"01A274KB", "dust":0.2 } ] }
 /// "taken": true shows the car after the player took it from its driver.
 public static class CarShots
 {
-    [Serializable] class Shot { public string car = "nexia2", view = "chase", name = ""; public float[] paint; public int lamps = 0, lod = -1, plate = 0; public float dust = 0.2f; public float[] pos, look; public float fov = 0f; public float door = 0f, steer = 0f, bump = 0f, turn = 0f; public bool taken; }
+    [Serializable] class Shot { public string car = "nexia2", view = "chase", name = ""; public float[] paint; public int lamps = 0, lod = -1; public string plate = "01A274KB"; public float dust = 0.2f; public float[] pos, look; public float fov = 0f; public float door = 0f, steer = 0f, bump = 0f, turn = 0f; public bool taken; }
     [Serializable] class Job { public string scene = "Assets/Scenes/Showroom.unity", @out = "Shots"; public int width = 1200, height = 600, quality = 0; public Shot[] shots; }
 
     /// Prefabs, showroom and pictures in one start of Unity.

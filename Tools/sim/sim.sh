@@ -2,8 +2,9 @@
 # sim.sh            all driving tests, in parallel        sim.sh Slalom Bench -v      only these, with their notes
 # sim.sh measure    what a player feels, in numbers       sim.sh measure spark damas  only these cars
 here=$(cd "$(dirname "$0")" && pwd); export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
-dotnet build "$here/sim.csproj" -c Release -nologo -v q -clp:NoSummary 2>&1 | grep -E 'error' | sed 's/\[.*//' | sort -u | head -40
-[ "${PIPESTATUS[1]}" = 0 ] && exit 2
+# Into a file: the compiler servers stay alive and would keep a pipe open.
+dotnet build "$here/sim.csproj" -c Release -nologo -v q -clp:NoSummary > /tmp/uzsim_build.log 2>&1 < /dev/null
+if grep -q 'error' /tmp/uzsim_build.log; then grep 'error' /tmp/uzsim_build.log | sed 's/\[.*//' | sort -u | head -40; exit 2; fi
 cd /tmp/uzsim/bin || exit 2
 [ "$1" = measure ] && exec dotnet sim.dll "$@"
 n=$(nproc); for i in $(seq 0 $((n - 1))); do dotnet sim.dll "$@" -part $i/$n > /tmp/uzsim/out_$i.txt 2>&1 & done; wait

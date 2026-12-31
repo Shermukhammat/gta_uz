@@ -16,5 +16,15 @@ public static class MyCars
         Give(s);
         return true;
     }
+
+    /// Number plate of the player's own car of this type. A car that is not bought yet already shows the number it will get.
+    public static string Plate(CarSpec s)
+    {
+        string n = PlayerPrefs.GetString("plate." + s.id, "");
+        if (!Plates.Valid(n)) SetPlate(s, n = Plates.New());
+        return n;
+    }
+    public static void SetPlate(CarSpec s, string number) { PlayerPrefs.SetString("plate." + s.id, number); PlayerPrefs.Save(); }
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Changed = null;
 }

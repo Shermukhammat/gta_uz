@@ -20,15 +20,18 @@ public static class GameBuilder
     const string Apk = "Builds/UZDrive.apk";
     static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "tico", "damas", "labo", "vaz2104", "bus" };
 
-    /// Names in the game. All invented: Uzbek words that do not sound like the real cars. Price in thousand so'm.
+    /// Names in the game. All invented: Uzbek words that do not sound like the real cars.
+    /// Prices in thousand so'm are the real ones of the car behind it, looked up on 2026-12-31. Sold new: official price lists
+    /// (autostrada.uz: cobalt, onix, tracker, damas, labo). Only used: middle of the offers (zamin.uz after OLX, 2026-12-20: nexia2,
+    /// nexia3, spark, gentra, malibu1, malibu2; a-bozor.uz: nexia1, tico, equinox; uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
     static readonly Dictionary<string, (string name, string make, int price)> Names = new()
     {
-        ["nexia1"] = ("Legenda 1", "DEV", 2400), ["nexia2"] = ("Legenda 2", "DEV", 4200), ["nexia3"] = ("Legenda 3", "TULPOR", 6800),
-        ["spark"] = ("Chaqqon", "TULPOR", 4900), ["cobalt"] = ("Sardor", "TULPOR", 8200), ["onix"] = ("Lochin", "TULPOR", 11500), ["tracker"] = ("Burgut", "TULPOR", 14500),
-        ["tico"] = ("Chumoli", "DEV", 1500), ["damas"] = ("Karvon", "DEV", 3100), ["labo"] = ("Mehnatkash", "DEV", 2900),
-        ["lacetti"] = ("Jayron", "DEV", 5400), ["gentra"] = ("Safar", "DEV", 7100),
-        ["malibu1"] = ("Sulton 1", "TULPOR", 13000), ["malibu2"] = ("Sulton 2", "TULPOR", 22000), ["equinox"] = ("Qoplon", "TULPOR", 24000),
-        ["vaz2104"] = ("To‘rtlik", "", 1800), ["bus"] = ("Avtobus", "", 38000)
+        ["nexia1"] = ("Legenda 1", "DEV", 32000), ["nexia2"] = ("Legenda 2", "DEV", 62900), ["nexia3"] = ("Legenda 3", "TULPOR", 106100),
+        ["spark"] = ("Chaqqon", "TULPOR", 81700), ["cobalt"] = ("Sardor", "TULPOR", 146100), ["onix"] = ("Lochin", "TULPOR", 164750), ["tracker"] = ("Burgut", "TULPOR", 198450),
+        ["tico"] = ("Chumoli", "DEV", 15000), ["damas"] = ("Karvon", "DEV", 78150), ["labo"] = ("Mehnatkash", "DEV", 93770),
+        ["lacetti"] = ("Jayron", "DEV", 73000), ["gentra"] = ("Safar", "DEV", 134600),
+        ["malibu1"] = ("Sulton 1", "TULPOR", 145200), ["malibu2"] = ("Sulton 2", "TULPOR", 259400), ["equinox"] = ("Qoplon", "TULPOR", 290000),
+        ["vaz2104"] = ("To‘rtlik", "", 18000), ["bus"] = ("Avtobus", "", 350000)
     };
     /// People of the city who wear national clothes or caps. The user wants modern clothes on the streets.
     static readonly string[] NationalDress = { "m_elder", "m_elder2", "f_atlas", "f_mother", "f_buvi" };

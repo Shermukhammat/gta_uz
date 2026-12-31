@@ -68,7 +68,7 @@ def common(I,D,sh,C):
     C['_dash']=d=Dash(sh,C['dash'],K.doorw(sh,C,C['doorz'][1]+.012,C.get('cardfront',C['doorz'][0])));d.skin(I,C['dash']['cells']);K.floor(I,sh,C);K.console(I,C);x,y,z=C['seat']
     for s in(-1,1): K.seat(I,s*abs(x),(y,z),cloth=C['cloth'],plain=C['plain'],back=C['seatback'],**C.get('seats',{}))
     if C.get('rear'): K.bench(I,*C['rear'],cloth=C['cloth'],plain=C['plain'])
-    doors(I,D,sh,C);K.pedals(I,x,C['floor']+.10,C['wall']-.13);K.mirror(I,sh,*C['mirror'],aim=C['eye']);K.visors(I,sh,C);return d
+    doors(I,D,sh,C);K.pedals(I,x,C['floor']+.10,C['wall']-.13);K.mirror(I,sh,*C['mirror'],aim=C['eye']);C.get('trim') or K.visors(I,sh,C);return d
 # ------------------------------------------------------------------ Chaqqon
 def spark(sh):
     """round instrument on the steering column, silver centre with upright vents, a band in the colour of the car"""
@@ -108,7 +108,7 @@ def nexia2(sh):
     C['linerline']=1.245;C['liner']=lambda m,n:30;C['trim']=True;C['card']=dict(len=.97,cell=27,cloth=32,armcell=27,rise=(.026,.058),open=(.185,-.165),open2=(.155,-.165),
         field=[(.10,-.165,.05),(.17,-.105,.05),(.93,-.100,.03),(.93,-.335,.03),(.62,-.375,.06),(.25,-.335,.08),(.13,-.235,.06)],arm=[(.27,-.235,.04),(.45,-.225,.05),(.80,-.262,.03),(.835,-.325,.04),(.74,-.352,.05),(.36,-.325,.05)],
         field2=[(.09,-.105,.03),(.66,-.105,.04),(.60,-.27,.05),(.20,-.29,.05)],arm2=[(.24,-.235,.02),(.55,-.225,.03),(.52,-.32,.05),(.28,-.335,.05)],pocket=[(.10,-.385,.03),(.24,-.40,.05),(.88,-.475,.03),(.88,-.56,.02),(.10,-.56,.02)]);C['pillar']=27
-    C['wheel']=dict(rim=.187,pad=(.088,.060),square=2.5,wide=.10,spokes=[(97,.098,.060,27),(263,.098,.060,27),(180,.082,.066,27)],mark=.006,switches=False,padcell=27)
+    C['wheel']=dict(rim=.187,pad=(.098,.068),square=2.35,wide=.16,spokes=[(101,.112,.066,27),(259,.112,.066,27),(180,.078,.128,27)],mark=.010,switches=False,padcell=27)
     R=tilt(19);c=V3(hx,.852,.632);n=-R[:,2];w=.318;k=w/430;dial=lambda px,py,z=0.:c+R@V3((px-215)*k,(75-py)*k,z)
     C['needles']=[dict(kind='rpm',at=tuple(dial(84,108,-.003)),tilt=19,zero=-90,full=38,top=8000,len=.040),dict(kind='speed',at=tuple(dial(215,76,-.006)),tilt=19,zero=-110,full=110,top=200,len=.046)]
     def make(I,D,sh,C):
@@ -117,14 +117,14 @@ def nexia2(sh):
         S=smooth_line
         edge=S([(-.735,.858,.02),(-.61,.890,.06),(-.50,.934,.06),(-.36,.950,.12),(-.22,.930,.08),(-.05,.884,.10),(.132,.848,.030),(.130,.770,.02),(.106,.497,.012),(-.106,.497,.012),(-.130,.768,.035),(-.21,.780,.03),(-.51,.780,.03),(-.60,.764,.03),(-.735,.764,.02)],5)
         dials=S([(-.520,.788,.022),(-.527,.862,.05),(-.468,.921,.06),(-.36,.931,.10),(-.252,.921,.06),(-.193,.862,.05),(-.200,.788,.022)],5)
-        v1=S([(-.112,.788,.006),(-.112,.832,.006),(-.004,.832,.006),(-.004,.788,.006)],2);v2=S([(.006,.788,.006),(.006,.832,.006),(.112,.832,.006),(.111,.788,.006)],2);v3=S([(-.708,.782,.008),(-.708,.826,.008),(-.628,.826,.008),(-.628,.782,.008)],2);slot=S([(-.142,.874,.005),(-.142,.893,.005),(-.040,.868,.004),(-.024,.862,.003)],2)
+        v1=S([(-.112,.788,.006),(-.112,.832,.006),(-.004,.832,.006),(-.004,.788,.006)],2);v2=S([(.006,.788,.006),(.006,.832,.006),(.112,.832,.006),(.111,.788,.006)],2);v3=S([(-.622,.782,.008),(-.622,.826,.008),(-.542,.826,.008),(-.542,.782,.008)],2);slot=S([(-.142,.874,.005),(-.142,.893,.005),(-.040,.868,.004),(-.024,.862,.003)],2)
         panel(B,edge,[dials,v1,v2,v3,slot],zf,33,back=.10,edge=.004)
         brow=lambda x,y:zf(x,y)+.003-.040*np.exp(-((x-hx)/.19)**4)*np.clip((y-.885)/.05,0,1);over=np.clip((edge[:,1]-.80)/.05,0,1)*.012+.008;panel(B,offset(edge,over),[offset(edge,-.0005)],brow,27,back=.13,edge=.008);well(B,offset(edge,-.0005),brow,lambda x,y:zf(x,y)+.004,27)      # the black pad around it, a visor over the instruments
         bot=lambda x,y:c[2]-.004+(y-c[1])*math.tan(math.radians(19));well(B,dials,zf,bot,41,33);pic(B,c,n,w+.030,(w+.030)*150/430,'dials_n2');rbox(B,c+R@V3(0,0,.008),(w+.05,.17,.012),41,.002,R,0)
         lathe(B,dial(215,76),n,[(.0560,-.001),(.0555,.007),(.0530,.0078),(.0515,.0010)],[33,40,41],36)
         for q in(v1,v2,v3): m=q.mean(0);w_,h_=np.ptp(q,0);z=float(zf(*m));well(B,q,zf,.028,41,33,.003);pic(B,V3(m[0],m[1],z+.010),unit(V3(0,.10,-1)) if m[0]>-.5 else unit(V3(.25,.10,-1)),w_-.004,h_-.004,'vent')
         well(B,slot,zf,.022,6,33,.003);B.add(lift(sheet(slot,[]),lambda x,y:zf(x,y)+.018),6,face=(0,1,-2))
-        for x,y in((-.090,.853),(-.026,.850),(.040,.847),(-.668,.846)):                    # oval push buttons
+        for x,y in((-.090,.853),(-.026,.850),(.040,.847),(-.585,.849)):                    # oval push buttons
             q=S([(x-.024,y-.0095),(x-.024,y+.0095),(x+.024,y+.0095),(x+.024,y-.0095)],4,.0094);panel(B,offset(q,.0016),[],lambda a,b:zf(a,b)-.0010,41,back=.004,edge=.001);panel(B,q,[],lambda a,b:zf(a,b)-.0045,33 if x!=.040 else 40,back=.006,edge=.002)
         L=lambda y:tilt(math.degrees(math.atan2(float(zf(0,y+.03)-zf(0,y-.03)),.06)))
         for y,wd,nm in((.728,.192,'air_n2'),(.6205,.180,'audio_n2')):                       # air conditioner, radio
@@ -134,7 +134,7 @@ def nexia2(sh):
                 x=.040;y=.847;pic(B,V3(x,y,float(zf(x,y))-.0050),-L(y)[:,2],.013,.011,'hazard')
             else: lathe(B,g(0,.30,-.0046),-Q[:,2],[(.0230,-.001),(.0225,.006),(.0200,.0070),(.0190,.0062),(.0180,.015),(.0155,.0170),(0,.0174)],[40,40,41,33,33,41],26)
         # passenger's side: air vent in a silver frame, line and handle of the glove box
-        p=d.at(d.W-.085,6.6,.004);nn=unit(V3(-.10,.06,-1));Q=basis(nn);rbox(B,p+Q@V3(0,0,.006),(.118,.088,.022),33,.010,Q,3);rbox(B,p+Q@V3(-.004,.002,.0055),(.084,.056,.024),41,.006,Q,2);pic(B,p+Q@V3(-.004,.002,-.0068),nn,.078,.050,'vent')
+        p=d.at(.566,6.6,.004);nn=unit(V3(-.10,.06,-1));Q=basis(nn);rbox(B,p+Q@V3(0,0,.006),(.118,.088,.022),33,.010,Q,3);rbox(B,p+Q@V3(-.004,.002,.0055),(.084,.056,.024),41,.006,Q,2);pic(B,p+Q@V3(-.004,.002,-.0068),nn,.078,.050,'vent')
         p=d.at(.36,10.45,.003);Q=basis(unit(V3(0,-.05,-1)));rbox(B,p,(.108,.026,.010),41,.005,Q,2);rbox(B,p+Q@V3(0,.003,-.005),(.092,.012,.008),33,.004,Q,2)
         d.patch(B,-.62,-.17,10.1,12.0,.012,27,8,4,41)
     C['make']=make;return C

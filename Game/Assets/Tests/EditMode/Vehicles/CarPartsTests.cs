@@ -156,7 +156,7 @@ public class CarPartsTests
     {
         float Hold(float kmh, float seconds) { var h = new SteeringHelp(); for (float t = 0f; t < seconds; t += 0.02f) h.Step(1f, false, View(kmh), 0.02f); return h.Angle; }
         Assert.Greater(Hold(5f, 0.3f), 33f, "parking: full lock at once");
-        Assert.That(Hold(100f, 2f), Is.InRange(4f, 7f), "at 100 km/h");
+        Assert.That(Hold(100f, 2f), Is.InRange(2.5f, 5f), "at 100 km/h");
         Assert.Less(Hold(100f, 0.06f), 2f, "a tap at 100 km/h");
         var s = new SteeringHelp();
         for (int i = 0; i < 60; i++) s.Step(1f, false, View(50f), 0.02f);

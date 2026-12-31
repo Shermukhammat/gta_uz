@@ -94,6 +94,8 @@ public class GameFlow : MonoBehaviour
         }
         var papers = CarPapers.Of(car);
         papers.mine = true;
+        string number = MyCars.Plate(spec);
+        if (CarLook.Of(car) is CarLook look && look && look.Number != number && !Plates.Taken(number)) look.Set(number);      // taken: the same car also stands in the garage
         if (spec.paints.Length > 0 && car.Rig) car.Rig.SetPaint(spec.paints[Mathf.Clamp(paint, 0, spec.paints.Length - 1)]);
         if (!menus.OnHeroPage) menuCamera.target = car.transform;
         menuCamera.distance = 3.6f + spec.size.z * 0.62f;

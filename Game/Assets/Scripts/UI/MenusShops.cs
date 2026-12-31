@@ -18,10 +18,12 @@ public partial class Menus
     {
         carPrice = Ui.Label(Ui.Box(t, "Price", Ui.BottomRight, new Vector2(-94, 378), new Vector2(700, 60), new Vector2(1, 0.5f)), "", 54, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
         carMoney = Ui.Label(Ui.Box(t, "Money", Ui.TopRight, new Vector2(-80, -84), new Vector2(700, 60), new Vector2(1, 0.5f)), "", 44, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
+        BuildPlate(t);
     }
 
     void MarkPrice()
     {
+        carPlate.Show(MyCars.Plate(Current));
         bool mine = MyCars.Has(Current);
         carPrice.text = mine ? "" : TaxiJob.Som(Current.price);
         carMoney.text = !mine || showroom ? TaxiJob.Som(Wallet.Money) : "";
@@ -50,6 +52,7 @@ public partial class Menus
 
     void LeaveCars()
     {
+        if (PlateOpen) { ClosePlate(); return; }
         if (!showroom) { Go(Page.Home); return; }
         showroom = false; carsTitle.text = "MASHINALAR";
         Go(Page.None); LeftShowroom?.Invoke();

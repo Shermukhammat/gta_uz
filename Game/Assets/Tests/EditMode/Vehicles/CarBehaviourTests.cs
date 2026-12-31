@@ -97,7 +97,7 @@ public class CarBehaviourTests
             {
                 b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(Pace(id, kmh)); b.Run(0.2f, () => Buttons(0f, 0.4f, 0f, false));
                 float turned = 0f; b.Run(0.5f, () => { Buttons(1f, 0.4f, 0f, false); turned += b.YawRate * DriveBench.Dt * Mathf.Rad2Deg; });
-                Assert.Greater(turned, kmh < 40f ? 20f : kmh < 70f ? 14f : 10f, $"degrees turned half a second after pressing the arrow at {kmh} km/h");
+                Assert.Greater(turned, kmh < 40f ? 20f : kmh < 70f ? 13f : 8.5f, $"degrees turned half a second after pressing the arrow at {kmh} km/h");
             }
         using (var b = new DriveBench(id))
         {
@@ -105,6 +105,32 @@ public class CarBehaviourTests
             for (int i = 0; i < 400 && b.Forward > 0.1f; i++) { Buttons(0f, 0f, 1f, false); b.Step(); }
             Assert.Less(b.travelled.magnitude, van ? 42f : 34f, "metres to stop from 100 km/h");
         }
+    }
+
+    /// "It moves too much in sharp turns" (0.3.1). On a fast road a short press is a small correction, not a jump into the next lane,
+    /// and a held button asks for what a hurried driver asks for, not for all that the helped tyres can do.
+    [Test]
+    public void AShortPressOnAFastRoadIsASmallCorrection([ValueSource(nameof(Cars))] string id)
+    {
+        if (id == "bus") Assert.Ignore("a bus stays a bus");
+        using (var b = new DriveBench(id))
+        {
+            float kmh = Pace(id, 100f), pull = 0f;
+            b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(kmh); b.Run(0.3f, () => Buttons(0f, 0.4f, 0f, false)); b.travelled = Vector3.zero;
+            void Feel(float steer) { Buttons(steer, 0.4f, 0f, false); pull = Mathf.Max(pull, Mathf.Abs(b.YawRate) * b.Velocity.magnitude / 9.81f); }
+            Vector3 right = b.car.Body.rotation * Vector3.right;
+            b.Run(0.12f, () => Feel(1f)); b.Run(1f, () => Feel(0f));
+            float aside = Vector3.Dot(b.travelled, right);
+            Debug.Log($"[TAP] {id} {F(kmh, "F0")} km/h: {F(pull, "F2")} g, {F(aside, "F2")} m sideways a second later");
+            Assert.Less(pull, 0.65f, "g after a tap of 0.12 s"); Assert.That(aside, Is.InRange(0.15f, 1.1f), "metres sideways a second after a tap");
+        }
+        foreach (float kmh in new[] { 60f, 90f })
+            using (var b = new DriveBench(id))
+            {
+                float pull = 0f;
+                b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(0.4f); b.SetSpeed(Pace(id, kmh)); b.Run(1.5f, () => { Buttons(1f, 0.6f, 0f, false); pull = Mathf.Max(pull, Mathf.Abs(b.YawRate) * b.Velocity.magnitude / 9.81f); });
+                Assert.That(pull, Is.InRange(0.9f, 1.55f), $"g with the arrow held at {kmh} km/h");
+            }
     }
 
     /// The buttons are on or off, the steering wheel in the car is not: a short press moves it a little, holding the button turns

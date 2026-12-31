@@ -109,8 +109,8 @@ public static class Wallet
     static long Read() => long.TryParse(PlayerPrefs.GetString("som", ""), out long m) ? Math.Min(Math.Max(0, m), Most) : Math.Max(0, PlayerPrefs.GetInt("money", 0));
 
     public static void Add(long som) => Money += som;
-    /// Once per phone: enough for a first gun.
-    public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(2000000); }
+    /// Once per phone: enough for a first gun and a number plate.
+    public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(5000000); }
     public static bool Pay(long som) { if (Money < som) return false; Money -= som; return true; }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Changed = null; money = -1; }
 }

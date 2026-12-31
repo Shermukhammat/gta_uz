@@ -1,8 +1,9 @@
 // Everything on a car except the near glass, in one material and one forward pass.
 //   _BaseMap  RGB colour, the paint area is white
 //   _MaskMap  R paint, G metal, B lamp glow, A smoothness
-//   vertex colour  R ambient occlusion, G road dust, B lamp code (code * 16 + 8, see carlib.LAMP), A unused
-//   _LampsA   head, high, tail, brake     _LampsB  reverse, left, right      (set by CarRig)
+//   vertex colour  R ambient occlusion, G road dust, B lamp code (code * 16 + 8, see carlib.LAMP), A number of the part (UZCarDent.hlsl)
+//   _Number   what stands on the number plate (set by CarLook)
+//   _LampsA   head, high, tail, brake     _LampsB  reverse, left, right, daytime      (set by CarRig)
 Shader "UZ/CarPaint"
 {
     Properties
@@ -17,12 +18,15 @@ Shader "UZ/CarPaint"
         _Dirt ("Dust amount", Range(0, 1)) = 0.22
         _Fill ("Sky light (cabin: more than 1, eyes get used to the shade)", Range(0, 4)) = 1
         _LampsA ("Lamps: head, high, tail, brake", Vector) = (0, 0, 0, 0)
-        _LampsB ("Lamps: reverse, left, right", Vector) = (0, 0, 0, 0)
+        _LampsB ("Lamps: reverse, left, right, daytime", Vector) = (0, 0, 0, 0)
         _LampPower ("Lamp brightness", Range(0, 12)) = 4.5
         _Glow ("Cabin: dials and screens shine in their own colour", Range(0, 3)) = 0
-        [HideInInspector] _Cull ("Back faces: 2 not drawn, 0 drawn dark (the driver's view)", Float) = 2
-        _Plate ("Number plate", Float) = 0
-        _PlateCells ("Plate cell: u, v, columns, rows", Vector) = (0, 0, 1, 1)
+        [HideInInspector] _Cull ("Back faces: 2 not drawn, 0 drawn", Float) = 2
+        [HideInInspector] _Back ("Back faces look: 0 black (the driver's view), 1 inner side of the metal (parts are missing)", Float) = 0
+        [HideInInspector] _Gone ("Parts that are gone, sum of 2^part; 14 = what is behind them stays hidden", Float) = 16384
+        [HideInInspector] _Fold ("Folded bonnet: height, z of the hinge, 1 / length, shorter by", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Dead ("Dead lamps: front left, front right, rear left, rear right", Vector) = (0, 0, 0, 0)
+        _Number ("Number on the plate, see UZCarPlate.hlsl. x below 0: no plate", Vector) = (-1, 0, 0, 0)
         [HideInInspector] _Char ("Burnt", Float) = 0
         [HideInInspector] _Dent0 ("Dent 0: place, 1 / radius", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Push0 ("Dent 0: push", Vector) = (0, 0, 0, 0)
@@ -32,6 +36,10 @@ Shader "UZ/CarPaint"
         [HideInInspector] _Push2 ("Dent 2: push", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Dent3 ("Dent 3: place, 1 / radius", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Push3 ("Dent 3: push", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Dent4 ("Dent 4: place, 1 / radius", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Push4 ("Dent 4: push", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Dent5 ("Dent 5: place, 1 / radius", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Push5 ("Dent 5: push", Vector) = (0, 0, 0, 0)
     }
 
     HLSLINCLUDE
@@ -42,7 +50,7 @@ Shader "UZ/CarPaint"
         half4 _DirtColor;
         half4 _LampsA;
         half4 _LampsB;
-        float4 _PlateCells;
+        float4 _Number;
         half _Reflect;
         half _Horizon;
         half _Flake;
@@ -51,9 +59,12 @@ Shader "UZ/CarPaint"
         half _Fill;
         half _Glow;
         half _Cull;
-        float _Plate;
-        float4 _Dent0, _Dent1, _Dent2, _Dent3;
-        float4 _Push0, _Push1, _Push2, _Push3;
+        half _Back;
+        half4 _Dead;
+        float _Gone;
+        float4 _Fold;
+        float4 _Dent0, _Dent1, _Dent2, _Dent3, _Dent4, _Dent5;
+        float4 _Push0, _Push1, _Push2, _Push3, _Push4, _Push5;
         half _Char;
     CBUFFER_END
     #include "UZCarDent.hlsl"
@@ -82,6 +93,7 @@ Shader "UZ/CarPaint"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_MaskMap);
+            #include "UZCarPlate.hlsl"
 
             struct Attributes
             {
@@ -99,6 +111,7 @@ Shader "UZ/CarPaint"
                 half4  normalWS   : TEXCOORD2;     // w = ambient occlusion
                 half4  ambient    : TEXCOORD3;     // w = dust
                 half3  lamp       : TEXCOORD4;     // light sent out by the lamp this surface belongs to
+                float4 place      : TEXCOORD5;     // where on the car, w = how damaged
             };
 
             // 1 where code == c
@@ -107,36 +120,43 @@ Shader "UZ/CarPaint"
             Varyings Vert(Attributes v)
             {
                 Varyings o;
-                half scuff = CarDent(v.positionOS.xyz, v.normalOS);
+                float part = CarPart(v.color.a);
+                half hurt = CarDent(v.positionOS.xyz, v.normalOS, part);
                 float3 p = TransformObjectToWorld(v.positionOS.xyz);
                 half3 n = half3(TransformObjectToWorldNormal(v.normalOS));
                 o.positionCS = TransformWorldToHClip(p);
                 o.positionWS = float4(p, ComputeFogFactor(o.positionCS.z));
-                o.normalWS = half4(n, v.color.r * (1.0h - 0.6h * scuff));
+                o.place = float4(v.positionOS.xyz, hurt);
+                o.normalWS = half4(n, v.color.r * (1.0h - 0.35h * hurt));
                 o.ambient = half4(SampleSH(n) * _Fill, v.color.g);
 
                 half code = floor(v.color.b * 255.0h / 16.0h);          // 0 none, 1 head, 2 high, 3 tail + brake ...
                 half white = max(Is(code, 1.0h) * max(_LampsA.x, _LampsA.y * 0.8h), Is(code, 2.0h) * max(_LampsA.y, _LampsA.x * 0.10h));
                 white = max(white, Is(code, 9.0h) * max(_LampsA.x * 0.8h, _LampsA.y));
-                white = max(white, Is(code, 6.0h) * _LampsB.x * 0.8h);
+                white = max(white, max(Is(code, 6.0h) * _LampsB.x * 0.8h, Is(code, 11.0h) * _LampsB.w * 0.7h));
                 half red = Is(code, 3.0h) * max(_LampsA.z * 0.09h, _LampsA.w * 0.32h);
                 red = max(red, max(Is(code, 4.0h) * _LampsA.z * 0.10h, Is(code, 5.0h) * _LampsA.w * 0.32h));
                 half amber = max(Is(code, 7.0h) * _LampsB.y, Is(code, 8.0h) * _LampsB.z) * 0.55h;
                 o.lamp = (white * half3(1.0h, 0.93h, 0.80h) + red * half3(1.0h, 0.008h, 0.004h) + amber * half3(1.0h, 0.30h, 0.01h)) * _LampPower;
+                half dead = step(0.5h, code) * (1.0h - Is(code, 10.0h)) * CarDeadLamp(v.positionOS.xyz);
+                o.lamp *= 1.0h - dead; o.normalWS.w *= 1.0h - 0.6h * dead;
 
-                float cell = floor(fmod(abs(_Plate) + 0.5, max(1.0, _PlateCells.z * _PlateCells.w)));
-                float col = fmod(cell, max(1.0, _PlateCells.z)), row = floor(cell / max(1.0, _PlateCells.z));
-                o.uv = v.uv + Is(code, 10.0h) * float2(col * _PlateCells.x, -row * _PlateCells.y);
+                o.uv = v.uv + float2(CarPlateMark(v.uv), 0.0);
+                if (CarGone(part)) o.positionCS = CarNowhere();
                 return o;
             }
 
             half4 Frag(Varyings i, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
-                // The inner side of a body panel, only seen by the driver: dark, so that no sky shines through a gap beside the lining.
-                if (!IS_FRONT_VFACE(face, true, false)) return half4(MixFog(i.ambient.rgb * 0.03h + 0.002h, i.positionWS.w), 1.0h);
+                // The inner side of a body panel. For the driver it is dark, so that no sky shines through a gap beside the lining.
+                bool back = !IS_FRONT_VFACE(face, true, false);
+                if (back && _Back < 0.5h) return half4(MixFog(i.ambient.rgb * 0.03h + 0.002h, i.positionWS.w), 1.0h);
 
-                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb;
-                half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, i.uv);
+                float2 uv = i.uv, dx = ddx(uv), dy = ddy(uv);
+                bool plate = uv.x > 4.0; if (plate) uv.x -= 8.0;
+                half3 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
+                half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, uv);
+                if (plate) albedo = CarPlate(uv, dx, dy);
                 half ao = i.normalWS.w, paint = mask.r, metal = mask.g;
 
                 // burnt out: black, dull, no lamps
@@ -145,12 +165,26 @@ Shader "UZ/CarPaint"
 
                 half3 n = normalize(i.normalWS.xyz);
                 half3 v = half3(GetWorldSpaceNormalizeViewDir(i.positionWS.xyz));
+                if (back) n = -n;
+                half bare = 0.0h;
+                if (_Dent0.w > 0.0)
+                {
+                    // crumpled metal: every triangle is flat and has sharp edges, the paint is scratched off
+                    float3 flat_ = mul((float3x3)GetObjectToWorldMatrix(), cross(ddy(i.place.xyz), ddx(i.place.xyz)));
+                    half3 f3 = half3(normalize(flat_ + 1e-9)); f3 = dot(f3, v) < 0.0h ? -f3 : f3;
+                    half hurt = saturate(half(i.place.w) * 1.7h);
+                    n = normalize(lerp(n, f3, hurt * 0.85h));
+                    bare = CarScratch(i.place.xyz, half(i.place.w)) * saturate(half(i.place.w) * 2.2h) * (1.0h - _Char) * step(0.2h, paint);
+                }
                 half nv = saturate(dot(n, v));
 
                 // paint: solid colours stay flat, darker and silver ones get the depth of a metallic base coat
                 half lum = dot(_PaintColor.rgb, half3(0.3h, 0.6h, 0.1h));
                 half flake = paint * _Flake * saturate(2.4h - 3.2h * lum);
                 albedo *= lerp(half3(1, 1, 1), _PaintColor.rgb * (0.86h * lerp(1.0h, 0.45h + 0.85h * nv, flake)), paint);
+
+                albedo = lerp(albedo, half3(0.33h, 0.335h, 0.34h), bare); metal = lerp(metal, 0.7h, bare); mask.a = lerp(mask.a, 0.55h, bare); paint *= 1.0h - bare;
+                if (back) { albedo = albedo * 0.35h + 0.015h; ao *= 0.55h; mask.a = 0.3h; mask.b = 0.0h; metal = 0.0h; paint = 0.0h; }
 
                 half dust = saturate(i.ambient.w * _Dirt * 1.6h) * (1.0h - _Char);
                 dust *= max(paint, saturate(0.3h + 8.0h * albedo.g));          // tyres and black plastic stay dark, otherwise a tyre has the colour of the road and only the rim is seen
@@ -229,13 +263,19 @@ Shader "UZ/CarPaint"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            ZWrite On ColorMask R Cull Back
+            ZWrite On ColorMask R Cull [_Cull]
 
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex Vert
             #pragma fragment Frag
-            float4 Vert(float4 positionOS : POSITION) : SV_POSITION { float3 n = float3(0, 1, 0); CarDent(positionOS.xyz, n); return TransformObjectToHClip(positionOS.xyz); }
+            float4 Vert(float4 positionOS : POSITION, half4 color : COLOR) : SV_POSITION
+            {
+                float3 n = float3(0, 1, 0); float part = CarPart(color.a);
+                CarDent(positionOS.xyz, n, part);
+                if (CarGone(part)) return CarNowhere();
+                return TransformObjectToHClip(positionOS.xyz);
+            }
             half Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
             ENDHLSL
         }
@@ -244,15 +284,22 @@ Shader "UZ/CarPaint"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
-            ZWrite On Cull Back
+            ZWrite On Cull [_Cull]
 
             HLSLPROGRAM
             #pragma target 2.0
             #pragma vertex Vert
             #pragma fragment Frag
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
             struct Varyings { float4 positionCS : SV_POSITION; half3 normalWS : TEXCOORD0; };
-            Varyings Vert(Attributes v) { Varyings o; CarDent(v.positionOS.xyz, v.normalOS); o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.normalWS = half3(TransformObjectToWorldNormal(v.normalOS)); return o; }
+            Varyings Vert(Attributes v)
+            {
+                Varyings o; float part = CarPart(v.color.a);
+                CarDent(v.positionOS.xyz, v.normalOS, part);
+                o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.normalWS = half3(TransformObjectToWorldNormal(v.normalOS));
+                if (CarGone(part)) o.positionCS = CarNowhere();
+                return o;
+            }
             half4 Frag(Varyings i) : SV_Target { return half4(NormalizeNormalPerPixel(i.normalWS), 0); }
             ENDHLSL
         }

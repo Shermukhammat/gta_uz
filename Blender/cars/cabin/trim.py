@@ -34,7 +34,7 @@ def liner(I,D,sh,C,above,flat,calm,cover):
     k=lambda a:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(a/RES)|1,)*2);G=(rg<rb-.035);G&=G[:,::-1];G=cv2.morphologyEx(G.astype('uint8'),cv2.MORPH_CLOSE,k(1.6));G=cv2.morphologyEx(G,cv2.MORPH_OPEN,k(3.2))
     low=(O+dr*np.minimum(np.minimum(rb,rg),9)[...,None]);belt=np.array([C['belt'](z) for z in low[...,2].ravel()]).reshape(n,n)
     wins=lines(G);side=[abs(np.degrees(np.arctan2(*w.mean(0))))>32 and abs(np.degrees(np.arctan2(*w.mean(0))))<140 for w in wins];print('  windows',[(round(float(w[:,0].mean())),round(float(w[:,1].mean())),bool(s)) for w,s in zip(wins,side)])
-    r=np.minimum(rb,rg);r[r>9]=np.nan;bad=np.isnan(r);q=nd.distance_transform_edt(bad,return_indices=True)[1];r=r[q[0],q[1]];m=nd.minimum_filter(nd.median_filter(r,3),int(2.4/RES)|1);S=np.minimum(nd.gaussian_filter(m,2.2/RES),nd.minimum_filter(r,int(1.2/RES)|1))-.008;S=nd.gaussian_filter(S,.8/RES)
+    r=np.minimum(rb,rg);r[r>9]=np.nan;bad=np.isnan(r);q=nd.distance_transform_edt(bad,return_indices=True)[1];r=r[q[0],q[1]];m=nd.minimum_filter(nd.median_filter(r,3),int(C.get('thin',1.6)/RES)|1);S=np.minimum(nd.gaussian_filter(m,1.6/RES),nd.minimum_filter(r,int(1.2/RES)|1))-.008;S=nd.gaussian_filter(S,.8/RES)
     gl=np.where(rg<9,rg,np.nan);q=nd.distance_transform_edt(np.isnan(gl)|(G==0),return_indices=True)[1];gl=gl[q[0],q[1]]
     at=lambda F,p:nd.map_coordinates(F,[(p[...,1]+FAR)/RES,(p[...,0]+FAR)/RES],order=1,mode='nearest')
     V=[];E=[];poly=lambda L:cv2.contourArea(L.astype('float32'));st=C.get('linestep',5.)
@@ -46,7 +46,7 @@ def liner(I,D,sh,C,above,flat,calm,cover):
     M=np.zeros((n,n),'uint8')
     for w,s in zip(wins,side):
         if s: cv2.fillPoly(M,[np.round((w+FAR)/RES).astype('int32')],1)
-    if M.any(): fr=[corners(L,st) for L in lines(grow(M,C.get('framew',2.4)))]
+    if M.any(): fr=[corners(L,st) for L in lines(grow(M,C.get('framew',1.7)))]
     for f in fr: ring(f)
     if len(sh.door):                                    # the gap of the driver's door is a clean line too
         for L in lines(cv2.morphologyEx(door.astype('uint8'),cv2.MORPH_OPEN,k(3)),40): ring(corners(L,st))
@@ -91,3 +91,19 @@ def liner(I,D,sh,C,above,flat,calm,cover):
             t=T[(o_==k_)&~yy]
             if len(t): B.add(t,C.get('rimcell',41),face=O+dirs(w.mean(0))*float(np.mean(at(S,w))),crease=60)
     print('  trim',I.tris(),D.tris())
+
+def visors(B,C,x=.33,w=.38,d=.145):
+    """sun visors folded up: they lie against the finished roof lining, right behind the windscreen"""
+    from mathutils.bvhtree import BVHTree
+    T=B.cat()[0];t=BVHTree.FromPolygons([tuple(p) for p in T.reshape(-1,3)],[(3*i,3*i+1,3*i+2) for i in range(len(T))]);y0=C['eye'][1]-.02;up=lambda a,z:t.ray_cast(Vector((a,y0,z)),Vector((0,1,0)),.6)[3]
+    for s in(-1,1):
+        c=s*C.get('visx',x);f0=[z for z in np.arange(C['eye'][2]+.7,C['eye'][2],-.01) if all(up(c+q*w/2,z) is not None for q in(-.95,0,.95))][0]-.012;best=None
+        for back in np.arange(0,.16,.01):                # the first place where the lining is nearly flat
+            fr=f0-back;P=np.array([(c+q*w/2,fr-k*d) for q in np.linspace(-1,1,5) for k in np.linspace(0,1,5)]);H=np.array([up(a,z) or np.nan for a,z in P]);ok=np.isfinite(H)
+            if ok.sum()<20: continue
+            A=np.c_[P,np.ones(len(P))];kk=np.linalg.lstsq(A[ok],H[ok],rcond=None)[0];kk[2]+=np.min((H-A@kk)[ok]);g=float(np.max((H-A@kk)[ok]))+back*.10
+            if best is None or g<best[0]: best=(g,kk,fr)
+        g,k,front=best;k[2]+=y0
+        n=unit(V3(k[0],-1,k[1]));z_=unit(V3(0,k[1],1));x_=unit(np.cross(-n,z_));R=np.stack([x_,-n,z_],1);m=V3(c,k[0]*c+k[1]*(front-d/2)+k[2],front-d/2)
+        rbox(B,m+n*.0075,(w,.015,d),C.get('visorcell',30),.007,R,2);e=m+n*.012+z_*(d/2-.012)-x_*s*(w/2-.03)
+        print('  visor',s,m.round(3),'gap',round(g,3))

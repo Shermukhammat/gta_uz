@@ -32,10 +32,10 @@ public class ChaseCamera : MonoBehaviour
     [Tooltip("Aim this far in front of the car, so the car sits low in the frame.")]
     public float lookAhead = 3.5f;
     public float farDistance = 9f, farHeight = 3.3f;     // clearly another view than the near one
-    public float yawSmooth = 5.5f;
+    public float yawSmooth = 7f;
     public float fovMin = 56f, fovMax = 68f, fovAtKmh = 150f;
     public float extraDistanceAtTop = 1.1f;
-    [Range(0f, 1f)] public float slideLook = 0.4f;     // how much the view follows the way the car slides
+    [Range(0f, 1f)] public float slideLook = 0.25f;    // how much the view follows the way the car slides
 
     [Header("Driver's eye (place: CarRig.driverEye)")]
     public float eyeFov = 62f;

@@ -160,22 +160,22 @@ public static class WeaponBuilder
         {
             case "pistol":
                 w.displayName = "To‘pponcha"; w.blurb = "Yengil va aniq. Bir qo‘lda ham yuradi"; w.twoHands = false;
-                w.price = 900000; w.ammoPrice = 60000; w.ammoPack = 24; w.magazine = 12; w.maxAmmo = 120;
+                w.price = 3600000; w.ammoPrice = 150000; w.ammoPack = 24; w.magazine = 12; w.maxAmmo = 120;
                 w.damage = 34f; w.perSecond = 4.5f; w.reload = 1.3f; w.spread = 0.9f; w.spreadMoving = 2.6f; w.recoil = 1.3f; w.range = 70f; w.push = 6f;
                 w.shotSound = "gun_pistol"; w.reloadSound = "gun_reload_pistol"; break;
             case "smg":
                 w.displayName = "Kichik avtomat"; w.blurb = "Tez otadi, uzoqqa kuchi yetmaydi"; w.automatic = true;
-                w.price = 2600000; w.ammoPrice = 110000; w.ammoPack = 60; w.magazine = 30; w.maxAmmo = 240;
+                w.price = 10400000; w.ammoPrice = 280000; w.ammoPack = 60; w.magazine = 30; w.maxAmmo = 240;
                 w.damage = 21f; w.perSecond = 11f; w.reload = 1.8f; w.spread = 1.5f; w.spreadMoving = 3.6f; w.recoil = 0.55f; w.range = 60f; w.push = 4f;
                 w.shotSound = "gun_smg"; w.reloadSound = "gun_reload_rifle"; break;
             case "shotgun":
                 w.displayName = "Ov miltig‘i"; w.blurb = "Yaqindan juda kuchli, har otishdan keyin tortiladi"; w.pellets = 8;
-                w.price = 1900000; w.ammoPrice = 80000; w.ammoPack = 12; w.magazine = 6; w.maxAmmo = 48;
+                w.price = 7600000; w.ammoPrice = 200000; w.ammoPack = 12; w.magazine = 6; w.maxAmmo = 48;
                 w.damage = 17f; w.perSecond = 1.4f; w.reload = 2.9f; w.spread = 3.2f; w.spreadMoving = 4.6f; w.recoil = 3.4f; w.range = 34f; w.push = 9f;
                 w.shotSound = "gun_shotgun"; w.reloadSound = "gun_shell"; break;
             default:
                 w.displayName = "Miltiq"; w.blurb = "Uzoqqa va aniq uradi, shoshilishni yoqtirmaydi";
-                w.price = 3400000; w.ammoPrice = 90000; w.ammoPack = 16; w.magazine = 8; w.maxAmmo = 64;
+                w.price = 13600000; w.ammoPrice = 225000; w.ammoPack = 16; w.magazine = 8; w.maxAmmo = 64;
                 w.damage = 78f; w.perSecond = 1.8f; w.reload = 1.8f; w.spread = 0.25f; w.spreadMoving = 3.2f; w.recoil = 2.6f; w.range = 170f; w.push = 16f;
                 w.shotSound = "gun_rifle"; w.reloadSound = "gun_reload_rifle"; break;
         }

@@ -15,7 +15,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     const float FlippedWait = 2.5f;
     const float SteeringRatio = 6.5f;         // degrees the steering wheel is seen to turn for one degree at the tyres: half of a real one, buttons turn the tyres in an instant
     const float FastestHands = 420f, HandTime = 0.14f;     // degrees per second the driver turns it, and s until it has caught up
-    const float GuideRate = 10f, GuideMost = 9f;      // Guide(): per second, rad/s2
+    const float GuideRate = 7f, GuideMost = 6f;      // Guide(): per second, rad/s2
     const float GasStarts = 0.4f;             // seconds the player must hold the gas to start an engine he switched off
 
     Rigidbody rb;

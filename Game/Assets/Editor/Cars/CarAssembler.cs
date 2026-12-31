@@ -90,7 +90,6 @@ public static class CarAssembler
     {
         var m = Textured(i.id, i.id);
         m.SetColor("_PaintColor", i.paint);
-        m.SetVector("_PlateCells", new Vector4(i.plateStep.x, i.plateStep.y, i.plateCols, i.plateRows));
         EditorUtility.SetDirty(m);
         return m;
     }
@@ -218,8 +217,7 @@ public static class CarAssembler
             var field = so.FindProperty("spec");                      // exists once the new driving code is in
             if (field != null && spec) { field.objectReferenceValue = spec; so.ApplyModifiedPropertiesWithoutUndo(); }
 
-            var look = root.AddComponent<CarLook>();
-            look.plates = Mathf.Max(1, info.plateCols * info.plateRows);
+            root.AddComponent<CarLook>();
 
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layers.Car;
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{Prefabs}/{id}.prefab");

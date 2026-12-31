@@ -156,7 +156,8 @@ public class TaxiJob : MonoBehaviour
                 Doors();
                 if (timer < 1.2f && !person) person = MakePassenger?.Invoke(kerb, kerbYaw + 180f);
                 if ((timer -= dt) > 0f) break;
-                int pay = Mathf.RoundToInt((40000f + 90f * metres) * (stars > 4.6f ? 1.25f : stars < 3f ? 0.7f : 1f) / 1000f) * 1000;      // about ten rides for the first gun
+                // Ten times a real ride: the cars have their real prices, a used one is earned with some 25 to 50 rides.
+                int pay = Mathf.RoundToInt((400000f + 900f * metres) * (stars > 4.6f ? 1.25f : stars < 3f ? 0.7f : 1f) / 1000f) * 1000;
                 Wallet.Add(pay);
                 Sfx.Play2D("ui_ok");
                 Toast.Say($"+{Som(pay)}   Baho: {stars:0.0}");
