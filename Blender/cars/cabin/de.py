@@ -35,10 +35,13 @@ def l07(sh):
         for s in(-1,1): pass
     C['make']=make;return C
 def s07(sh):
-    # the taller sister: same salon, 8.5 cm higher (LIFT in cabin.py)
-    te.header(sh,[(.40,.20)]);C=l07(sh);C.update(rooftop=1.470,belt=line([-1.1,-.9,-.7,-.5,-.3,-.1,.1,.3,.5,.7,.9],[1.072,1.054,1.039,1.019,1.010,.995,.990,.984,.977,.973,.975]))
+    # the taller sister: same salon, 11.5 cm higher (LIFT in cabin.py)
+    te.header(sh,[(.40,.20)]);C=l07(sh);C.update(shell=True,doorhead=True,rooftop=1.440,visback=.30,visflat=.15,behind=.012,covermax=.014,noquarter=True,hullwin=True,wmax=.86,belt=line([-1.1,-1.0,-.9,-.7,-.5,-.3,-.1,.1,.3,.5,.7,.9],[1.120,1.105,1.095,1.073,1.050,1.036,1.038,1.038,1.038,1.038,1.036,1.034]))
     C['doorz']=(.800,-.235,-1.05);return C
-cars.CARS['l07']=l07;cars.CARS['s07']=s07
+def l07n(sh):
+    # body of 31 December: belt from the glass of the car itself
+    C=l07(sh);C.update(shell=True,doorhead=True,cowlclean=True,cowlx=.79,cowly=.045,visback=.30,visflat=.15,behind=.012,covermax=.014,noquarter=True,hullwin=True,wmax=.86,belt=line([-1.1,-1.0,-.9,-.7,-.5,-.3,-.1,.1,.3,.5,.7,.9],[1.090,1.082,1.075,1.062,1.056,1.050,1.044,1.027,1.001,.989,.985,.978]));C['doorz']=(.800,-.235,-1.05);return C
+cars.CARS['l07']=l07n;cars.CARS['s07']=s07
 import std
 std.wrap('l07',cell=31,cloth=27,arm=31)
 std.wrap('s07',cell=31,cloth=27,arm=31)

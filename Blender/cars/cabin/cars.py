@@ -64,10 +64,24 @@ def doors(I,D,sh,C):
         y0,y1=C['sill']-.02,C['belt'](zb)+.02;q=[]
         for z in(zb+.020,zb+.004,zb-.040,zb-.060): q.append([(s*(min(w(y,zb),wr(y,zb-.05))-(.048 if zb-.05<z<zb+.01 else -.002)),y,z) for y in np.linspace(y0,y1,6)])
         I.add(quads(np.array(q)),C['pillar'],face=(0,.8,zb))
+def shell(B,sh,C):
+    """behind the back doors: side walls, the wall behind the back seat and the shelf under the rear window, so that nothing is open when the driver looks back"""
+    z0=C['doorz'][2]+.03;zb=C.get('shellwalls') or C.get('shellz',C['rear'][1]-.42);ze=C.get('shellend',-2.05);y0=C['floor']-.02;ys=C['belt'](z0)-.025
+    hw=lambda y,z:min(max(np.median([sh.half(y,z,s) for s in(-1,1)]),.50),.93)-.030
+    Z=np.linspace(z0,zb,5);Y=np.linspace(y0,ys+.065,7);H=np.array([[hw(y,z) for y in Y] for z in Z]);S=np.linspace(zb,ze,6);W=np.array([hw(ys,z) for z in S])
+    for s in(-1,1): B.add(quads(np.array([[(s*H[i,j],Y[j],Z[i]) for j in range(7)] for i in range(5)])),27,face=(0,.7,-1.2))
+    if C.get('shellwalls'): return
+    back=np.array([[(u*H[-1,j],min(Y[j],ys),zb-.004) for j in range(7)] for u in(-1,0,1)]);B.add(quads(back),6,face=(0,.7,-9))              # seen from the boot when its lid is gone
+    B.add(quads(np.array([[(u*W[i],ys-.004,S[i]) for u in(-1,0,1)] for i in range(6)])),6,face=(0,-3,-1.6))
+    B.add(quads(np.array([[(u*H[-1,j],min(Y[j],ys),zb) for j in range(7)] for u in(-1,0,1)])),27,face=(0,.7,0))
+    B.add(quads(np.array([[(u*W[i],ys,S[i]) for u in(-1,-.5,0,.5,1)] for i in range(6)])),28,face=(0,3,-1.6))
+    for s in(-1,1): B.add(quads(np.array([[(s*(W[i]-.004-t*.5),ys-.004+t,S[i]) for t in(0,.075)] for i in range(6)])),28,face=(0,1.1,-1.6))
+    print('  shell',np.round(H[[0,-1]],2).tolist(),np.round(W,2).tolist(),round(ys,3))
 def common(I,D,sh,C):
     C['_dash']=d=Dash(sh,C['dash'],K.doorw(sh,C,C['doorz'][1]+.012,C.get('cardfront',C['doorz'][0])));d.skin(I,C['dash']['cells']);K.floor(I,sh,C);K.console(I,C);x,y,z=C['seat']
     for s in(-1,1): K.seat(I,s*abs(x),(y,z),cloth=C['cloth'],plain=C['plain'],back=C['seatback'],**C.get('seats',{}))
     if C.get('rear'): K.bench(I,*C['rear'],cloth=C['cloth'],plain=C['plain'])
+    if C.get('shell'): shell(I,sh,C)
     doors(I,D,sh,C);K.pedals(I,x,C['floor']+.10,C['wall']-.13);K.mirror(I,sh,*C['mirror'],aim=C['eye']);C.get('trim') or K.visors(I,sh,C);return d
 # ------------------------------------------------------------------ Chaqqon
 def spark(sh):

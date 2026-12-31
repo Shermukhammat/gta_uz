@@ -1,16 +1,20 @@
 """Makes the levels of a car that are seen from some distance (1 from 11 m, 2 from 34 m, 3 from 85 m) anew from its near model.
-   python3 levels.py <Assets> <id> [<id> ...]      changes Body_LOD1..3 and Door_LOD1 in Cars/Models/<id>.fbx, a colour in <id>_albedo.png / <id>_mask.png
-Run it after doors.py, strip.py and parts.py, before far.py, which adds the wheels.
-What nobody sees from outside goes, the windows become dark glossy paint, then the simplifier of meshoptimizer takes the triangles away that
-change the picture least. Colours, lamps and breakable parts stay as they are: a triangle never mixes two of them."""
+   python3 levels.py [--far] <Assets> <id> [<id> ...]      changes Body_LOD1..3 and Door_LOD1 in Cars/Models/<id>.fbx and the pictures <id>_albedo.png / <id>_mask.png
+                                                           --far: only levels 2 and 3
+Run it after doors.py, strip.py, parts.py and mirrors.py, before far.py, which adds the wheels.
+What nobody sees from outside goes, the windows become dark glossy paint.
+Level 1: the simplifier of meshoptimizer takes the triangles away that change the picture least. Colours, lamps and breakable parts stay as they are: a triangle never mixes two of them.
+Levels 2 and 3: a simple closed shape that wears pictures of the near model (views.py); only the mirrors are made simpler by themselves."""
 import bpy,bmesh,sys,os,json,math,numpy as np
-from PIL import Image
+from PIL import Image,ImageDraw
+from scipy import ndimage as nd
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from doors import U,read,write,join
-import fbx,meshopt as mo
-BUDGET=dict(body1=5400,door1=700,body2=2900,body3=900)
+import fbx,views,meshopt as mo
+from far import place,middle
+BUDGET=dict(body1=5400,door1=700); FAR={2:(1500,.02),3:(560,.04)}; MIRRORS={2:(120,.014),3:(40,.03)}          # triangles, metres over which normals are smoothed; for the mirrors the grid
 WINDOW=((20,24,27),(0,0,255,232))                       # colour and mask (paint, metal, shade, gloss) of windows seen from outside
 def back(P): return np.stack([-P[...,0],-P[...,2],P[...,1]],-1)
 def tree(P): return BVHTree.FromPolygons([tuple(p) for p in P.reshape(-1,3)],[(3*k,3*k+1,3*k+2) for k in range(len(P))])
@@ -73,10 +77,6 @@ def weld(X,grain=2e-4):
     V=P.reshape(-1,3)[np.unique(pos,return_index=True)[1]][pos[first]]; Q=add(N.reshape(-1,3)); Q/=np.maximum(np.linalg.norm(Q,axis=1,keepdims=True),1e-9); S=add(C.reshape(-1,4)[:,:2]); F=inv.reshape(-1,3); ok=(pos[first][F][:,[0,1,2]]!=pos[first][F][:,[1,2,0]]).all(1)
     looks_=np.unique(np.concatenate([pos.reshape(-1,1),code,t],1),axis=0)[:,0]; border=np.bincount(looks_,minlength=pos.max()+1)>1                 # places where two colours, lamps or parts meet: that line has to stay
     return dict(L=np.where(border[pos[first]],2,0).astype(np.uint8),P=V,N=Q,T=T.reshape(-1,2)[first],S=S,B=C.reshape(-1,4)[first][:,2:],F=F[ok])
-PLAIN=np.array([512/1024,1-150/1024])                    # an empty spot of the number plate's colour (plates.py)
-def plain(X):
-    """from far away a number plate is only a light board"""
-    T=X[2].copy(); m=T.mean(1); T[(m[:,1]>1-60/1024)&(m[:,0]<.25)]=PLAIN; return X[0],X[1],T,X[3]
 def tidy(P,N,T,C):
     """takes needles and doubled sheets away and mends corner normals that look away from their triangle (a normal of no length would be a white ball on the phone)"""
     f=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); a=np.linalg.norm(f,axis=1); h=a/np.maximum(np.linalg.norm(P-np.roll(P,1,1),axis=2).max(1),1e-9); ok=h>4e-4; P,N,T,C,f,a=(q[ok] for q in(P,N,T,C,f,a)); f/=a[:,None]
@@ -167,11 +167,22 @@ def core(O,f,inside,want=70):
 def looks(X,f):
     """colour of every triangle as it is seen, paint = light grey"""
     A,M=np.array(Image.open(f[:-4]+'_albedo.png').convert('RGB'))/255.,np.array(Image.open(f[:-4]+'_mask.png').convert('RGBA'))/255.; H,W=A.shape[:2]; c=X[2].mean(1); x,y=np.clip((c[:,0]*W).astype(int),0,W-1),np.clip(((1-c[:,1])*H).astype(int),0,H-1); a,m=A[y,x],M[y,x]; return np.where(m[:,:1]>.5,.78,a)*np.maximum(.35,X[3][...,0].mean(1))[:,None]
-def main(A,ids):
+def taken(O):
+    """the pixels of the car's picture that something else uses: near model, level 1, wheels, number plates, plain colours"""
+    m=Image.new('L',(1024,1024),0); d=ImageDraw.Draw(m)
+    for o in O:
+        if o.type!='MESH' or not o.data.uv_layers or o.name in('Body_LOD2','Body_LOD3'): continue
+        T=read(o)[2]*1024; [d.polygon([tuple(v) for v in q],fill=1,outline=1) for q in np.stack([T[...,0],1024-T[...,1]],-1)]
+    x0,y0,x1,y1=place(O); m=np.array(m)>0; m[:180]=True; m[984:]=True; m[y0-6:y1+6,x0-6:x1+6]=True; return nd.binary_dilation(m,iterations=2)
+def main(A,ids,far=False):
     for i in ids:
         f=A+'/Cars/Models/'+i+'.fbx'; O,J=car(f)
-        for n in('Body_LOD0','Door_LOD0'): write(O[n],w(needles(u(read(O[n])))),True)
-        B,D,s,keep=near(O,f); X=u(read(O['Body_LOD0'])); q_=np.floor(X[3][:,0,3]*255/16+1e-3).astype(int)==14; engine=tuple(q[q_] for q in X); b1,e1=thin(B,BUDGET['body1']); d1,_=thin(D,BUDGET['door1']); all_=tuple(q[keep] for q in plain(join(B,D))); k=looks(all_,f); b2,e2=coarse(all_,BUDGET['body2'],k); b3,e3=coarse(all_,BUDGET['body3'],k,.03,reach=.16)
-        for n,X in(('Body_LOD1',join(b1,engine,core(O,f,.06))),('Door_LOD1',d1),('Body_LOD2',join(b2,core(O,f,.10,50))),('Body_LOD3',join(b3,core(O,f,.13,30)))): write(O[n],w(X),True)
-        fbx.save(f); J['levels']=1; J['tris'].update({n:len(O[n].data.polygons) for n in('Body_LOD1','Door_LOD1','Body_LOD2','Body_LOD3')}); json.dump(J,open(f[:-3]+'json','w')); print('LEVELS',i,'seen',s[1],'of',s[0],'hardly',s[2],'sheets',s[3],'level 1',len(b1[0]),'+',len(d1[0]),'2',len(b2[0]),'3',len(b3[0]),'off by mm',*(round(e*1000,1) for e in(e1,e2,e3)),flush=True)
-if __name__=='__main__': main(sys.argv[1],sys.argv[2:])
+        if not far:
+            for n in('Body_LOD0','Door_LOD0'): write(O[n],w(needles(u(read(O[n])))),True)
+        B,D,s,keep=near(O,f); say=['LEVELS',i,'seen',s[1],'of',s[0],'hardly',s[2],'sheets',s[3]]
+        if not far:
+            X=u(read(O['Body_LOD0'])); q_=np.floor(X[3][:,0,3]*255/16+1e-3).astype(int)==14; engine=tuple(q[q_] for q in X); b1,e1=thin(B,BUDGET['body1']); d1,_=thin(D,BUDGET['door1']); write(O['Body_LOD1'],w(join(b1,engine,core(O,f,.06))),True); write(O['Door_LOD1'],w(d1),True); say+=['level 1',len(b1[0]),'+',len(d1[0]),'off mm',round(e1*1000,1)]
+        X=join(B,D); part=views.codes(X[3])[1]; m=(part==7)|(part==8); Y=tuple(q[m&keep] for q in X); look=looks(Y,f) if m.any() else None; pic=[f[:-4]+'_albedo.png',f[:-4]+'_mask.png']; r,al,ma,scale=views.make(tuple(q[~m] for q in X),taken(O),np.array(Image.open(pic[0]).convert('RGB')),np.array(Image.open(pic[1]).convert('RGBA')),FAR,[middle(U(read(O[f'Wheel_{k}_LOD0'])[0])) for k in('FL','FR','RL','RR')]); Image.fromarray(al).save(pic[0],optimize=True); Image.fromarray(ma).save(pic[1],optimize=True)
+        for l,(skin,dark_,text) in r.items(): both=[tidy(*skin),dark_]+([coarse(Y,MIRRORS[l][0],look,grain=MIRRORS[l][1])[0]] if m.any() else []); write(O[f'Body_LOD{l}'],w(join(*both)),True); say+=[f'| level {l}:',text,'mirrors',len(both[2][0]) if m.any() else 0]
+        fbx.save(f); J['levels']=2; J['tris'].update({n:len(O[n].data.polygons) for n in('Body_LOD1','Door_LOD1','Body_LOD2','Body_LOD3')}); json.dump(J,open(f[:-3]+'json','w')); print(*say,'| pictures',scale,'pixels a metre',flush=True)
+if __name__=='__main__': a=[x for x in sys.argv[1:] if x!='--far']; main(a[0],a[1:],'--far' in sys.argv)

@@ -118,7 +118,7 @@ public class GameFlow : MonoBehaviour
     {
         if (!car.Alive()) return;
         if (!menus.OnHeroPage) menuCamera.target = car.transform;
-        menuCamera.distance = 3.6f + car.Spec.size.z * 0.62f;
+        menuCamera.distance = 3.6f + car.Spec.size.z * 0.62f; menuCamera.half = car.Spec.size.z * 0.45f;
     }
 
     void ClearStand()
@@ -254,7 +254,7 @@ public class GameFlow : MonoBehaviour
         hud.Visible = !menus.Covers && !EndScene.Playing;
         menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;
-        if (menus.OnHeroPage) menuCamera.distance = 3.4f;
+        if (menus.OnHeroPage) { menuCamera.distance = 3.4f; menuCamera.half = 0.3f; }
         if (GameInput.PauseDown && !EndScene.Playing) menus.Back();
         if (Game.Mode != PlayerMode.Driving || Game.Paused || Game.PlayerCar == null) { helpless = 0f; return; }
 

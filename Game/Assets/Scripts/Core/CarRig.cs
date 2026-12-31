@@ -119,11 +119,13 @@ public class CarRig : MonoBehaviour
         Wear();
     }
 
-    /// Parts are missing: one can look into the car, so the inner side of the panels is drawn as metal.
+    /// Parts are missing: one can look into the car, so the inner side of the panels is drawn as metal. The far models have so few
+    /// triangles that the edge of a missing part gets ragged, so the better ones stay twice as long.
     public void SetTorn(bool on)
     {
         if (on == torn) return;
         torn = on;
+        if (lod) lod.size *= on ? 2f : 0.5f;
         Wear();
     }
 

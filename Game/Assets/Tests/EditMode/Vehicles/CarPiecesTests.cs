@@ -54,6 +54,18 @@ public class CarPiecesTests
     }
 
     [Test]
+    public void ABrokenCarKeepsItsBetterModelFurtherAway()
+    {
+        using (var b = Bench("cobalt"))
+        {
+            var d = On(b); float size = b.car.Rig.lod.size;
+            Wall(b, d, 14f); Assert.AreEqual(size, b.car.Rig.lod.size, 1e-3f, "scratches do not count");
+            Wall(b, d, 60f); Assert.IsTrue(d.Pieces.Any); Assert.AreEqual(size * 2f, b.car.Rig.lod.size, 1e-3f);
+            d.Repair(); Assert.AreEqual(size, b.car.Rig.lod.size, 1e-3f, "as new");
+        }
+    }
+
+    [Test]
     public void AtFiftyTheBumperFallsAndTheDoorsHold([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
     {
         using (var b = Bench(id))

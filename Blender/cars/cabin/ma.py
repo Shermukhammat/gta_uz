@@ -5,7 +5,7 @@ from panel import woodpanel
 import te,atlas
 RED=(270,522,474,556)
 def malibu1(sh):
-    C=te.tesla(sh);hx=-.37;C.update(eye=(hx,1.190,-.050),hub=(hx,.888,.415),tilt=24,seat=(hx,.555,-.150),floor=.275,sill=.350,wall=1.00,back=-1.15,cowl=.62,rear=(.530,-1.00,1.30),rooftop=1.425,wmax=.84,mirror=(0,1.300),pillar=29,cloth=None,insert=41,plain=41,seatback=41,concell=27,armcell=27,pocket=27,carpet=34,
+    C=te.tesla(sh);hx=-.37;C.update(shell=True,eye=(hx,1.190,-.050),hub=(hx,.888,.415),tilt=24,seat=(hx,.555,-.150),floor=.275,sill=.350,wall=1.00,back=-1.15,cowl=.62,rear=(.530,-1.00,1.30),rooftop=1.440,covermax=.014,behind=.012,noquarter=True,hullwin=True,wmax=.84,mirror=(0,1.278),pillar=29,cloth=None,insert=41,plain=41,seatback=41,concell=27,armcell=27,pocket=27,carpet=34,
         belt=line([-1.,-.7,-.4,-.2,.1,.3,.5,.7,.9],[1.050,1.030,1.012,1.000,.985,.975,.965,.955,.955]),stackend=(.600,.610),contop=.540,gear=.300,conback=-.34,conw=.20,surround=27,lever='none')
     C['doorz']=(.760,-.255,-1.08);C['cardfront']=.86;C['liner']=lambda m,n:29
     C['dash']=dict(C['dash'],top=.965,z=.680,wall=1.00,low=.60,cells=[27]*12+[6])

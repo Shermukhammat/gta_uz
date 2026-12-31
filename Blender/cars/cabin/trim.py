@@ -31,9 +31,9 @@ def liner(I,D,sh,C,above,flat,calm,cover):
         d=Vector(dr[i,j]);b=sh.tb.ray_cast(o,d,5);g=sh.tg.ray_cast(o,d,5)
         if b[0] is not None: rb[i,j]=b[3];door[i,j]=b[2]>=nb
         if g[0] is not None: rg[i,j]=g[3]
-    k=lambda a:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(a/RES)|1,)*2);G=(rg<rb-.035);G&=G[:,::-1];G=cv2.morphologyEx(G.astype('uint8'),cv2.MORPH_CLOSE,k(1.6));G=cv2.morphologyEx(G,cv2.MORPH_OPEN,k(3.2))
+    k=lambda a:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(int(a/RES)|1,)*2);G=(rg<rb-C.get('behind',.035));G&=G[:,::-1];G=cv2.morphologyEx(G.astype('uint8'),cv2.MORPH_CLOSE,k(1.6));G=cv2.morphologyEx(G,cv2.MORPH_OPEN,k(3.2))
     low=(O+dr*np.minimum(np.minimum(rb,rg),9)[...,None]);belt=np.array([C['belt'](z) for z in low[...,2].ravel()]).reshape(n,n)
-    wins=lines(G);side=[abs(np.degrees(np.arctan2(*w.mean(0))))>32 and abs(np.degrees(np.arctan2(*w.mean(0))))<140 for w in wins];print('  windows',[(round(float(w[:,0].mean())),round(float(w[:,1].mean())),bool(s)) for w,s in zip(wins,side)])
+    wins=[w for w in lines(G) if not C.get('noquarter') or not(abs(w[:,0].mean())>40 and w[:,1].mean()<-60)];side=[abs(np.degrees(np.arctan2(*w.mean(0))))>32 and abs(np.degrees(np.arctan2(*w.mean(0))))<140 for w in wins];wins=[resample(cv2.convexHull(w.astype('float32'))[:,0].astype(float),.6) if C.get('hullwin') and s_ else w for w,s_ in zip(wins,side)];print('  windows',[(round(float(w[:,0].mean())),round(float(w[:,1].mean())),bool(s)) for w,s in zip(wins,side)])
     r=np.minimum(rb,rg);r[r>9]=np.nan;bad=np.isnan(r);q=nd.distance_transform_edt(bad,return_indices=True)[1];r=r[q[0],q[1]];m=nd.minimum_filter(nd.median_filter(r,3),int(C.get('thin',1.6)/RES)|1);S=np.minimum(nd.gaussian_filter(m,1.6/RES),nd.minimum_filter(r,int(1.2/RES)|1))-.008;S=nd.gaussian_filter(S,.8/RES)
     gl=np.where(rg<9,rg,np.nan);q=nd.distance_transform_edt(np.isnan(gl)|(G==0),return_indices=True)[1];gl=gl[q[0],q[1]]
     at=lambda F,p:nd.map_coordinates(F,[(p[...,1]+FAR)/RES,(p[...,0]+FAR)/RES],order=1,mode='nearest')
@@ -57,6 +57,7 @@ def liner(I,D,sh,C,above,flat,calm,cover):
         k_=np.zeros(len(c),bool)
         for L in Ls: P=L.astype('float32').reshape(-1,1,2);k_|=np.array([cv2.pointPolygonTest(P,(float(p[0]),float(p[1])),False)>0 for p in c])
         return k_
+    if __import__('os').environ.get('LDUMP'): np.savez('/tmp/ld.npz',v=v,f=f,G=G,door=door,wl=np.array(wl,object),fr=np.array(fr,object),rb=rb,rg=rg)
     keep=~inside(wl);strip=inside(fr);f,c,strip=f[keep],c[keep],strip[keep];dv=dirs(v);Q=O+dv*at(S,v)[:,None];H=O+dv*at(np.where(np.isfinite(r),r,1),v)[:,None]
     dz=C['dash']['z'];hit=H[f];y0=C['_dash'].gy[0]+np.where(np.abs(hit[...,0])>.60,-.03,.035);b_=np.array([[C['belt'](z) for z in t] for t in hit[...,2]]);gone=(((hit[...,2]>dz-.05)&(hit[...,1]<y0))|((np.abs(hit[...,0])>.5)&(hit[...,1]<b_-.012))|(np.abs(hit[...,0])>C.get('wmax',.80))|(hit[...,1]<yb)).all(1)
     f,c,strip=f[~gone],c[~gone],strip[~gone];dd=at(door.astype(float),c)>.5;dw=C['doorz'];edge_=lambda p:p[1]-C['belt'](p[2])-.003 if abs(p[0])>.5 and dw[2]<p[2]<C.get('cardfront',dw[0])-.01 else 1.
@@ -69,7 +70,7 @@ def liner(I,D,sh,C,above,flat,calm,cover):
     def put(B,on,t,low):
         if not len(t): return
         u=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]);bad=(u*(O-t.mean(1))).sum(1)<0;t[bad]=t[bad][:,::-1];t=flat(t,C.get('lflat',4.) if not on else 2.)
-        if C.get('cowlclean') and len(t): t=t[~((t[...,2].min(1)>dz-.05)&(np.abs(t[...,0]).max(1)<.56)&(t[...,1].min(1)<C['dash']['top']+.12))]
+        if C.get('cowlclean') and len(t): t=t[~((t[...,2].min(1)>dz-.05)&(np.abs(t[...,0]).max(1)<C.get('cowlx',.56))&(t[...,1].min(1)<C['dash']['top']+C.get('cowly',.12)))]
         if not len(t): return
         B.add(t,fc if on else low if low is not None else [C.get('footcell',27) if q[2]>dz-.05 and abs(q[0])<.50 and q[1]<C['dash']['top']+.055 else C['liner'](q,None) for q in t.mean(1)],crease=60)
         if not on and low is None: calm(B,C)
@@ -86,6 +87,16 @@ def liner(I,D,sh,C,above,flat,calm,cover):
         near=np.isin(f,np.intersect1d(f[dd],f[~dd])).any(1);t=(O+dv*(r_+.004)[:,None])[f[near]];t=np.array(above(t,edge_)).reshape(-1,3,3)
         if len(t): B=I;B.add(t,41,face=O,crease=60)
     kd=cKDTree(v)
+    if len(sh.door) and C.get('doorhead'):         # over the open door: from the edge of the lining up to the skin, so that no light shows between them
+        for L in lines(cv2.morphologyEx(door.astype('uint8'),cv2.MORPH_OPEN,k(3)),40):
+            w=corners(L,st);w2=np.roll(w,-1,0);mid=w.mean(0);i1=kd.query(w)[1];i2=np.roll(i1,-1);a_,b__=Q[i1],Q[i2]
+            out=lambda q:O+dirs(q)*(np.where(np.isfinite(at(r,q)),at(r,q),1)-.012)[:,None]
+            g=lambda q:q+(q-mid)/np.linalg.norm(q-mid,axis=1)[:,None]*1.2
+            g1,g2=out(g(w)),out(g(w2));hi=lambda P,l=C['belt'](0)+.12:P[:,1]>l
+            ok=hi(a_)&hi(b__)&(np.linalg.norm(g1-a_,axis=1)<.24)&(np.linalg.norm(g2-b__,axis=1)<.24)
+            ok&=(np.linalg.norm(g1-g2,axis=1)<2.2*np.linalg.norm(a_-b__,axis=1)+.02)&(np.linalg.norm(a_-b__,axis=1)<.20)&(np.linalg.norm(w-w2,axis=1)<9)
+            t=np.concatenate([np.stack([a_,b__,g2],1)[ok],np.stack([a_,g2,g1],1)[ok]])
+            if len(t): c0=O+dirs(mid)*.9;B=I;B.add(t,C.get('rimcell',41),face=c0,crease=60);print('  door head',len(t))
     for w in wl:                                        # the reveal: from the lining out to the glass
         w2=np.roll(w,-1,0);iw=kd.query(w)[1];d1,d2=dirs(w),dirs(w2);a_,b__=Q[iw],Q[np.roll(iw,-1)];g1,g2=O+d1*np.minimum(at(gl,w),at(S,w)+.09)[:,None],O+d2*np.minimum(at(gl,w2),at(S,w2)+.09)[:,None];T=np.concatenate([np.stack([a_,b__,g2],1),np.stack([a_,g2,g1],1)]);m_=(a_+b__)/2;o_=np.tile(at(door.astype(float),np.tile((w+w2)/2*1.015,(1,1)))>.5,2)&bool(len(sh.door));yy=np.tile((np.abs(m_[:,0])>.5)&(m_[:,1]<np.array([C['belt'](z) for z in m_[:,2]])-.004),2)
         for k_,B in((False,I),(True,D)):
@@ -99,12 +110,12 @@ def visors(B,C,x=.33,w=.38,d=.145):
     T=B.cat()[0];t=BVHTree.FromPolygons([tuple(p) for p in T.reshape(-1,3)],[(3*i,3*i+1,3*i+2) for i in range(len(T))]);y0=C['eye'][1]-.02;up=lambda a,z:t.ray_cast(Vector((a,y0,z)),Vector((0,1,0)),.6)[3]
     for s in(-1,1):
         c=s*C.get('visx',x);f0=[z for z in np.arange(C['eye'][2]+.7,C['eye'][2],-.01) if all(up(c+q*w/2,z) is not None for q in(-.95,0,.95))][0]-.012;best=None
-        for back in np.arange(0,.16,.01):                # the first place where the lining is nearly flat
+        for back in np.arange(0,C.get('visback',.16),.01):                # the first place where the lining is nearly flat
             fr=f0-back;P=np.array([(c+q*w/2,fr-k*d) for q in np.linspace(-1,1,5) for k in np.linspace(0,1,5)]);H=np.array([up(a,z) or np.nan for a,z in P]);ok=np.isfinite(H)
             if ok.sum()<20: continue
-            A=np.c_[P,np.ones(len(P))];kk=np.linalg.lstsq(A[ok],H[ok],rcond=None)[0];kk[2]+=np.min((H-A@kk)[ok]);g=float(np.max((H-A@kk)[ok]))+back*.10
+            A=np.c_[P,np.ones(len(P))];kk=np.linalg.lstsq(A[ok],H[ok],rcond=None)[0];kk[2]+=np.min((H-A@kk)[ok]);g=float(np.max((H-A@kk)[ok]))+back*.10+C.get('visflat',0.)*abs(kk[1])
             if best is None or g<best[0]: best=(g,kk,fr)
         g,k,front=best;k[2]+=y0
         n=unit(V3(k[0],-1,k[1]));z_=unit(V3(0,k[1],1));x_=unit(np.cross(-n,z_));R=np.stack([x_,-n,z_],1);m=V3(c,k[0]*c+k[1]*(front-d/2)+k[2],front-d/2)
         rbox(B,m+n*.0075,(w,.015,d),C.get('visorcell',30),.007,R,2);e=m+n*.012+z_*(d/2-.012)-x_*s*(w/2-.03)
-        print('  visor',s,m.round(3),'gap',round(g,3))
+        print('  visor',s,m.round(3),'slope',round(float(k[1]),2),'gap',round(g,3))

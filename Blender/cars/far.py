@@ -162,19 +162,20 @@ def main(A,ids):
         J['closed']=1
         X={n:read(O[n]) for n in O.keys() if n.startswith('Wheel_')};al,ma,far,R=picture(X['Wheel_FL_LOD0'],A_,M_);x0,y0,x1,y1=BOX;w=J['tyreWidth'];g=float(np.median(X['Wheel_FL_LOD0'][3][...,1]))
         for pic,arr,old in((pa,al,A_),(pm,ma,M_)): old=old.copy();old[y0-6:y1+6,x0-6:x1+6]=np.pad(arr,((6,6),(6,6),(0,0)),mode='edge');Image.fromarray(np.clip(old+.5,0,255).astype(np.uint8)).save(pic,optimize=True)
-        b2=read(O['Body_LOD2']);o_=(b2[3][...,0].max(1)<.13)&(abs(b2[2]-np.array([(2*32+16)/1024,16/1024])).max((1,2))<2e-3);b2=tuple(q[~o_] for q in b2)      # without the core of an earlier run
+        new=J.get('levels',0)>=2                             # levels 2 and 3 are the closed shapes of views.py, with a dark body of their own: only the wheels are missing
+        b2=read(O['Body_LOD2']);o_=np.zeros(len(b2[0]),bool) if new else (b2[3][...,0].max(1)<.13)&(abs(b2[2]-np.array([(2*32+16)/1024,16/1024])).max((1,2))<2e-3);b2=tuple(q[~o_] for q in b2)      # without the core of an earlier run
         P2=U(b2[0]);gone=np.zeros(len(P2),bool);W2=[];W3=[]
         for k in('FL','FR','RL','RR'):
             c,r=middle(U(X[f'Wheel_{k}_LOD0'][0]));s=1. if c[0]>0 else -1.;write(O[f'Wheel_{k}_LOD1'],disc(c,s,r,w,far,18,(.17,.42,.64,.73,.90),g));W2.append(disc(c,s,r,w,far,14,(.40,.70,.92),g));W3.append(disc(c,s,r,w,far,10,(.72,),g))
             d=np.hypot(P2[...,1]-c[1],P2[...,2]-c[2]).max(1);gone|=(d<r*1.09)&(abs(P2[...,0]-c[0]).max(1)<w*.5+.075)
         full=np.concatenate([U(read(O[n])[0]) for n in('Body_LOD0','Door_LOD0','Glass','DoorGlass') if n in O]+[U(read(O['Door_LOD0'])[0])+np.array([J['doorPivot'][a] for a in 'xyz'])]);t=tree(full);C=(P2.mean(1),(P2[:,0]+P2[:,1])/2,(P2[:,1]+P2[:,2])/2,(P2[:,2]+P2[:,0])/2,P2[:,0],P2[:,1],P2[:,2]);d=np.array([[t.find_nearest(Vector(p))[3] for p in q] for q in C]).max(0);spike=(d>.07)&~gone
-        keep=tuple(q[~(gone|spike)] for q in b2)
+        spike&=not new;keep=tuple(q[~(gone|spike)] for q in b2)
         if 'levels' in J:                                    # level 3 was made by levels.py: only its old core and wheels go
-            b3=read(O['Body_LOD3']);P3=U(b3[0]);o_=(b3[3][...,0].max(1)<.13)&(abs(b3[2]-np.array([(2*32+16)/1024,16/1024])).max((1,2))<2e-3)
+            b3=read(O['Body_LOD3']);P3=U(b3[0]);o_=np.zeros(len(P3),bool) if new else (b3[3][...,0].max(1)<.13)&(abs(b3[2]-np.array([(2*32+16)/1024,16/1024])).max((1,2))<2e-3)
             for k in('FL','FR','RL','RR'): c,r=middle(U(X[f'Wheel_{k}_LOD0'][0]));o_|=(np.hypot(P3[...,1]-c[1],P3[...,2]-c[2]).max(1)<r*1.09)&(abs(P3[...,0]-c[0]).max(1)<w*.5+.075)
             b3=tuple(q[~o_] for q in b3)
         else: b3=simple(keep,900)
-        a=join(keep,*W2);b=join(b3,*W3);write(O['Body_LOD2'],join(a,core(keep,U(a[0]))));write(O['Body_LOD3'],join(b,core(keep,U(b[0]))))
+        a=join(keep,*W2);b=join(b3,*W3);write(O['Body_LOD2'],a if new else join(a,core(keep,U(a[0]))));write(O['Body_LOD3'],b if new else join(b,core(keep,U(b[0]))))
         fbx.save(f)
         T={n:len(O[n].data.polygons) for n in('Body_LOD0','Body_LOD1','Wheel_FL_LOD1','Body_LOD2','Body_LOD3')};print('FAR',i,'wheel picture at',BOX[:2],'wheels out of level 2:',int(gone.sum()),'spikes:',int(spike.sum()),T);J['tris'].update({n:len(O[n].data.polygons) for n in O.keys() if n in J['tris']});json.dump(J,open(f[:-3]+'json','w'))
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])

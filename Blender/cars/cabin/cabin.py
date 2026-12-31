@@ -10,7 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from shape import *
 import cars,trim,card
-LIFT=dict(s07=.085)      # this salon is built as that of a lower sister car and then lifted
+LIFT=dict(s07=.115)      # this salon is built as that of a lower sister car and then lifted
 # ------------------------------------------------------------------ the body of the car
 class Shell:
     """triangles of the body in Unity axes, and how much room there is inside"""
@@ -22,6 +22,9 @@ class Shell:
         for o in bpy.data.objects:
             if o.type!='MESH':continue
             o.data.calc_loop_triangles();m=np.array(o.matrix_world);P=np.empty(len(o.data.vertices)*3);o.data.vertices.foreach_get('co',P);P=P.reshape(-1,3)@m[:3,:3].T+m[:3,3];I=np.empty(len(o.data.loop_triangles)*3,int);o.data.loop_triangles.foreach_get('vertices',I);T=P[I].reshape(-1,3,3)
+            if o.name=='Body_LOD0' and 'Col' in o.data.color_attributes:           # engine, radiator and boot floor of parts.py are not the body
+                c=np.empty(len(o.data.loops)*4,'f');o.data.color_attributes['Col'].data.foreach_get('color',c);l=np.empty(len(o.data.loop_triangles)*3,int);o.data.loop_triangles.foreach_get('loops',l);k=np.round(c.reshape(-1,4)[l[::3],3]*255).astype(int)//16!=14;T=T[k]
+                if (~k).any(): print('  left out',int((~k).sum()))
             s.part[o.name]=np.stack([-T[...,0],T[...,2],-T[...,1]],-1)[:,::-1]
         s.dy=LIFT.get(id_,0.)
         if s.dy: s.part={k:v-np.array([0,s.dy,0]) for k,v in s.part.items()}
@@ -147,7 +150,7 @@ def calmroof(B,C):
     q=n.reshape(-1,3);w=np.clip((-q[:,1]-.45)/.3,0,1)[:,None]*np.clip((p[:,1:2]-C.get('linerline',1.2)+.02)/.03,0,1);q=q*(1-w)+m*w;B.n[-1]=(q/np.linalg.norm(q,axis=1,keepdims=True)).reshape(n.shape)
 def cover(Q,F,sh,O,zz,C):
     """pulls the lining over everything of the body that would look through it"""
-    T=sh.all;c=T.mean(1);T=T[(abs(c[:,0])<.84)&(c[:,2]>zz[0])&(c[:,2]<zz[1])&(c[:,1]>.72)&(c[:,1]<C['rooftop']+.12)];pts=[T.reshape(-1,3)]
+    Q0=Q.copy();T=sh.all;c=T.mean(1);T=T[(abs(c[:,0])<.84)&(c[:,2]>zz[0])&(c[:,2]<zz[1])&(c[:,1]>.72)&(c[:,1]<C['rooftop']+.12)];pts=[T.reshape(-1,3)]
     for _ in range(4):                                  # points on every triangle, 3 cm apart
         m=(T+np.roll(T,-1,1))/2;pts+=[m.reshape(-1,3),T.mean(1)];e=np.linalg.norm(T-np.roll(T,-1,1),axis=2).max(1);big=e>.03;T,m=T[big],m[big]
         if not len(T): break
@@ -162,6 +165,7 @@ def cover(Q,F,sh,O,zz,C):
             for v in tri[h[2]]: k[v]=min(k[v],f)
         n=max(n,len(hitp));Q=O+(Q-O)*k[:,None];act=np.array(hitp,int)
         if not len(act): break
+    if C.get('covermax'): r0=np.linalg.norm(Q0-O,axis=1);r1=np.linalg.norm(Q-O,axis=1);Q=O+(Q0-O)*(np.maximum(r1,r0-C['covermax'])/r0)[:,None]
     print('  covered',n,'left',len(act));return Q
 def above(T,f):
     """the part of the triangles where f(point) > 0"""
@@ -422,5 +426,5 @@ def build_keep(A,id_):
     save(sh,id_)
     x=lambda p:dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4));J['wheelHub']=x(new);J['driverEye']=x(K_['eye']);J['needles']=nd;J['oldInside']=True;json.dump(J,open(sh.dir+id_+'.json','w'));print('  triangles',{o.name:len(o.data.polygons) for o in O})
 if __name__=='__main__':
-    import n1,co,ge,on,da,ti,te,ki,std,de,ma,mz
+    import n1,co,ge,on,da,ti,te,ki,std,de,ma,mz,closed
     for i in sys.argv[2:]: (build_keep if i in cars.KEEP else build)(sys.argv[1],i)
