@@ -44,3 +44,8 @@ Game/Assets/World/Signs/sign_dealer.png -filter -diff -merge -text
 Game/Assets/Cars/Models/*_cabin.fbx -filter -diff -merge -text
 Game/Assets/Cars/Models/cabin_albedo.png -filter -diff -merge -text
 Game/Assets/Cars/Models/cabin_mask.png -filter -diff -merge -text
+
+# Binary Unity files that end in .asset. As text git would take bytes out of them (CR LF becomes LF).
+Game/Assets/Planes/Meshes/Airfields.asset -diff -merge -text
+Game/Assets/Planes/Meshes/Cuts.asset -diff -merge -text
+Game/Assets/Scenes/*/LightingData.asset -diff -merge -text

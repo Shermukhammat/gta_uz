@@ -229,7 +229,8 @@ public class Hud : MonoBehaviour
         fpsAcc += dt; fpsFrames++;
         if (fpsAcc >= 0.5f)
         {
-            if (Settings.ShowFps) fpsText.text = numbers[Mathf.Clamp(Mathf.RoundToInt(fpsFrames / fpsAcc), 0, 399)] + " FPS";
+            if (Settings.ShowFps)       // frames, quality step and how sharp the 3D picture is drawn: tells us what to tune on this phone
+                fpsText.text = $"{Mathf.RoundToInt(fpsFrames / fpsAcc)} FPS   {(Quality.Tier == QualityTier.High ? "yuqori" : Quality.Tier == QualityTier.Low ? "past" : "o‘rta")} {Mathf.RoundToInt(100f * SmoothKeeper.Scale)}%";
             fpsAcc = 0f; fpsFrames = 0;
         }
         if (black.color.a > 0f) black.color = new Color(0, 0, 0, Mathf.MoveTowards(black.color.a, 0f, dt * 2.2f));

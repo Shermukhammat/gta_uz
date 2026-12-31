@@ -3,7 +3,7 @@
 # Without jobs it only tries the sign-in.
 #   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and their pictures
 #   test   edit mode tests                                                   apk   the app
-#   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json)
+#   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
 CLIENT=$(find /opt/unity -type f -name Unity.Licensing.Client | head -1)
 mkdir -p /usr/share/unity3d/config 2>/dev/null

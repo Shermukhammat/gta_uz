@@ -10,6 +10,7 @@ public enum QualityTier { Low, Medium, High }
 public struct QualityProfile
 {
     public float renderScale;
+    public float lowestScale;        // SmoothKeeper does not go below this: the picture gets jagged
     public int msaa;
     public float shadowDistance;
     public int shadowSize;
@@ -37,11 +38,11 @@ public static class Quality
         switch (t)
         {
             case QualityTier.Low:
-                return new QualityProfile { renderScale = 0.62f, msaa = 1, shadowDistance = 22f, shadowSize = 1024, lodBias = 0.7f, detailDistance = 80f, drawDistance = 420f, trafficCars = 8, people = 8, fps = 60, postFx = false };
+                return new QualityProfile { renderScale = 0.68f, lowestScale = 0.50f, msaa = 2, shadowDistance = 22f, shadowSize = 1024, lodBias = 0.7f, detailDistance = 80f, drawDistance = 420f, trafficCars = 8, people = 8, fps = 60, postFx = false };
             case QualityTier.High:
-                return new QualityProfile { renderScale = 0.95f, msaa = 4, shadowDistance = 55f, shadowSize = 2048, lodBias = 1.4f, detailDistance = 170f, drawDistance = 900f, trafficCars = 22, people = 24, fps = 60, postFx = true };
+                return new QualityProfile { renderScale = 1f, lowestScale = 0.70f, msaa = 4, shadowDistance = 55f, shadowSize = 2048, lodBias = 1.4f, detailDistance = 170f, drawDistance = 900f, trafficCars = 22, people = 24, fps = 60, postFx = true };
             default:
-                return new QualityProfile { renderScale = 0.78f, msaa = 2, shadowDistance = 38f, shadowSize = 2048, lodBias = 1f, detailDistance = 120f, drawDistance = 650f, trafficCars = 14, people = 14, fps = 60, postFx = true };
+                return new QualityProfile { renderScale = 0.82f, lowestScale = 0.60f, msaa = 4, shadowDistance = 38f, shadowSize = 2048, lodBias = 1f, detailDistance = 120f, drawDistance = 650f, trafficCars = 14, people = 14, fps = 60, postFx = true };
         }
     }
 

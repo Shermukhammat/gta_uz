@@ -8,10 +8,11 @@ public class SmoothKeeper : MonoBehaviour
 {
     public float window = 2.5f;               // seconds of driving that are judged together
     public float slowMs = 19f, fastMs = 17.6f;
-    public float lowestScale = 0.5f;
     float time, busy, gpu; int frames, gpuFrames, slow, fast, raises;
     float scale;
     readonly FrameTiming[] timing = new FrameTiming[1];
+    /// Resolution of the 3D picture now, 1 = the whole screen.
+    public static float Scale => GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset p ? p.renderScale : 1f;
     UniversalRenderPipelineAsset Rp => GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 
     void OnEnable() { Quality.Changed += Restart; Restart(); }
@@ -25,7 +26,7 @@ public class SmoothKeeper : MonoBehaviour
         scale = Quality.Now.renderScale;
         if (!Application.isEditor && PlayerPrefs.HasKey(Key))
         {
-            scale = Mathf.Clamp(PlayerPrefs.GetFloat(Key), lowestScale, scale);
+            scale = Mathf.Clamp(PlayerPrefs.GetFloat(Key), Quality.Now.lowestScale, scale);
             if (Rp) Rp.renderScale = scale;
         }
          time = busy = gpu = 0f; frames = gpuFrames = slow = fast = raises = 0;
@@ -49,7 +50,7 @@ public class SmoothKeeper : MonoBehaviour
         {
             slow = 0;
             bool pictureIsTheProblem = gpuMs < 0f || gpuMs > 14f;
-            if (pictureIsTheProblem && scale > lowestScale + 0.01f) Set(Mathf.Max(lowestScale, Mathf.Min(scale - 0.05f, gpuMs > 14f ? scale * Mathf.Sqrt(14f / gpuMs) : scale - 0.08f)), ms, gpuMs);      // in one go, not in many small steps
+            if (pictureIsTheProblem && scale > Quality.Now.lowestScale + 0.01f) Set(Mathf.Max(Quality.Now.lowestScale, Mathf.Min(scale - 0.05f, gpuMs > 14f ? scale * Mathf.Sqrt(14f / gpuMs) : scale - 0.08f)), ms, gpuMs);      // in one go, not in many small steps
             else if (Quality.IsAutomatic && Quality.Tier > QualityTier.Low)
             {
                 Debug.Log($"[PERF] {ms:F1} ms, picture {gpuMs:F1} ms: quality one step down");

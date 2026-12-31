@@ -1,0 +1,101 @@
+{
+ "scene": "Assets/Scenes/City.unity",
+ "out": "/out/tour",
+ "width": 1624,
+ "height": 720,
+ "ui": true,
+ "seconds": 30,
+ "step": 0.03333333333333333,
+ "car": "nexia2",
+ "keys": [
+  {
+   "t": 1.5,
+   "press": "cars"
+  },
+  {
+   "t": 3.0,
+   "press": "settings"
+  },
+  {
+   "t": 4.5,
+   "press": "home"
+  },
+  {
+   "t": 5.5,
+   "press": "start"
+  },
+  {
+   "t": 6.5,
+   "press": "road"
+  },
+  {
+   "t": 7.2,
+   "throttle": 1
+  },
+  {
+   "t": 9.0,
+   "look": [
+    120,
+    -5
+   ]
+  },
+  {
+   "t": 10.5,
+   "press": "driver"
+  },
+  {
+   "t": 12.5,
+   "press": "near"
+  },
+  {
+   "t": 12.6,
+   "look": [
+    -90,
+    0
+   ],
+   "brake": 1
+  },
+  {
+   "t": 14.0,
+   "press": "map"
+  },
+  {
+   "t": 15.5,
+   "press": "hide"
+  },
+  {
+   "t": 16.0,
+   "press": "place_CarDealer"
+  },
+  {
+   "t": 19.0,
+   "press": "jet_f35"
+  },
+  {
+   "t": 21.5,
+   "press": "enterExit"
+  },
+  {
+   "t": 25.0,
+   "press": "enterExit"
+  },
+  {
+   "t": 27.5,
+   "press": "person"
+  }
+ ],
+ "shots": [
+  1.2,
+  2.7,
+  4.2,
+  8.6,
+  10.2,
+  12.2,
+  13.7,
+  15.2,
+  18.0,
+  21.0,
+  24.5,
+  29.5
+ ]
+}
