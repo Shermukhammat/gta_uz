@@ -90,11 +90,27 @@ public static class Sight
 /// The player's money in so'm. Kept between games.
 public static class Wallet
 {
+    public const long Most = 999999999999;             // fits on the screen
     public static event Action Changed;
-    public static int Money { get => PlayerPrefs.GetInt("money", 0); private set { PlayerPrefs.SetInt("money", Mathf.Max(0, value)); Changed?.Invoke(); } }
-    public static void Add(int som) => Money += som;
+    static long money = -1;                            // -1 = not read yet
+
+    public static long Money
+    {
+        get => money >= 0 ? money : money = Read();
+        private set
+        {
+            money = Math.Min(Math.Max(0, value), Most);
+            PlayerPrefs.SetString("som", money.ToString(System.Globalization.CultureInfo.InvariantCulture));       // PlayerPrefs has no long
+            Changed?.Invoke();
+        }
+    }
+
+    /// "money" is how the versions before 0.3 kept it.
+    static long Read() => long.TryParse(PlayerPrefs.GetString("som", ""), out long m) ? Math.Min(Math.Max(0, m), Most) : Math.Max(0, PlayerPrefs.GetInt("money", 0));
+
+    public static void Add(long som) => Money += som;
     /// Once per phone: enough for a first gun.
     public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(2000000); }
-    public static bool Pay(int som) { if (Money < som) return false; Money -= som; return true; }
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Changed = null;
+    public static bool Pay(long som) { if (Money < som) return false; Money -= som; return true; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Changed = null; money = -1; }
 }

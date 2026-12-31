@@ -266,6 +266,27 @@ public partial class Menus : MonoBehaviour
         Range(p, ref y, "Ovoz", 0f, 1f, () => AudioDirector.Master, v => AudioDirector.Master = v);
         Range(p, ref y, "Musiqa", 0f, 1f, () => AudioDirector.Music, v => AudioDirector.Music = v);
         Choice(p, ref y, "FPS ko‘rsatish", new[] { "Yo‘q", "Ha" }, () => Settings.ShowFps ? 1 : 0, i => Settings.ShowFps = i == 1);
+        if (Cheats.Open) CodeRow(p, ref y);
+    }
+
+    /// Text field for the codes of the test versions.
+    static void CodeRow(Transform p, ref float y)
+    {
+        RowLabel(p, y, "Maxfiy kod");
+        var rt = Ui.Box(p, "Code", Ui.Left, new Vector2(490, y), new Vector2(574, 78), new Vector2(0, 0.5f));
+        Ui.Pic(rt, "chip", new Color(1, 1, 1, 0.14f), true);
+        var hint = Ui.Label(Ui.Fill(rt, "Hint", 34, 0, 20, 0), "kodni yozing", 36, Ui.Dim, TextAnchor.MiddleLeft, Ui.Skin.text, false);
+        var text = Ui.Label(Ui.Fill(rt, "Text", 34, 0, 20, 0), "", 40, Color.white, TextAnchor.MiddleLeft, null, false);
+        text.supportRichText = false; text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        var f = rt.gameObject.AddComponent<InputField>();
+        f.transition = Selectable.Transition.None; f.navigation = new Navigation { mode = Navigation.Mode.None };
+        f.textComponent = text; f.placeholder = hint; f.characterLimit = 20; f.lineType = InputField.LineType.SingleLine;
+        f.customCaretColor = true; f.caretColor = Ui.Warm; f.caretWidth = 3; f.selectionColor = new Color(Ui.Accent.r, Ui.Accent.g, Ui.Accent.b, 0.5f);
+        void Enter() { if (f.text.Trim() == "") return; string code = f.text; f.text = ""; Cheats.Enter(code); }
+        f.onSubmit.AddListener(_ => Enter());                          // "done" on the keyboard of the phone
+        var ok = Chip(p, "KIRITISH", Ui.Left, new Vector2(1078, y), new Vector2(280, 78));
+        ok.Tapped = Enter;
+        y -= 95;
     }
 
     static void RowLabel(Transform p, float y, string s) =>

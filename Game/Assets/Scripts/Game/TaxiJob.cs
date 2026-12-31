@@ -193,5 +193,5 @@ public class TaxiJob : MonoBehaviour
         Show?.Invoke(title, stage == Stage.Riding ? $"{far}     Baho {stars:0.0}" : far);
     }
 
-    public static string Som(int v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " so‘m";
+    public static string Som(long v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " so‘m";
 }

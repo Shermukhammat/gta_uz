@@ -48,3 +48,7 @@ crashlytics-build.properties
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# written by dotnet
+/Tools/sim/obj/
+/Tools/sim/bin/

@@ -33,7 +33,7 @@ public class Downfall : MonoBehaviour
         Vector3 place = home.position; float yaw = home.eulerAngles.y;
         if (Nearest(to, out var p)) { place = p.pos; yaw = p.yaw; }
         Before?.Invoke();
-        Wallet.Pay(Mathf.Min(cost, Wallet.Money));
+        Wallet.Pay(System.Math.Min(cost, Wallet.Money));
         if (takeGuns) Arsenal.Lose();
         Wanted.Set(0); Health.Restore(); Arrest.Set(0f);
         player.BeginOnFoot(place, yaw);

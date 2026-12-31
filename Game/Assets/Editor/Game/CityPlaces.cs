@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// Turns some of the city's shops into gun shops and a police post and hangs a sign over their doors. The hospital
+/// Turns some of the city's shops into gun shops, car showrooms and a police post and hangs a sign over their doors. The hospital
 /// exists already, it only gets its own type. Can run again and again; run it after the city was made new.
 public static class CityPlaces
 {
@@ -13,6 +13,8 @@ public static class CityPlaces
         (54.4f, 576.8f, PoiType.GunShop, "Ovchi do‘koni"),
         (333.4f, -440.8f, PoiType.GunShop, "Ovchi do‘koni"),
         (201.3f, 360.9f, PoiType.Police, "Posbonlar"),
+        (-684.5f, 76.7f, PoiType.CarDealer, "Avtosalon"),         // close to the player's home, parking places in front of the door
+        (800.1f, 184.2f, PoiType.CarDealer, "Avtosalon"),
     };
 
     public static void Prepare(RoadNetwork roads)
@@ -35,9 +37,9 @@ public static class CityPlaces
     public static void Signs(RoadNetwork roads, Transform parent)
     {
         Physics.SyncTransforms();
-        foreach (var p in roads.pois.Where(p => p.type == PoiType.GunShop || p.type == PoiType.Police))
+        foreach (var p in roads.pois.Where(p => p.type == PoiType.GunShop || p.type == PoiType.CarDealer || p.type == PoiType.Police))
         {
-            string id = p.type == PoiType.GunShop ? "sign_guns" : "sign_police", path = $"Assets/World/Signs/{id}";
+            string id = p.type == PoiType.GunShop ? "sign_guns" : p.type == PoiType.CarDealer ? "sign_dealer" : "sign_police", path = $"Assets/World/Signs/{id}";
             var m = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
             if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, path + ".mat"); }
             m.SetTexture("_BaseMap", PoliceBuilder.Picture(path + ".png")); m.SetColor("_BaseColor", Color.white * 0.9f); EditorUtility.SetDirty(m);

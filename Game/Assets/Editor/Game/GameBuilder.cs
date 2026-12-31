@@ -28,10 +28,13 @@ public static class GameBuilder
         ["tico"] = ("Chumoli", "DEV", 1500), ["damas"] = ("Karvon", "DEV", 3100), ["labo"] = ("Mehnatkash", "DEV", 2900),
         ["lacetti"] = ("Jayron", "DEV", 5400), ["gentra"] = ("Safar", "DEV", 7100),
         ["malibu1"] = ("Sulton 1", "TULPOR", 13000), ["malibu2"] = ("Sulton 2", "TULPOR", 22000), ["equinox"] = ("Qoplon", "TULPOR", 24000),
-        ["vaz2104"] = ("To‘rtlik", "", 1800), ["bus"] = ("Avtobus", "", 0)
+        ["vaz2104"] = ("To‘rtlik", "", 1800), ["bus"] = ("Avtobus", "", 38000)
     };
-    /// Until the showroom is open every car belongs to the player.
-    static bool ShopsOpen => AssetDatabase.LoadAssetAtPath<RoadNetwork>("Assets/Data/City/Roads.asset") is { } r && r.pois.Any(p => p.type == PoiType.CarDealer);
+    /// People of the city who wear national clothes or caps. The user wants modern clothes on the streets.
+    static readonly string[] NationalDress = { "m_elder", "m_elder2", "f_atlas", "f_mother", "f_buvi" };
+
+    /// The one car a new player has. Every other one is bought, in the menu or in a showroom.
+    const string FirstCar = "nexia2";
     static readonly string[] Guns = { "pistol", "smg", "shotgun", "rifle" };
 
     [MenuItem("UZ Drive/1. Rebuild game scene")]
@@ -70,6 +73,8 @@ public static class GameBuilder
         var life = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/People/LifeSystems.prefab"), game);
         var traffic = life.GetComponentInChildren<TrafficManager>(true);
         traffic.catalog = catalog.cars.Where(c => c.trafficShare > 0f && c.prefab).ToList();
+        var crowd = life.GetComponentInChildren<PedestrianManager>(true);
+        crowd.prefabs = crowd.prefabs.Where(p => p && !NationalDress.Contains(p.name)).ToArray();
         var person = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/People/Player.prefab"), game);
 
         // interface: sleeps until UiBoot has handed out the skin
@@ -149,7 +154,7 @@ public static class GameBuilder
             if (!s) { Debug.Log("[Builder] no spec yet for " + id); continue; }
             s.prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Cars/{id}.prefab");
             if (!s.prefab) Debug.Log("[Builder] no prefab yet for " + id);
-            if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = ShopsOpen && id != "nexia2" ? n.price * 1000 : 0; }
+            if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = id == FirstCar ? 0 : n.price * 1000; }
             s.manualShare = id is "nexia1" or "tico" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
             if (engines.All(e => e.id != s.engineSound)) Debug.LogError($"[Builder] {id} wants the engine sound {s.engineSound}, the bank does not have it");
             EditorUtility.SetDirty(s);
