@@ -112,6 +112,11 @@ public class CarDynamics
     const float CalmLean = 1.5f;                          // N per m/s and kg: the body leans over once and stays, it does not rock
     float leanFelt;                                       // even less for tall and narrow cars
 
+    /// Grip of all tyres right now, 1 = normal. A car that is pushed or was just hit slides and spins before its tyres hold again.
+    public float footing = 1f;
+    /// Part of its wheel load that the brakes of a standing car hold with, front and rear. More than the tyres can take = locked wheels.
+    public float holdFront = 1.4f, holdRear = 1.4f;
+
     /// The help a player gets in this car. A bus stays a bus.
     public static float HelpFor(CarSpec s) => Mathf.Lerp(1.9f, 1.3f, (s.mass - 2500f) / 8000f);
 
@@ -311,7 +316,7 @@ public class CarDynamics
             // Brake pressure valve: the light rear axle must not lock before the front one.
             if (!w.front) t = Mathf.Min(t, 0.78f * w.tyre.grip * help * Mathf.Max(w.load, w.spring.load * 0.2f) * w.rolling);
             if (!w.front && input.handbrake) t += spec.handbrakeForce * 0.5f * w.rolling;
-            t += input.hold * 1.4f * w.spring.load * w.rolling;
+            t += input.hold * (w.front ? holdFront : holdRear) * w.spring.load * w.rolling;
             w.brakeTorque = t;
         }
     }
@@ -402,7 +407,7 @@ public class CarDynamics
         float arms = (w.sidePrev + other.sidePrev) * lean * w.rollCentre / track;
         float load = Mathf.Max(0f, w.load + (w.left ? arms : -arms));
 
-        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load * boost * w.whole;
+        float most = TyreModel.Friction(w.tyre, load) * w.contact.grip * load * boost * w.whole * footing;
         float g = rho > 1e-3f ? TyreModel.Curve(rho, w.contact.loose) * most / rho : TyreModel.Stiffness(w.contact.loose) * most;
         float fx = -g * sx, fy = -g * sy;
 

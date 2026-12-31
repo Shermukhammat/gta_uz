@@ -1,2 +1,2 @@
-cars scene apk | test shots crash
-0.3.4: airbags, injuries, being thrown out, clean plates, Kia K5 and Tesla Model 3 with an electric motor, repaired pillars and floors
+cars scene | probe play test
+Only a look, no app: why pictures of the city take minutes here, the play mode tests, and pushing other cars with the real physics

@@ -1,0 +1,1 @@
+{"scene": "Assets/Scenes/City.unity", "out": "/out/probe", "width": 640, "height": 400, "ui": true, "seconds": 3.4, "step": 0.03333333333333333, "car": "nexia2", "keys": [{"t": 0.6, "press": "start"}, {"t": 1.0, "press": "road"}, {"t": 1.2, "press": "near"}, {"t": 2.0, "press": "probe"}], "shots": [2.8]}

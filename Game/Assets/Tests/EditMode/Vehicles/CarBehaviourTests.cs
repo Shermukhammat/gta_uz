@@ -416,6 +416,7 @@ public class CarBehaviourTests
             Debug.Log($"[TYRES] {id,-8} jump at {F(kmh, "F0")}: pitch {F(pitch)}, wheels hang {F(-hang * 100f)} cm, biggest move after take-off {F(jump * 1000f)} mm in one step more than that corner falls");
             Assert.IsTrue(air, "left the ground"); Assert.Less(hang, -b.spec.travel * 0.45f, "wheels must droop in the air");
             Assert.Less(jump, 0.05f, "wheel jumps, m per step");
+            b.Run(1.2f);                                                     // some cars are still in the air after 4 s
             Assert.Less(pitch, 32f, "pitch in the jump"); Assert.Greater((b.car.Body.rotation * Vector3.up).y, 0.95f, "lands on its wheels"); Assert.Greater(b.Kmh, kmh * 0.4f, "rolls on");
         }
     }

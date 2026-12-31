@@ -47,6 +47,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public bool HandbrakeOn => driver == null || input.handbrake;
     public float SteerAngle => simulated ? machine.SteerAngle : 0f;
     public int WheelCount => 4;
+    public float Shoved => shoved;
     public event Action<CarImpact> Impact;
 
     /// Physics details for tests and tuning tools.
@@ -225,7 +226,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public void Tick(float dt)
     {
         if (!simulated) { Follow(dt); return; }
-        if (driver == null && !fresh && rb.IsSleeping()) { SpeedKmh = ForwardSpeed = 0f; return; }
+        if (driver == null && !fresh && rb.IsSleeping()) { SpeedKmh = ForwardSpeed = 0f; shoved = 0f; own = Vector3.zero; return; }
+        Feel(dt);
 
         if (++sweep >= 3 && SpeedKmh > 7f)                                  // bushes and flowers under the car
         {
@@ -255,6 +257,10 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         gasHeld = easy && !key && input.throttle > 0.3f ? gasHeld + dt : 0f;
         if (gasHeld > GasStarts) Ignition = true;
         machine.gearbox.top = easy ? 0.70f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
+        // The player's car stands like a rock. Any other one gives way when it is pushed hard: the parking brake holds the rear
+        // wheels, a waiting driver has his foot lightly on the pedal.
+        machine.holdFront = easy ? 1.4f : driver == null ? 0.12f : 0.3f; machine.holdRear = easy ? 1.4f : driver == null ? 0.6f : 0.3f;
+        machine.footing = easy ? 1f - 0.5f * Mathf.Clamp01(stunned / 0.25f) : 1f - 0.68f * Mathf.Clamp01(shoved / 0.25f);
         float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
@@ -268,6 +274,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (float.IsNaN(push.x + push.y + push.z + twist.x + twist.y + twist.z)) { machine.Clear(); fresh = true; return; }      // never pass nonsense on
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
+        own = body.velocity + push / rb.mass + Physics.gravity * dt;
         if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked + drift);
 
         int standing = 0;
@@ -280,6 +287,24 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         Sounds(dt);
         Rest(dt);
         Safety(body, standing, dt);
+    }
+
+    // ------------------------------------------------------------------ pushed from outside
+    const float ShoveFrom = 0.8f;                    // m/s2: less than this is not a push
+    const float StunFrom = 2.5f;                     // m/s that a hit must change at once to throw the player's car about
+    Vector3 own;                                     // the speed the car would have now if nothing had touched it
+    float shoved, stunned, jolt;
+
+    /// Another car, a wall, a blast: whatever changed the speed since the last step besides the tyres, the air and the weight.
+    /// A pushed car loses its hold on the road for a moment, so it slides and turns instead of standing there like a wall.
+    /// The player's car only does that after a hard hit, and only as long as it takes to catch it again.
+    void Feel(float dt)
+    {
+        Vector3 got = fresh ? Vector3.zero : rb.linearVelocity - own;
+        float hard = Mathf.Max(0f, new Vector2(got.x, got.z).magnitude - 0.7f * Mathf.Abs(got.y));      // the belly on the road or on a ramp is no shove
+        jolt = fresh ? 0f : jolt * 0.8f + hard;
+        shoved = Mathf.Max(fresh ? 0f : shoved - dt, hard > ShoveFrom * dt ? Mathf.Min(1.6f, 0.25f + hard * 0.2f) : 0f);
+        stunned = Mathf.Max(fresh ? 0f : stunned - dt, jolt > StunFrom ? Mathf.Min(0.9f, jolt * 0.07f) : 0f);
     }
 
     /// The car turns where the player steers, without the delay of a heavy body: a soft push brings the turning speed to what the
@@ -306,7 +331,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
             float want = Mathf.Clamp(ForwardSpeed * Mathf.Tan(wheel * Mathf.Deg2Rad) / spec.wheelbase, -most, most);
             push = Mathf.Clamp((want - yaw) * GuideRate, -GuideMost, GuideMost) * Mathf.Clamp01((ForwardSpeed - 2f) / 4f);
         }
-        rb.AddTorque(b.up * push, ForceMode.Acceleration);
+        rb.AddTorque(b.up * push * (1f - Mathf.Clamp01(stunned / 0.25f)), ForceMode.Acceleration);
     }
 
     void FindGround(in BodyState b, float dt)
@@ -420,6 +445,15 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         machine.Clear(); pedals.Reset();
         steer = 0f; flipped = 0f; still = 0f; fresh = true; ForwardSpeed = SpeedKmh = 0f;
         fakeVelocity = fakeSpin = Vector3.zero; hasLast = false;
+    }
+
+    /// Rolls at this speed from now on, in the right gear. Not a hit: the tyres keep their hold on the road.
+    public void Roll(Vector3 velocity)
+    {
+        Init();
+        rb.linearVelocity = own = velocity; shoved = stunned = jolt = 0f;
+        ForwardSpeed = Vector3.Dot(velocity, transform.forward); SpeedKmh = velocity.magnitude * 3.6f;
+        machine.MatchSpeed(ForwardSpeed);
     }
 
     /// Upright again on the same spot, or on the last good spot when the car fell out of the world.

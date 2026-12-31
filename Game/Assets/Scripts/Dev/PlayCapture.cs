@@ -18,6 +18,7 @@ using UnityEngine.Rendering.Universal;
 ///   in_<car id> (sits in a new car of this kind) watch watchin unwatch (a still camera at the driver's door) engine
 ///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt die caught
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
+///   probe (how long does each part of the picture take on this computer)
 ///   start (leave the menu) home cars hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
 /// "look":[right,up] turns the view by degrees, like a swipe.
 /// "to":[x,z,yaw] puts the player's car there first. "gear":2 moves the gear lever.
@@ -136,6 +137,7 @@ public class PlayCapture : MonoBehaviour
                     var wi = Game.PlayerCar.transform; Eye.enabled = false;
                     Camera.main.transform.position = wi.TransformPoint(new Vector3(-3.1f, 1.5f, -2.4f)); Camera.main.transform.LookAt(wi.TransformPoint(new Vector3(-0.7f, 0.85f, 0.25f))); break;
                 case "unwatch": Eye.enabled = true; break;
+                case "probe": render = Probe; break;     // how long does each part of the picture take on this computer?
                 case "showroom":
                     foreach (var c in Menu.catalog.cars) if (c.price == 0 && c.id != Game.PlayerCar?.Spec.id) c.price = 3000000;
                     FindAnyObjectByType<GameFlow>().EnterShowroom(new RoadNetwork.Poi { name = "Avtosalon", type = PoiType.CarDealer, pos = Game.Focus.position, yaw = Game.Focus.eulerAngles.y }); break;
@@ -163,7 +165,7 @@ public class PlayCapture : MonoBehaviour
                     {
                         var wall = GameObject.CreatePrimitive(PrimitiveType.Cube).transform; wall.gameObject.layer = Layers.Building; var ht = hc.transform; float hv = int.Parse(s.Substring(5)) / 3.6f;
                         wall.SetPositionAndRotation(ht.position + ht.forward * 14f + Vector3.up, ht.rotation); wall.localScale = new Vector3(5f, 2f, 0.7f);
-                        hc.Body.linearVelocity = ht.forward * hv; hc.Machine.MatchSpeed(hv);
+                        hc.Roll(ht.forward * hv);
                     }
                     break;
                 case string s when s.StartsWith("go"):      // rolls at this speed now, km/h
@@ -262,7 +264,7 @@ public class PlayCapture : MonoBehaviour
             Vector3 p = Game.Focus ? Game.Focus.position : Vector3.zero;
             var force = FindAnyObjectByType<PoliceForce>();
             string chase = ""; foreach (var pc in FindObjectsByType<PoliceCar>(FindObjectsSortMode.None)) if (pc.enabled) chase += $" [{Vector3.Distance(pc.transform.position, p):F0}m {pc.car.SpeedKmh:F0}km/h in={pc.aboard}{(pc.Stopped ? " stop" : "")}]";
-            Debug.Log($"[PLAY] t={t:F1} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : ""));
+            Debug.Log($"[PLAY] t={t:F1} clock={Time.realtimeSinceStartup:F0} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : ""));
         }
         if (t + 0.5f - nextLog < 1e-4f)
         {
@@ -305,6 +307,40 @@ public class PlayCapture : MonoBehaviour
         if (job.real) SaveReal(i, rt);          // what the game's own frame drew
         // The picture is taken in LateUpdate, after the camera has moved. Here it would still stand where it was one frame ago.
         render = () => { Render(i, cam, rt, changed); busy--; };
+    }
+
+    /// Writes [PROBE] lines: seconds for one small picture, first and second time, layer by layer and with parts switched off.
+    void Probe()
+    {
+        var cam = Camera.main; if (!cam) return;
+        var rt = new RenderTexture(320, 200, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); rt.Create();
+        var tex = new Texture2D(320, 200, TextureFormat.RGB24, false);
+        var watch = new System.Diagnostics.Stopwatch();
+        Debug.Log($"[PROBE] {SystemInfo.graphicsDeviceType}, ASTC {SystemInfo.SupportsTextureFormat(TextureFormat.ASTC_6x6)}, DXT {SystemInfo.SupportsTextureFormat(TextureFormat.DXT5)}, aniso {QualitySettings.anisotropicFiltering}, level {QualitySettings.names[QualitySettings.GetQualityLevel()]}, cores {SystemInfo.processorCount}");
+        void One(string what)
+        {
+            string line = "[PROBE] " + what + ":";
+            for (int k = 0; k < 2; k++)
+            {
+                watch.Restart();
+                var req = new RenderPipeline.StandardRequest { destination = rt };
+                if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req); else cam.Render();
+                float sent = watch.ElapsedMilliseconds * 0.001f;
+                RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 320, 200), 0, 0); tex.Apply(); RenderTexture.active = null;
+                line += $"  {watch.ElapsedMilliseconds * 0.001f:F1} s ({sent:F1} to send)";
+            }
+            Debug.Log(line);
+        }
+        var data = cam.GetUniversalAdditionalCameraData();
+        bool post = data.renderPostProcessing, shade = data.renderShadows; int sees = cam.cullingMask;
+        cam.targetTexture = rt; data.renderPostProcessing = false; data.renderShadows = false;
+        cam.cullingMask = 0; One("sky");
+        foreach (int layer in new[] { 0, 4, Layers.Ground, Layers.Building, Layers.Car, Layers.Ped, Layers.Prop, Layers.Player }) { cam.cullingMask = seesAll & 1 << layer; One(LayerMask.LayerToName(layer)); }
+        cam.cullingMask = seesAll; One("all layers");
+        var was = QualitySettings.anisotropicFiltering; QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable; One("all, no aniso"); QualitySettings.anisotropicFiltering = was;
+        data.renderShadows = shade; One("all with shadows");
+        data.renderPostProcessing = post; One("all with shadows and colours");
+        cam.cullingMask = sees; cam.targetTexture = null; Destroy(tex); rt.Release(); Destroy(rt);
     }
 
     Camera over;

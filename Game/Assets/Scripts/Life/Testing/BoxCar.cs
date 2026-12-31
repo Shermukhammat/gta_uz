@@ -30,6 +30,7 @@ public class BoxCar : MonoBehaviour, ICar
     public bool HandbrakeOn => input.handbrake;
     public float SteerAngle => angle;
     public int WheelCount => 4;
+    public float Shoved => 0f;
     public WheelState GetWheel(int i) => new WheelState { grounded = true, surface = SurfaceType.Asphalt };
     public event Action<CarImpact> Impact;
 

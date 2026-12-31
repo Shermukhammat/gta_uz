@@ -1,5 +1,5 @@
 // Objects, bodies and rays: the second part of the stand-in for Unity (see README.md).
-// Rigid bodies move like in Unity (forces, inertia, gravity, no gyroscopic term). Only rays touch things: bodies do not collide.
+// Rigid bodies move like in Unity (forces, inertia, gravity, no gyroscopic term). Box colliders push each other: Contacts.cs.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -91,17 +91,24 @@ namespace UnityEngine
         public bool isKinematic { get => fixed_; set { fixed_ = value; if (value) v = w = Vector3.zero; } }
         public Vector3 position { get => transform.position; set => transform.position = value; } public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; } public Vector3 worldCenterOfMass => position + rotation * centerOfMass;
         public Vector3 linearVelocity { get => v; set { v = value; asleep = false; } } public Vector3 angularVelocity { get => w; set { w = Vector3.ClampMagnitude(value, maxAngularVelocity); asleep = false; } }
-        Vector3 Spin(Vector3 t) { Quaternion r = rotation * inertiaTensorRotation; Vector3 l = Quaternion.Inverse(r) * t; return r * new Vector3(l.x / inertiaTensor.x, l.y / inertiaTensor.y, l.z / inertiaTensor.z); }
+        internal void Kick(Vector3 j, Vector3 arm) { v += j / mass; w += Spin(Vector3.Cross(arm, j)); }
+        internal Vector3 Spin(Vector3 t) { Quaternion r = rotation * inertiaTensorRotation; Vector3 l = Quaternion.Inverse(r) * t; return r * new Vector3(l.x / inertiaTensor.x, l.y / inertiaTensor.y, l.z / inertiaTensor.z); }
         public void AddForce(Vector3 f, ForceMode m = ForceMode.Force) { if (fixed_) return; asleep = false; float dt = Time.fixedDeltaTime; v += m == ForceMode.Force ? f * (dt / mass) : m == ForceMode.Acceleration ? f * dt : m == ForceMode.Impulse ? f / mass : f; }
         public void AddTorque(Vector3 t, ForceMode m = ForceMode.Force) { if (fixed_) return; asleep = false; float dt = Time.fixedDeltaTime; w += m == ForceMode.Force ? Spin(t) * dt : m == ForceMode.Acceleration ? t * dt : m == ForceMode.Impulse ? Spin(t) : t; }
         public void AddForceAtPosition(Vector3 f, Vector3 at, ForceMode m = ForceMode.Force) { AddForce(f, m); AddTorque(Vector3.Cross(at - worldCenterOfMass, f), m); }
         public Vector3 GetPointVelocity(Vector3 at) => v + Vector3.Cross(w, at - worldCenterOfMass); public void MovePosition(Vector3 at) => toPos = at; public void MoveRotation(Quaternion r) => toRot = r;
         public void Sleep() { asleep = true; v = w = Vector3.zero; } public void WakeUp() => asleep = false; public bool IsSleeping() => asleep;
-        internal void Move(float dt)
+        internal void Begin(float dt)
         {
-            if (fixed_) { if (toPos is Vector3 a) position = a; if (toRot is Quaternion r) rotation = r; toPos = null; toRot = null; return; }
+            if (fixed_) { v = toPos is Vector3 a ? (a - position) / dt : Vector3.zero; if (toRot is Quaternion r) { (r * Quaternion.Inverse(rotation)).ToAngleAxis(out float deg, out Vector3 axis); if (deg > 180f) deg -= 360f; w = axis * (deg * Mathf.Deg2Rad / dt); } else w = Vector3.zero; return; }
             if (asleep) return;
             if (useGravity) v += Physics.gravity * dt; v *= MathF.Max(0f, 1f - linearDamping * dt); w *= MathF.Max(0f, 1f - angularDamping * dt); w = Vector3.ClampMagnitude(w, maxAngularVelocity);
+        }
+        internal void End(float dt)
+        {
+            if (fixed_) { if (toPos is Vector3 a) position = a; if (toRot is Quaternion r) rotation = r; toPos = null; toRot = null; v = w = Vector3.zero; return; }
+            if (asleep) return;
+            w = Vector3.ClampMagnitude(w, maxAngularVelocity);
             Vector3 c = worldCenterOfMass + v * dt; float turn = w.magnitude; Quaternion q = turn > 1e-9f ? Quaternion.AngleAxis(turn * dt * Mathf.Rad2Deg, w / turn) * rotation : rotation; q = q.normalized; transform.SetPositionAndRotation(c - q * centerOfMass, q);
         }
     }
@@ -141,11 +148,12 @@ namespace UnityEngine
     public class Camera : Behaviour { public float nearClipPlane = 0.3f, farClipPlane = 1000f, fieldOfView = 60f, aspect = 2.2556f; public static Camera main; } public class Canvas : Behaviour { } public class AudioListener : Behaviour { }
 
     public struct RaycastHit { public Vector3 point, normal; public float distance; public Collider collider; public Rigidbody rigidbody => collider ? collider.attachedRigidbody : null; public Transform transform => collider.transform; }
-    public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide } public enum SimulationMode { FixedUpdate, Update, Script } public struct ContactPoint { public Vector3 point, normal; } public class Collision { public Rigidbody rigidbody; public Collider collider; public GameObject gameObject; public int contactCount; public Vector3 impulse, relativeVelocity; public ContactPoint GetContact(int i) => default; }
+    public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide } public enum SimulationMode { FixedUpdate, Update, Script } public struct ContactPoint { public Vector3 point, normal; } public class Collision { public Rigidbody rigidbody; public Collider collider; public GameObject gameObject; public int contactCount; public Vector3 impulse, relativeVelocity; internal ContactPoint[] points; public ContactPoint GetContact(int i) => points[i]; }
     public static class Physics
     {
         public static Vector3 gravity = new Vector3(0f, -9.81f, 0f); public static SimulationMode simulationMode; public static void SyncTransforms() { }
-        public static void Simulate(float dt) { foreach (var g in World.objects.ToArray()) foreach (var c in g.parts) if (c is Rigidbody r && g.activeInHierarchy) r.Move(dt); Time.time += dt; Time.fixedTime += dt; Time.frameCount++; }
+        public static void IgnoreCollision(Collider a, Collider b, bool on = true) => Contacts.Ignore(a, b, on); public static void IgnoreLayerCollision(int a, int b, bool on = true) => Contacts.IgnoreLayers(a, b, on);
+        public static void Simulate(float dt) { Contacts.Simulate(dt); Time.time += dt; Time.fixedTime += dt; Time.frameCount++; }
         static bool Cast(Vector3 o, Vector3 d, float fat, out RaycastHit hit, float max, int mask)
         {
             hit = default; float best = max; bool any = false; d = d.normalized;

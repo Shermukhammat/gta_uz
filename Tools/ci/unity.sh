@@ -4,6 +4,8 @@
 #   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and showroom
 #   shots  pictures of the cars (Tools/ci/cars.json)
 #   test   edit mode tests                                                   apk   the app
+#   play   play mode tests: traffic, people and crashes with the real physics
+#   probe  how many seconds each part of a picture of the city takes here (Tools/ci/probe.json, [PROBE] lines in the log)
 #   doors  films getting out of and into every car (Tools/ci/doors.json)
 #   crash  films a crash with airbags from the seat and one without, where the driver flies out (Tools/ci/crash.json)
 #   ends   films the end scenes: down on foot, caught on foot, down in a car (Tools/ci/ends.json)
@@ -71,6 +73,8 @@ for job in "$@"; do
     shots) run 30 shots -executeMethod CarShots.Run -shots /repo/Tools/ci/cars.json || bad=1 ;;
     scene) run 45 scene -quit -executeMethod GameBuilder.BuildScene || { bad=1; echo "stopped: no scene" >> $OUT/status.txt; break; } ;;
     test)  run 30 test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
+    play)  run 25 play -runTests -testPlatform PlayMode -testResults $OUT/play.xml || bad=1 ;;
+    probe) run 40 probe -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/probe.json || bad=1 ;;
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;
     crash) run 25 crash -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/crash.json || bad=1 ;;

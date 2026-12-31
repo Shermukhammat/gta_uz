@@ -75,6 +75,9 @@ public interface ICar
     /// Puts the car upright on the ground at this place, stopped.
     void Teleport(Vector3 position, Quaternion rotation);
 
+    /// Seconds for which this car still slides because something outside pushed it: another car, a wall, a blast. 0 = on its own.
+    float Shoved { get; }
+
     /// false = no own physics (kinematic body moved by traffic code, wheels posed through CarRig).
     bool Simulated { get; set; }
 }

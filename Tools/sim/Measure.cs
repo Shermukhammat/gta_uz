@@ -105,6 +105,7 @@ static class Measure
     public static int Run(string[] a)
     {
         if (a.Length > 0 && a[0] == "sharp") return Sharp(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "cobalt", "spark", "tracker", "damas", "malibu2" });
+        if (a.Length > 0 && a[0] == "push") return Push.Run(a.Skip(1).ToArray());
         if (a.Length > 0 && a[0] == "ride") return Ride(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "tracker", "damas" });
         string[] cars = a.Length > 0 ? a : new[] { "nexia2", "spark", "damas", "malibu2", "equinox" };
         foreach (bool wheel in new[] { false, true })

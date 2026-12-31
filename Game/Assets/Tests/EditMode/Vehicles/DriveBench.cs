@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// A driver that does exactly what the test says. steerDegrees is the angle at the front wheels, gear the place of the lever.
@@ -23,6 +24,8 @@ public class DriveBench : IDisposable
     public readonly TestDriver hands = new TestDriver();
     public float time;
     public Vector3 travelled;                      // metres since the start, also over the "endless" ground
+    /// More cars on the same ground, stepped together with the first one.
+    public readonly List<CarController> others = new List<CarController>();
     readonly SimulationMode oldMode;
     readonly bool endless;
 
@@ -56,14 +59,23 @@ public class DriveBench : IDisposable
         travelled = Vector3.zero; time = 0f;
     }
 
+    /// Another car with its middle at this place. driver: null = parked, nobody inside.
+    public CarController Add(CarSpec what, Vector3 at, float yaw, ICarDriver driver)
+    {
+        var turn = Quaternion.Euler(0f, yaw, 0f); var c = CarFactory.Build(what, at, turn);
+        c.Teleport(at, turn); c.Driver = driver; others.Add(c);
+        return c;
+    }
+
     public void Step()
     {
         Vector3 before = car.Body.position;
         car.Tick(Dt);
+        foreach (var o in others) o.Tick(Dt);
         Physics.Simulate(Dt);
         time += Dt;
         travelled += car.Body.position - before;
-        if (!endless) return;
+        if (!endless || others.Count > 0) return;
         Vector3 p = car.Body.position;
         if (Mathf.Abs(p.x) > 900f || Mathf.Abs(p.z) > 900f) { p.x -= Mathf.Round(p.x / 800f) * 800f; p.z -= Mathf.Round(p.z / 800f) * 800f; car.Body.position = p; car.transform.position = p; }
     }
@@ -75,11 +87,7 @@ public class DriveBench : IDisposable
     }
 
     /// Rolling at this speed from now on, in the right gear.
-    public void SetSpeed(float kmh)
-    {
-        car.Body.linearVelocity = car.transform.forward * (kmh / 3.6f);
-        car.Machine.MatchSpeed(kmh / 3.6f);
-    }
+    public void SetSpeed(float kmh) => car.Roll(car.transform.forward * (kmh / 3.6f));
 
     // ---- readings
     public Vector3 Velocity => car.Body.linearVelocity;
