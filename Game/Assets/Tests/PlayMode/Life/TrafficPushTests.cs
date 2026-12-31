@@ -267,6 +267,22 @@ public class TrafficPushTests
         yield return Wait(3f); Assert.AreNotEqual(TrafficCar.Use.Lane, other.use, "nobody drives on three seconds after such a hit");
     }
 
+    [UnityTest, Timeout(300000)]
+    public IEnumerator ADriverWhoLosesAWheelStopsForGood()
+    {
+        yield return Make(10, 0, "nexia2", "cobalt");
+        TrafficCar other = null; yield return Find(c => c.use == TrafficCar.Use.Lane && c.agent.v > 6f && c.agent.s > 15f && !Sim.net.lanes[c.agent.lane].IsConnector, 60f, c => other = c);
+        // My nose at its tail at 60 km/h, and the crash takes a rear wheel.
+        Behind(other, 0.3f); mine.Roll(other.go.transform.forward * 17f);
+        for (float t = 0f; t < 3f && !other.car.Simulated; t += Time.deltaTime) yield return null;
+        Assert.IsTrue(other.car.Simulated, "touched"); ((CarController)other.car).LoseWheel(3); gas = 0f; brake = 0.6f;
+        yield return Wait(1f); Assert.AreEqual(TrafficCar.Use.Wreck, other.use); Assert.IsTrue(other.hazard);
+        for (float t = 0f; t < 6f; t += Time.deltaTime) { brake = mine.ForwardSpeed > 0.5f ? 1f : 0f; yield return null; }
+        Vector3 stands = other.Position; yield return Wait(3f);
+        Debug.Log($"[PUSH] {other.spec.id} without a rear wheel: {other.use}, moved {(other.Position - stands).magnitude:F2} m in the last 3 s, awake {other.car.Simulated}, my car {mine.SpeedKmh:F1} km/h");
+        Assert.Less((other.Position - stands).magnitude, 0.3f, "it stands"); Assert.AreEqual(TrafficCar.Use.Wreck, other.use);
+    }
+
     [UnityTest, Timeout(600000)]
     public IEnumerator AWildDriveThroughTheTrafficBreaksNothing()
     {

@@ -687,7 +687,7 @@ public class TrafficManager : MonoBehaviour
         c.lost = good ? 0f : shoved ? c.lost : c.lost + dt;
         if (!good && c.lost > 1f && Mathf.Repeat(c.lost, 1f) < dt) Sim.Rejoin(c.agent);
         var hurt = CarDamage.Of(c.car);
-        if (c.lost > 9f || !upright && c.lost > 3f || hurt && (hurt.Exploded || hurt.Engine < 15f))
+        if (c.lost > 9f || !upright && c.lost > 3f || hurt && (hurt.Exploded || hurt.Engine < 15f) || Lame(c.car))
         {
             // Broken down: stays with hazard lights until nobody looks.
             Sim.Remove(c.agent); c.agent = null; c.use = TrafficCar.Use.Wreck; c.hazard = true; c.car.Driver = c;
@@ -752,6 +752,9 @@ public class TrafficManager : MonoBehaviour
         if (brakes) on |= Lamps.Brake;
         c.rig.SetLamps(on);
     }
+
+    /// A wheel is gone: no driver goes on with that.
+    static bool Lame(ICar c) => c is CarController k && k.WheelsOff != 0;
 
     /// Cars that people have to watch out for. Used by PedestrianManager.
     public void Threats(List<CrowdSim.Threat> to)

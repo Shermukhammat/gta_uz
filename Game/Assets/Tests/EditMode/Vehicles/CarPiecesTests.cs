@@ -185,6 +185,52 @@ public class CarPiecesTests
         }
     }
 
+    /// A very hard hit right at a wheel: it flies off, rolls away and comes to rest lying flat. The car keeps the bare disc.
+    [Test]
+    public void AVeryHardHitTakesTheWheelNextToIt([Values("nexia2", "tico", "damas", "tesla")] string id)
+    {
+        using (var b = Bench(id))
+        {
+            var d = On(b); CarDebris.Sweep(); float v = 34f; Vector3 rest = b.car.Rig.WheelRest(1); var box = b.car.Rig.bounds;
+            d.Hit(new CarImpact { point = b.car.transform.TransformPoint(new Vector3(box.max.x, rest.y, rest.z + 0.1f)), normal = b.car.transform.TransformDirection(new Vector3(-0.8f, 0f, -0.6f)), impulse = b.car.Body.mass * v, speed = v });
+            Assert.AreEqual(1 << 1, b.car.WheelsOff, "the front right wheel, and only that one");
+            var wheel = CarDebris.All.Single(p => p.Wheel != Vector2.zero);
+            foreach (var r in b.car.Rig.wheels[1].GetComponentsInChildren<MeshRenderer>(true)) Assert.IsTrue(r.forceRenderingOff || r.name == "Disc", r.name + " is not drawn any more");
+            b.car.Body.isKinematic = true; Vector3 from = wheel.transform.position; float far = 0f, high = 0f, rests = -1f;
+            for (int i = 0; i < 50 * 14; i++)
+            {
+                Physics.Simulate(0.02f); wheel.Balance(); Vector3 at = wheel.transform.position;
+                far = Mathf.Max(far, (at - from).magnitude); high = Mathf.Max(high, at.y);
+                if (rests < 0f && wheel.Body.linearVelocity.magnitude < 0.1f && wheel.Body.angularVelocity.magnitude < 0.2f) rests = i * 0.02f; else if (wheel.Body.linearVelocity.magnitude > 0.3f) rests = -1f;
+            }
+            Debug.Log($"[WHEEL] {id}: rolled {far:F1} m, at most {high:F2} m high, rests after {rests:F1} s, axle {Mathf.Abs(wheel.transform.right.y):F2} upright");
+            Assert.Greater(far, 3f, "it rolls away"); Assert.Less(high, 2.5f); Assert.Greater(rests, 0f, "it comes to rest"); Assert.That(wheel.transform.position.y, Is.InRange(0.02f, 0.5f));
+            CarDebris.Sweep();
+        }
+    }
+
+    [Test]
+    public void AHitInTheMiddleOfTheNoseLeavesTheWheels([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        using (var b = Bench(id)) { var d = On(b); for (int i = 0; i < 3; i++) Wall(b, d, 95f); Assert.AreEqual(0, b.car.WheelsOff); CarDebris.Sweep(); }
+    }
+
+    [Test]
+    public void AMissingWheelIsSavedAndTheWorkshopPutsItBack()
+    {
+        string sheet;
+        using (var b = Bench("cobalt")) { var d = On(b); b.car.LoseWheel(2); Assert.IsFalse(d.Save().Clean, "a wheel is missing"); sheet = JsonUtility.ToJson(d.Save()); }
+        using (var b = Bench("cobalt"))
+        {
+            var d = On(b); CarDebris.Sweep(); d.Load(JsonUtility.FromJson<DamageSheet>(sheet));
+            Assert.AreEqual(1 << 2, b.car.WheelsOff); Assert.AreEqual(0, CarDebris.Count, "the wheel does not lie here"); b.Run(1f);
+            var drawn = b.car.Rig.wheels[2].GetComponentsInChildren<MeshRenderer>(true);
+            Assert.IsTrue(drawn.Where(r => r.name != "Disc").All(r => r.forceRenderingOff)); Assert.IsTrue(drawn.Single(r => r.name == "Disc").enabled);
+            d.Repair(); b.Run(1f);
+            Assert.AreEqual(0, b.car.WheelsOff); Assert.IsTrue(drawn.Where(r => r.name != "Disc").All(r => !r.forceRenderingOff)); Assert.IsTrue(d.Save().Clean);
+        }
+    }
+
     [Test]
     public void TheRoadDoesNotFillUp()
     {

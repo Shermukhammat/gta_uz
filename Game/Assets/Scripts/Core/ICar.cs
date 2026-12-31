@@ -32,6 +32,7 @@ public struct WheelState
     public float skid;                // 0 = rolling, 1 = fully sliding; drives marks, smoke and squeal
     public float compression;         // 0 = fully extended, 1 = bump stop
     public float angularVelocity;     // rad/s
+    public bool off;                  // torn off: metal grinds over the road here
 }
 
 public struct CarImpact

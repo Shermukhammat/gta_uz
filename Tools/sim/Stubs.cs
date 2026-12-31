@@ -2,7 +2,8 @@
 using UnityEngine;
 /// The city without its pictures: what stands where, and what was knocked over.
 public class CityWorld : MonoBehaviour { public CityData data; readonly System.Collections.Generic.HashSet<int> gone = new System.Collections.Generic.HashSet<int>(); public void Hide(int copy, bool on) { if (on) gone.Add(copy); else gone.Remove(copy); } public bool Hidden(int copy) => gone.Contains(copy); }
-public static class CrashEffects { public static void Splinters(Vector3 at, bool leaves) { } }
+public static class WheelStub { public static void Show(CarController car, int i, bool off) { } }
+public static class CrashEffects { public static void Splinters(Vector3 at, bool leaves) { } public static void Sparks(Vector3 at, Vector3 speed, int count) { } }
 public class CarContactShadow : MonoBehaviour { } public class CarDamage : MonoBehaviour { public bool Exploded; public float Engine = 100f; public static CarDamage Of(ICar c) => null; } public static class CarEffects { public static void Wake() { } }
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraClear : MonoBehaviour { } public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }

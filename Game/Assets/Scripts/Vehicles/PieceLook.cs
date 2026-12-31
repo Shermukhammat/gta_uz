@@ -11,6 +11,7 @@ public class PieceLook
     readonly MeshFilter[] mesh = new MeshFilter[3];
     readonly MeshRenderer[] show = new MeshRenderer[3];                 // paint, window, lining
     CarRig rig;
+    Mesh near, rough;                                                    // of a wheel
     bool far;
 
     static MaterialPropertyBlock mpb, paint;
@@ -42,6 +43,19 @@ public class PieceLook
         Set(2, p.lining && cabin, cabin ? cabin.sharedMaterial : null);
         Copy(missing);
     }
+
+    /// Puts on a wheel: the mesh for near by, the one for farther away, and what the wheel of the car is painted with.
+    public void WearWheel(CarPiece p, Renderer like, Mesh fromAfar)
+    {
+        Of = p; rig = null; far = false; near = p.mesh; rough = fromAfar;
+        mesh[0].sharedMesh = p.mesh; mesh[1].sharedMesh = mesh[2].sharedMesh = null;
+        Set(0, true, like.sharedMaterial); Set(1, false, null); Set(2, false, null);
+        if (mpb == null) { mpb = new MaterialPropertyBlock(); paint = new MaterialPropertyBlock(); }
+        like.GetPropertyBlock(mpb); show[0].SetPropertyBlock(mpb);
+    }
+
+    /// Metres from the eye.
+    public void Away(float metres) { if (near && rough) { var m = metres < 14f ? near : rough; if (mesh[0].sharedMesh != m) mesh[0].sharedMesh = m; } }
 
     void Set(int i, bool on, Material m) { show[i].enabled = on; if (on) show[i].sharedMaterial = m; }
 
@@ -78,5 +92,5 @@ public class PieceLook
 
     public void Shadow(bool on) => show[0].shadowCastingMode = on ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
 
-    internal void Rest() { rig = null; Of = null; Hide(false); Shadow(false); for (int i = 0; i < 3; i++) mesh[i].sharedMesh = null; }
+    internal void Rest() { rig = null; Of = null; near = rough = null; Hide(false); Shadow(false); for (int i = 0; i < 3; i++) mesh[i].sharedMesh = null; }
 }

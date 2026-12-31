@@ -27,7 +27,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     CarInput input;
     CarControls controls;
     bool ready, simulated = true, fresh = true, headLamps, key;
-    float steer, hands, handSpeed, flipped, still, bumpWait, kerbWait, scrapeWait, safeTimer, gasHeld;
+    float steer, hands, handSpeed, flipped, still, bumpWait, kerbWait, scrapeWait, grindWait, safeTimer, gasHeld;
     Vector3 safePos; Quaternion safeRot = Quaternion.identity; bool hasSafe;
     // for the picture: state before the last physics step, and how far the visible ground is from the one the springs feel
     readonly float[] oldTravel = new float[4], oldAngle = new float[4], oldSteer = new float[4], seenSteer = new float[4], turned = new float[4], offset = new float[4], oldOffset = new float[4];
@@ -72,13 +72,59 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         {
             Vector3 w = rig.WheelRest(i);
             float hard = lost * Mathf.Clamp01(1.3f - new Vector2(w.x - at.x, w.z - at.z).magnitude / 1.25f);
-            if (hard < 5f) continue;
+            if (hard < 5f || (WheelsOff & 1 << i) != 0) continue;
             bent[i] = Mathf.Min(9f, bent[i] + (hard - 4f) * 0.9f);
             machine.wheels[i].whole = Mathf.Lerp(1f, 0.85f, bent[i] / 6f);
         }
     }
 
-    public void Straighten() { for (int i = 0; i < 4; i++) { bent[i] = 0f; machine.wheels[i].whole = 1f; } }
+    /// Four good wheels again.
+    public void Straighten()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            bent[i] = 0f; machine.wheels[i].whole = 1f;
+            if ((WheelsOff & 1 << i) != 0) { machine.TearOff(i, false); WheelStub.Show(this, i, false); }
+        }
+        WheelsOff = 0; Limps();
+    }
+
+    const float LimpTop = 12.5f;                     // m/s
+    float limp;                                      // degrees the car steers by itself towards the corner that drags
+    void Limps()
+    {
+        limp = 0f;
+        for (int i = 0; i < 4; i++) if ((WheelsOff & 1 << i) != 0) limp += (i % 2 == 0 ? -1f : 1f) * (i < 2 ? 2.6f : 1.6f);
+    }
+
+    /// Wheels that were torn off: bit 0 = front left, 1 = front right, 2 = rear left, 3 = rear right.
+    public int WheelsOff { get; private set; }
+
+    /// The wheel that this hit (car space) tears off, -1 = none. was, lost = hardest hit of this crash before and with this one, m/s
+    /// (see WheelRules). dice = 0 to 1: a crash asks it once, not once per contact, so only what this contact adds to the chance counts.
+    public int TearsOff(Vector3 at, Vector3 into, float was, float lost, float dice)
+    {
+        if (!rig || into.y < -0.7f) return -1;
+        float radius = machine.wheels[0].tall, width = spec.tyreWidth;
+        int i = WheelRules.Nearest(at, rig.WheelRest, radius, width, WheelsOff);
+        if (i < 0) return -1;
+        float gap = WheelRules.Gap(at, rig.WheelRest(i), radius, width), before = WheelRules.Chance(was, gap, bent[i]), chance = WheelRules.Chance(lost, gap, bent[i]);
+        return chance > before && dice * (1f - before) < chance - before ? i : -1;
+    }
+
+    /// The car goes on without this wheel: that corner sinks onto the brake disc, drags over the road and pulls to its side.
+    /// What rolls away is made by CarDamage.
+    public void LoseWheel(int i)
+    {
+        Init();
+        if ((WheelsOff & 1 << i) != 0) return;
+        WheelsOff |= 1 << i; bent[i] = 0f;
+        machine.TearOff(i, true); WheelStub.Show(this, i, true); Limps();
+        if (simulated) rb.WakeUp();
+    }
+
+    /// Degrees every wheel leans, to be saved.
+    public float[] Leaning { get => (float[])bent.Clone(); set { for (int i = 0; i < 4 && value != null && i < value.Length; i++) if ((WheelsOff & 1 << i) == 0) { bent[i] = Mathf.Clamp(value[i], 0f, 9f); machine.wheels[i].whole = Mathf.Lerp(1f, 0.85f, bent[i] / 6f); } } }
 
     /// Lamps switched on from outside (indicators). Head, tail, brake and reverse lamps are added by the car.
     public Lamps ExtraLamps { get; set; }
@@ -123,7 +169,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         return new WheelState
         {
             grounded = w.grounded, point = w.patch, normal = w.contact.normal, surface = w.contact.surface, load = w.load,
-            slipRatio = w.slipRatio, slipAngle = w.slipAngle, skid = w.skid, compression = w.spring.Compression(w.travel), angularVelocity = w.speed
+            slipRatio = w.slipRatio, slipAngle = w.slipAngle, skid = w.off ? 0f : w.skid, off = w.off, compression = w.spring.Compression(w.travel), angularVelocity = w.speed
         };
     }
 
@@ -262,11 +308,12 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         machine.holdFront = easy ? 1.4f : driver == null ? 0.12f : 0.3f; machine.holdRear = easy ? 1.4f : driver == null ? 0.6f : 0.3f;
         machine.footing = easy ? 1f - 0.5f * Mathf.Clamp01(stunned / 0.25f) : 1f - 0.68f * Mathf.Clamp01(shoved / 0.25f);
         float gas = Mathf.Clamp01(input.throttle) * (1f - 0.55f * Weak), brake = Mathf.Clamp01(input.brake);
+        if (WheelsOff != 0) gas *= Mathf.Clamp01((LimpTop - Mathf.Abs(ForwardSpeed)) / 4f);           // the whole car shakes: nobody drives faster on a brake disc
         controls = input.manual ? pedals.StepManual(dt, gas, brake, input.handbrake, ForwardSpeed, input.clutchPedal, machine.manual.Gear != 0, machine.ClutchTorque / machine.engine.MaxTorque, !machine.engine.On && !machine.manual.Open)
             : pedals.Step(dt, gas, brake, input.handbrake, ForwardSpeed, driver != null, machine.gearbox);
         controls.manual = input.manual; controls.gear = input.gear; controls.ownClutch = input.clutchPedal; controls.clutch = Mathf.Clamp01(input.clutch);
         steer = Mathf.MoveTowards(steer, Mathf.Clamp(input.steer, -1f, 1f) * spec.maxSteer, SteerRate * dt);
-        float drift = Pull * Mathf.Clamp01((Mathf.Abs(ForwardSpeed) - 2f) / 4f);           // not at walking speed, a parked car would creep round
+        float drift = (Pull + limp) * Mathf.Clamp01((Mathf.Abs(ForwardSpeed) - 2f) / 4f);           // not at walking speed, a parked car would creep round
         controls.steer = steer + drift;
 
         machine.Step(dt, body, controls);
@@ -315,7 +362,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     void Guide(in BodyState b, float asked)
     {
         var w = machine.wheels;
-        if (ForwardSpeed < 2f || !w[2].grounded || !w[3].grounded || (!w[0].grounded && !w[1].grounded)) return;
+        if (ForwardSpeed < 2f || WheelsOff != 0 || !w[2].grounded || !w[3].grounded || (!w[0].grounded && !w[1].grounded)) return;
         float yaw = Vector3.Dot(b.angularVelocity, b.up), side = Vector3.Dot(b.velocity, b.right);
         float most = 9.8f * spec.grip * machine.help * Mathf.Min(w[0].contact.grip, w[2].contact.grip) / ForwardSpeed, push;
         if (input.handbrake)
@@ -590,19 +637,31 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     {
         if (machine.Box.WentIn) Sfx.Play("gear_shift", LeverPlace, machine.ByHand ? 0.6f : 0.18f);
         if (machine.Ground) Sfx.Play("gear_grind", LeverPlace, 0.8f);
-        bumpWait -= dt; kerbWait -= dt;
+        bumpWait -= dt; kerbWait -= dt; grindWait -= dt;
         if (SpeedKmh < 4f) return;
         for (int i = 0; i < 4; i++)
         {
             var w = machine.wheels[i];
             if (!w.grounded) continue;
+            if (w.off) { Grind(w); continue; }
             float hit = (w.travel - oldTravel[i]) / dt;
             if (kerbWait <= 0f && w.contact.climb > 0.3f && hit > 1f) { kerbWait = 0.12f; Sfx.Play("kerb", w.patch, Mathf.Clamp01(hit * 0.25f)); }
             else if (bumpWait <= 0f && w.travel > w.spring.bump * 0.85f && hit > 0.6f) { bumpWait = 0.3f; Sfx.Play("bump", w.patch, Mathf.Clamp01(hit * 0.3f)); }
         }
     }
 
+    /// The brake disc of a lost wheel grinds over the road.
+    void Grind(Wheel w)
+    {
+        if (grindWait > 0f || w.slideSpeed < 1.5f) return;
+        grindWait = 0.06f;
+        if (!w.contact.loose) CrashEffects.Sparks(w.patch, rb.linearVelocity * 0.45f, 2);
+        if (!ReferenceEquals(this, Game.PlayerCar) && scrapeWait <= 0f) { scrapeWait = 0.3f; Sfx.Play("rub", w.patch, Mathf.Clamp01(w.slideSpeed * 0.03f)); }      // the player's car has a loop of its own in CarAudio
+    }
+
     Vector3 before, spinBefore;               // speed and turn at the start of the physics step
+    /// Speed at the start of this physics step: in a crash the one before the hit.
+    public Vector3 SpeedBefore => before;
 
     void OnCollisionEnter(Collision c)
     {

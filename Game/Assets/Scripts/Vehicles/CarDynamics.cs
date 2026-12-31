@@ -53,6 +53,8 @@ public class Wheel
     public Vector3 patch;             // world point where the tyre touches
     public bool grounded;
     public float whole = 1f;          // grip left after a crash knocked it
+    public bool off;                  // torn off: the car stands on the brake disc, which does not turn and grinds over the road
+    public float tall;                // m, radius of the whole tyre
 
     // tyre twist (m), wheel frame. This is the "spring" of the tyre: it gives the delay when a force builds up,
     // and it holds the car still on a hill.
@@ -171,7 +173,7 @@ public class CarDynamics
             Vector3 centre = wheelCentres != null ? wheelCentres[i]
                 : new Vector3((t.left ? -0.5f : 0.5f) * (t.front ? s.trackFront : s.trackRear), radius, t.front ? front : rear);
             t.rest = centre - CentreOfMass;
-            t.radius = radius; t.rolling = s.wheelRadius;
+            t.radius = t.tall = radius; t.rolling = s.wheelRadius; t.off = false;
             t.inertia = 0.75f * tyreMass * radius * radius + 0.05f;
             float load = Mass * G * 0.5f * (t.front ? s.frontWeight : 1f - s.frontWeight);
             t.spring = SuspensionCorner.Create(load, t.front ? s.frequencyFront : s.frequencyRear, s.damping, s.travel);
@@ -196,6 +198,17 @@ public class CarDynamics
         }
         SideG = 0f; ClutchTorque = 0f;
         gearbox.Select(1); manual.Put(0);
+    }
+
+    const float DiscSmaller = 0.13f;       // m: the brake disc reaches less far down than the tyre
+    const float DiscGrip = 0.55f;          // steel on asphalt, compared to a tyre
+
+    /// A wheel is torn off, or a new one is put on (off = false).
+    public void TearOff(int i, bool off)
+    {
+        var w = wheels[i];
+        w.off = off; w.radius = off ? Mathf.Max(0.12f, w.tall - DiscSmaller) : w.tall; w.whole = off ? DiscGrip : 1f;
+        w.speed = w.twistLong = w.twistSide = w.sidePrev = 0f; w.hadGround = false; w.edges = default;
     }
 
     /// Somebody turns the key. instantly: the engine already runs (or is dead) without the starter motor.
@@ -312,6 +325,7 @@ public class CarDynamics
     {
         foreach (var w in wheels)
         {
+            if (w.off) { w.brakeTorque = 1e5f; continue; }
             float t = spec.brakeForce * 0.5f * (w.front ? spec.brakeFront : 1f - spec.brakeFront) * w.rolling * input.brake * help;
             // Brake pressure valve: the light rear axle must not lock before the front one.
             if (!w.front) t = Mathf.Min(t, 0.78f * w.tyre.grip * help * Mathf.Max(w.load, w.spring.load * 0.2f) * w.rolling);
@@ -398,7 +412,7 @@ public class CarDynamics
         if (rho > MaxRho) { float k = MaxRho / rho; sx *= k; sy *= k; w.twistLong *= k; w.twistSide *= k; rho = MaxRho; }
 
         // With the handbrake pulled the rear tyres get no help: the tail shall swing round.
-        float boost = w.front || !input.handbrake ? help : 1f;
+        float boost = !w.off && (w.front || !input.handbrake) ? help : 1f;
         float lean = (1f + (boost - 1f) * leanFelt) / boost, dive = (1f + (boost - 1f) * DiveFelt) / boost;
 
         // Weight that goes through the suspension arms instead of the springs when the car corners.
@@ -440,7 +454,8 @@ public class CarDynamics
         {
             var w = wheels[i];
             if (!w.driven) continue;
-            wheelSpeed += w.speed / drivenCount; wheelAccel -= w.along * w.rolling / w.inertia / drivenCount; wheelInertia = w.inertia;
+            wheelSpeed += w.speed / drivenCount; wheelInertia = w.inertia;
+            if (!w.off) wheelAccel -= w.along * w.rolling / w.inertia / drivenCount;
         }
         Box.Work(engine, wheelSpeed, input.throttle, clutchMax, h, out float ratio, out float gas, out float grip);
         if (ratio == 0f || (!byHand && (!engine.On || input.hold > 0.5f))) grip = 0f;
@@ -487,7 +502,7 @@ public class CarDynamics
     /// Anti-lock: lets the brake go when the tyre slips more than its best, then presses again.
     float AntiLock(Wheel w, float h)
     {
-        if ((!spec.abs && help <= 1f) || input.brake < 0.05f || Mathf.Abs(w.vLong) < 2f || (input.handbrake && !w.front)) { w.absRelease = 1f; return 1f; }
+        if (w.off || (!spec.abs && help <= 1f) || input.brake < 0.05f || Mathf.Abs(w.vLong) < 2f || (input.handbrake && !w.front)) { w.absRelease = 1f; return 1f; }
         bool slipping = w.vLong * w.speed >= 0f && Mathf.Abs(w.speed * w.rolling) < Mathf.Abs(w.vLong) * (1f - w.tyre.peakRatio * TyreModel.SlipScale(w.contact.loose) * 1.25f);
         w.absRelease = Mathf.Clamp(w.absRelease + (slipping ? -28f : 9f) * h, 0.05f, 1f);
         return w.absRelease;

@@ -200,9 +200,24 @@ public class CarDamage : MonoBehaviour
             float far = Mathf.Lerp(0.55f, 1.3f, (lost - 7.5f) / 9f);
             crack = far > crack.w ? new Vector4(Mathf.Clamp(at.x * 0.8f, -screen.size.x * 0.32f, screen.size.x * 0.32f), screen.center.y, screen.center.z, far) : crack;
         }
+        int wheel = car.TearsOff(at, into, was, lost, Random.value);
         car.Bend(at, into, lost);
+        if (wheel >= 0) LoseWheel(wheel, 1f);
         if (Pieces) Pieces.Hit(at, into, was, lost);
         car.Pull = pull;
+    }
+
+    /// A wheel flies off and rolls away. It keeps more of the speed than the car, which the crash has just stopped.
+    void LoseWheel(int i, float high)
+    {
+        if ((car.WheelsOff & 1 << i) != 0 || !car.Rig || !car.Rig.wheels[i]) return;
+        Vector3 rest = car.Rig.WheelRest(i), v = car.Simulated ? Vector3.Lerp(car.Body.linearVelocity, car.SpeedBefore, 0.65f) : transform.forward * car.ForwardSpeed;
+        v = Vector3.ClampMagnitude(v, 22f) + transform.right * (Mathf.Sign(rest.x) * Random.Range(1f, 2.4f)) + Vector3.up * (Random.Range(0.8f, 1.8f) * high);
+        Vector3 at = car.Rig.wheels[i].position;
+        CarDebris.ThrowWheel(car, i, v);
+        car.LoseWheel(i);
+        CrashEffects.Sparks(at, v * 0.5f, 10); Sfx.Play("crash_light", at, 0.8f, 0.72f);
+        if (ReferenceEquals(Game.PlayerCar, car) && !Exploded) Toast.Say("G‘ildirak chiqib ketdi! Mashinani ta’mirlash kerak");
     }
 
     void Lamp(Vector3 lamp, Vector3 at, float lost)
@@ -361,7 +376,7 @@ public class CarDamage : MonoBehaviour
     // ------------------------------------------------------------------ saved with the garage
     public DamageSheet Save()
     {
-        var s = new DamageSheet { health = Health, engine = Engine, pull = pull, fold = fold, dead = dead, crack = crack, stress = Pieces ? Pieces.Stresses() : null, glass = Pieces ? Pieces.BurstWindows : 0, bags = (int)bags, dents = new Vector4[used], pushes = new Vector3[used] };
+        var s = new DamageSheet { health = Health, engine = Engine, pull = pull, fold = fold, dead = dead, crack = crack, stress = Pieces ? Pieces.Stresses() : null, glass = Pieces ? Pieces.BurstWindows : 0, bags = (int)bags, wheels = car.WheelsOff, bent = car.Leaning, dents = new Vector4[used], pushes = new Vector3[used] };
         for (int i = 0; i < used; i++) { s.dents[i] = new Vector4(dents[i].at.x, dents[i].at.y, dents[i].at.z, dents[i].radius); s.pushes[i] = dents[i].dir * dents[i].depth; }
         return s;
     }
@@ -380,6 +395,8 @@ public class CarDamage : MonoBehaviour
         }
         if (Pieces) Pieces.Load(s.stress, s.glass);
         bags = (Bags)s.bags; Airbags.Open(car, bags, true);
+        for (int i = 0; i < 4; i++) if ((s.wheels & 1 << i) != 0) car.LoseWheel(i);
+        car.Leaning = s.bent;
         Changed(); Show();
     }
 
@@ -398,6 +415,7 @@ public class CarDamage : MonoBehaviour
         car.Driver = null; car.Wrecked = true;
         if (car.Rig) car.Rig.SetLamps(Lamps.None);
         if (Pieces) Pieces.Blow();
+        if (Application.isPlaying) for (int i = Random.Range(0, 4), n = Random.Range(0, 3); n > 0; n--, i = (i + 1) % 4) LoseWheel(i, 4f);        // none, one or two wheels fly off
         Airbags.Fold(car);
         Show();
         if (Application.isPlaying && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car);

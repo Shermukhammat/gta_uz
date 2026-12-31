@@ -47,16 +47,32 @@ public class CarDebris : MonoBehaviour
     }
 
     /// A part leaves its car and flies on. It keeps the place it had, speed and spin are in world space.
-    public static CarDebrisPiece Throw(PieceLook look, float mass, Vector3 speed, Vector3 spin, CarController from)
+    public static CarDebrisPiece Throw(PieceLook look, float mass, Vector3 speed, Vector3 spin, CarController from, Vector2 wheel = default)
     {
         var d = Get();
         CarDebrisPiece b = null;
         while (d.bodies.Count > 0 && !b) b = d.bodies.Pop();
         if (!b) b = CarDebrisPiece.Make();
         d.lying.Add(b);
-        b.Begin(look, mass, speed, spin);
+        b.Begin(look, mass, speed, spin, wheel);
         d.Limit();
         return b;
+    }
+
+    /// A wheel leaves its car and rolls on. speed in world space.
+    public static CarDebrisPiece ThrowWheel(CarController car, int i, Vector3 speed)
+    {
+        var wheel = car.Rig ? car.Rig.wheels[i] : null; if (!wheel) return null;
+        MeshFilter near = null, rough = null;
+        foreach (var f in wheel.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh && f.name != "Disc") { if (!near) near = f; else if (!rough) rough = f; }
+        if (!near || !near.TryGetComponent<Renderer>(out var like)) return null;
+        float radius = car.Machine.wheels[i].tall, half = car.Spec.tyreWidth * 0.5f;
+        var look = Look();
+        look.WearWheel(new CarPiece { part = CarPart.Rest, size = new Vector3(half * 2f, radius * 2f, radius * 2f), mesh = near.sharedMesh }, like, rough ? rough.sharedMesh : null);
+        look.t.SetParent(car.transform, false); look.t.SetPositionAndRotation(wheel.position + Vector3.up * Mathf.Max(0f, radius - car.Machine.wheels[i].radius), near.transform.rotation);
+        Vector3 axle = car.transform.right; float roll = Vector3.Dot(speed, car.transform.forward) / radius;
+        var d = Throw(look, 15f, speed, axle * roll + car.transform.forward * Random.Range(-0.6f, 0.6f) + Vector3.up * Random.Range(-0.7f, 0.7f), car, new Vector2(half, radius));
+        return d;
     }
 
     /// Everything off the road: a new game, a rest at home.
@@ -129,7 +145,7 @@ public class CarDebris : MonoBehaviour
         {
             var b = lying[i];
             if (!b || b.transform.position.y < -40f) { Take(i); continue; }                    // fell out of the world
-            b.See((b.transform.position - eye).sqrMagnitude < Seen * Seen);
+            float far = (b.transform.position - eye).magnitude; b.See(far < Seen); b.Look?.Away(far);
         }
         Limit();
     }

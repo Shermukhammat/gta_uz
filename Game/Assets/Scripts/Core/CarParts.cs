@@ -30,8 +30,10 @@ public class DamageSheet
     public float[] stress;                   // one number per CarPiece of the model
     public int glass;                        // broken windows, bits of CarPart, bit 5 = the driver's window
     public int bags;                         // airbags that hang out, bits of Bags
+    public int wheels;                       // wheels that are gone, bit 0 = front left ... 3 = rear right
+    public float[] bent;                     // degrees every wheel leans
     public Vector4 dead, crack;
     public Vector4[] dents;                  // place and radius
     public Vector3[] pushes;                 // where to and how deep
-    public bool Clean => health >= 99.5f && engine >= 99.5f && glass == 0 && bags == 0 && (dents == null || dents.Length == 0) && (stress == null || Array.TrueForAll(stress, s => s < 0.5f));
+    public bool Clean => health >= 99.5f && engine >= 99.5f && glass == 0 && bags == 0 && wheels == 0 && (dents == null || dents.Length == 0) && (stress == null || Array.TrueForAll(stress, s => s < 0.5f));
 }

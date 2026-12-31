@@ -118,20 +118,20 @@ public class CarEffects : MonoBehaviour
         float speed = car.SpeedKmh / 3.6f, heavy = Mathf.Clamp01(w.load / w.spring.load);
 
         // Marks: rubber on hard ground, a pressed track on soft ground.
-        float dark = loose ? 0.22f + 0.5f * w.skid : Mathf.Clamp01((w.skid - 0.12f) * 1.15f) * 0.8f;
+        float dark = loose ? 0.22f + 0.5f * w.skid : Mathf.Clamp01((w.skid - 0.12f) * 1.15f) * (w.off ? 0.5f : 0.8f);
         if (ground == SurfaceType.Water || dark * heavy < 0.05f) mark.on = false;
         else
         {
-            Color32 c = MarkColor(ground);
+            Color32 c = w.off && !loose ? Scratch : MarkColor(ground);
             c.a = (byte)(255f * dark * heavy);
-            marks.Draw(ref mark, w.patch, w.contact.normal, car.spec.tyreWidth * 0.95f, c);
+            marks.Draw(ref mark, w.patch, w.contact.normal, w.off ? 0.035f : car.spec.tyreWidth * 0.95f, c);
         }
 
         // Smoke from sliding rubber, dust and spray from loose or wet ground.
         float amount;
         if (ground == SurfaceType.Water) amount = Mathf.Clamp01((speed - 2f) / 10f) * 16f;
         else if (loose) amount = (w.front ? 0.35f : 1f) * Mathf.Clamp01((speed - 3f) / 14f) * 7f + w.skid * Mathf.Clamp01(w.slideSpeed / 5f) * 16f;
-        else amount = Mathf.Clamp01((w.skid - 0.5f) * 2f) * Mathf.Clamp01((w.slideSpeed - 3f) / 8f) * 20f;
+        else amount = w.off ? 0f : Mathf.Clamp01((w.skid - 0.5f) * 2f) * Mathf.Clamp01((w.slideSpeed - 3f) / 8f) * 20f;
         due += amount * heavy * dt;
         if (due < 1f) return;
         due = Mathf.Min(due - 1f, 1f);
@@ -153,6 +153,8 @@ public class CarEffects : MonoBehaviour
         puff.rotation = Random.Range(0f, 360f);
         puffs.Emit(puff, 1);
     }
+
+    static readonly Color32 Scratch = new Color32(168, 166, 160, 255);        // bare metal on asphalt
 
     static Color32 MarkColor(SurfaceType s)
     {

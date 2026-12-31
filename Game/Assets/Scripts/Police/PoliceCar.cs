@@ -64,7 +64,7 @@ public class PoliceCar : MonoBehaviour, ICarDriver
         // Close enough: everybody out. Waits as long as he stays here or the officers are still outside.
         if (!goingHome && ((slow && Away < 20f) || (aboard < 2 && Away < 45f) || Health.Down)) { Stopped = Mathf.Abs(v) < 0.8f; stuck = 0f; return Halt(v); }
         Stopped = false;
-        if (aboard <= 0) { Stopped = Mathf.Abs(v) < 0.8f; return Halt(v); }                // nobody inside
+        if (aboard <= 0 || c is CarController own && own.WheelsOff != 0) { Stopped = Mathf.Abs(v) < 0.8f; return Halt(v); }                // nobody inside, or a wheel is gone
 
         if (backing > 0f)
         {

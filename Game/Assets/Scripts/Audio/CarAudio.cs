@@ -130,6 +130,7 @@ public class CarAudio : MonoBehaviour
             for (int i = 0; i < n; i++)
             {
                 var w = car.GetWheel(i);
+                if (w.off) { if (w.grounded) scrapeAmount = Mathf.Max(scrapeAmount, Mathf.Clamp01(car.SpeedKmh / 30f)); lastCompression[i] = -1f; continue; }
                 bool isLoose = Surfaces.IsLoose(w.surface);
                 if (w.grounded)
                 {
