@@ -9,15 +9,36 @@ public class PieceRulesTests
     [Test]
     public void ABumpHarmsNothing()
     {
-        for (var p = CarPart.BumperF; p <= CarPart.WindDR; p++) Assert.AreEqual(PieceState.Fixed, PieceRules.State(p, Wall(8.5f)), p + "");
+        for (var p = CarPart.BumperF; p <= CarPart.WindDR; p++) Assert.AreEqual(PieceState.Fixed, PieceRules.State(p, Wall(12f)), p + "");
     }
 
+    /// A wall in town: at 25 km/h only a dent, at 40 the bumper hangs, at 52 it lies on the road. Doors hold.
     [Test]
-    public void AWallAtFortyTakesTheBumper()
+    public void ABumperHoldsSmallHitsAndFallsInHardOnes()
     {
-        Assert.AreEqual(PieceState.Off, PieceRules.State(CarPart.BumperF, Wall(40f)));
-        Assert.AreEqual(PieceState.Loose, PieceRules.State(CarPart.Hood, Wall(40f, 0.17f)));
-        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.DoorL, PieceRules.Stress(0f, 11.7f, 1.4f, false)));
+        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.BumperF, Wall(25f))); Assert.AreEqual(PieceState.Hanging, PieceRules.State(CarPart.BumperF, Wall(40f)));
+        Assert.AreEqual(PieceState.Off, PieceRules.State(CarPart.BumperF, Wall(52f)));
+        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.Hood, Wall(30f, 0.17f))); Assert.AreEqual(PieceState.Loose, PieceRules.State(CarPart.Hood, Wall(45f, 0.17f)));
+        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.DoorL, PieceRules.Stress(0f, 15f, 1.4f, false)));
+    }
+
+    /// Two cars of the same weight share the push: into a standing car at 40 km/h nothing falls off.
+    [Test]
+    public void AHitOnAnotherCarIsHalfAsHard()
+    {
+        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.BumperF, PieceRules.Stress(0f, 40f / 3.6f * 0.5f * 1.15f, 0f, true)));
+        Assert.GreaterOrEqual(PieceRules.State(CarPart.BumperF, PieceRules.Stress(0f, 70f / 3.6f * 0.5f * 1.15f, 0f, true)), PieceState.Hanging);
+    }
+
+    static float After(int crashes, float each) { float had = 0f; for (int i = 0; i < crashes; i++) had = PieceRules.Worn(had, each); return had; }
+
+    [Test]
+    public void ManySmallKnocksNeverTearAPartOff()
+    {
+        Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.BumperF, After(40, PieceRules.Stress(0f, 5f, 0f, true))), "40 knocks at 17 km/h");
+        Assert.LessOrEqual(PieceRules.State(CarPart.BumperF, After(40, PieceRules.Stress(0f, 6f, 0f, true))), PieceState.Loose, "40 knocks at 21 km/h");
+        Assert.AreEqual(PieceState.Off, PieceRules.State(CarPart.BumperF, After(6, PieceRules.Stress(0f, 9.5f, 0f, true))), "but real crashes add up");
+        Assert.AreEqual(5f, PieceRules.Worn(0f, 5f), 1e-4f, "the first crash counts whole"); Assert.AreEqual(9f, PieceRules.Worn(9f, 2f), 1e-4f, "a knock on a broken car changes nothing");
     }
 
     [Test]
@@ -112,5 +133,15 @@ public class PieceRulesTests
         Assert.Greater(pole, wall * 1.7f); Assert.Less(narrow, wide); Assert.That(corner, Is.InRange(wall, pole));
         PieceRules.Dent(40f, PieceRules.Edge.Wide, Vector3.right, out float door, out _);
         Assert.LessOrEqual(door, 0.22f, "somebody sits behind it");
+    }
+
+    [Test]
+    public void ATouchLeavesOnlyASmallDent()
+    {
+        PieceRules.Dent(2f, PieceRules.Edge.Wide, Vector3.back, out float touch, out float small);
+        PieceRules.Dent(12f, PieceRules.Edge.Wide, Vector3.back, out float crash, out float big);
+        Assert.Less(touch, 0.02f); Assert.Less(small, 0.45f); Assert.Greater(crash, 0.2f); Assert.Greater(big, 0.8f);
+        float deep = 0f; for (int i = 0; i < 40; i++) deep = PieceRules.Deeper(deep, touch);
+        Assert.Less(deep, 0.07f, "forty touches on the same corner");
     }
 }

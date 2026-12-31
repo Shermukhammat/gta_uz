@@ -50,7 +50,7 @@ public static class DriveShots
         const float dt = 0.02f;
         int key = 0, shot = 0;
         for (int i = 0; i < 25; i++) { car.Tick(dt); Physics.Simulate(dt); }
-        if (job.startKmh > 0f) { car.Body.linearVelocity = car.transform.forward * (job.startKmh / 3.6f); car.Machine.MatchSpeed(job.startKmh / 3.6f); }
+        if (job.startKmh > 0f) car.Roll(car.transform.forward * (job.startKmh / 3.6f));
         for (float t = 0f; shot < job.shots.Length && t < 60f; t += dt)
         {
             while (key < job.keys.Length && job.keys[key].t <= t) key++;

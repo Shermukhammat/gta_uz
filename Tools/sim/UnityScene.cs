@@ -16,20 +16,23 @@ namespace UnityEngine
         public static bool operator ==(Object a, Object b) { bool x = a is null || a.dead, y = b is null || b.dead; return x || y ? x == y : ReferenceEquals(a, b); }
         public static bool operator !=(Object a, Object b) => !(a == b);
         public override bool Equals(object o) => ReferenceEquals(this, o); public override int GetHashCode() => id;
-        public static void Destroy(Object o, float t = 0f) => DestroyImmediate(o);
+        public static void Destroy(Object o, float t = 0f) { if (Play.on) { if (o is object && !o.dead) Play.Later(o); } else DestroyImmediate(o); }
         public static void DestroyImmediate(Object o, bool assets = false)
         {
             if (o is null || o.dead) return;
-            if (o is GameObject g) { foreach (var c in g.transform.Children.ToArray()) DestroyImmediate(c.gameObject); foreach (var c in g.parts) c.dead = true; g.transform.Detach(); World.objects.Remove(g); }
-            else if (o is Component p) p.gameObject.parts.Remove(p);
+            if (o is GameObject g) { foreach (var c in g.transform.Children.ToArray()) DestroyImmediate(c.gameObject); foreach (var c in g.parts.ToArray()) { if (c is MonoBehaviour m) Play.Gone(m); c.dead = true; } g.transform.Detach(); World.objects.Remove(g); }
+            else if (o is Component p) { if (p is MonoBehaviour m) Play.Gone(m); p.gameObject.parts.Remove(p); }
             o.dead = true;
         }
-        public static T Instantiate<T>(T o) where T : Object => throw new NotSupportedException("Instantiate");
+        public static T Instantiate<T>(T o) where T : Object => o is GameObject g && g.clone != null ? (T)(Object)g.clone() : o is ScriptableObject ? (T)o.MemberwiseClone() : throw new NotSupportedException("Instantiate");
+        public static T Instantiate<T>(T o, Transform parent) where T : Object { var c = Instantiate(o); if (c is GameObject g) g.transform.SetParent(parent, false); return c; }
+        public static T Instantiate<T>(T o, Vector3 at, Quaternion q) where T : Object { var c = Instantiate(o); if (c is GameObject g) g.transform.SetPositionAndRotation(at, q); return c; }
         public static T FindAnyObjectByType<T>() where T : Object => World.objects.SelectMany(g => g.parts).OfType<T>().FirstOrDefault();
+        public static T[] FindObjectsByType<T>(FindObjectsInactive i, FindObjectsSortMode m) where T : Object => FindObjectsByType<T>(m);
         public static T[] FindObjectsByType<T>(FindObjectsSortMode m) where T : Object => World.objects.SelectMany(g => g.parts).OfType<T>().ToArray();
         public override string ToString() => name;
     }
-    public enum FindObjectsSortMode { None, InstanceID }
+    public enum FindObjectsSortMode { None, InstanceID } public enum FindObjectsInactive { Exclude, Include }
     public class ScriptableObject : Object { public static T CreateInstance<T>() where T : ScriptableObject, new() => new T(); }
 
     static class World { public static readonly List<GameObject> objects = new List<GameObject>(); }
@@ -38,9 +41,11 @@ namespace UnityEngine
     {
         internal readonly List<Component> parts = new List<Component>(); public Transform transform { get; } public int layer; public string tag = "Untagged"; bool on = true;
         public GameObject(string name = "", params Type[] types) { this.name = name; transform = types.Contains(typeof(RectTransform)) ? new RectTransform() : new Transform(); transform.gameObject = this; parts.Add(transform); World.objects.Add(this); foreach (var t in types) if (t != typeof(RectTransform)) AddComponent(t); }
+        /// A prefab: not in the scene, Instantiate calls clone.
+        internal GameObject(string name, bool prefab) { this.name = name; transform = new Transform { gameObject = this }; parts.Add(transform); on = false; } internal Func<GameObject> clone;
         public GameObject gameObject => this; public bool activeSelf => on; public bool activeInHierarchy { get { for (var t = transform; t is object; t = t.parent) if (!t.gameObject.on) return false; return true; } }
-        public void SetActive(bool v) => on = v; public SceneManagement.Scene scene => default;
-        public Component AddComponent(Type t) { var c = (Component)Activator.CreateInstance(t); c.gameObject = this; parts.Add(c); return c; }
+        public void SetActive(bool v) { if (on == v) return; on = v; Play.Refresh(this); } public SceneManagement.Scene scene => default;
+        public Component AddComponent(Type t) { var c = (Component)Activator.CreateInstance(t); c.gameObject = this; parts.Add(c); if (c is MonoBehaviour m) Play.Added(m); return c; }
         public T AddComponent<T>() where T : Component => (T)AddComponent(typeof(T));
         public T GetComponent<T>() { foreach (var c in parts) if (c is T t) return t; return default; }
         public bool TryGetComponent<T>(out T c) { c = GetComponent<T>(); return c is Object o ? o : c != null; }
@@ -58,16 +63,15 @@ namespace UnityEngine
         public T GetComponent<T>() => gameObject.GetComponent<T>(); public bool TryGetComponent<T>(out T c) => gameObject.TryGetComponent(out c); public T GetComponentInParent<T>() => gameObject.GetComponentInParent<T>();
         public T GetComponentInChildren<T>(bool i = false) => gameObject.GetComponentInChildren<T>(i); public T[] GetComponentsInChildren<T>(bool i = false) => gameObject.GetComponentsInChildren<T>(i);
     }
-    public class Behaviour : Component { public bool enabled = true; public bool isActiveAndEnabled => enabled && gameObject.activeInHierarchy; }
-    public class MonoBehaviour : Behaviour { public Coroutine StartCoroutine(IEnumerator e) => null; public void StopAllCoroutines() { } public void Invoke(string m, float t) { } public static void print(object o) => Debug.Log(o); }
-    public class Coroutine { }
+    public class Behaviour : Component { bool works = true; public bool enabled { get => works; set { if (works == value) return; works = value; if (this is MonoBehaviour m) Play.Refresh(m); } } public bool isActiveAndEnabled => enabled && gameObject.activeInHierarchy; }
+    public class MonoBehaviour : Behaviour { internal bool awake, live, started; public Coroutine StartCoroutine(IEnumerator e) => Play.on ? Play.Begin(this, e) : null; public void StopAllCoroutines() => Play.Stop(this); public void Invoke(string m, float t) { } public static void print(object o) => Debug.Log(o); }
 
     public class Transform : Component, IEnumerable
     {
         internal readonly List<Transform> Children = new List<Transform>(); Transform up_; Vector3 p, s = Vector3.one; Quaternion q = Quaternion.identity;
         internal void Detach() { up_?.Children.Remove(this); up_ = null; }
         public Transform parent { get => up_; set => SetParent(value, true); } public Transform root => up_ is null ? this : up_.root; public int childCount => Children.Count; public Transform GetChild(int i) => Children[i]; public IEnumerator GetEnumerator() => Children.ToArray().GetEnumerator();
-        public void SetParent(Transform t, bool stay = true) { Vector3 a = position; Quaternion r = rotation; up_?.Children.Remove(this); up_ = t; t?.Children.Add(this); if (stay) { position = a; rotation = r; } }
+        public void SetParent(Transform t, bool stay = true) { Vector3 a = position; Quaternion r = rotation; up_?.Children.Remove(this); up_ = t; t?.Children.Add(this); if (stay) { position = a; rotation = r; } if (Play.on && gameObject is object) Play.Refresh(gameObject); }
         public Vector3 localPosition { get => p; set => p = value; } public Quaternion localRotation { get => q; set => q = value.normalized; } public Vector3 localScale { get => s; set => s = value; } public Vector3 localEulerAngles { get => q.eulerAngles; set => q = Quaternion.Euler(value); }
         public Vector3 lossyScale => up_ is null ? s : Vector3.Scale(up_.lossyScale, s);
         public Vector3 position { get => up_ is null ? p : up_.TransformPoint(p); set => p = up_ is null ? value : up_.InverseTransformPoint(value); }
@@ -118,7 +122,7 @@ namespace UnityEngine
     public class Collider : Component { public bool enabled = true, isTrigger; public PhysicsMaterial sharedMaterial; public Rigidbody attachedRigidbody => GetComponentInParent<Rigidbody>(); internal virtual bool Ray(Vector3 o, Vector3 d, float max, float fat, out float t, out Vector3 n) { t = 0; n = default; return false; } }
     public class BoxCollider : Collider
     {
-        public Vector3 center, size = Vector3.one;
+        public Vector3 center, size = Vector3.one; internal Collider owner;      // owner = the mesh collider this box is a piece of
         internal override bool Ray(Vector3 o, Vector3 d, float max, float fat, out float t, out Vector3 n)
         {
             Quaternion q = transform.rotation, i = Quaternion.Inverse(q); Vector3 h = Vector3.Scale(size, transform.lossyScale) * 0.5f, c = transform.TransformPoint(center), a = i * (o - c), b = i * d; h += Vector3.one * fat; float lo = float.NegativeInfinity, hi = float.PositiveInfinity; int axis = -1; n = default; t = 0;
@@ -129,10 +133,19 @@ namespace UnityEngine
     public class SphereCollider : Collider { public Vector3 center; public float radius = 0.5f; } public class CapsuleCollider : Collider { public Vector3 center; public float radius = 0.5f, height = 2f; } public class WheelCollider : Collider { }
     public class MeshCollider : Collider
     {
-        public Mesh sharedMesh;
+        public Mesh sharedMesh { get => mesh; set { mesh = value; boxes = null; } } Mesh mesh; List<BoxCollider> boxes;
+        /// Every loose piece of the mesh as a box around it: what a car runs into. Only for the things that stand along the streets.
+        internal List<BoxCollider> Boxes()
+        {
+            if (boxes != null) return boxes; boxes = new List<BoxCollider>(); if (mesh is null || gameObject.layer != 10) return boxes;
+            var up = Enumerable.Range(0, mesh.v.Count).ToArray(); int Top(int i) { while (up[i] != i) i = up[i]; return i; }
+            for (int i = 0; i < mesh.t.Count; i += 3) { int a = Top(mesh.t[i]); up[Top(mesh.t[i + 1])] = a; up[Top(mesh.t[i + 2])] = a; }
+            foreach (var g in mesh.t.Distinct().GroupBy(Top)) { Vector3 lo = mesh.v[g.First()], hi = lo; foreach (int i in g) { lo = Vector3.Min(lo, mesh.v[i]); hi = Vector3.Max(hi, mesh.v[i]); } boxes.Add(new BoxCollider { gameObject = gameObject, center = (lo + hi) * 0.5f, size = hi - lo, owner = this, sharedMaterial = sharedMaterial }); }
+            return boxes;
+        }
         internal override bool Ray(Vector3 o, Vector3 d, float max, float fat, out float t, out Vector3 n)
         {
-            t = max; n = default; bool hit = false; var v = sharedMesh.v; var f = sharedMesh.t; Vector3 at = transform.position;
+            t = max; n = default; bool hit = false; if (sharedMesh is null) return false; var v = sharedMesh.v; var f = sharedMesh.t; Vector3 at = transform.position;
             for (int i = 0; i < f.Count; i += 3)
             {
                 Vector3 a = v[f[i]] + at, e = v[f[i + 1]] + at - a, g = v[f[i + 2]] + at - a, m = Vector3.Cross(e, g); float k = Vector3.Dot(m, d); if (k >= -1e-9f) continue;       // one-sided
@@ -141,9 +154,9 @@ namespace UnityEngine
             return hit;
         }
     }
-    public class Mesh : Object { internal List<Vector3> v = new List<Vector3>(); internal List<int> t = new List<int>(); public Bounds bounds; public Vector3[] normals; public Color32[] colors32; public Vector2[] uv; public void MarkDynamic() { } public Vector3[] vertices { get => v.ToArray(); set => v = value.ToList(); } public int[] triangles { get => t.ToArray(); set => t = value.ToList(); } public void SetVertices(List<Vector3> a) => v = a; public void SetTriangles(List<int> a, int s) => t = a; }
-    public class MeshFilter : Component { public Mesh sharedMesh; } public class Renderer : Component { public bool enabled = true; public Material sharedMaterial; public Bounds bounds; public void SetPropertyBlock(MaterialPropertyBlock b) { } public void GetPropertyBlock(MaterialPropertyBlock b) { } } public class MeshRenderer : Renderer { } public class SkinnedMeshRenderer : Renderer { }
-    public class Material : Object { public HideFlags hideFlags; public Material() { } public Material(Material from) { } public bool HasProperty(int i) => false; public void SetFloat(int i, float f) { } } public class MaterialPropertyBlock { public void SetColor(int i, Color c) { } public void SetVector(int i, Vector4 v) { } public void SetFloat(int i, float f) { } } public class LODGroup : Component { } public class Texture2D : Object { } public class Sprite : Object { } public class AudioClip : Object { }
+    public class Mesh : Object { public bool isReadable => true; public int subMeshCount = 1; public Rendering.IndexFormat indexFormat; internal List<Vector3> v = new List<Vector3>(); internal List<int> t = new List<int>(); public Bounds bounds; public Vector3[] normals; public Color32[] colors32; public Vector2[] uv; public void MarkDynamic() { } public Vector3[] vertices { get => v.ToArray(); set => v = value.ToList(); } public int[] triangles { get => t.ToArray(); set => t = value.ToList(); } public void SetVertices(List<Vector3> a) => v = a; public void SetTriangles(List<int> a, int s) => t = a; }
+    public class MeshFilter : Component { public Mesh sharedMesh; } public class Renderer : Component { public bool enabled = true; public Material sharedMaterial; public Material[] sharedMaterials; public Rendering.LightProbeUsage lightProbeUsage; public Rendering.ReflectionProbeUsage reflectionProbeUsage; public Bounds bounds; public void SetPropertyBlock(MaterialPropertyBlock b) { } public void GetPropertyBlock(MaterialPropertyBlock b) { } } public class MeshRenderer : Renderer { } public class SkinnedMeshRenderer : Renderer { }
+    public class Material : Object { public HideFlags hideFlags; public Material() { } public Material(Material from) { } public bool HasProperty(int i) => false; public void SetFloat(int i, float f) { } } public class MaterialPropertyBlock { public void SetColor(int i, Color c) { } public void SetVector(int i, Vector4 v) { } public void SetFloat(int i, float f) { } } public struct LOD { public Renderer[] renderers; public float screenRelativeTransitionHeight; } public class LODGroup : Component { LOD[] levels = new LOD[0]; public LOD[] GetLODs() => levels; public void SetLODs(LOD[] l) => levels = l; } public class Texture2D : Object { } public class Sprite : Object { } public class AudioClip : Object { }
     public static class Shader { public static int PropertyToID(string s) => s.GetHashCode(); public static void SetGlobalFloat(int i, float f) { } }
     public class Camera : Behaviour { public float nearClipPlane = 0.3f, farClipPlane = 1000f, fieldOfView = 60f, aspect = 2.2556f; public static Camera main; } public class Canvas : Behaviour { } public class AudioListener : Behaviour { }
 
@@ -153,7 +166,7 @@ namespace UnityEngine
     {
         public static Vector3 gravity = new Vector3(0f, -9.81f, 0f); public static SimulationMode simulationMode; public static void SyncTransforms() { }
         public static void IgnoreCollision(Collider a, Collider b, bool on = true) => Contacts.Ignore(a, b, on); public static void IgnoreLayerCollision(int a, int b, bool on = true) => Contacts.IgnoreLayers(a, b, on);
-        public static void Simulate(float dt) { Contacts.Simulate(dt); Time.time += dt; Time.fixedTime += dt; Time.frameCount++; }
+        public static bool queriesHitTriggers; public static void Simulate(float dt) { Contacts.Simulate(dt); Time.time += dt; Time.fixedTime += dt; Time.frameCount++; }
         static bool Cast(Vector3 o, Vector3 d, float fat, out RaycastHit hit, float max, int mask)
         {
             hit = default; float best = max; bool any = false; d = d.normalized;
@@ -168,20 +181,20 @@ namespace UnityEngine
         public static bool CheckSphere(Vector3 p, float r, int mask = -5, QueryTriggerInteraction q = 0) => false; public static int OverlapSphereNonAlloc(Vector3 p, float r, Collider[] c, int mask = -5, QueryTriggerInteraction q = 0) => 0;
     }
 
-    public static class Time { public static float time, fixedTime, deltaTime = 0.02f, fixedDeltaTime = 0.02f, unscaledDeltaTime = 0.02f, unscaledTime, timeScale = 1f, realtimeSinceStartup; public static int frameCount; }
+    public static class Time { public static float time, fixedTime, deltaTime = 0.02f, fixedDeltaTime = 0.02f, unscaledDeltaTime = 0.02f, unscaledTime, timeScale = 1f, realtimeSinceStartup, captureDeltaTime; public static int frameCount; }
     public static class Debug { public static readonly List<string> lines = new List<string>(); public static void Log(object o) => lines.Add($"{o}"); public static void LogWarning(object o, Object c = null) => lines.Add($"warning: {o}"); public static void LogError(object o, Object c = null) => lines.Add($"error: {o}"); public static void LogException(Exception e) => lines.Add($"exception: {e}"); }
-    public static class Application { public static bool isPlaying => false; public static bool isEditor => true; public static bool isBatchMode => true; public static int targetFrameRate; } public static class Screen { public static int width = 2436, height = 1080; public static float dpi = 400f; }
+    public static class Application { public static bool isPlaying => Play.on; public static bool isEditor => true; public static bool isBatchMode => true; public static int targetFrameRate; } public static class Screen { public static int width = 2436, height = 1080; public static float dpi = 400f; }
     public static class PlayerPrefs { static readonly Dictionary<string, object> d = new Dictionary<string, object>(); public static int GetInt(string k, int v = 0) => d.TryGetValue(k, out var o) ? (int)o : v; public static float GetFloat(string k, float v = 0f) => d.TryGetValue(k, out var o) ? (float)o : v; public static string GetString(string k, string v = "") => d.TryGetValue(k, out var o) ? (string)o : v; public static void SetInt(string k, int v) => d[k] = v; public static void SetFloat(string k, float v) => d[k] = v; public static void SetString(string k, string v) => d[k] = v; public static bool HasKey(string k) => d.ContainsKey(k); public static void DeleteKey(string k) => d.Remove(k); public static void Save() { } }
     public static class Random { static System.Random r = new System.Random(1); public static float value => (float)r.NextDouble(); public static float Range(float a, float b) => a + (b - a) * value; public static int Range(int a, int b) => b > a ? r.Next(a, b) : a; public static void InitState(int s) => r = new System.Random(s); public static Vector3 insideUnitSphere => new Vector3(value - .5f, value - .5f, value - .5f); }
 
     public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } } public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } } public class RangeAttribute : Attribute { public RangeAttribute(float a, float b) { } } public class SerializeField : Attribute { } public class TextAreaAttribute : Attribute { } public class MinAttribute : Attribute { public MinAttribute(float f) { } } public class HideInInspector : Attribute { }
-    public class RequireComponent : Attribute { public RequireComponent(Type t) { } } public class DisallowMultipleComponent : Attribute { } public class DefaultExecutionOrder : Attribute { public DefaultExecutionOrder(int i) { } } public class CreateAssetMenuAttribute : Attribute { public string menuName, fileName; } public class AddComponentMenu : Attribute { public AddComponentMenu(string s) { } } public class ExecuteAlways : Attribute { }
+    public class RequireComponent : Attribute { public RequireComponent(Type t) { } } public class DisallowMultipleComponent : Attribute { } public class DefaultExecutionOrder : Attribute { public readonly int order; public DefaultExecutionOrder(int i) { order = i; } } public class CreateAssetMenuAttribute : Attribute { public string menuName, fileName; } public class AddComponentMenu : Attribute { public AddComponentMenu(string s) { } } public class ExecuteAlways : Attribute { } public class PreferBinarySerialization : Attribute { }
     public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration } public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t = 0) { } }
 }
 namespace UnityEngine.SceneManagement { public struct Scene { public UnityEngine.GameObject[] GetRootGameObjects() => UnityEngine.World.objects.Where(g => g.transform.parent is null).ToArray(); } public static class SceneManager { public static Scene GetActiveScene() => default; } }
 namespace UnityEngine.UI { public class Graphic : UnityEngine.Behaviour { public UnityEngine.Color color; public bool raycastTarget; } public class Image : Graphic { } }
-namespace UnityEngine.Rendering { public enum ShadowCastingMode { Off, On } }
-namespace UnityEditor { public static class AssetDatabase { public static T LoadAssetAtPath<T>(string p) where T : UnityEngine.Object => null; } }
+namespace UnityEngine.Rendering { public enum ShadowCastingMode { Off, On } public enum LightProbeUsage { Off } public enum ReflectionProbeUsage { Off } public enum IndexFormat { UInt16, UInt32 } }
+namespace UnityEditor { public static class AssetDatabase { public static T LoadAssetAtPath<T>(string p) where T : UnityEngine.Object => (T)UnityEngine.Assets.Load(p, typeof(T)); } }
 
 namespace NUnit.Framework
 {
@@ -194,7 +207,7 @@ namespace NUnit.Framework
     {
         static void Fail(string m, string want, object got) => throw new AssertionException($"{m}{(m == null ? "" : ": ")}expected {want}, was {(got is float f ? f.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) : got)}"); static double N(object o) => Convert.ToDouble(o);
         public static void Less(IComparable a, IComparable b, string m = null) { if (!(N(a) < N(b))) Fail(m, "less than " + b, a); } public static void Greater(IComparable a, IComparable b, string m = null) { if (!(N(a) > N(b))) Fail(m, "greater than " + b, a); } public static void LessOrEqual(IComparable a, IComparable b, string m = null) { if (!(N(a) <= N(b))) Fail(m, "at most " + b, a); } public static void GreaterOrEqual(IComparable a, IComparable b, string m = null) { if (!(N(a) >= N(b))) Fail(m, "at least " + b, a); }
-        public static void AreEqual(double a, double b, double d, string m = null) { if (!(Math.Abs(a - b) <= d)) Fail(m, $"{a} +/- {d}", (float)b); } public static void AreEqual(object a, object b, string m = null) { if (!Equals(a, b) && !(a is IConvertible && b is IConvertible && !(a is string) && !(a is Enum) && !(b is Enum) && N(a) == N(b))) Fail(m, $"{a}", b); } public static void AreNotEqual(object a, object b, string m = null) { if (Equals(a, b)) Fail(m, "not " + a, b); }
+        public static void AreEqual(double a, double b, double d, string m = null) { if (!(Math.Abs(a - b) <= d)) Fail(m, $"{a} +/- {d}", (float)b); } public static void AreEqual(object a, object b, string m = null) { if (!Equals(a, b) && !(a is IConvertible && b is IConvertible && !(a is string) && !(a is Enum) && !(b is Enum) && N(a) == N(b))) Fail(m, $"{a}", b); } public static void AreNotEqual(object a, object b, string m = null) { if (Equals(a, b)) Fail(m, "not " + a, b); } public static void AreSame(object a, object b, string m = null) { if (!ReferenceEquals(a, b)) Fail(m, "the same " + a, b); }
         public static void IsTrue(bool b, string m = null) { if (!b) Fail(m, "true", b); } public static void IsFalse(bool b, string m = null) { if (b) Fail(m, "false", b); } public static void IsNull(object o, string m = null) { if (o is UnityEngine.Object u ? u : o != null) Fail(m, "null", o); } public static void IsNotNull(object o, string m = null) { if (!(o is UnityEngine.Object u ? u : o != null)) Fail(m, "something", "null"); }
         public static void That(object o, Constraint c, string m = null) { if (!c.ok(o)) Fail(m, c.text, o); } public static void That(bool b, string m = null) => IsTrue(b, m); public static void Fail(string m = null) => throw new AssertionException(m); public static void Ignore(string m = null) => throw new IgnoreException(m);
     }

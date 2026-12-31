@@ -21,8 +21,10 @@ public class TrafficManager : MonoBehaviour
     public float farthest = 220f;
     public float clearRadius = 25f;            // never closer than this to any other car
     [Header("Crashes")]
-    public float bumpSpeed = 1.2f;             // m/s of closing speed that wakes the physics
-    public int maxPhysics = 6;
+    [Tooltip("From this speed (m/s) a bump against something that is not a car wakes the physics. Other cars always do.")]
+    public float bumpSpeed = 1.2f;
+    [Tooltip("So many cars with physics at once when traffic pushes traffic. The player's own car wakes every car it touches.")]
+    public int maxPhysics = 8;
 
     public TrafficSim Sim { get; private set; }
     public IReadOnlyList<TrafficCar> Cars => cars;
@@ -45,6 +47,9 @@ public class TrafficManager : MonoBehaviour
     int fixedTick, made;
     float fillUntil;
     System.Random rnd;
+
+    /// The same traffic every time, for tests.
+    public int Seed { set => rnd = new System.Random(value); }
 
     int WantedCars => count >= 0 ? count : Quality.Now.trafficCars;
     int WantedParked => parked >= 0 ? parked : Quality.Now.trafficCars / 2;
@@ -350,7 +355,8 @@ public class TrafficManager : MonoBehaviour
             if (!c.go) { Forget(c); cars.RemoveAt(i); continue; }
             if (CarRegistry.Kept.Contains(c.car) && c.use == TrafficCar.Use.Left) { cars.RemoveAt(i); continue; }   // now in the garage
             if (TooFar(c)) { Recycle(c); continue; }
-            if (c.use == TrafficCar.Use.Left && c.car.Simulated && c.car.Driver == null && c.car.SpeedKmh < 0.5f && Flat(c.Position - focus) > 70f) SetPhysics(c, false, 0f);   // sleeps
+            // Nobody drives it and nothing has pushed it for a while: it sleeps until the next touch.
+            if (c.car.Simulated && (c.use == TrafficCar.Use.Left && c.car.Driver == null || c.use == TrafficCar.Use.Wreck) && c.car.SpeedKmh < 0.5f && (c.calm > 2f || Flat(c.Position - focus) > 70f)) SetPhysics(c, false, 0f);
             if (c.use == TrafficCar.Use.Parked) standing++; else if (c.use != TrafficCar.Use.Left) moving++;
         }
         int tries = filling ? 6 : 1;
@@ -493,6 +499,7 @@ public class TrafficManager : MonoBehaviour
         StepCost = Mathf.Lerp(StepCost, Milliseconds(t0), 0.05f);
     }
 
+    static Vector2 Flat2(Vector3 v) => new Vector2(v.x, v.z);
     static float Milliseconds(long since) => (System.Diagnostics.Stopwatch.GetTimestamp() - since) * 1000f / System.Diagnostics.Stopwatch.Frequency;
 
     void Tick()
@@ -519,7 +526,13 @@ public class TrafficManager : MonoBehaviour
             AddObstacle(c.transform, c.Body, c.Rig.bounds, t != null && t.agent != null ? t.agent.index + 1 : 0);
         }
 
-        for (int i = 0; i < cars.Count; i++) if (cars[i].use == TrafficCar.Use.Physics) TrackPhysics(cars[i], dt);
+        for (int i = 0; i < cars.Count; i++)
+        {
+            var c = cars[i];
+            if (c.touched) Bumped(c);
+            if (c.use == TrafficCar.Use.Physics) TrackPhysics(c, dt, mine);
+            else if (c.car.Simulated && (c.use == TrafficCar.Use.Left || c.use == TrafficCar.Use.Wreck)) c.calm = Moves(c) ? 0f : c.calm + dt;
+        }
         WakeBeforeBump(mine);
         Sim.Step(dt, 2);
         for (int i = 0; i < cars.Count; i++)
@@ -567,62 +580,51 @@ public class TrafficManager : MonoBehaviour
     }
 
     // ======================================================================== crashes
-    /// Gives a car its physics back just before something hits it, so that both react correctly.
+    /// Gives a car its physics back just before something touches it, so that both react correctly. A car without physics is a wall.
     void WakeBeforeBump(ICar player)
     {
+        if (player.Alive() && player.Body) WakeAround(player.transform, player.Rig, player.Body.linearVelocity, Pressing(player), null, int.MaxValue);
         int awake = 0;
-        for (int i = 0; i < cars.Count; i++) if (cars[i].use == TrafficCar.Use.Physics || cars[i].use == TrafficCar.Use.Wreck) awake++;
-        if (player.Alive() && player.Body) WakeAround(player.transform, player.Body.linearVelocity, player.Rig, null, ref awake);
+        for (int i = 0; i < cars.Count; i++) if (cars[i].car.Simulated) awake++;
         foreach (var o in others)
-            if (o.Alive() && o.Body && o.Body.linearVelocity.sqrMagnitude > 4f) WakeAround(o.transform, o.Body.linearVelocity, o.Rig, null, ref awake);
+            if (o.Alive() && o.Body && o.Body.linearVelocity.sqrMagnitude > 0.04f) awake += WakeAround(o.transform, o.Rig, o.Body.linearVelocity, Pressing(o), null, maxPhysics - awake);
         for (int i = 0; i < cars.Count; i++)
-            if ((cars[i].use == TrafficCar.Use.Physics || cars[i].use == TrafficCar.Use.Wreck) && cars[i].body.linearVelocity.sqrMagnitude > 4f)
-                WakeAround(cars[i].go.transform, cars[i].body.linearVelocity, cars[i].rig, cars[i], ref awake);
+            if (cars[i].car.Simulated && cars[i].body.linearVelocity.sqrMagnitude > 0.04f)
+                awake += WakeAround(cars[i].go.transform, cars[i].rig, cars[i].body.linearVelocity, Vector2.zero, cars[i], maxPhysics - awake);
     }
 
-    void WakeAround(Transform t, Vector3 vel, CarRig rig, TrafficCar self, ref int awake)
+    /// Where the wheels of a car push it, length 0..1.
+    static Vector2 Pressing(ICar c)
     {
-        float half = rig ? rig.bounds.extents.z : 2.2f;
-        for (int i = 0; i < cars.Count && awake < maxPhysics; i++)
+        var i = c.Input; Vector3 f = c.transform.forward * (c.Gear < 0 ? -Mathf.Max(i.throttle, i.brake) : i.throttle);
+        return new Vector2(f.x, f.z);
+    }
+
+    int WakeAround(Transform t, CarRig rig, Vector3 vel, Vector2 press, TrafficCar self, int most)
+    {
+        if (most <= 0) return 0;
+        var me = BumpRules.Shape.Of(t, rig); Vector3 at = t.position; int woken = 0;
+        float reach = me.Reach + 12f + vel.magnitude * 0.3f; reach *= reach;
+        for (int i = 0; i < cars.Count && woken < most; i++)
         {
             var c = cars[i];
             if (c == self || c.car.Simulated) continue;
-            Vector3 r = c.Position - t.position;
-            if (r.sqrMagnitude > 900f || Mathf.Abs(r.y) > 3f) continue;
-            Vector3 cv = c.agent != null ? c.agent.dir * c.agent.v : Vector3.zero, rel = vel - cv;
-            float d = Mathf.Max(0.1f, r.magnitude), closing = Vector3.Dot(rel, r / d);
-            if (closing < bumpSpeed) continue;
-            float gap = Gap(t, rig, c);
-            if (gap > closing * 0.16f + 0.25f) continue;
-            Wake(c);
-            awake++;
+            Vector3 r = c.Position - at;
+            if (r.x * r.x + r.z * r.z > reach || Mathf.Abs(r.y) > 3f) continue;
+            Vector3 rel = c.agent != null ? vel - c.agent.dir * c.agent.v : vel;
+            if (!BumpRules.Meets(me, BumpRules.Shape.Of(c.go.transform, c.rig), new Vector2(rel.x, rel.z), press)) continue;
+            Wake(c); woken++;
         }
+        return woken;
     }
 
-    /// Free space between two cars, roughly: distance of c's four corners and centre to the box of the other car.
-    static float Gap(Transform t, CarRig rig, TrafficCar c)
-    {
-        var b = rig ? rig.bounds : new Bounds(Vector3.up * 0.7f, new Vector3(1.7f, 1.4f, 4.4f));
-        var o = c.rig.bounds; var ot = c.go.transform;
-        float best = 1e6f;
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 corner = i < 4 ? ot.TransformPoint(new Vector3(i % 2 == 0 ? o.min.x : o.max.x, 0f, i < 2 ? o.min.z : o.max.z))
-                                   : t.TransformPoint(new Vector3(i % 2 == 0 ? b.min.x : b.max.x, 0f, i < 6 ? b.min.z : b.max.z));
-            Vector3 l = i < 4 ? t.InverseTransformPoint(corner) : ot.InverseTransformPoint(corner);
-            var box = i < 4 ? b : o;
-            float x = Mathf.Max(0f, Mathf.Abs(l.x - box.center.x) - box.extents.x), z = Mathf.Max(0f, Mathf.Abs(l.z - box.center.z) - box.extents.z);
-            best = Mathf.Min(best, Mathf.Sqrt(x * x + z * z));
-        }
-        return best;
-    }
-
+    /// Real physics from now on. Also right for a car that got them from somebody else (the car that hit it).
     void Wake(TrafficCar c)
     {
-        bool driving = c.use == TrafficCar.Use.Lane;
-        SetPhysics(c, true, driving ? c.agent.v : 0f);
-        c.calm = 0f; c.lost = 0f;
-        if (c.use != TrafficCar.Use.Lane) { c.use = TrafficCar.Use.Left; c.spot = -1; return; }          // parked: nobody inside
+        SetPhysics(c, true, c.use == TrafficCar.Use.Lane ? c.agent.v : 0f);
+        c.calm = c.lost = 0f;
+        if (c.use == TrafficCar.Use.Parked) { c.use = TrafficCar.Use.Left; c.spot = -1; }                 // nobody inside
+        if (c.use != TrafficCar.Use.Lane) return;
         c.use = TrafficCar.Use.Physics;
         c.agent.physical = true;
         c.car.Driver = c;
@@ -637,46 +639,67 @@ public class TrafficManager : MonoBehaviour
         c.calm = 0f; c.shock = 5f; c.hazard = c.use == TrafficCar.Use.Physics;
     }
 
-    /// Called by CarContact.
+    /// Called by CarContact, in the middle of a physics step: both cars still sort out who pushes whom. Bumped() does the rest.
     public void Touched(TrafficCar c, Collision hit)
     {
         if (c == null || Sim == null || c.use == TrafficCar.Use.Pool || c.car == Game.PlayerCar) return;
         if (hit.gameObject.layer == Layers.Ground) return;
         float speed = hit.relativeVelocity.magnitude;
         c.calm = 0f;
-        if (speed < bumpSpeed) return;
-        if (!c.car.Simulated) Wake(c);
-        if (c.use != TrafficCar.Use.Physics) return;
-        if (speed > 2.5f)
-        {
-            // Some drivers are shocked and stop, some honk, some just drive on.
-            float nerve = (c.driverLook % 100) / 100f;
-            c.shock = speed > 7f ? 5f : nerve < 0.5f ? 3.5f : 0.8f;
-            c.hazard = speed > 5f;
-            if (nerve > 0.35f) Sfx.Play("horn", c.Position + Vector3.up, 0.9f, c.hornPitch);
-        }
+        if (speed < bumpSpeed && !(hit.rigidbody && hit.rigidbody.gameObject.layer == Layers.Car)) return;
+        c.touched = true; c.hit = Mathf.Max(c.hit, speed);
     }
 
-    void TrackPhysics(TrafficCar c, float dt)
+    /// One step after the touch.
+    void Bumped(TrafficCar c)
+    {
+        float hit = c.hit; c.touched = false; c.hit = 0f;
+        if (!c.car.Simulated || c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Parked) Wake(c);
+        if (c.use != TrafficCar.Use.Physics) return;
+        c.shock = Mathf.Max(c.shock, BumpRules.StandsFor(hit, c.Nerve));
+        c.hazard |= BumpRules.Warns(hit);
+        if (BumpRules.Honks(hit, c.Nerve)) Honk(c);
+    }
+
+    void Honk(TrafficCar c)
+    {
+        if (Time.time < c.nextHorn) return;
+        c.nextHorn = Time.time + 2.5f;
+        Sfx.Play("horn", c.Position + Vector3.up, 0.9f, c.hornPitch);
+    }
+
+    static bool Moves(TrafficCar c) => c.car.Shoved > 0f || c.body.linearVelocity.sqrMagnitude > 0.01f || c.body.angularVelocity.sqrMagnitude > 0.01f;
+
+    void TrackPhysics(TrafficCar c, float dt, ICar mine)
     {
         var t = c.go.transform;
         Vector3 axle = t.TransformPoint(new Vector3(0f, 0f, c.frontZ));
         float off = Sim.Follow(c.agent, axle, t.forward, c.car.ForwardSpeed);
         c.shock = Mathf.Max(0f, c.shock - dt);
-        c.calm += dt;
+        if (c.shock <= 0f) c.hazard = false;
+        bool shoved = c.car.Shoved > 0f;
+        c.calm = shoved ? 0f : c.calm + dt;
+        c.pushed = shoved ? c.pushed + dt : 0f;
+        if (c.pushed > BumpRules.Patience(c.Nerve) && c.car.Shoved > 0.05f) Honk(c);
         Sim.net.lanes[c.agent.lane].Sample(c.agent.s, out _, out var lane);
         bool upright = t.up.y > 0.85f, straight = Vector3.Dot(t.forward, lane) > 0.75f;
         bool good = upright && straight && off < 2.4f;
-        c.lost = good ? 0f : c.lost + dt;
+        c.lost = good ? 0f : shoved ? c.lost : c.lost + dt;
         if (!good && c.lost > 1f && Mathf.Repeat(c.lost, 1f) < dt) Sim.Rejoin(c.agent);
-        if (c.lost > 9f || !upright && c.lost > 3f)
+        var hurt = CarDamage.Of(c.car);
+        if (c.lost > 9f || !upright && c.lost > 3f || hurt && (hurt.Exploded || hurt.Engine < 15f))
         {
             // Broken down: stays with hazard lights until nobody looks.
             Sim.Remove(c.agent); c.agent = null; c.use = TrafficCar.Use.Wreck; c.hazard = true; c.car.Driver = c;
             return;
         }
         if (!good || c.calm < 2.5f || c.shock > 0f) return;
-        if (Game.PlayerCar.Alive() && (Game.PlayerCar.transform.position - t.position).sqrMagnitude < 49f && Game.PlayerCar.SpeedKmh > 8f) return;
+        if (mine.Alive() && mine.Body)
+        {
+            // Not onto the rails with somebody at his bumper: he would be a wall again.
+            if ((mine.transform.position - t.position).sqrMagnitude < 49f && mine.SpeedKmh > 8f) return;
+            if (BumpRules.Meets(BumpRules.Shape.Of(mine.transform, mine.Rig), BumpRules.Shape.Of(t, c.rig), Flat2(mine.Body.linearVelocity) * 4f, Pressing(mine) * 8f)) return;
+        }
         SetPhysics(c, false, 0f);
         c.agent.physical = false; c.use = TrafficCar.Use.Lane; c.hazard = false; c.groundFix = 0f;
         c.agent.rearY = c.agent.front.y;

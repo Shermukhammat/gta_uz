@@ -1,0 +1,146 @@
+// Play mode: the fourth part of the stand-in for Unity (see README.md). Scripts get Awake, OnEnable, Start, FixedUpdate, Update,
+// LateUpdate, OnDisable and OnDestroy like in Unity, in the order of DefaultExecutionOrder. A test with [UnityTest] runs frame by
+// frame. Cars that Unity would load from a prefab are built from their numbers (Assets.Prefab).
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+
+namespace UnityEngine
+{
+    static class Play
+    {
+        public static bool on;
+        static readonly List<MonoBehaviour> all = new List<MonoBehaviour>();
+        static readonly List<Object> dying = new List<Object>();
+        static readonly List<Coroutine> routines = new List<Coroutine>();
+        static readonly Dictionary<(Type, string), MethodInfo> calls = new Dictionary<(Type, string), MethodInfo>();
+        static readonly Dictionary<Type, int> orders = new Dictionary<Type, int>();
+
+        static void Call(MonoBehaviour m, string what)
+        {
+            var key = (m.GetType(), what);
+            if (!calls.TryGetValue(key, out var f))
+            {
+                for (var t = key.Item1; t != null && t != typeof(MonoBehaviour) && f == null; t = t.BaseType) f = t.GetMethod(what, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                calls[key] = f;
+            }
+            if (f == null) return;
+            try { f.Invoke(m, null); } catch (TargetInvocationException e) { Debug.LogException(e.InnerException); Broken ??= e.InnerException; }
+        }
+
+        /// The first exception of a script: a test that caused it has failed.
+        public static Exception Broken;
+
+        static int Order(MonoBehaviour m)
+        {
+            var t = m.GetType();
+            if (!orders.TryGetValue(t, out int o)) orders[t] = o = t.GetCustomAttribute<DefaultExecutionOrder>()?.order ?? 0;
+            return o;
+        }
+
+        internal static void Added(MonoBehaviour m) { if (!on) return; all.Add(m); Refresh(m); }
+
+        internal static void Refresh(MonoBehaviour m)
+        {
+            if (!on || m.dead) return;
+            bool there = m.gameObject.activeInHierarchy;
+            if (there && !m.awake) { m.awake = true; Call(m, "Awake"); }
+            bool live = there && m.enabled;
+            if (live == m.live) return;
+            m.live = live; Call(m, live ? "OnEnable" : "OnDisable");
+        }
+
+        internal static void Refresh(GameObject g) { if (on) foreach (var m in g.GetComponentsInChildren<MonoBehaviour>(true)) Refresh(m); }
+
+        internal static void Gone(MonoBehaviour m) { if (!on || !m.awake) return; if (m.live) { m.live = false; Call(m, "OnDisable"); } Call(m, "OnDestroy"); all.Remove(m); }
+
+        internal static void Later(Object o) => dying.Add(o);
+
+        static MonoBehaviour[] Live() => all.Where(m => m.live && !m.dead).OrderBy(Order).ToArray();
+        static void Each(string what) { foreach (var m in Live()) if (m.live && !m.dead) Call(m, what); }
+        static void StartNew() { foreach (var m in Live()) if (!m.started && m.live && !m.dead) { m.started = true; Call(m, "Start"); } }
+
+        // ---------------------------------------------------------------- one picture
+        static float clock;
+
+        public static void Frame()
+        {
+            float real = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : 1f / 60f, dt = real * Time.timeScale, step = Time.fixedDeltaTime;
+            clock += dt; Time.frameCount++; Time.unscaledDeltaTime = real; Time.unscaledTime += real; Time.realtimeSinceStartup += real;
+            StartNew();
+            while (Time.fixedTime + step <= clock + 1e-6f)
+            {
+                Time.fixedTime += step; Time.time = Time.fixedTime; Time.deltaTime = step;
+                Each("FixedUpdate"); Contacts.Simulate(step);
+            }
+            Time.time = clock; Time.deltaTime = dt;
+            StartNew(); Each("Update");
+            foreach (var r in routines.ToArray()) if (!r.Step()) routines.Remove(r);
+            Each("LateUpdate");
+            foreach (var o in dying.ToArray()) Object.DestroyImmediate(o); dying.Clear();
+        }
+
+        internal static Coroutine Begin(MonoBehaviour m, IEnumerator e) { var r = new Coroutine { owner = m }; r.stack.Push(e); if (r.Step()) routines.Add(r); return r; }
+        internal static void Stop(MonoBehaviour m) => routines.RemoveAll(r => r.owner == m);
+
+        /// Runs a [UnityTest] to its end.
+        public static void Run(IEnumerator test)
+        {
+            var c = new Coroutine(); c.stack.Push(test);
+            while (c.Step()) { if (Broken != null) throw Broken; Frame(); }
+            if (Broken != null) throw Broken;
+        }
+
+        public static void Enter() { Leave(); on = true; Broken = null; clock = Time.time = Time.fixedTime = 0f; Time.deltaTime = 0f; Time.timeScale = 1f; Time.captureDeltaTime = 0f; Contacts.Clear(); }
+
+        public static void Leave()
+        {
+            foreach (var g in World.objects.ToArray()) if (!g.dead) Object.DestroyImmediate(g);
+            all.Clear(); dying.Clear(); routines.Clear(); on = false; Time.deltaTime = 0.02f; Time.captureDeltaTime = 0f; Contacts.Clear();
+        }
+    }
+
+    public class Coroutine
+    {
+        internal MonoBehaviour owner; internal readonly Stack<IEnumerator> stack = new Stack<IEnumerator>(); float until; Coroutine other;
+        internal bool Step()
+        {
+            if (owner is object && (owner.dead || !owner.gameObject.activeInHierarchy)) return false;
+            if (Time.time < until || other != null && other.stack.Count > 0) return true;
+            other = null;
+            while (stack.Count > 0)
+            {
+                if (!stack.Peek().MoveNext()) { stack.Pop(); continue; }
+                switch (stack.Peek().Current)
+                {
+                    case IEnumerator inner: stack.Push(inner); continue;
+                    case WaitForSeconds w: until = Time.time + w.seconds; return true;
+                    case Coroutine c: other = c; return true;
+                    default: return true;
+                }
+            }
+            return false;
+        }
+    }
+    public class WaitForSeconds { internal float seconds; public WaitForSeconds(float s) { seconds = s; } } public class WaitForFixedUpdate { } public class WaitForEndOfFrame { }
+
+    /// What the game finds under Assets: here every car is made of its numbers.
+    static class Assets
+    {
+        static readonly Dictionary<string, Object> made = new Dictionary<string, Object>();
+
+        public static Object Load(string path, Type type)
+        {
+            if (!Play.on) return null;
+            string id = System.IO.Path.GetFileNameWithoutExtension(path);
+            if (made.TryGetValue(path, out var o) && o) return o;
+            if (path.Contains("/Data/Cars/") && type == typeof(CarSpec)) { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); s.name = id; return made[path] = s; }
+            if (path.Contains("/Prefabs/Cars/") && type == typeof(GameObject)) { var s = (CarSpec)Load($"Assets/Data/Cars/{id}.asset", typeof(CarSpec)); return made[path] = new GameObject(id, true) { clone = () => CarFactory.Build(s).gameObject }; }
+            return null;
+        }
+    }
+}
+namespace UnityEngine.TestTools { public class UnityTestAttribute : Attribute { } }
+namespace NUnit.Framework { public class TimeoutAttribute : Attribute { public TimeoutAttribute(int ms) { } } }

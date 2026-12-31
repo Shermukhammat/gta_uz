@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Lamps, signs, bins, benches, fences and trees that a fast car knocks over, and bushes that it presses flat. The city draws them as instances and all their
+/// Lamps, signs, bins, benches, fences and trees that a fast car knocks over, and bushes that it presses flat. Light things also fall when a car leans on
+/// them, so that nothing small ever holds a car. The city draws them as instances and all their
 /// colliders of one 128 m square are one mesh, so nothing has to exist before the crash: the copy is taken out of the
 /// picture, its triangles out of the collider, and an ordinary object falls over in its place.
 /// Everything stands again when the player is far away.
@@ -18,11 +19,11 @@ public class Breakables : MonoBehaviour
         if (name == "bush") { k.soft = k.leaves = true; k.keep = 0.985f; k.reach = 0.55f; k.sound = "bush"; }
         else if (name == "hedge_2m") { k.soft = k.leaves = true; k.keep = 0.96f; k.reach = 0.7f; k.sound = "bush"; }
         else if (name == "flower_bed") { k.soft = k.leaves = true; k.keep = 0.96f; k.reach = 0.8f; k.sound = "bush"; }
-        else if (name.StartsWith("fence_3m")) { k.speed = 4.5f; k.keep = 0.9f; k.flat = true; k.sound = "fence"; }
-        else if (name == "container_bins") { k.speed = 8f; k.keep = 0.6f; k.flat = true; k.size = 2.5f; k.sound = "bin"; }
+        else if (name.StartsWith("fence_3m")) { k.speed = 2.5f; k.keep = 0.9f; k.flat = true; k.sound = "fence"; }
+        else if (name == "container_bins") { k.speed = 3.5f; k.keep = 0.6f; k.flat = true; k.size = 2.5f; k.sound = "bin"; }
         else if (name.StartsWith("billboard")) { k.speed = 14f; k.keep = 0.5f; }
-        else if (name.StartsWith("sign_") || name == "bin" || name == "bollard") { k.speed = 4f; k.keep = 0.94f; k.fling = name == "bin"; if (k.fling) k.sound = "bin"; }
-        else if (name == "bench") { k.speed = 5.5f; k.keep = 0.85f; k.fling = k.wood = true; }
+        else if (name.StartsWith("sign_") || name == "bin" || name == "bollard") { k.speed = name == "bin" ? 1.5f : 2f; k.keep = 0.94f; k.fling = name == "bin"; if (k.fling) k.sound = "bin"; }
+        else if (name == "bench") { k.speed = 2f; k.keep = 0.85f; k.fling = k.wood = true; }
         else if (name.StartsWith("lamp_")) { k.speed = 9.5f; k.keep = 0.70f; }
         else if (name == "utility_pole") { k.speed = 11f; k.keep = 0.6f; k.wood = true; }
         else if (name == "mulberry" || name == "pine" || name == "poplar") { k.speed = 12.5f; k.keep = 0.5f; k.wood = k.leaves = true; }
@@ -74,11 +75,26 @@ public class Breakables : MonoBehaviour
         return instance;
     }
 
+    /// A car that leans on something with its foot on the pedal does as much as a hit at this speed, m/s: lamps, poles and trees hold.
+    public const float Leant = 6f;
+    const float Weakest = 1.5f;
+
+    /// Does this model of the city give way to a hit at this speed (m/s)?
+    public static bool GivesWay(string model, float into) => KindOf(model, out var k) && !k.soft && into >= k.speed;
+
+    /// A car leans on it. True when it fell: the way is free.
+    public static bool Push(Collider c, Vector3 point, Vector3 velocity)
+    {
+        if (c.gameObject.layer != Layers.Prop || !(c is MeshCollider m) || !Application.isPlaying) return false;
+        var b = Get();
+        return b && b.Break(m, point, velocity, Leant, out _);
+    }
+
     /// A car ran into something. True when it broke; keep = part of the speed the car keeps.
     public static bool Hit(Collider c, Vector3 point, Vector3 velocity, float into, out float keep)
     {
         keep = 1f;
-        if (into < 4f || c.gameObject.layer != Layers.Prop || !(c is MeshCollider m) || !Application.isPlaying) return false;
+        if (into < Weakest || c.gameObject.layer != Layers.Prop || !(c is MeshCollider m) || !Application.isPlaying) return false;
         var b = Get();
         return b && b.Break(m, point, velocity, into, out keep);
     }
@@ -117,7 +133,7 @@ public class Breakables : MonoBehaviour
             aside = Quaternion.Euler(0f, side >= 0f ? 62f : -62f, 0f) * along;
         }
         f.axis = Vector3.Cross(Vector3.up, aside);
-        f.speed = along * (velocity.magnitude * 0.75f) + Vector3.up * Mathf.Min(6f, 1.5f + velocity.magnitude * 0.2f);
+        f.speed = along * (velocity.magnitude * 0.75f) + Vector3.up * Mathf.Min(6f, 0.5f + velocity.magnitude * 0.3f);
         f.turning = kind.fling ? velocity.magnitude * 25f : 14f + velocity.magnitude * (kind.leaves ? 1f : 2.2f);
         down.Add(f);
         enabled = true;

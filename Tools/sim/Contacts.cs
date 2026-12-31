@@ -30,12 +30,14 @@ namespace UnityEngine
         {
             step++;
             var bodies = new List<Rigidbody>(); var boxes = new List<(BoxCollider c, Rigidbody r, Vector3 at, float far)>();
+            void Add(BoxCollider b) => boxes.Add((b, b.attachedRigidbody, b.transform.TransformPoint(b.center), (Vector3.Scale(b.size, b.transform.lossyScale) * 0.5f).magnitude));
             foreach (var g in World.objects)
             {
                 if (!g.activeInHierarchy) continue;
                 foreach (var c in g.parts)
                     if (c is Rigidbody r) { bodies.Add(r); r.Begin(dt); }
-                    else if (c is BoxCollider b && b.enabled && !b.isTrigger) boxes.Add((b, b.attachedRigidbody, b.transform.TransformPoint(b.center), (Vector3.Scale(b.size, b.transform.lossyScale) * 0.5f).magnitude));
+                    else if (c is BoxCollider b && b.enabled && !b.isTrigger) Add(b);
+                    else if (c is MeshCollider m && m.enabled && !m.isTrigger) foreach (var piece in m.Boxes()) Add(piece);
             }
             var now = new List<Pair>();
             for (int i = 0; i < boxes.Count; i++)
@@ -170,7 +172,7 @@ namespace UnityEngine
 
         static void Send(Pair p, string what, Rigidbody to, BoxCollider own, Rigidbody from, BoxCollider other, Vector3 n, Vector3 sum)
         {
-            bool body = from is object && from; var c = new Collision { rigidbody = body ? from : null, collider = other, gameObject = body ? from.gameObject : other.gameObject, contactCount = p.points.Count, impulse = sum, relativeVelocity = p.before, points = new ContactPoint[p.points.Count] };
+            bool body = from is object && from; var c = new Collision { rigidbody = body ? from : null, collider = other.owner ?? other, gameObject = body ? from.gameObject : other.gameObject, contactCount = p.points.Count, impulse = sum, relativeVelocity = p.before, points = new ContactPoint[p.points.Count] };
             for (int i = 0; i < c.points.Length; i++) c.points[i] = new ContactPoint { point = p.points[i].p, normal = n };
             var on = new List<GameObject>(); if (to is object && to) on.Add(to.gameObject); if (own && !on.Contains(own.gameObject)) on.Add(own.gameObject);
             foreach (var g in on)

@@ -624,12 +624,13 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     }
 
     /// A car moved by traffic code has endless weight for the physics engine, so running into it would feel like a wall.
-    /// On a real hit it becomes a normal car in the same moment, and both cars share the push by their mass.
+    /// It becomes a normal car in the same moment, and both cars share the push by their mass. (TrafficManager wakes nearly every
+    /// car before it is touched; this is for the rest.)
     void WakeOther(Collision c)
     {
         if (!simulated || !c.rigidbody || !c.rigidbody.isKinematic || c.contactCount == 0) return;
         var other = c.rigidbody.GetComponent<CarController>();
-        if (!other || other.simulated || c.impulse.magnitude < rb.mass * 1.2f) return;      // a light touch leaves traffic in charge
+        if (!other || other.simulated || c.impulse.magnitude < rb.mass * 0.3f) return;
         Vector3 p = Vector3.zero, n = c.GetContact(0).normal, push = c.impulse;
         for (int i = 0; i < c.contactCount; i++) p += c.GetContact(i).point / c.contactCount;
         if (Vector3.Dot(push, n) < 0f) push = -push;                                        // what this car got from the hit
@@ -642,8 +643,23 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     /// Part of the push a car really gets when the other one can move too (1 = the other is a wall).
     public static float CrashShare(float mass, float otherMass) => otherMass / (mass + otherMass);
 
+    float leaned;
+
+    /// The nose against a bin or a sign and the foot on the pedal: after a moment it falls over. Lamps, poles and trees hold.
+    bool Topples(Collision c)
+    {
+        if (!simulated || c.rigidbody || c.contactCount == 0 || c.gameObject.layer != Layers.Prop) return false;
+        bool back = Gear < 0; float foot = back ? Mathf.Max(input.brake, input.throttle) : input.throttle, dt = Time.fixedDeltaTime;
+        leaned = foot > 0.15f && Mathf.Abs(ForwardSpeed) < 2.5f && c.impulse.magnitude > rb.mass * 0.4f * dt ? leaned + dt : 0f;
+        if (leaned < 0.2f) return false;
+        leaned = 0f;
+        for (int i = 0; i < c.contactCount; i++) if (Breakables.Push(c.collider, c.GetContact(i).point, transform.forward * (back ? -1.5f : 1.5f))) return true;
+        return false;
+    }
+
     void OnCollisionStay(Collision c)
     {
+        if (Topples(c)) return;
         scrapeWait -= Time.fixedDeltaTime;
         if (scrapeWait > 0f) return;
         Knock(c, 2.5f);

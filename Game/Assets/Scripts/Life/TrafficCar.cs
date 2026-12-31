@@ -33,6 +33,13 @@ public class TrafficCar : ICarDriver
     public float calm;                 // seconds without being touched
     public float lost;                 // seconds without getting back to its lane
     public bool hazard;
+    public bool touched;               // something bumped into it in the last physics step, this fast:
+    public float hit;
+    public float pushed;               // seconds somebody has been pushing it
+    public float nextHorn;
+
+    /// 0 = shocked by everything, 1 = nothing upsets this driver.
+    public float Nerve => (driverLook % 100) / 100f;
 
     internal TrafficSim sim;
     float steerHelp;
@@ -55,22 +62,21 @@ public class TrafficCar : ICarDriver
         hornPitch = UnityEngine.Random.Range(0.9f, 1.12f) * (Length > 6.5f ? 0.72f : 1f);
     }
 
-    /// Input for the real car physics while it is pushed around: follow the lane, brake like the simulation wants.
+    /// Input for the real car physics while it is pushed around: follow the lane, brake like the simulation wants. Without a pedal
+    /// a standing car holds itself, but gives way to a push (see CarController). The handbrake would lock its wheels.
     public CarInput Read(ICar c, float dt)
     {
         var i = new CarInput();
         float v = c.ForwardSpeed;
         if (agent == null || shock > 0f || use != Use.Physics)
         {
-            i.brake = v > 0.6f ? 0.75f : 0f;
-            i.handbrake = v <= 0.6f;
+            i.brake = DriverFoot.Brake(v, c.Shoved);
             i.steer = Mathf.Clamp(steerHelp, -1f, 1f);
             return i;
         }
         float more = agent.wantA * 0.6f;
         if (more > 0f) i.throttle = Mathf.Clamp01(more * 0.8f + v * 0.012f);
-        else if (v > 0.6f) i.brake = Mathf.Clamp01(-more * 0.33f);
-        else i.handbrake = true;
+        else i.brake = Mathf.Min(Mathf.Clamp01(-more * 0.33f), DriverFoot.Brake(v, c.Shoved));
 
         float max = spec ? spec.maxSteer : 36f, ahead = Mathf.Clamp(v * 0.7f, 4.5f, 14f);
         Vector3 aim = c.transform.InverseTransformPoint(sim.AimPoint(agent, ahead));
@@ -84,7 +90,7 @@ public class TrafficCar : ICarDriver
 
     public void Fresh()
     {
-        spin = UnityEngine.Random.value * 360f; lean = pitch = groundFix = shock = calm = lost = steerHelp = nextGround = 0f; hazard = false;
+        spin = UnityEngine.Random.value * 360f; lean = pitch = groundFix = shock = calm = lost = steerHelp = nextGround = hit = pushed = nextHorn = 0f; hazard = touched = false;
         if (rig.body) rig.body.localRotation = bodyRest;
     }
 

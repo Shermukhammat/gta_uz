@@ -1,14 +1,14 @@
 using UnityEngine;
 
-/// One part of a car on the road: a light body with one box around it. Cars push it aside, it clatters when it falls.
+/// One part of a car on the road: a light body with one box around it. Cars kick it aside (CarDebris.Brush), it clatters when it falls.
 public class CarDebrisPiece : MonoBehaviour
 {
     public Rigidbody Body { get; private set; }
     public CarPart Part { get; private set; }
     public PieceLook Look { get; private set; }
     BoxCollider box;
-    CarController from;
-    float free, quiet;                                  // s until it may touch its own car, s until the next sound
+    float free, quiet;                                  // s until a car may kick it, s until the next sound
+    internal bool Ready => free <= 0f;
     static PhysicsMaterial metal;
 
     internal static CarDebrisPiece Make()
@@ -23,9 +23,9 @@ public class CarDebrisPiece : MonoBehaviour
         return p;
     }
 
-    internal void Begin(PieceLook look, float mass, Vector3 speed, Vector3 spin, CarController car)
+    internal void Begin(PieceLook look, float mass, Vector3 speed, Vector3 spin)
     {
-        Look = look; Part = look.Of.part; from = car;
+        Look = look; Part = look.Of.part;
         gameObject.SetActive(true);
         Vector3 at = look.t.TransformPoint(look.Of.center); Quaternion turn = look.t.rotation;
         transform.SetParent(null, false); transform.SetPositionAndRotation(at, turn);
@@ -35,35 +35,34 @@ public class CarDebrisPiece : MonoBehaviour
         Vector3 s = look.Of.size; box.size = new Vector3(Mathf.Max(0.05f, s.x * 0.94f), Mathf.Max(0.05f, s.y * 0.86f), Mathf.Max(0.05f, s.z * 0.88f));
         Body.mass = mass; Body.position = at; Body.rotation = turn;
         Body.linearVelocity = speed; Body.angularVelocity = spin; Body.WakeUp();
-        quiet = 0.08f; free = 0f;
-        if (from) { free = 0.5f; Touch(false); }
+        quiet = 0.08f; free = 0.5f;
         enabled = true;
     }
 
     /// Gives back what it looks like and rests in the pool.
     internal PieceLook End()
     {
-        if (free > 0f) { free = 0f; Touch(true); }
-        var l = Look; Look = null; from = null;
+        var l = Look; Look = null;
         gameObject.SetActive(false);
         return l;
     }
 
     internal void See(bool on) => Look?.Hide(!on);
 
-    static readonly System.Collections.Generic.List<Collider> own = new System.Collections.Generic.List<Collider>(8);
-    void Touch(bool on)
+    /// A car runs into it: it flies on with this speed.
+    internal void Kick(Vector3 speed, float carSpeed)
     {
-        if (!from) return;
-        from.GetComponentsInChildren(true, own);
-        foreach (var c in own) if (c) Physics.IgnoreCollision(box, c, !on);
-        own.Clear();
+        free = 0.3f; enabled = true;
+        Body.linearVelocity = speed; Body.angularVelocity = Random.onUnitSphere * Mathf.Min(9f, 1f + carSpeed * 0.5f); Body.WakeUp();
+        if (quiet > 0f || carSpeed < 1f) return;
+        quiet = 0.25f;
+        bool light = Body.mass < 7f;
+        Sfx.Play(light ? "bump" : "crash_light", transform.position, Mathf.Clamp01(0.1f + carSpeed * 0.03f), light ? 1.5f : 1.4f);
     }
 
     void FixedUpdate()
     {
-        quiet -= Time.fixedDeltaTime;
-        if (free > 0f && (free -= Time.fixedDeltaTime) <= 0f) { free = 0f; Touch(true); from = null; }
+        quiet -= Time.fixedDeltaTime; free -= Time.fixedDeltaTime;
         if (free <= 0f && Body.IsSleeping()) enabled = false;                // costs nothing until something touches it
     }
 

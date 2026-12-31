@@ -48,20 +48,20 @@ public class CarPiecesTests
     }
 
     [Test]
-    public void AtWalkingSpeedNothingBreaks([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    public void AtCyclingSpeedNothingBreaks([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
     {
-        using (var b = Bench(id)) { var d = On(b); Wall(b, d, 9f); Assert.IsFalse(d.Pieces.Any); Assert.AreEqual(0, CarDebris.Count); }
+        using (var b = Bench(id)) { var d = On(b); Wall(b, d, 14f); Wall(b, d, 14f); Assert.IsFalse(d.Pieces.Any); Assert.AreEqual(0, CarDebris.Count); }
     }
 
     [Test]
-    public void AtFortyTheBumperFallsAndTheDoorsHold([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    public void AtFiftyTheBumperFallsAndTheDoorsHold([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
     {
         using (var b = Bench(id))
         {
-            var d = On(b); CarDebris.Sweep(); Wall(b, d, 42f);
+            var d = On(b); CarDebris.Sweep(); Wall(b, d, 54f);
             Assert.AreEqual(PieceState.Off, d.Pieces.State(CarPart.BumperF), "front bumper");
             Assert.AreEqual(PieceState.Fixed, d.Pieces.State(CarPart.DoorL), "driver's door"); Assert.AreEqual(PieceState.Fixed, d.Pieces.State(CarPart.Boot), "boot"); Assert.AreEqual(PieceState.Fixed, d.Pieces.State(CarPart.BumperR), "rear bumper");
-            if (d.Pieces.Piece(CarPart.Hood) != null) Assert.AreEqual(PieceState.Loose, d.Pieces.State(CarPart.Hood), "bonnet");
+            if (d.Pieces.Piece(CarPart.Hood) != null) Assert.That((int)d.Pieces.State(CarPart.Hood), Is.InRange((int)PieceState.Loose, (int)PieceState.Hanging), "bonnet");
             Assert.GreaterOrEqual(CarDebris.Count, 1, "on the road");
             // It comes to rest on the road beside or in front of the car, neither below it nor in the air.
             b.car.Body.isKinematic = true;
@@ -102,9 +102,30 @@ public class CarPiecesTests
     {
         using (var b = Bench("cobalt"))
         {
-            var d = On(b); Wall(b, d, 42f, true);
+            var d = On(b); Wall(b, d, 54f, true);
             Assert.AreEqual(PieceState.Off, d.Pieces.State(CarPart.BumperR)); Assert.AreEqual(PieceState.Fixed, d.Pieces.State(CarPart.BumperF));
             Assert.Greater(d.Engine, 90f); Assert.AreEqual(0f, d.Steam); CarDebris.Sweep();
+        }
+    }
+
+    /// A bumper on the road is kicked away: the car does not stop, not even when it only rolls.
+    [Test]
+    public void APartOnTheRoadNeverHoldsACar([Values(1.2f, 4f, 14f)] float speed)
+    {
+        using (var b = Bench("nexia2"))
+        {
+            var d = On(b); CarDebris.Sweep(); Wall(b, d, 54f); d.Repair(); Assert.GreaterOrEqual(CarDebris.Count, 1);
+            b.Place(new Vector3(0f, 0f, -30f)); b.car.Body.isKinematic = true; for (int i = 0; i < 150; i++) Physics.Simulate(0.02f); b.car.Body.isKinematic = false;       // it comes to rest
+            var part = CarDebris.All[0]; Vector3 lies = part.transform.position;
+            b.Place(new Vector3(lies.x, 0f, lies.z - 1.5f - b.car.Rig.bounds.max.z)); b.Run(0.3f); b.SetSpeed(speed * 3.6f); int kicked = 0; float slowest = speed, pressed = 0f;
+            for (float t = 0f; t < 4f / speed; t += DriveBench.Dt)
+            {
+                b.Step(); kicked += CarDebris.Brush(b.car); slowest = Mathf.Min(slowest, b.car.ForwardSpeed);
+                Vector3 l = b.car.transform.InverseTransformPoint(part.transform.position); if (Mathf.Abs(l.x) < 0.5f && Mathf.Abs(l.z) < 1.2f) pressed += DriveBench.Dt;
+            }
+            Debug.Log($"[KICK] at {speed} m/s: kicked {kicked} times, slowest {slowest:F2} m/s, {pressed:F2} s under the middle of the car, now {(part.transform.position - lies).magnitude:F1} m away");
+            Assert.Greater(kicked, 0); Assert.Greater(slowest, speed * 0.8f - 0.25f, "it held the car"); Assert.Greater((part.transform.position - lies).magnitude, 0.5f, "it moved");
+            CarDebris.Sweep();
         }
     }
 

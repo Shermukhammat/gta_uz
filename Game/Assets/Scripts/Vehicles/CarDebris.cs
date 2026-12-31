@@ -3,6 +3,7 @@ using UnityEngine;
 
 /// Parts of cars that lie on the road after a crash. They stay there: only when there are too many, the oldest one that nobody
 /// sees goes. Everything comes from pools, so a crash makes no garbage once a few parts have fallen. One object, made when first needed.
+/// A part never holds a car: for the physics engine the two do not touch. What comes under a bumper is kicked away (Brush).
 public class CarDebris : MonoBehaviour
 {
     const float Seen = 115f, Safe = 60f;                 // m: farther parts are not drawn, nearer ones are never taken away
@@ -26,9 +27,9 @@ public class CarDebris : MonoBehaviour
     {
         if (instance) return instance;
         instance = new GameObject("CarDebris") { hideFlags = Application.isPlaying ? HideFlags.None : HideFlags.DontSave }.AddComponent<CarDebris>();
-        // Parts touch the ground, buildings and cars. People, wheels and each other they do not.
+        // Parts touch the ground and buildings. People, cars, wheels and each other they do not.
         for (int l = 0; l < 32; l++)
-            Physics.IgnoreLayerCollision(Layers.Debris, l, !(l == 0 || l == Layers.Ground || l == Layers.Building || l == Layers.Prop || l == Layers.Car));
+            Physics.IgnoreLayerCollision(Layers.Debris, l, !(l == 0 || l == Layers.Ground || l == Layers.Building || l == Layers.Prop));
         return instance;
     }
 
@@ -53,7 +54,7 @@ public class CarDebris : MonoBehaviour
         while (d.bodies.Count > 0 && !b) b = d.bodies.Pop();
         if (!b) b = CarDebrisPiece.Make();
         d.lying.Add(b);
-        b.Begin(look, mass, speed, spin, from);
+        b.Begin(look, mass, speed, spin);
         d.Limit();
         return b;
     }
@@ -88,6 +89,34 @@ public class CarDebris : MonoBehaviour
         if (!c) return false;
         Vector3 v = c.WorldToViewportPoint(at);
         return v.z > 0f && v.z < Seen && v.x > -0.05f && v.x < 1.05f && v.y > -0.05f && v.y < 1.05f;
+    }
+
+    void FixedUpdate()
+    {
+        if (lying.Count == 0) return;
+        for (int i = 0; i < CarRegistry.All.Count; i++) if (CarRegistry.All[i] is CarController c && c && c.Simulated) Brush(c);
+    }
+
+    /// Kicks everything out of the way that the front of this car (or its tail in reverse) has reached. Returns how many parts.
+    public static int Brush(CarController car)
+    {
+        if (!instance || !car.Rig || car.Body.isKinematic) return 0;
+        Vector3 v = car.Body.linearVelocity; float speed = v.magnitude; int kicked = 0;
+        if (speed < 0.3f) return 0;
+        var t = car.transform; var b = car.Rig.bounds; float way = Mathf.Sign(Vector3.Dot(v, t.forward)), far = b.extents.z + b.extents.x + 1f;
+        for (int i = 0; i < instance.lying.Count; i++)
+        {
+            var p = instance.lying[i];
+            if (!p || !p.Ready || (p.transform.position - t.position).sqrMagnitude > far * far) continue;
+            Vector3 l = t.InverseTransformPoint(p.transform.position) - b.center;
+            float ahead = b.extents.z - l.z * way;                                                   // m behind the edge that goes first
+            if (Mathf.Abs(l.x) > b.extents.x + 0.15f || ahead < -0.25f || ahead > 0.9f || l.y > 0.2f) continue;
+            if (Vector3.Dot(p.Body.linearVelocity, v) > speed * speed * 0.9f) continue;              // it is already faster
+            float side = Mathf.Abs(l.x) < 0.1f ? (i % 2 == 0 ? 1f : -1f) : Mathf.Sign(l.x);
+            p.Kick(v * 0.95f + t.right * (side * (1f + speed * 0.14f)) + t.up * Mathf.Min(2.2f, 0.4f + speed * 0.1f), speed);
+            kicked++;
+        }
+        return kicked;
     }
 
     void Update()

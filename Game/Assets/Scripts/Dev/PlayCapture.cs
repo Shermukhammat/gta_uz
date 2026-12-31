@@ -169,7 +169,7 @@ public class PlayCapture : MonoBehaviour
                     }
                     break;
                 case string s when s.StartsWith("go"):      // rolls at this speed now, km/h
-                    if (Game.PlayerCar is CarController pc) { pc.Body.linearVelocity = pc.transform.forward * (int.Parse(s.Substring(2)) / 3.6f); pc.Machine.MatchSpeed(int.Parse(s.Substring(2)) / 3.6f); } break;
+                    if (Game.PlayerCar is CarController pc) { pc.Roll(pc.transform.forward * (int.Parse(s.Substring(2)) / 3.6f)); } break;
                 case string s when s.StartsWith("at_"): Before(s.Substring(3)); break;     // 14 m in front of the nearest tree, lamp ... of this name
                 case "person":                           // a step behind the nearest person who walks or stands alone, looking at him
                     CityPerson near1 = null; float far1 = 1e9f;

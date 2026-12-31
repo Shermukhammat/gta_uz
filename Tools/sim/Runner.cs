@@ -15,17 +15,18 @@ static class Runner
         for (int i = 0; i < a.Length; i++) if (a[i] == "-part") { var p = a[++i].Split('/'); part = int.Parse(p[0]); parts = int.Parse(p[1]); } else if (a[i] == "-v") loud = true; else filter.Add(a[i]);
         int n = 0, good = 0, bad = 0, off = 0;
         foreach (var t in typeof(Runner).Assembly.GetTypes().OrderBy(t => t.Name))
-            foreach (var m in t.GetMethods().Where(m => m.GetCustomAttribute<TestAttribute>() != null || m.GetCustomAttributes<TestCaseAttribute>().Any()))
+            foreach (var m in t.GetMethods().Where(m => m.GetCustomAttribute<TestAttribute>() != null || m.GetCustomAttributes<TestCaseAttribute>().Any() || m.GetCustomAttribute<UnityEngine.TestTools.UnityTestAttribute>() != null))
                 foreach (var args in Cases(t, m))
                 {
                     string name = $"{t.Name}.{m.Name}({string.Join(",", args)})";
                     if (filter.Count > 0 && !filter.Any(f => name.Contains(f, StringComparison.OrdinalIgnoreCase))) continue;
                     if (n++ % parts != part) continue;
                     UnityEngine.Debug.lines.Clear(); string why = null; var clock = System.Diagnostics.Stopwatch.StartNew(); object o = Activator.CreateInstance(t);
-                    try { Call<SetUpAttribute>(t, o); m.Invoke(o, args); }
+                    bool play = typeof(System.Collections.IEnumerator).IsAssignableFrom(m.ReturnType);
+                    try { if (play) UnityEngine.Play.Enter(); Call<SetUpAttribute>(t, o); var r = m.Invoke(o, args); if (play) try { UnityEngine.Play.Run((System.Collections.IEnumerator)r); } catch (Exception e) { throw new TargetInvocationException(e); } }
                     catch (TargetInvocationException e) when (e.InnerException is IgnoreException) { off++; good--; }
                     catch (TargetInvocationException e) { why = e.InnerException is AssertionException x ? x.Message : e.InnerException.ToString(); }
-                    finally { try { Call<TearDownAttribute>(t, o); } catch { } }
+                    finally { try { Call<TearDownAttribute>(t, o); } catch { } if (play) UnityEngine.Play.Leave(); }
                     if (why == null) good++; else { bad++; Console.WriteLine($"FAILED {name}: {why}"); }
                     if (loud) Console.WriteLine($"{(why == null ? "ok" : "FAILED")} {name} {clock.ElapsedMilliseconds} ms");
                     foreach (var l in UnityEngine.Debug.lines) if (loud || l.StartsWith("error") || l.StartsWith("exception")) Console.WriteLine("  " + l);

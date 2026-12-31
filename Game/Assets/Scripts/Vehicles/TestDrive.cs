@@ -27,7 +27,7 @@ public class TestDrive : MonoBehaviour
         view.Follow(car.transform, false);
         wheels = new WheelCheck(car);
         if (traffic) { traffic.Driver = new Passive(); traffic.Simulated = false; traffic.Impact += i => Debug.Log($"[CRASH] traffic car hit at {i.speed:F1} m/s, {i.impulse:F0} Ns; player {car.SpeedKmh:F0} km/h, other {traffic.SpeedKmh:F0} km/h"); }
-        if (startKmh > 0f) { car.Body.linearVelocity = car.transform.forward * (startKmh / 3.6f); car.Machine.MatchSpeed(startKmh / 3.6f); }
+        if (startKmh > 0f) car.Roll(car.transform.forward * (startKmh / 3.6f));
     }
 
     class Passive : ICarDriver { public CarInput Read(ICar c, float dt) => new CarInput { brake = 0.3f }; }

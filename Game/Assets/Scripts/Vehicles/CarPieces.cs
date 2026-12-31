@@ -12,6 +12,7 @@ public class CarPieces : MonoBehaviour
     {
         public CarPiece of; public PieceState state; public PieceLook look;
         public float stress, angle, speed, widest, length, lay, drags;
+        public float had, now;                        // stress before this crash, and what this crash alone has done until now
         public float turn = 1f;                       // sign of the angle around the axis
         public Vector3 hinge, axis;
         public CarPart Name => of.part;
@@ -96,6 +97,7 @@ public class CarPieces : MonoBehaviour
         bool changed = false;
         foreach (var p in parts)
         {
+            if (before <= 0f) { p.had = p.stress; p.now = 0f; }                                          // a new crash
             float away = Mathf.Sqrt(p.of.Box.SqrDistance(at)); bool faces = PieceRules.Faces(p.Name, into);
             if (IsWindow(p.Name))
             {
@@ -105,7 +107,7 @@ public class CarPieces : MonoBehaviour
             }
             float more = PieceRules.Stress(before, lost, away, faces);
             if (more <= 0f) continue;
-            p.stress += more;
+            p.now += more; p.stress = Mathf.Max(p.stress, PieceRules.Worn(p.had, p.now));
             changed |= Follow(p, at, into, lost);
         }
         if (lost * Mathf.Clamp01(1f - WindowGap(at) / PieceRules.Reach) * (into.x > 0.6f ? 1f : 0.55f) >= 5f || lost > 19f) changed |= Shatter(CarPart.DoorL, false);

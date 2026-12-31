@@ -7,7 +7,7 @@ public enum PieceState : byte { Fixed, Loose, Hanging, Off }
 /// Values: /research/crash_damage.md of the project files.
 public static class PieceRules
 {
-    public const float From = 2.5f;                  // a bump below this harms nothing
+    public const float From = 3.5f;                  // a bump below this only leaves a dent
     public const float Reach = 0.9f;                 // m: how far from a part a hit still pulls at it
     const float Elsewhere = 0.35f;                   // the same for parts on another side than the one that was hit
 
@@ -17,9 +17,9 @@ public static class PieceRules
     {
         switch (p)
         {
-            case CarPart.BumperF: case CarPart.BumperR: return new Rule { loose = 4f, hangs = 7f, off = 9f, mass = 5f };
-            case CarPart.Hood: return new Rule { loose = 6f, hangs = 10f, off = 17f, mass = 14f };
-            case CarPart.Boot: return new Rule { loose = 6f, hangs = 10f, off = 17f, mass = 13f };
+            case CarPart.BumperF: case CarPart.BumperR: return new Rule { loose = 4.5f, hangs = 7.5f, off = 11f, mass = 5f };
+            case CarPart.Hood: return new Rule { loose = 6f, hangs = 11f, off = 18f, mass = 14f };
+            case CarPart.Boot: return new Rule { loose = 6f, hangs = 11f, off = 18f, mass = 13f };
             case CarPart.DoorL: case CarPart.DoorR: return new Rule { loose = 8f, hangs = 12f, off = 18f, mass = 25f };
             case CarPart.MirrorL: case CarPart.MirrorR: return new Rule { loose = 99f, hangs = 99f, off = 4f, mass = 1f };
             case CarPart.WindF: return new Rule { loose = 99f, hangs = 99f, off = 18f, mass = 12f };
@@ -54,6 +54,10 @@ public static class PieceRules
     /// of one crash count like one. distance: from the hit to the box of the part.
     public static float Stress(float before, float lost, float distance, bool faces)
         => Mathf.Max(0f, Mathf.Max(0f, lost - From) - Mathf.Max(0f, before - From)) * Mathf.Clamp01(1f - distance / Reach) * (faces ? 1f : Elsewhere);
+
+    /// What a part has taken after one more crash. had = before it, now = what this crash alone did.
+    /// Small knocks do not wear it down for ever: the same knock again and again ends at two to three times its own strength.
+    public static float Worn(float had, float now) => now < had * 0.4f ? had : Mathf.Max(had, now) + 0.35f * Mathf.Min(had, now);
 
     // ------------------------------------------------------------------ how it swings
     /// Most degrees it opens. A bumper ends where its low corner touches the road.
@@ -91,13 +95,16 @@ public static class PieceRules
     // ------------------------------------------------------------------ dents
     public enum Edge { Wide, Corner, Pole }
 
+    /// The same place is hit again: how deep it is then. A knock much smaller than the first one changes nothing.
+    public static float Deeper(float had, float now) => now < had * 0.3f ? had : Mathf.Max(had, now) + 0.3f * Mathf.Min(had, now);
+
     /// How deep and how wide a hit pushes the metal in, metres.
     public static void Dent(float lost, Edge edge, Vector3 into, out float depth, out float radius)
     {
-        depth = 0.027f * Mathf.Max(0f, lost - 1.2f); radius = 0.55f + depth * 1.7f;
-        if (edge == Edge.Corner) { depth *= 1.45f; radius = 0.62f + depth * 0.5f; }
+        depth = 0.026f * Mathf.Max(0f, lost - 1.8f); radius = 0.38f + depth * 2.1f;
+        if (edge == Edge.Corner) { depth *= 1.45f; radius = 0.42f + depth * 1.1f; }
         if (edge == Edge.Pole) { depth *= 1.9f; radius = 0.40f + depth * 0.4f; }
         float most = into.y < -0.7f ? 0.18f : Mathf.Abs(into.x) > 0.7f ? 0.22f : 0.45f;            // people sit behind doors and under the roof
-        depth = Mathf.Clamp(depth, 0.04f, most);
+        depth = Mathf.Clamp(depth, 0.012f, most);
     }
 }

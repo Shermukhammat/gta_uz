@@ -59,6 +59,7 @@ public class BoxCar : MonoBehaviour, ICar
         float m = Body.mass, drive = input.throttle * 0.34f * m * 9.81f * Mathf.Clamp01(1.2f - Mathf.Abs(v) / 40f), stop = input.brake * 0.8f * m * 9.81f;
         if (input.brake > 0f && v < 0.5f) { drive = -input.brake * 0.2f * m * 9.81f; stop = 0f; }
         if (input.handbrake) stop = Mathf.Max(stop, 0.6f * m * 9.81f);
+        else if (Driver != null && input.throttle < 0.02f && Mathf.Abs(v) < 0.6f) stop = Mathf.Max(stop, 0.3f * m * 9.81f);    // no pedal: it holds itself
         for (int i = 0; i < 4; i++)
         {
             Vector3 rest = Rig.WheelRest(i), top = transform.TransformPoint(rest + Vector3.up * 0.25f);

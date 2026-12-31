@@ -41,7 +41,7 @@ public class CarDamage : MonoBehaviour
 
     internal float smokeDue, fireDue, soundDue;       // used by CrashEffects
 
-    struct Dent { public Vector3 at, dir; public float radius, depth, seen; }
+    struct Dent { public Vector3 at, dir; public float radius, depth, seen, had; }      // had = depth before this crash
     readonly Dent[] dents = new Dent[Dents];
     int used;
     float char_, pull;
@@ -132,7 +132,7 @@ public class CarDamage : MonoBehaviour
         if (!ground)
         {
             var edge = EdgeOf(hit.other, other, at, into);
-            AddDent(at, into, lost, edge);
+            AddDent(at, into, was, lost, edge);
             Break(at, into, was, lost);
             Inflate(CrashHarm.Opens(car.Spec ? car.Spec.airbags : 0, bags, into, lost, edge == PieceRules.Edge.Pole));
         }
@@ -271,17 +271,17 @@ public class CarDamage : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ dents
-    void AddDent(Vector3 at, Vector3 into, float lost, PieceRules.Edge edge)
+    void AddDent(Vector3 at, Vector3 into, float was, float lost, PieceRules.Edge edge)
     {
         var b = Box;
         // The colliders are simple boxes: the dent belongs on the outline of the real body.
         at = new Vector3(Mathf.Clamp(at.x, b.min.x, b.max.x), Mathf.Clamp(at.y, b.min.y + 0.35f, b.max.y), Mathf.Clamp(at.z, b.min.z, b.max.z));
         PieceRules.Dent(lost, edge, into, out float depth, out float radius);
-        AddLocal(at, into, radius, depth);
+        AddLocal(at, into, radius, depth, was > 0f);
         Show();
     }
 
-    void AddLocal(Vector3 at, Vector3 dir, float radius, float depth)
+    void AddLocal(Vector3 at, Vector3 dir, float radius, float depth, bool sameCrash = false)
     {
         int pick = -1;
         for (int i = 0; i < used; i++)
@@ -290,7 +290,8 @@ public class CarDamage : MonoBehaviour
         if (pick >= 0)
         {
             ref var d = ref dents[pick];                                                            // the same corner again: deeper
-            d.depth = Mathf.Min(0.5f, d.depth + depth * 0.5f); d.radius = Mathf.Min(1.35f, Mathf.Max(d.radius, radius) + 0.06f);
+            if (!sameCrash) d.had = d.depth;
+            d.depth = Mathf.Min(0.5f, Mathf.Max(d.depth, PieceRules.Deeper(d.had, depth))); d.radius = Mathf.Min(1.35f, Mathf.Max(d.radius, radius));
             if (!growing) d.seen = d.depth;
             return;
         }
@@ -429,7 +430,7 @@ public class CarDamage : MonoBehaviour
             if (d)
             {
                 Vector3 at = c.transform.InverseTransformPoint(c.Body.worldCenterOfMass - to.normalized * 1.2f), into = c.transform.InverseTransformDirection(to.normalized);
-                d.AddDent(at, into, 9f * k, PieceRules.Edge.Wide); d.Break(at, into, 0f, 14f * k); d.Damage(85f * k);
+                d.AddDent(at, into, 0f, 9f * k, PieceRules.Edge.Wide); d.Break(at, into, 0f, 14f * k); d.Damage(85f * k);
             }
             if (ReferenceEquals(c, Game.PlayerCar)) global::Health.Hurt(45f * k);
         }
