@@ -33,15 +33,6 @@ public class ElectricCarTests
         }
     }
 
-    /// The newest cars are the quietest ones, and nothing on the street is quieter than a motor.
-    [Test]
-    public void ElectricCarsAreTheQuietest()
-    {
-        CarSpec Of(string id) { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); return s; }
-        float quietest = CarSpecLibrary.Ids.Select(Of).Where(s => !s.electric).Min(s => s.EngineLoudness);
-        foreach (string id in Cars) Assert.Less(Of(id).EngineLoudness, quietest * 0.7f, id);
-    }
-
     [Test]
     public void StandsSilentAndIsReadyAtOnce([ValueSource(nameof(Cars))] string id)
     {

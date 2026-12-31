@@ -5,7 +5,8 @@ using UnityEditor;
 using UnityEngine;
 
 /// Sets the import options of everything in Assets/Audio and fills Assets/Audio/SoundBank.asset.
-/// File names: Sfx/<id>.wav or Sfx/<id>_1.wav, _2 ... for variants; Engine/<set>_on_<rpm>.wav, _off_, _start, _stop.
+/// File names: Sfx/<id>.wav or Sfx/<id>_1.wav, _2 ... for variants; Engine/<engine>.bytes (the player's car),
+/// Engine/<engine>_loop_<rpm>.wav (the cars around him).
 public static class SoundBankBuilder
 {
     const string Root = "Assets/Audio";
@@ -37,15 +38,12 @@ public static class SoundBankBuilder
 
         var sets = new List<SoundBank.EngineSet>();
         var engine = Files("Engine").ToDictionary(p => Path.GetFileNameWithoutExtension(p), p => AssetDatabase.LoadAssetAtPath<AudioClip>(p));
-        foreach (var id in engine.Keys.Where(k => k.Contains("_on_")).Select(k => k.Substring(0, k.IndexOf("_on_"))).Distinct().OrderBy(s => s))
+        foreach (var id in engine.Keys.Where(k => k.Contains("_loop_")).Select(k => k.Substring(0, k.IndexOf("_loop_"))).Distinct().OrderBy(s => s))
         {
-            var rpm = engine.Keys.Where(k => k.StartsWith(id + "_on_")).Select(k => k.Substring((id + "_on_").Length)).OrderBy(float.Parse).ToArray();
-            sets.Add(new SoundBank.EngineSet
-            {
-                id = id, rpm = rpm.Select(float.Parse).ToArray(),
-                on = rpm.Select(r => engine[$"{id}_on_{r}"]).ToArray(), off = rpm.Select(r => engine[$"{id}_off_{r}"]).ToArray(),
-                start = engine.TryGetValue(id + "_start", out var a) ? a : null, stop = engine.TryGetValue(id + "_stop", out var b) ? b : null,
-            });
+            var rpm = engine.Keys.Where(k => k.StartsWith(id + "_loop_")).Select(k => k.Substring((id + "_loop_").Length)).OrderBy(float.Parse).ToArray();
+            var turns = AssetDatabase.LoadAssetAtPath<TextAsset>($"{Root}/Engine/{id}.bytes");
+            if (!turns && id != "ev") Debug.LogError($"[Audio] {id} has loops, but no {id}.bytes");
+            sets.Add(new SoundBank.EngineSet { id = id, turns = turns, rpm = rpm.Select(float.Parse).ToArray(), loops = rpm.Select(r => engine[$"{id}_loop_{r}"]).ToArray() });
         }
         bank.engines = sets.ToArray();
         bank.menuMusic = Files("Music").Select(p => AssetDatabase.LoadAssetAtPath<AudioClip>(p)).FirstOrDefault();

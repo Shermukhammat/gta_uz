@@ -1,13 +1,15 @@
 using UnityEngine;
 
-/// Gives the nearest few NPC cars an engine and a horn. A handful of 3D sources move from car to car.
+/// Gives the nearest few cars that others drive an engine and a horn. A handful of 3D sources move from car to car. Their
+/// engines are the same recordings as the player's, as loops at a few engine speeds (Tools/audio/engines/loops.py).
 public class TrafficAudio : MonoBehaviour
 {
     public SoundBank bank;
     public int voices = 5;
-    public float range = 45f;
+    public float range = 55f;
+    [Range(0f, 1f)] public float engineVolume = 0.8f;
 
-    class Voice { public AudioSource engine, horn; public ICar car; public SoundBank.EngineSet set; public int layer; public float fade; }
+    class Voice { public AudioSource low, high, horn; public ICar car; public SoundBank.EngineSet set; public int step; public float fade, rpm; }
     Voice[] all;
     float nextSort;
     ICar[] near;
@@ -19,10 +21,15 @@ public class TrafficAudio : MonoBehaviour
         near = new ICar[voices]; nearDist = new float[voices];
         for (int i = 0; i < voices; i++)
         {
-            var e = AudioDirector.NewSource(transform, "TrafficEngine", 1f, 4f, range); e.loop = true; e.volume = 0f; e.priority = 120; e.dopplerLevel = 0.5f;
             var h = AudioDirector.NewSource(transform, "TrafficHorn", 1f, 6f, 90f); h.loop = true; h.volume = 0f; h.priority = 90;
-            all[i] = new Voice { engine = e, horn = h };
+            all[i] = new Voice { low = Engine(), high = Engine(), horn = h };
         }
+    }
+
+    AudioSource Engine()
+    {
+        var e = AudioDirector.NewSource(transform, "TrafficEngine", 1f, 4f, range);
+        e.loop = true; e.volume = 0f; e.priority = 120; e.dopplerLevel = 0.5f; return e;
     }
 
     void Update()
@@ -37,18 +44,46 @@ public class TrafficAudio : MonoBehaviour
             if (alive)
             {
                 Vector3 p = v.car.transform.position;
-                v.engine.transform.position = p; v.horn.transform.position = p;
-                float r = Mathf.Max(v.car.Rpm, 700f);
-                v.engine.pitch = Mathf.Clamp(r / v.set.rpm[v.layer], 0.5f, 2f);
+                v.low.transform.position = p; v.high.transform.position = p; v.horn.transform.position = p;
             }
-            float speed = alive ? v.car.SpeedKmh : 0f;
-            v.engine.volume = v.fade * (0.35f + 0.35f * Mathf.Clamp01(speed / 60f)) * (alive && v.car.Spec ? 0.08f + v.car.Spec.EngineLoudness : 0.5f);
-            if (alive && v.car.Spec && v.car.Spec.electric) v.engine.volume *= Mathf.Clamp01(speed / 8f);      // no idling
-            Gate(v.engine);
+            if (v.set != null) Engine(v, alive, dt);
             v.horn.volume = Mathf.MoveTowards(v.horn.volume, alive && v.car.Input.horn ? 0.7f : 0f, dt * 12f);
             Gate(v.horn);
         }
     }
+
+    void Engine(Voice v, bool alive, float dt)
+    {
+        float volume = v.fade * engineVolume, own = 1f;
+        if (alive)
+        {
+            var s = v.car.Spec; own = s ? s.enginePitch : 1f; if (s) volume *= s.EngineLoudness;
+            v.rpm = Mathf.Lerp(v.rpm, v.car.Rpm, 1f - Mathf.Exp(-9f * dt));        // a car in the distance changes its gears softly
+            if (s && s.electric) volume *= Mathf.Clamp01(v.car.SpeedKmh / 8f);      // no idling
+        }
+        float r = v.rpm * own; int i = EngineLoops.Step(v.set.rpm, r, v.step, out float up);
+        if (i != v.step || !v.low.clip) Change(v, i);
+        Play(v.low, volume * Mathf.Sqrt(1f - up), r / v.set.rpm[i]);
+        if (v.high.clip) Play(v.high, volume * Mathf.Sqrt(up), r / v.set.rpm[i + 1]); else Play(v.high, 0f, 1f);
+    }
+
+    // One step up or down: the loop that both steps need plays on.
+    static void Change(Voice v, int i)
+    {
+        if (v.low.clip && Mathf.Abs(i - v.step) == 1)
+        {
+            var other = v.low; v.low = v.high; v.high = other;
+            var next = i > v.step ? v.high : v.low; int n = i > v.step ? i + 1 : i;
+            next.Stop(); next.clip = n < v.set.loops.Length ? v.set.loops[n] : null;
+        }
+        else
+        {
+            v.low.Stop(); v.high.Stop(); v.low.clip = v.set.loops[i]; v.high.clip = i + 1 < v.set.loops.Length ? v.set.loops[i + 1] : null;
+        }
+        v.step = i;
+    }
+
+    static void Play(AudioSource s, float volume, float pitch) { s.volume = volume; s.pitch = Mathf.Clamp(pitch, 0.5f, 2f); Gate(s); }
 
     void Assign()
     {
@@ -77,15 +112,14 @@ public class TrafficAudio : MonoBehaviour
         }
         foreach (var v in all)
         {
-            if (v.car != null) continue;
+            if (v.car != null || v.fade > 0.05f) continue;                     // a car that drives away fades out first
             for (int i = 0; i < voices; i++)
             {
                 if (near[i] == null) continue;
                 v.car = near[i]; near[i] = null;
                 v.set = bank.Engine(v.car.Spec ? v.car.Spec.engineSound : "");
-                if (v.set == null) { v.car = null; return; }
-                v.layer = Mathf.Min(1, v.set.rpm.Length - 1);
-                v.engine.clip = v.set.off[v.layer];
+                if (v.set == null || v.set.loops.Length == 0) { v.car = null; v.set = null; return; }
+                v.rpm = v.car.Rpm; v.low.Stop(); v.high.Stop(); v.low.clip = v.high.clip = null;
                 v.horn.clip = bank.Pick(v.car.Spec && v.car.Spec.id == "bus" ? "horn_bus" : v.car.Spec && v.car.Spec.size.x < 1.5f ? "horn_small" : "horn_car");
                 v.fade = 0f;
                 break;
@@ -96,7 +130,7 @@ public class TrafficAudio : MonoBehaviour
     static void Gate(AudioSource s)
     {
         if (!s.clip) return;
-        if (s.volume > 0.004f) { if (!s.isPlaying) s.Play(); }
+        if (s.volume > 0.004f) { if (!s.isPlaying) { s.time = Random.value * s.clip.length * 0.9f; s.Play(); } }
         else if (s.isPlaying) s.Stop();
     }
 }

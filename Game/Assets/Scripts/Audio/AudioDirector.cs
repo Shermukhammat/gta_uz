@@ -20,7 +20,7 @@ public class AudioDirector : MonoBehaviour
     AudioSource flat, city, music;
     CarAudio playerCar;
     TrafficAudio traffic;
-    float duck = 1f;
+    float duck = 1f, nextLook;
 
     void Awake()
     {
@@ -41,6 +41,7 @@ public class AudioDirector : MonoBehaviour
         playerCar.bank = bank;
         traffic = gameObject.AddComponent<TrafficAudio>();
         traffic.bank = bank;
+        if (cabin && !cabin.GetComponent<MixGuard>()) cabin.gameObject.AddComponent<MixGuard>();
     }
 
     void OnEnable()
@@ -115,6 +116,19 @@ public class AudioDirector : MonoBehaviour
         Fade(city, want * duck, dt * 0.6f);
         Fade(music, menu ? Music : 0f, dt * (menu ? 0.5f : 0.8f));
         playerCar.duck = duck;
+        if (Game.Mode == PlayerMode.OnFoot && Game.Focus && Time.unscaledTime >= nextLook) { nextLook = Time.unscaledTime + 0.35f; playerCar.Expect(Beside(Game.Focus.position, 8f)); }
+    }
+
+    /// The nearest car that he could get into soon.
+    static ICar Beside(Vector3 at, float reach)
+    {
+        ICar best = null; float near = reach * reach; var cars = CarRegistry.All;
+        for (int i = 0; i < cars.Count; i++)
+        {
+            if (!CarRegistry.Alive(cars[i])) continue;
+            float d = (cars[i].transform.position - at).sqrMagnitude; if (d < near) { near = d; best = cars[i]; }
+        }
+        return best;
     }
 
     static void Fade(AudioSource s, float target, float step)

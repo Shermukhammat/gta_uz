@@ -13,7 +13,7 @@ public class AutoGearbox : Gearbox
     int from, target = 1;
     bool downshift, sound, direct, light = true, kick;             // kick: the pedal has just been floored
     /// Part of the rev range used with the pedal on the floor. The player's gas button is always on the floor, so his car
-    /// shifts earlier: quiet and relaxed instead of screaming to the limit in every gear.
+    /// shifts a little earlier: the engine is heard working, but does not scream to the limit in every gear.
     public float top = 0.97f;
 
     /// During a shift this is the new gear.

@@ -13,6 +13,8 @@ public class EngineModel
     float[] table;                                 // full-throttle torque
     float idle, redline, inertia, brakeAtRedline, most;
     float startTime, cut, sinceCut = 9f;
+    /// Seconds the starter motor turns the engine, and seconds the engine then needs to run by itself.
+    public const float Crank = 0.62f, Flare = 0.38f;
 
     public float Speed { get; private set; }       // rad/s
     public float Rpm => Speed * ToRpm;
@@ -63,7 +65,7 @@ public class EngineModel
     public void SetOn(bool on, bool instantly)
     {
         if (on == On && !instantly) return;
-        On = on; cut = 0f; startTime = on && !instantly && !Electric ? 0.75f : 0f;
+        On = on; cut = 0f; startTime = on && !instantly && !Electric ? Crank + Flare : 0f;
         if (instantly && !Electric) Speed = on ? idle / ToRpm : 0f;
     }
 
@@ -95,7 +97,7 @@ public class EngineModel
         {
             // starter motor turns it to 250 rpm, then the engine catches and flares a little above idle
             startTime -= h; Load = 0.25f;
-            return startTime > 0.38f ? (250f - rpm) * inertia * 0.95f : FullTorque(rpm) * (rpm < idle * 1.3f ? 0.55f : 0f) - drag;
+            return startTime > Flare ? (250f - rpm) * inertia * 0.95f : FullTorque(rpm) * (rpm < idle * 1.3f ? 0.55f : 0f) - drag;
         }
         if (rpm > redline * 1.01f && cut <= 0f) cut = CutTime;
         bool dead = cut > 0f;

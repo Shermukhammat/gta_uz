@@ -75,16 +75,15 @@ public class CarSpec : ScriptableObject
     public int airbags;                       // 0 = none, 2 = in front of driver and passenger, 6 = also along the side windows (CrashHarm)
 
     [Header("Sound")]
-    public string engineSound = "i4_small";   // Assets/Audio/Engine/<name>_*
-    [Range(0.7f, 1.4f)] public float enginePitch = 1f;
+    public string engineSound = "i4_new";     // Assets/Audio/Engine/<name>.bytes and <name>_loop_*, "ev" = a motor
+    [Range(0.7f, 1.4f)] public float enginePitch = 1f;      // above 1 a smaller engine and a brighter sound
 
-    /// How loud the engine is. Modern cars are well insulated: you hear them only when they pull.
-    public float EngineLoudness => electric ? 0.13f : id switch
+    /// How loud this car is, 1 = as its engine was recorded (old engines and small ones are louder by themselves, a motor is quiet).
+    public float EngineLoudness => id switch
     {
-        "tracker" or "onix" or "malibu2" or "equinox" or "k5" => 0.30f,
-        "nexia3" or "cobalt" or "spark" or "gentra" or "malibu1" => 0.38f,
-        "nexia2" or "lacetti" => 0.44f,
-        "bus" => 0.65f,
-        _ => 0.55f
+        "nexia1" or "vaz2104" or "bus" => 1.10f,
+        "tico" or "matiz" or "damas" or "labo" => 1.05f,
+        "tracker" or "onix" or "malibu2" or "equinox" or "k5" => 0.92f,
+        _ => 1f
     };
 }

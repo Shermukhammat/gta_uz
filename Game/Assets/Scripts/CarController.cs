@@ -307,7 +307,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         bool easy = driver is PlayerDriver;
         gasHeld = easy && !key && input.throttle > 0.3f ? gasHeld + dt : 0f;
         if (gasHeld > GasStarts) Ignition = true;
-        machine.gearbox.top = easy ? 0.70f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
+        machine.gearbox.top = easy ? 0.80f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
         // The player's car stands like a rock. Any other one gives way when it is pushed hard: the parking brake holds the rear
         // wheels, a waiting driver has his foot lightly on the pedal.
         machine.holdFront = easy ? 1.4f : driver == null ? 0.12f : 0.3f; machine.holdRear = easy ? 1.4f : driver == null ? 0.6f : 0.3f;

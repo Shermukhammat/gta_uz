@@ -97,7 +97,7 @@ public class LightThingsTests
     [UnityTest, Timeout(120000)]
     public IEnumerator ASignFallsWhenIBackIntoIt()
     {
-        yield return Make(("sign_ab", new Vector3(0.3f, 0f, -0.06f), Post)); Stand(0.03f, true); yield return Wait(0.4f);
+        yield return Make(("sign_ab", new Vector3(0.3f, 0f, -0.06f), Post)); Stand(0.03f, true); yield return Wait(1.1f);         // the engine has started
         Vector3 from = mine.transform.position; brake = 0.5f; yield return Wait(2.5f);
         Debug.Log($"[LEAN] backed into a sign: fell {city.Hidden(0)}, my car got {from.z - mine.transform.position.z:F1} m back");
         Assert.IsTrue(city.Hidden(0), "it still stands"); Assert.Greater(from.z - mine.transform.position.z, 1f, "metres my car got back");

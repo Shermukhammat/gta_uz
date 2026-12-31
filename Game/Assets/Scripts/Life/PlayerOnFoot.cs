@@ -143,7 +143,7 @@ public class PlayerOnFoot : MonoBehaviour
         Car = car;
         Show(true);
         Sit();
-        TakeWheel(false);
+        TakeWheel();
         Now = State.Driving;
     }
 
@@ -617,7 +617,7 @@ public class PlayerOnFoot : MonoBehaviour
         if (entry.SeatTaken && leaverLook < 0 && (leaver == null || leaver.Clear)) entry.SeatTaken = false;
         entry.Haste = GameInput.Run ? 1.5f : Mathf.Max(1f, entry.Haste);
         bool busy = entry.Step(dt);
-        if (entry.Seated && !driving) TakeWheel(true);
+        if (entry.Seated && !driving) TakeWheel();
         if (busy) return;
         if (!driving) { LeaveSeat(); StartWalking(); return; }
         Sit();
@@ -638,7 +638,7 @@ public class PlayerOnFoot : MonoBehaviour
             if (SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(Car);
             Sfx.Play("door_close", Car.transform.position + Vector3.up, 0.9f);
             Sit();
-            TakeWheel(true);
+            TakeWheel();
             Now = State.Driving;
         });
     }
@@ -658,11 +658,10 @@ public class PlayerOnFoot : MonoBehaviour
         hands.Drive(Car.Rig.steeringWheel, 0.25f);
     }
 
-    void TakeWheel(bool start)
+    void TakeWheel()
     {
         driving = true; CanEnter = false;
         Car.Driver = MakeDriver != null ? MakeDriver() : new SimpleDriver();
-        if (start) Sfx.Play("engine_start", Car.transform.position + Vector3.up, 0.8f);
         Game.Drive(Car);
         if (chaseCamera) chaseCamera.Follow(Car.transform, false);
     }
@@ -710,7 +709,6 @@ public class PlayerOnFoot : MonoBehaviour
     void SwitchOff(ICar old)
     {
         old.Driver = null;
-        Sfx.Play("engine_stop", old.transform.position + Vector3.up, 0.6f);
         if (hands) hands.LetAll(0.12f);
         if (TrafficManager.Instance) TrafficManager.Instance.Adopt(old);
     }

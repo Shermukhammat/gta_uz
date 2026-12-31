@@ -158,7 +158,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.279f; s.tyreWidth = 0.175f; s.grip = 0.86f;
                 s.travel = 0.20f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.28f; s.antiRollFront = 5500; s.antiRollRear = 2000;
                 s.maxSteer = 36; s.brakeForce = 8500; s.brakeFront = 0.72f; s.handbrakeForce = 4600;
-                s.engineSound = "i4_small"; s.enginePitch = 0.98f;
+                s.engineSound = "i4_old"; s.enginePitch = 1.04f;
                 break;
             case "nexia2":
                 s.brand = "DEV"; s.displayName = "Legenda 2"; s.blurb = "1.6 16V, 109 ot kuchi. Toshkent ko‘chalarining qiroli.";
@@ -171,7 +171,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.281f; s.tyreWidth = 0.185f; s.grip = 0.90f;
                 s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.29f; s.damping = 0.30f; s.antiRollFront = 6500; s.antiRollRear = 2500;
                 s.maxSteer = 36; s.brakeForce = 9500; s.brakeFront = 0.72f; s.handbrakeForce = 4900;
-                s.engineSound = "i4_small"; s.enginePitch = 1f;
+                s.engineSound = "i4_16v"; s.enginePitch = 1f;
                 break;
             case "nexia3":
                 s.brand = "TULPOR"; s.displayName = "Legenda 3"; s.blurb = "1.5, 107 ot kuchi. Zamonaviyroq oilaviy sedan.";
@@ -184,7 +184,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.283f; s.tyreWidth = 0.185f; s.grip = 0.90f;
                 s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.30f; s.damping = 0.31f; s.antiRollFront = 7000; s.antiRollRear = 2500;
                 s.maxSteer = 37; s.brakeForce = 10700; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
-                s.engineSound = "i4_small"; s.enginePitch = 1.02f;
+                s.engineSound = "i4_new"; s.enginePitch = 1f;
                 break;
             case "spark":
                 s.brand = "TULPOR"; s.displayName = "Chaqqon"; s.blurb = "1.25, 85 ot kuchi. Kichkina, yengil, shaharga mos.";
@@ -197,7 +197,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.277f; s.tyreWidth = 0.155f; s.grip = 0.87f;
                 s.travel = 0.19f; s.frequencyFront = 1.22f; s.frequencyRear = 1.33f; s.damping = 0.31f; s.antiRollFront = 5500; s.antiRollRear = 2000;
                 s.maxSteer = 38; s.brakeForce = 8900; s.brakeFront = 0.73f; s.handbrakeForce = 4300; s.abs = true;
-                s.engineSound = "i4_light"; s.enginePitch = 1.04f;
+                s.engineSound = "i4_new"; s.enginePitch = 1.12f;
                 break;
             case "cobalt":
                 s.brand = "TULPOR"; s.displayName = "Sardor"; s.blurb = "1.5, 106 ot kuchi. Katta yukxona, yumshoq yurish.";
@@ -210,7 +210,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.307f; s.tyreWidth = 0.190f; s.grip = 0.89f;
                 s.travel = 0.21f; s.frequencyFront = 1.12f; s.frequencyRear = 1.24f; s.damping = 0.29f; s.antiRollFront = 6500; s.antiRollRear = 2000;
                 s.maxSteer = 37; s.brakeForce = 10800; s.brakeFront = 0.72f; s.handbrakeForce = 5300; s.abs = true;
-                s.engineSound = "i4_small"; s.enginePitch = 0.97f;
+                s.engineSound = "i4_new"; s.enginePitch = 0.97f;
                 break;
             case "onix":
                 s.brand = "TULPOR"; s.displayName = "Lochin"; s.blurb = "1.2 turbo, 132 ot kuchi, avtomat. Yengil va o‘ynoqi.";
@@ -223,7 +223,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.303f; s.tyreWidth = 0.190f; s.grip = 0.91f;
                 s.travel = 0.20f; s.frequencyFront = 1.19f; s.frequencyRear = 1.30f; s.damping = 0.31f; s.antiRollFront = 8000; s.antiRollRear = 3500;
                 s.maxSteer = 37; s.brakeForce = 10900; s.brakeFront = 0.72f; s.handbrakeForce = 5200; s.abs = true;
-                s.engineSound = "i3_turbo"; s.enginePitch = 1.04f;
+                s.engineSound = "i3_turbo"; s.enginePitch = 1f;
                 break;
             case "tracker":
                 s.brand = "TULPOR"; s.displayName = "Burgut"; s.blurb = "1.2 turbo, 133 ot kuchi. Baland va tez krossover.";
@@ -236,7 +236,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.326f; s.tyreWidth = 0.215f; s.grip = 0.92f;
                 s.travel = 0.22f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.32f; s.antiRollFront = 8000; s.antiRollRear = 3500;
                 s.maxSteer = 36; s.brakeForce = 12600; s.brakeFront = 0.71f; s.handbrakeForce = 5900; s.abs = true;
-                s.engineSound = "i3_turbo"; s.enginePitch = 1f;
+                s.engineSound = "i3_turbo"; s.enginePitch = 0.95f;
                 break;
             case "tico":
                 s.brand = "DEV"; s.displayName = "Chumoli"; s.blurb = "0.8, 41 ot kuchi. 640 kilo, hamma joyga sig‘adi.";
@@ -249,7 +249,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.253f; s.tyreWidth = 0.135f; s.grip = 0.83f;
                 s.travel = 0.18f; s.frequencyFront = 1.30f; s.frequencyRear = 1.44f; s.damping = 0.27f; s.antiRollFront = 4500; s.antiRollRear = 1500;
                 s.maxSteer = 37; s.brakeForce = 5700; s.brakeFront = 0.73f; s.handbrakeForce = 2900;
-                s.engineSound = "i3_tiny"; s.enginePitch = 1f;
+                s.engineSound = "i3_small"; s.enginePitch = 1.05f;
                 break;
             case "matiz":
                 s.brand = "DEV"; s.displayName = "Kapalak"; s.blurb = "0.8, 52 ot kuchi. Shaharning eng kichik va eng epchil mashinasi.";
@@ -262,7 +262,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.268f; s.tyreWidth = 0.145f; s.grip = 0.84f;
                 s.travel = 0.18f; s.frequencyFront = 1.27f; s.frequencyRear = 1.40f; s.damping = 0.28f; s.antiRollFront = 5200; s.antiRollRear = 1800;
                 s.maxSteer = 38; s.brakeForce = 7200; s.brakeFront = 0.73f; s.handbrakeForce = 3600;
-                s.engineSound = "i3_tiny"; s.enginePitch = 1.05f;
+                s.engineSound = "i3_small"; s.enginePitch = 1f;
                 break;
             case "damas":
                 s.brand = "DEV"; s.displayName = "Karvon"; s.blurb = "0.8, 38 ot kuchi, orqa yuritma. Bozorning ishchi oti."; s.efficiency = 0.92f;
@@ -275,7 +275,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.76f;
                 s.travel = 0.19f; s.frequencyFront = 1.40f; s.frequencyRear = 1.57f; s.damping = 0.29f; s.antiRollFront = 10000; s.antiRollRear = 0;
                 s.maxSteer = 38; s.brakeForce = 6400; s.brakeFront = 0.66f; s.handbrakeForce = 3700;
-                s.engineSound = "i3_tiny"; s.enginePitch = 0.94f;
+                s.engineSound = "i3_small"; s.enginePitch = 0.95f;
                 break;
             case "vaz2104":
                 s.displayName = "To‘rtlik"; s.blurb = "1.5, 71 ot kuchi, orqa yuritma. Eski do‘st.";
@@ -288,7 +288,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.282f; s.tyreWidth = 0.175f; s.grip = 0.84f;
                 s.travel = 0.22f; s.frequencyFront = 1.12f; s.frequencyRear = 1.26f; s.damping = 0.25f; s.antiRollFront = 9500; s.antiRollRear = 0;
                 s.maxSteer = 36; s.brakeForce = 8800; s.brakeFront = 0.67f; s.handbrakeForce = 5200;
-                s.engineSound = "i4_lada"; s.enginePitch = 0.95f;
+                s.engineSound = "i4_old"; s.enginePitch = 0.98f;
                 break;
             case "labo":
                 s.brand = "DEV"; s.displayName = "Mehnatkash"; s.blurb = "0.8, 38 ot kuchi, orqa yuritma. Yukni ko‘p ko‘tarib, kam gapiradi."; s.efficiency = 0.92f;
@@ -301,7 +301,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.270f; s.tyreWidth = 0.155f; s.grip = 0.75f;
                 s.travel = 0.19f; s.frequencyFront = 1.40f; s.frequencyRear = 1.67f; s.damping = 0.29f; s.antiRollFront = 10000; s.antiRollRear = 0;
                 s.maxSteer = 38; s.brakeForce = 5900; s.brakeFront = 0.68f; s.handbrakeForce = 3300;
-                s.engineSound = "i3_tiny"; s.enginePitch = 0.96f;
+                s.engineSound = "i3_small"; s.enginePitch = 0.92f;
                 break;
             case "lacetti":
                 s.brand = "DEV"; s.displayName = "Jayron"; s.blurb = "1.6 16V, 109 ot kuchi. Yengil qadam, keng salon.";
@@ -314,7 +314,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.91f;
                 s.travel = 0.20f; s.frequencyFront = 1.17f; s.frequencyRear = 1.28f; s.damping = 0.30f; s.antiRollFront = 8000; s.antiRollRear = 4500;
                 s.maxSteer = 37; s.brakeForce = 11400; s.brakeFront = 0.70f; s.handbrakeForce = 5600; s.abs = true;
-                s.engineSound = "i4_small"; s.enginePitch = 1.02f;
+                s.engineSound = "i4_16v"; s.enginePitch = 0.95f;
                 break;
             case "gentra":
                 s.brand = "DEV"; s.displayName = "Safar"; s.blurb = "1.5, 107 ot kuchi. Uzoq yo‘lga eng yaxshi hamroh.";
@@ -327,7 +327,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.298f; s.tyreWidth = 0.195f; s.grip = 0.90f;
                 s.travel = 0.20f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.30f; s.antiRollFront = 7500; s.antiRollRear = 4000;
                 s.maxSteer = 37; s.brakeForce = 11600; s.brakeFront = 0.70f; s.handbrakeForce = 5700; s.abs = true;
-                s.engineSound = "i4_small"; s.enginePitch = 0.97f;
+                s.engineSound = "i4_new"; s.enginePitch = 1.02f;
                 break;
             case "malibu1":
                 s.brand = "TULPOR"; s.displayName = "Sulton 1"; s.blurb = "2.4, 167 ot kuchi. Katta, og‘ir va sokin.";
@@ -340,7 +340,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.335f; s.tyreWidth = 0.225f; s.grip = 0.94f;
                 s.travel = 0.20f; s.frequencyFront = 1.06f; s.frequencyRear = 1.17f; s.damping = 0.33f; s.antiRollFront = 11500; s.antiRollRear = 6500;
                 s.maxSteer = 36; s.brakeForce = 15600; s.brakeFront = 0.69f; s.handbrakeForce = 7200; s.abs = true;
-                s.engineSound = "i4_big"; s.enginePitch = 1.0f;
+                s.engineSound = "i4_big"; s.enginePitch = 1f;
                 break;
             case "malibu2":
                 s.brand = "TULPOR"; s.displayName = "Sulton 2"; s.blurb = "2.0 turbo, 253 ot kuchi. Ko‘chaning sultoni.";
@@ -353,7 +353,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.339f; s.tyreWidth = 0.245f; s.grip = 0.98f;
                 s.travel = 0.19f; s.frequencyFront = 1.15f; s.frequencyRear = 1.26f; s.damping = 0.35f; s.antiRollFront = 13000; s.antiRollRear = 7000;
                 s.maxSteer = 36; s.brakeForce = 16800; s.brakeFront = 0.68f; s.handbrakeForce = 7400; s.abs = true;
-                s.engineSound = "i4_turbo"; s.enginePitch = 1.0f;
+                s.engineSound = "i4_big"; s.enginePitch = 1.06f;
                 break;
             case "k5":
                 s.brand = "KIYIK"; s.displayName = "Shahzoda"; s.blurb = "2.0, 150 ot kuchi, avtomat. Biznes sedan: keng, sokin, chiroyli.";
@@ -366,7 +366,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.327f; s.tyreWidth = 0.225f; s.grip = 0.95f;
                 s.travel = 0.19f; s.frequencyFront = 1.13f; s.frequencyRear = 1.24f; s.damping = 0.34f; s.antiRollFront = 12000; s.antiRollRear = 6500;
                 s.maxSteer = 36; s.brakeForce = 15700; s.brakeFront = 0.69f; s.handbrakeForce = 6900; s.abs = true;
-                s.engineSound = "i4_big"; s.enginePitch = 1.04f;
+                s.engineSound = "i4_big"; s.enginePitch = 0.98f;
                 break;
             case "tesla":
                 s.brand = "TOK"; s.displayName = "Chaqmoq"; s.blurb = "Elektromotor, 283 ot kuchi. Tovushsiz uchadi, gaz qo‘yib yuborilsa o‘zi sekinlaydi.";
@@ -478,7 +478,7 @@ public static class CarSpecLibrary
                 s.wheelRadius = 0.355f; s.tyreWidth = 0.225f; s.grip = 0.93f;
                 s.travel = 0.23f; s.frequencyFront = 1.10f; s.frequencyRear = 1.22f; s.damping = 0.33f; s.antiRollFront = 13500; s.antiRollRear = 7000;
                 s.maxSteer = 35; s.brakeForce = 16200; s.brakeFront = 0.68f; s.handbrakeForce = 7300; s.abs = true;
-                s.engineSound = "i4_turbo"; s.enginePitch = 1.10f;
+                s.engineSound = "i4_big"; s.enginePitch = 1.03f;
                 break;
             case "bus":
                 s.displayName = "Avtobus"; s.blurb = "12 metr, 300 ot kuchi, 13 tonna. Shoshilmaydi.";

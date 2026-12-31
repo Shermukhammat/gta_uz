@@ -32,7 +32,13 @@ Tana, kiyim va soch asosi: MakeHuman va uning hamjamiyati (CC0).
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 
 <b>Ovoz va musiqa</b>
-Hammasi shu o‘yin uchun yaratilgan.
+Musiqa va ko‘pchilik tovushlar shu o‘yin uchun yaratilgan.
+Dvigatel tovushlari haqiqiy mashinalarning ovoz yozuvlaridan tayyorlangan (o‘zgartirilgan):
+YleArkisto: “Henkilöauto, kaasutus, Lada 1500 Combi” (254221), CC BY 4.0
+han1: “Car acceleration” (19024), CC BY 3.0
+Soundholder: “Renault Kangoo 1.6 16v onboard” (425656), CC BY 3.0
+Chippy569 (162499–162528), sv650nut (488956), marksayer (535944), ladako (555319), rodrigocswm (584878), Therancher01 (610771), chlund (500193), rabbydaw (504866): CC0
+Havola: freesound.org/s/ va qavs ichidagi raqam. Litsenziyalar: creativecommons.org/licenses/by/4.0 va creativecommons.org/licenses/by/3.0
 
 <b>Shriftlar</b>
 Barlow Condensed, Red Hat Display, Poppins, Anton, Montserrat, Roboto, Lora (SIL Open Font License)

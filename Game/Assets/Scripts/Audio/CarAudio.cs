@@ -1,22 +1,22 @@
 using UnityEngine;
 
-/// The full sound of the car the player drives: engine loops at several revs, with and without throttle,
-/// cross-faded by RPM and load, plus tyres, road, wind, horn, blinker, starter, kerbs and impacts.
+/// The full sound of the car the player drives: its engine, played from recorded turns (EngineVoice) or calculated for an
+/// electric car (ElectricVoice), plus tyres, road, wind, horn, blinker, kerbs and impacts.
 public class CarAudio : MonoBehaviour
 {
     public SoundBank bank;
-    [Range(0f, 1f)] public float engineVolume = 0.85f;
+    [Range(0f, 1.5f)] public float engineVolume = 1f;
     [Range(0f, 1f)] public float tyreVolume = 0.7f;
     [Range(0f, 1f)] public float roadVolume = 0.5f;
     [HideInInspector] public float duck = 1f;
     [HideInInspector] public bool inside;                  // first person view: less wind and tyre, closer engine
 
     ICar car;
-    SoundBank.EngineSet set;
-    AudioSource[] on, off;
+    EngineSpeaker speaker; readonly EngineShelf shelf = new EngineShelf();
+    SoundBank.EngineSet engine; bool motor, change; float trim = 1f;       // the engine this car needs; change: another one is still heard
     AudioSource oneShot, skid, skidLoose, roll, rollLoose, wind, horn, scrape;
-    float loudness = 0.5f, load, rpm, engineFade, wheelHit, scrapeAmount;
-    bool wasOn, blinkPhase;
+    float loudness = 1f, wheelHit, scrapeAmount;
+    bool blinkPhase;
     readonly float[] lastCompression = new float[8];
     string rollId = "roll_asphalt", looseId = "roll_loose", slideId = "skid_loose";    // what the loops play now
     float clod;                                            // s until the next soft knock on open ground
@@ -27,6 +27,7 @@ public class CarAudio : MonoBehaviour
         skid = Src("Skid", "skid_asphalt", true); skidLoose = Src("SkidLoose", "skid_loose", true);
         roll = Src("Roll", "roll_asphalt", true); rollLoose = Src("RollLoose", "roll_loose", true);
         wind = Src("Wind", "wind", true); horn = Src("Horn", "horn_car", true); scrape = Src("Scrape", "scrape", true);
+        speaker = Src("Engine", null, true).gameObject.AddComponent<EngineSpeaker>();
     }
 
     AudioSource Src(string name, string id, bool loop)
@@ -43,7 +44,7 @@ public class CarAudio : MonoBehaviour
     {
         if (CarRegistry.Alive(car)) car.Impact -= OnImpact;
         car = next;
-        if (car == null) { wasOn = false; return; }        // loops fade out in Update
+        if (car == null) return;                           // the engine is switched off in Update, the loops fade out
         car.Impact += OnImpact;
         transform.position = car.transform.position;
         if (bank && skid.clip == null)
@@ -52,27 +53,30 @@ public class CarAudio : MonoBehaviour
             rollLoose.clip = bank.Pick("roll_loose"); wind.clip = bank.Pick("wind"); scrape.clip = bank.Pick("scrape");
         }
         var spec = car.Spec;
-        loudness = spec ? spec.EngineLoudness : 0.5f;
+        Need(spec); loudness = spec ? spec.EngineLoudness : 1f; trim = spec ? spec.enginePitch : 1f;
         string hornId = spec && spec.id == "bus" ? "horn_bus" : spec && spec.size.x < 1.5f ? "horn_small" : "horn_car";
         horn.clip = bank ? bank.Pick(hornId) : null;
-        BuildEngine(bank ? bank.Engine(spec ? spec.engineSound : "") : null);
-        rpm = car.Rpm; load = 0f; wasOn = car.EngineOn; engineFade = wasOn ? 1f : 0f;
         for (int i = 0; i < lastCompression.Length; i++) lastCompression[i] = -1f;
     }
 
-    void BuildEngine(SoundBank.EngineSet s)
+    /// The player comes near this car: its engine is read now, so that it is ready when the door closes.
+    public void Expect(ICar next)
     {
-        if (set == s) return;
-        if (on != null) for (int i = 0; i < on.Length; i++) { Destroy(on[i].gameObject); Destroy(off[i].gameObject); }
-        set = s; on = off = null;
-        if (s == null) return;
-        on = new AudioSource[s.rpm.Length]; off = new AudioSource[s.rpm.Length];
-        for (int i = 0; i < s.rpm.Length; i++)
-        {
-            on[i] = Src("On" + s.rpm[i], null, true); on[i].clip = s.on[i]; on[i].priority = 20;
-            off[i] = Src("Off" + s.rpm[i], null, true); off[i].clip = s.off[i]; off[i].priority = 20;
-        }
+        if (car != null || !CarRegistry.Alive(next) || !next.Spec || !bank) return;
+        var e = bank.Engine(next.Spec.engineSound);
+        if (e != null && e.turns) Read(e);
     }
+
+    // The engine of the next car. Is it another one, the old one fades out first.
+    void Need(CarSpec spec)
+    {
+        var e = bank ? bank.Engine(spec ? spec.engineSound : "") : null; bool ev = e != null && !e.turns;
+        if (e == engine && ev == motor && !change) return;
+        engine = e; motor = ev; change = true;
+    }
+
+    void Read(SoundBank.EngineSet e) { if (!shelf.Has(e.id)) shelf.Want(e.id, (int)e.turns.dataSize, room => Unity.Collections.NativeArray<byte>.Copy(e.turns.GetData<byte>(), room, (int)e.turns.dataSize), Heard); }
+    bool Heard(EngineVoice.Bank b) => b == speaker.player.voice.Current || speaker.Playing && b == speaker.player.voice.Heard;
 
     void Update()
     {
@@ -90,35 +94,23 @@ public class CarAudio : MonoBehaviour
 
     void Engine(bool active, float dt)
     {
-        if (set == null) return;
+        var p = speaker.player;
+        if (change && engine != null)
+        {
+            p.Hush(dt); speaker.Gate(false, dt);
+            if (!motor) { Read(engine); string fault = shelf.Fault(); if (fault != null) Debug.LogError("[Audio] engine " + fault); }
+            var next = motor ? null : shelf.Get(engine.id);
+            if (!p.Silent || !motor && next == null) return;                   // not ready yet
+            if (!motor) p.voice.Use(next);
+            p.Electric = motor; change = false;
+            p.voice.Size = p.motor.Size = 1f / Mathf.Clamp(trim, 0.5f, 2f);
+            p.Jump(active && car.EngineOn && (motor || car.Rpm > 500f), active ? car.Rpm : 0f, inside);
+        }
+        if (engine == null) return;
         bool run = active && car.EngineOn;
-        if (run != wasOn && active)
-        {
-            var clip = run ? set.start : set.stop;
-            if (clip) oneShot.PlayOneShot(clip, engineVolume * loudness);
-            wasOn = run;
-        }
-        // The starter clip already contains the first second of idling.
-        engineFade = Mathf.MoveTowards(engineFade, run ? 1f : 0f, dt * (run ? 0.8f : 4f));
-        bool electric = active && car.Spec && car.Spec.electric;
-        float targetRpm = active ? Mathf.Max(car.Rpm, set.rpm[0] * (electric ? 0.4f : 0.7f)) : set.rpm[0];
-        rpm = Mathf.Lerp(rpm, targetRpm, 1f - Mathf.Exp(-22f * dt));
-        load = Mathf.Lerp(load, active ? car.Load : 0f, 1f - Mathf.Exp(-14f * dt));
-        float pitchTrim = active && car.Spec ? car.Spec.enginePitch : 1f;
-        float r = rpm * pitchTrim, top = set.rpm[set.rpm.Length - 1];
-        float gain = engineFade * engineVolume * loudness * duck * (0.42f + 0.33f * load + 0.30f * Mathf.Clamp01(rpm / top));
-        if (electric) gain *= Mathf.Clamp01(car.Rpm / 900f);                    // standing still there is nothing to hear
-        float wOn = Mathf.Sqrt(load), wOff = Mathf.Sqrt(1f - load);
-        for (int i = 0; i < set.rpm.Length; i++)
-        {
-            float c = set.rpm[i], w;
-            if (r <= c) w = i == 0 ? 1f : Mathf.Clamp01((r - set.rpm[i - 1]) / (c - set.rpm[i - 1]));
-            else w = i == set.rpm.Length - 1 ? 1f : Mathf.Clamp01((set.rpm[i + 1] - r) / (set.rpm[i + 1] - c));
-            w = Mathf.Sqrt(w) * gain;
-            float p = Mathf.Clamp(r / c, 0.4f, 2.2f);
-            Direct(on[i], w * wOn, p);
-            Direct(off[i], w * wOff, p);
-        }
+        p.voice.Size = p.motor.Size = 1f / Mathf.Clamp(trim, 0.5f, 2f);
+        p.Step(run, active ? car.Rpm : 0f, active ? car.Load : 0f, active ? car.SpeedKmh : 0f, engineVolume * loudness * duck, inside, dt);
+        speaker.Gate(run, dt);
     }
 
     void Tyres(bool active, float dt)
@@ -211,9 +203,7 @@ public class CarAudio : MonoBehaviour
         Gate(s);
     }
 
-    static void Direct(AudioSource s, float volume, float pitch) { s.volume = volume; s.pitch = pitch; Gate(s); }
-
-    /// Silent loops are paused, so only two to four engine loops cost anything.
+    /// Silent loops are stopped and cost nothing.
     static void Gate(AudioSource s)
     {
         if (!s.clip) return;

@@ -85,7 +85,7 @@ public class GearboxTests
         }
         float auto = Sprint(false); heard.Clear(); float own = Sprint(true);
         Debug.Log($"[GEARS] {id,-8} 0-{to:F0}: automatic {F(auto)} s, manual {F(own)} s, shifted{log}");
-        // The player's automatic shifts early to stay quiet (AutoGearbox.top), so full revs by hand may be up to a quarter faster.
+        // The player's automatic shifts a little early (AutoGearbox.top), so full revs by hand may be up to a quarter faster.
         Assert.That(own, Is.InRange(auto * 0.75f, auto * 1.08f), "sprint, s"); Assert.AreEqual(0, Heard("gear_grind"));
     }
 

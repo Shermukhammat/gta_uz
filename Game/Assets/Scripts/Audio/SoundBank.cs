@@ -7,13 +7,14 @@ public class SoundBank : ScriptableObject
 {
     [Serializable] public class Entry { public string id; public AudioClip[] clips; }
 
+    /// One kind of engine. An electric motor has only loops: the player's car calculates its sound (ElectricVoice).
     [Serializable]
     public class EngineSet
     {
         public string id;
+        public TextAsset turns;          // the whole engine for the player's car (EngineFile)
         public float[] rpm;              // rising
-        public AudioClip[] on, off;      // full throttle and closed throttle, same order as rpm
-        public AudioClip start, stop;
+        public AudioClip[] loops;        // for the cars around him, same order as rpm
     }
 
     public Entry[] sounds = Array.Empty<Entry>();
