@@ -1,0 +1,38 @@
+name: Keep only the newest app
+
+# The owner wants one app on GitHub, not all of them. Tools/ci/newest.txt holds the number of the build whose app was
+# checked and given out. When that file changes, the drafts that unity.yml made before that build are removed.
+# Nothing else is touched: no published release, no draft of a person, no other tag. A build without an app never counts as newest.
+on:
+  push:
+    branches: [open-world]
+    paths: [Tools/ci/newest.txt]
+
+permissions:
+  contents: write
+
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: Tools/ci
+
+      - name: Remove the older drafts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          newest=$(grep -v '^#' Tools/ci/newest.txt | head -1 | tr -cd '0-9')
+          [ -n "$newest" ] || { echo "newest.txt names no build"; exit 1; }
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft and .author.login == "github-actions[bot]") | [.id, .tag_name, ([.assets[] | select(.state == "uploaded") | .name] | join(","))] | @tsv' > drafts.tsv
+          awk -F'\t' -v t="build-$newest" '$2 == t && $3 ~ /(^|,)UZDrive\.apk(,|$)/ { ok = 1 } END { exit !ok }' drafts.tsv || { echo "build-$newest holds no app: nothing is removed"; exit 1; }
+          while IFS=$'\t' read -r id tag files; do
+            n=$(sed -nE 's/^build-([0-9]+)(-tests)?$/\1/p' <<< "$tag")
+            if [ -z "$n" ] || [ "$n" -ge "$newest" ]; then continue; fi
+            echo "removing the draft $tag ($files)"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+          done < drafts.tsv
