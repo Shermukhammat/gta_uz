@@ -102,7 +102,7 @@ public class Chargers : MonoBehaviour
     void End(Charge k, string why)
     {
         Pay(k); k.pour.Stop(); all.Remove(k);
-        Sfx.Play("plug", k.car.transform.position);
+        Sfx.Play("unplug", k.car.transform.position);
         if (Game.Mode != PlayerMode.Menu) Toast.Say($"{why}: {Percent(k.car)}%");
     }
 }

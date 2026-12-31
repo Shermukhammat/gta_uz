@@ -15,14 +15,12 @@ public class ChargerShape
     static Rect Plain(int i) => Part(800, i * 110 + 40, 20, 20);
     static readonly Rect White = Plain(0), Dark = Plain(1), Light = Plain(2), Iron = Plain(3), Grey = Plain(4);
 
-    public const float PlugHeight = 0.76f, PlugOut = 0.20f;                      // where the cable leaves a post: height, and in front of its middle
-
     Vector3 at; Quaternion look = Quaternion.identity;
 
     public void Post(Vector3 foot, Quaternion q)
     {
         at = foot; look = q;
-        const float W = 0.28f, D = 0.17f, C = 0.045f, Lo = 0.10f, Hi = 1.85f;     // half sizes, cut corners, height of the body
+        const float W = 0.28f, D = 0.17f, C = 0.045f, Lo = 0.10f, Hi = 1.85f, Plug = Stations.PlugHeight;     // half sizes, cut corners, height of the body
         Box(-0.31f, -0.12f, -0.22f, 0.31f, Lo, 0.22f, Dark);
         // body: eight sides, the picture goes round the front corners
         var p = new[] { new Vector2(-W, D - C), new Vector2(-W + C, D), new Vector2(W - C, D), new Vector2(W, D - C), new Vector2(W, C - D), new Vector2(W - C, -D), new Vector2(C - W, -D), new Vector2(-W, C - D) };
@@ -38,13 +36,13 @@ public class ChargerShape
         }
         Box(-0.285f, Hi, -0.175f, 0.285f, Hi + 0.025f, 0.175f, Light);
         Box(-0.30f, Hi + 0.025f, -0.20f, 0.30f, Hi + 0.075f, 0.20f, Dark);
-        Box(-0.055f, PlugHeight - 0.09f, D, 0.055f, PlugHeight + 0.09f, D + 0.07f, Iron);        // the plug in its holder
+        Box(-0.055f, Plug - 0.09f, D, 0.055f, Plug + 0.09f, D + 0.07f, Iron);                    // the plug in its holder
         // its cable: from the holder down and up again to the corner
         var line = new List<Vector3>();
         for (int i = 0; i <= 14; i++)
         {
             float t = i / 14f, k = 1f - t;
-            line.Add(k * k * k * new Vector3(0f, PlugHeight - 0.08f, D + 0.05f) + 3f * k * k * t * new Vector3(0f, 0.02f, D + 0.16f) + 3f * k * t * t * new Vector3(0.42f, 0.05f, D + 0.06f) + t * t * t * new Vector3(W + 0.01f, 1.42f, 0.05f));
+            line.Add(k * k * k * new Vector3(0f, Plug - 0.08f, D + 0.05f) + 3f * k * k * t * new Vector3(0f, 0.02f, D + 0.16f) + 3f * k * t * t * new Vector3(0.42f, 0.05f, D + 0.06f) + t * t * t * new Vector3(W + 0.01f, 1.42f, 0.05f));
         }
         Tube(line, 0.016f, Iron);
     }

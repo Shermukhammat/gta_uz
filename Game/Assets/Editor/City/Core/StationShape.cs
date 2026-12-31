@@ -42,8 +42,8 @@ public class StationShape
     {
         for (float b = HalfZ + 0.6f; b < 26f; b += 0.1f)
         {
-            float h = G(a, b) - 0.08f;
-            if (h > G(a, b + 0.2f) && h > G(a, b + 0.9f) && h > G(a, b + 1.9f)) return b + 0.1f;
+            float h = G(a, b) - 0.08f, k = 0.2f; while (k < 2.3f && h > G(a, b + k)) k += 0.2f;
+            if (k >= 2.3f) return b + 0.1f;
         }
         return HalfZ + 5f;
     }

@@ -58,5 +58,11 @@ Game/Assets/Audio/Sfx/ears.wav -filter -diff -merge -text
 Game/Assets/Audio/Engine/*.wav -filter -diff -merge -text
 Game/Assets/Audio/Engine/*.bytes -filter -diff -merge -text
 Game/Assets/Audio/Sfx/engine_start_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/pump.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/pump_click.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/pump_end.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/plug.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/unplug.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/wrench.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/end_*.wav -filter -diff -merge -text
 Game/Assets/UI/End/*.png -filter -diff -merge -text

@@ -33,9 +33,9 @@ public partial class Menus
     Tab tabMine, tabShop;
     GameObject statBox, stateBox;
     readonly RectTransform[] stat = new RectTransform[4];
-    readonly RectTransform[] state = new RectTransform[2];
-    readonly Text[] percent = new Text[2];
-    Text carName, carBrand, carBlurb, carBags, carPrice, carMoney, carFaults;
+    readonly RectTransform[] state = new RectTransform[3];
+    readonly Text[] percent = new Text[3];
+    Text carName, carBrand, carBlurb, carBags, carPrice, carMoney, carFaults, carFuel;
     RectTransform paintRow;
     TapButton pick, sell, mend, before, after;
 
@@ -66,10 +66,11 @@ public partial class Menus
         for (int i = 0; i < 4; i++) stat[i] = Meter(statBox.transform, names[i], 262 - i * 52, 290, out _);
         Side(statBox.transform, "Airbag", 54);
         carBags = Ui.Label(Ui.Box(statBox.transform, "Airbags", Ui.Bottom, new Vector2(110, 54), new Vector2(290, 40), new Vector2(0, 0.5f)), "", 32, Color.white, TextAnchor.MiddleLeft, Ui.Skin.text);
-        state[0] = Meter(stateBox.transform, "Holati", 286, 200, out percent[0]); state[1] = Meter(stateBox.transform, "Dvigatel", 236, 200, out percent[1]);
-        carFaults = Ui.Label(Ui.Box(stateBox.transform, "Faults", Ui.Bottom, new Vector2(155, 164), new Vector2(490, 84)), "", 30, Color.white, TextAnchor.MiddleLeft, Ui.Skin.text);
+        state[0] = Meter(stateBox.transform, "Holati", 310, 200, out percent[0]); state[1] = Meter(stateBox.transform, "Dvigatel", 262, 200, out percent[1]);
+        state[2] = Meter(stateBox.transform, null, 214, 200, out percent[2]); carFuel = Side(stateBox.transform, "Yoqilg‘i", 214);
+        carFaults = Ui.Label(Ui.Box(stateBox.transform, "Faults", Ui.Bottom, new Vector2(155, 152), new Vector2(490, 84)), "", 30, Color.white, TextAnchor.MiddleLeft, Ui.Skin.text);
         carFaults.horizontalOverflow = HorizontalWrapMode.Wrap; carFaults.lineSpacing = 0.95f;
-        mend = Ui.Slant(stateBox.transform, "TA’MIRLASH", Ui.Bottom, new Vector2(155, 68), new Vector2(500, 92), MendCar, false, "poi_service", 40);
+        mend = Ui.Slant(stateBox.transform, "TA’MIRLASH", Ui.Bottom, new Vector2(155, 62), new Vector2(500, 88), MendCar, false, "poi_service", 40);
 
         // right: price and buttons
         carPrice = Ui.Label(Ui.Box(t, "Price", Ui.BottomRight, new Vector2(-94, 378), new Vector2(700, 60), new Vector2(1, 0.5f)), "", 54, Ui.Warm, TextAnchor.MiddleRight, Ui.Skin.title);
@@ -91,12 +92,12 @@ public partial class Menus
         return tab;
     }
 
-    static void Side(Transform t, string name, float y) =>
+    static Text Side(Transform t, string name, float y) =>
         Ui.Label(Ui.Box(t, name, Ui.Bottom, new Vector2(90, y), new Vector2(180, 40), new Vector2(1, 0.5f)), name, 32, Ui.Dim, TextAnchor.MiddleRight, Ui.Skin.text);
 
     static RectTransform Meter(Transform t, string name, float y, float width, out Text value)
     {
-        Side(t, name, y);
+        if (name != null) Side(t, name, y);
         var bar = Ui.Box(t, "Bar", Ui.Bottom, new Vector2(110, y - 1), new Vector2(width, 14), new Vector2(0, 0.5f));
         Ui.Pic(bar, "white", new Color(1, 1, 1, 0.15f));
         var fill = Ui.Box(bar, "Fill", Ui.Left, Vector2.zero, new Vector2(width, 14), new Vector2(0, 0.5f));
@@ -213,6 +214,10 @@ public partial class Menus
             state[i].GetComponent<Image>().color = k < 0.35f ? Ui.Red : Ui.Accent;
             percent[i].text = Mathf.RoundToInt(k * 100f) + "%";
         }
+        var f = FuelWatch.Shown(s, mine.fuel); float full = Mathf.Clamp01(Fuels.Share(s, mine.fuel, f));
+        carFuel.text = f == Fuel.Power ? "Quvvat" : f == Fuel.Petrol ? "Yoqilg‘i" : Fuels.Name(s, f);
+        state[2].localScale = new Vector3(Mathf.Max(0.02f, full), 1, 1); state[2].GetComponent<Image>().color = full < 0.15f ? Ui.Red : Ui.Accent;
+        percent[2].text = FuelWatch.Amount(s, mine.fuel, f) + (f == Fuel.Power ? "%" : " " + FuelWatch.Unit(f));
         long bill = MyCars.Bill(mine);
         string faults = CarWorth.Faults(h, CarWorth.PartsOf(s));
         carFaults.text = bill == 0 ? "Hammasi joyida" : faults == "" ? "Mayda shikastlar bor" : "Almashtirish kerak: " + faults;

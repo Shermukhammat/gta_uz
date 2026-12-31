@@ -47,6 +47,7 @@ public static class Stations
     const float LaneZ = 3.6f, Yard = 0.02f;
     public const float PumpX = 6.8f, PumpZ = LaneZ, PumpApart = 1.5f;             // two islands with two pumps each
     public const float PostX = 0.62f, PostZ = 2.95f;                              // the charging post, seen from the middle of its parking place
+    public const float PlugHeight = 0.76f, PlugOut = 0.20f;                       // where its cable leaves it: above the ground, and in front of its middle
     public const int Plugged = 3;                       // cars that can charge side by side
 
     public static List<Bay> Bays(Station s, RoadNetwork roads)

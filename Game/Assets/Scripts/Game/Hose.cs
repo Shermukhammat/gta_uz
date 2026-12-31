@@ -17,17 +17,17 @@ public class Hose : MonoBehaviour
         Vector3 cap = Cap(c, s.at + q * new Vector3(island, 0f, Stations.PumpZ), -0.30f, 0.86f, out var outCap);
         float z = (Quaternion.Inverse(q) * (cap - s.at)).z;
         z = Mathf.Abs(z - Stations.PumpZ + Stations.PumpApart) < Mathf.Abs(z - Stations.PumpZ - Stations.PumpApart) ? Stations.PumpZ - Stations.PumpApart : Stations.PumpZ + Stations.PumpApart;
-        return Make(s.at + q * new Vector3(island + face * 0.33f, 1.30f, z), q * new Vector3(face, 0f, 0f), cap, outCap, 0.016f);
+        return Make(s.at + q * new Vector3(island + face * 0.33f, 1.30f, z), q * new Vector3(face, 0f, 0f), cap, outCap, 0.016f, s.at.y);
     }
 
     /// From the post in front of the place to the socket in the wing.
     public static Hose Plug(Stations.Bay b, ICar c)
     {
         var q = Quaternion.Euler(0f, b.yaw, 0f);
-        Vector3 post = b.pos + q * new Vector3(Stations.PostX, 0.95f, Stations.PostZ - 0.10f);
+        Vector3 post = b.pos + q * new Vector3(Stations.PostX, Stations.PlugHeight, Stations.PostZ - Stations.PlugOut);
         bool nose = Vector3.Dot(post - c.transform.position, c.transform.forward) > 0f;
         Vector3 cap = Cap(c, post, nose ? 0.27f : -0.30f, 0.80f, out var outCap);
-        return Make(post, q * Vector3.back, cap, outCap, 0.014f);
+        return Make(post, q * Vector3.back, cap, outCap, 0.014f, b.pos.y);
     }
 
     /// In the side of the car that looks at p. along: part of its length, + = in front.
@@ -38,12 +38,12 @@ public class Hose : MonoBehaviour
         return t.TransformPoint(new Vector3(side * size.x * 0.455f, Mathf.Min(height, size.y * 0.56f), along * size.z));
     }
 
-    static Hose Make(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, float radius)
+    static Hose Make(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, float radius, float ground)
     {
         if (!Rubber) return null;
         float far = Vector3.Distance(a, b), bow = 0.35f + far * 0.25f;
         Vector3 a1 = a + outA * bow * 0.7f + Vector3.down * bow, b1 = b + outB * bow * 0.7f + Vector3.down * bow * 0.8f;
-        float floor = Mathf.Min(a.y - 1.2f, b.y - 0.75f) + radius;
+        float floor = ground + radius + 0.005f;                    // what hangs too low lies on the ground
         var line = new Vector3[Along + 1];
         for (int i = 0; i <= Along; i++)
         {

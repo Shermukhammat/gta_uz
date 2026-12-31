@@ -201,13 +201,26 @@ public class PlayCapture : MonoBehaviour
                     if (dp == null) { Debug.LogError("[PLAY] no " + s); break; }
                     PlayerOnFoot.Instance.BeginOnFoot(ShopDoors.Place(dp), dp.yaw + 180f); Debug.Log($"[PLAY] door {dp.name} {dp.pos}"); break;
                 case "door": FindAnyObjectByType<Hud>().DoorPressed?.Invoke(); Debug.Log($"[PLAY] door pressed: health {Health.Now:F0}, stars {Wanted.Stars}, money {Wallet.Money}, guns {Arsenal.Any}, held {Arsenal.Held}"); break;
-                case string s when s.StartsWith("bay_"):    // his car on the place in front of the nearest repair shop or car park (Repair, CarPark)
+                case string s when s.StartsWith("bay_") && s != "bay_Fuel" && s != "bay_Charge":    // his car on the place in front of the nearest repair shop or car park (Repair, CarPark)
                     RoadNetwork.Poi bp2 = null; float bd = 1e9f;
                     foreach (var q in Game.Roads.pois) if (q.type.ToString() == s.Substring(4) && (q.pos - Game.Focus.position).sqrMagnitude < bd) { bd = (q.pos - Game.Focus.position).sqrMagnitude; bp2 = q; }
                     int bay = bp2 == null ? -1 : bp2.type == PoiType.Repair ? RepairShop.Bay(Game.Roads, bp2) : -1;
                     if (bp2 == null || Game.PlayerCar == null) { Debug.LogError("[PLAY] no " + s); break; }
                     if (bay >= 0) Game.PlayerCar.Teleport(Game.Roads.parking[bay].pos + Vector3.up * 0.2f, Quaternion.Euler(0f, Game.Roads.parking[bay].yaw, 0f)); else Game.PlayerCar.Teleport(bp2.pos + Vector3.up * 0.2f, Quaternion.Euler(0f, bp2.yaw + 90f, 0f));
                     Debug.Log($"[PLAY] bay of {bp2.name} {bp2.pos}: place {bay}"); break;
+                case "bay_Fuel": case "bay_Charge":          // his car at a free pump or plug of the nearest station
+                    Stations.Station st = null; float sd = 1e9f; bool plug = now.press == "bay_Charge";
+                    foreach (var q in Stations.All) if (q.charges == plug && (q.at - Game.Focus.position).sqrMagnitude < sd) { sd = (q.at - Game.Focus.position).sqrMagnitude; st = q; }
+                    var free = Stations.Free(st, Game.Roads, Game.PlayerCar, Game.Focus.position);
+                    if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(free.pos, 2.6f, true);
+                    Game.PlayerCar.Teleport(free.pos + Vector3.up * 0.05f, Quaternion.Euler(0f, free.yaw, 0f)); Debug.Log($"[PLAY] {st.Title} {free.pos}"); break;
+                case "fuellow": case "fuelout":              // almost nothing or nothing left in all his stores
+                    var tank = CarFuel.Of(Game.PlayerCar); var cs2 = Game.PlayerCar.Spec; float rest2 = now.press == "fuelout" ? 0f : 0.12f;
+                    for (var fk = Fuel.Petrol; fk <= Fuel.Methane; fk++) { Fuels.Fill(cs2, tank.sheet, fk, 1e9f); Fuels.Spill(cs2, tank.sheet, fk, 1f - rest2); }
+                    tank.Look(); break;
+                case "pour": FindAnyObjectByType<PumpPage>().SendMessage("Press"); break;      // the main button of the page at the pump
+                case "mendhere": Menu.SendMessage("MendHere"); break;
+                case "methane": Menu.SendMessage("FitGas", Fuel.Methane); break;
                 case "dent": CarDamage.Of(Game.PlayerCar)?.Damage(30f); break;
                 case "confiscate": Arsenal.Confiscate(); break;
                 case "caught": Arrest.Set(1f); break;

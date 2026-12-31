@@ -49,6 +49,43 @@ public class CityPlacesTests
         }
     }
 
+    /// The map shows the stations of the table Stations and no others.
+    [Test]
+    public void EveryStationIsOnTheMap()
+    {
+        var roads = City(); var marked = roads.pois.Where(p => p.type == PoiType.Fuel || p.type == PoiType.Charge).ToArray();
+        Assert.AreEqual(Stations.All.Length, marked.Length);
+        foreach (var s in Stations.All)
+        {
+            var p = marked.Single(x => x.type == (s.charges ? PoiType.Charge : PoiType.Fuel) && Vector3.Distance(x.pos, s.at) < 12f);
+            StringAssert.Contains(s.name, p.name);
+        }
+    }
+
+    [Test]
+    public void EveryChargingPlaceHasThreePlacesSideBySide()
+    {
+        var roads = City();
+        var taken = new HashSet<int>(roads.pois.Where(p => p.type == PoiType.Repair).Select(p => RepairShop.Bay(roads, p)));
+        foreach (var l in Garages.All) if (l.price > 0) foreach (int i in Garages.Row(roads, l)) taken.Add(i);
+        foreach (var s in Stations.All.Where(x => x.charges))
+        {
+            var row = Stations.Bays(s, roads); Assert.AreEqual(Stations.Plugged, row.Count, s.Title);
+            foreach (var b in row)
+            {
+                Assert.IsTrue(taken.Add(b.spot), $"{s.Title}: a place belongs to two"); Assert.Less(Vector3.Distance(b.pos, s.at), 4f, s.Title);
+                // The post stands at the nose of the car, not on a lane.
+                Vector3 post = b.pos + Quaternion.Euler(0f, b.yaw, 0f) * new Vector3(Stations.PostX, 0f, Stations.PostZ);
+                foreach (var lane in roads.lanes) for (int i = 1; i < lane.points.Length; i++)
+                {
+                    Vector3 a = lane.points[i - 1], d = lane.points[i] - a; if ((a - post).sqrMagnitude > 1600f) continue;
+                    float t = Mathf.Clamp01(Vector3.Dot(post - a, d) / Mathf.Max(d.sqrMagnitude, 1e-4f)); Assert.Greater(Vector3.Distance(post, a + d * t), 1.7f, $"{s.Title}: a post on the road");
+                }
+            }
+            for (int i = 1; i < row.Count; i++) Assert.Less(Vector3.Distance(row[i].pos, row[i - 1].pos), 3.6f, s.Title + " has a gap");
+        }
+    }
+
     [Test]
     public void MarkingTheCityAgainChangesNothing()
     {

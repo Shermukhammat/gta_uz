@@ -128,6 +128,13 @@ public static class Fuels
         return k;
     }
 
+    /// Takes this share of a full store away.
+    public static void Spill(CarSpec s, FuelSheet t, Fuel f, float share)
+    {
+        float full = Full(s, t, f);
+        if (full > 0f) SetGone(t, f, Mathf.Min(full, Mathf.Max(0f, Gone(t, f)) + full * share));
+    }
+
     // ------------------------------------------------------------------ the cars of the city
     /// What a car of the city has in it. Most of them that can have gas do. dice gives 0..1.
     public static FuelSheet Street(CarSpec s, Func<float> dice)
