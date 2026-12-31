@@ -37,6 +37,7 @@ CAR=dict(
  yuanup=dict(electric=True,twins=True,panel=.55,boot=(.78,.88,1.15),back=(.34,.42,.58),more=[(REST,'side',.86,-1.85),(REST,'side',1.12,-1.75),(REST,'side',.95,-1.6)],zones=[(REST,(.55,.36,-1.87),(1,1.0,-1.1),(BACK,BOOT))]),
  chazor=dict(twins=True,boot=(.76,.85,1.02),back=(.30,.42,.62)),
  han=dict(electric=True,twins=True,arch=.07,mirror=((.815,.985,.50),(1.1,1.2,.78)),boot=(.75,.86,1.03),back=(.28,.36,.55)),
+ zeekr=dict(electric=True,twins=True,boot=(.76,.90,1.0),back=(.28,.42,.60),whole=[(REST,(-.88,.785,1.64),(-.57,.99,2.17)),(REST,(.57,.785,1.64),(.88,.99,2.17)),(HOOD,(-.06,.80,2.2),(.06,.87,2.31)),(BOOT,(-.672,.93,-2.55),(.672,1.16,-2.2))],zones=[(FRONT,(.35,.74,1.5),(1,1.0,2.4),(COVER,)),(BACK,(.5,.6,-2.45),(1,1.1,-1.8),(COVER,)),(REST,(.668,.962,-2.45),(1,1.15,-1.6),(BACK,),True)]),      # the main lamps sit in the bumper
  malibu2=dict(boot=(.74,.85,1.0),back=(.3,.45,.56),more=[(HOOD,'top',.70,z) for z in(1.15,1.3,1.5,1.7,1.85)]))
 # gaps the model does not have: box (Unity metres, both sides), place and direction of the plane; the strip becomes a dark line
 CUTS=dict(
