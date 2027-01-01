@@ -9,6 +9,8 @@ public class AudioDirector : MonoBehaviour
     [Range(0f, 1f)] public float cityVolume = 0.5f;
     public AudioLowPassFilter cabin;          // on the listener: dulls the world when the camera sits inside the car
     public bool Inside { get; set; }
+    /// He flies and looks out of the cockpit (JetSound).
+    public static bool Cockpit { get; set; }
     /// 0..1: the world sounds far away, as under water (EndScene).
     public static float Dull { get; set; }
 
@@ -24,7 +26,7 @@ public class AudioDirector : MonoBehaviour
 
     void Awake()
     {
-        AudioListener.volume = Master; Dull = 0f;
+        AudioListener.volume = Master; Dull = 0f; Cockpit = false;
         pool = new AudioSource[voices];
         started = new float[voices];
         for (int i = 0; i < voices; i++) pool[i] = NewSource(transform, "Voice", 1f, 3f, 90f);
@@ -105,7 +107,7 @@ public class AudioDirector : MonoBehaviour
         duck = Mathf.MoveTowards(duck, 1f, dt * 0.8f);
         bool menu = Game.Mode == PlayerMode.Menu;
         // The city is quiet inside a car and clear on foot.
-        bool inside = Inside && Game.Mode == PlayerMode.Driving;
+        bool inside = Inside && Game.Mode == PlayerMode.Driving || Cockpit && Game.Mode == PlayerMode.Flying;
         playerCar.inside = inside;
         if (cabin)
         {

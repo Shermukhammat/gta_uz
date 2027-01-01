@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// A jet the player can fly. Stands at its place until JetPilot takes it, then moves by JetFlight.
-/// Made by JetBuilder: pivot in the middle of the jet, wheels numbers.stand below it.
+/// A plane the player can fly, jet fighter or airliner. Stands at its place until JetPilot takes it, then moves by JetFlight.
+/// Made by PlaneBuilder: pivot in the middle of the plane, wheels numbers.stand below it.
 public class Jet : MonoBehaviour
 {
     public string id, title;
     public JetNumbers numbers = new JetNumbers();
     public Transform eye;                     // of the pilot
-    public GameObject gear;                   // wheels, hidden in flight
+    public JetGear gear;                      // wheels that fold in
     public Transform[] nozzles = new Transform[0];
     public Collider[] solids = new Collider[0];
     public Renderer[] views = new Renderer[0];
@@ -17,6 +17,10 @@ public class Jet : MonoBehaviour
     [Tooltip("Points that must not touch anything: nose, wing tips, tail. In the jet's own space.")]
     public Vector3[] feelers = new Vector3[0];
     public float length = 15f;
+    public float wide;                        // half of the body's width, as far as it matters for people beside it
+    [Tooltip("An airliner stands with its nose to the terminal: from its place it is towed to the start of the runway.")]
+    public bool towed;
+    public Vector3 start; public float startYaw;                  // there, on the ground
 
     public JetFlight Flight { get; private set; }
     public bool Flown { get; private set; }
@@ -34,7 +38,10 @@ public class Jet : MonoBehaviour
     const int Below = (1 << Layers.Ground) | (1 << Layers.Building) | (1 << Layers.Prop) | 1, Against = Below | (1 << Layers.Car);
     public const string Border = "EdgeOfWorld";                    // invisible walls for cars and people, not for jets
 
-    Vector3 home; float homeYaw, mend;
+    Vector3 home; float homeYaw, mend, look;
+    readonly WheelRule wheels = new WheelRule();
+    readonly float[] ahead = { float.MinValue, float.MinValue };
+    int turn;
     Transform[] flames;
     Vector3[] was;
     static readonly RaycastHit[] hits = new RaycastHit[8];
@@ -67,6 +74,12 @@ public class Jet : MonoBehaviour
         Remember();
     }
 
+    /// It stands at its own place.
+    public bool AtHome => !Broken && (Flat(Flight.position) - Flat(home)).sqrMagnitude < 9f;
+
+    /// To the start of the runway, behind a dark screen.
+    public void Tow() { Flight.Place(start, startYaw); Ground = start.y; Ground = Look(Flight.position); Flight.Place(new Vector3(start.x, Ground, start.z), startYaw); Show(); }
+
     /// The pilot got out here, on the ground.
     public void Leave()
     {
@@ -82,6 +95,7 @@ public class Jet : MonoBehaviour
     {
         Broken = false; Flight.Place(home, homeYaw); Ground = home.y;
         foreach (var r in views) if (r) r.enabled = true;
+        LegsAtOnce();
         Leave(); Show();
     }
 
@@ -89,34 +103,65 @@ public class Jet : MonoBehaviour
     public float Away(Vector3 p)
     {
         Vector3 l = transform.InverseTransformPoint(p); l.y = 0f;
-        l.z = Mathf.Max(0f, Mathf.Abs(l.z) - length * 0.4f);
+        l.x = Mathf.Max(0f, Mathf.Abs(l.x) - wide); l.z = Mathf.Max(0f, Mathf.Abs(l.z) - length * 0.4f);
         return l.magnitude;
     }
 
-    public void Fly(float dt, JetInput input)
+    /// legs: where the autopilot wants the wheels. null = they go up and down by themselves.
+    public void Fly(float dt, JetInput input, bool? legs = null)
     {
         if (Broken || !Flown) return;
         int n = Mathf.Clamp(Mathf.CeilToInt(dt / 0.02f), 1, 5);
         Remember();
+        LookAhead(); Legs(dt, input, legs);
         for (int k = 0; k < n; k++)
         {
             Ground = Look(Flight.position);
-            if (!Flight.Step(dt / n, input, Ground)) { Show(); Break(Flight.position); return; }
+            if (!Flight.Step(dt / n, input, Ground, Mathf.Max(ahead[0], ahead[1]))) { Show(); Break(Flight.position); return; }
         }
-        Wheels();
         Show();
         if (Hits(out var at)) { Break(at); return; }
         Burn(Mathf.MoveTowards(Fire, input.burner ? 1f : input.throttle * 0.12f, dt * 4f));
     }
 
-    /// Up after the start, down again before a landing. The player never has to think of them.
-    void Wheels()
+    // ------------------------------------------------------------------ wheels
+    /// Where the lever of the wheels is, and whether the legs are on their way.
+    public bool WheelsDown => wheels.Down;
+    public bool WheelsMove => gear && !gear.Out && !gear.In;
+    /// He wants to land, but is too fast for the wheels.
+    public bool TooFast => wheels.TooFast;
+
+    /// Up after the start, down again before a landing (WheelRule). The player never has to think of them.
+    void Legs(float dt, JetInput input, bool? order)
     {
-        float h = Height;
-        if (Flight.grounded) Flight.gearDown = true;
-        else if (Flight.gearDown && (h > 45f && Flight.velocity.y > 3f || Flight.Speed > numbers.liftOff * 1.9f)) Flight.gearDown = false;
-        else if (!Flight.gearDown && h < 90f && Flight.velocity.y < 2f && Flight.Speed < numbers.liftOff * 1.75f) Flight.gearDown = true;
-        if (gear && gear.activeSelf != Flight.gearDown) gear.SetActive(Flight.gearDown);
+        bool was = wheels.Down;
+        if (!order.HasValue) wheels.Step(dt, Flight, Height, input); else if (order.Value != was) wheels.Put(order.Value);
+        Flight.gearDown = wheels.Down;
+        if (Flight.grounded) { if (gear && !gear.Out) gear.Put(true); return; }
+        if (was != wheels.Down) LegSound();
+        if (gear) gear.Step(dt, wheels.Down);
+    }
+
+    void LegsAtOnce() { wheels.Put(true); Flight.gearDown = true; if (gear) gear.Put(true); }
+
+    /// The pilot's button.
+    public void MoveWheels()
+    {
+        string no = wheels.Toggle(Flight);
+        if (no != null) { Sfx.Play2D("ui_back"); Toast.Say(no); return; }
+        Flight.gearDown = wheels.Down; LegSound();
+    }
+
+    void LegSound() => Sfx.Play2D(numbers.heavy ? "legs_big" : "legs", 0.45f);
+
+    // ------------------------------------------------------------------ what is below and before it
+    /// The highest thing under the way of the next two seconds, so that it climbs in time. One ray a frame, by turns.
+    void LookAhead()
+    {
+        if (Flight.grounded || Flight.Speed < 20f) { ahead[0] = ahead[1] = float.MinValue; return; }
+        turn ^= 1;
+        Vector3 p = Flight.position + Flight.velocity * (turn + 1); p.y = Mathf.Max(p.y, Flight.position.y) + 120f;
+        ahead[turn] = Look(p);
     }
 
     /// Height of whatever is below: ground, roofs, bridges.
@@ -159,18 +204,31 @@ public class Jet : MonoBehaviour
         Broken = true; Flight.velocity = Vector3.zero; Burn(0f);
         CrashEffects.Explosion(at); CrashEffects.Explosion(transform.position);
         foreach (var r in views) if (r) r.enabled = false;
-        if (gear) gear.SetActive(true);
+        LegsAtOnce();
         mend = 9f;
         Crashed?.Invoke(at);
     }
 
     void Update()
     {
-        if (!Broken || Flown || Game.Paused) return;
+        if (Flown || Game.Paused) return;
+        if (!Broken) { Forgotten(); return; }
         mend -= Time.deltaTime;
         if (mend > 0f) return;
         if (Gone != null) { var g = Gone; Gone = null; g(); } else GoHome();
     }
+
+    /// Left somewhere else, and nobody is near it or its place: it stands at home again.
+    void Forgotten()
+    {
+        if (Time.time < look || AtHome) return;
+        look = Time.time + 1f;
+        if (!Game.Focus) return;
+        Vector3 me = Flat(Game.Focus.position); const float Far = 500f * 500f;
+        if ((me - Flat(Flight.position)).sqrMagnitude > Far && (me - Flat(home)).sqrMagnitude > Far) GoHome();
+    }
+
+    static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
 
     void Burn(float k)
     {

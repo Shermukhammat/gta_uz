@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// The player and the jets: getting in beside a jet, flying it with the on-screen controls, getting out again, crashing.
+/// The player and the planes: getting in beside one, flying it with the on-screen controls, getting out again, crashing.
 [DefaultExecutionOrder(100)]                   // after GameFlow has connected the screen, and after PlayerOnFoot had its turn
 public class JetPilot : MonoBehaviour
 {
@@ -16,11 +16,18 @@ public class JetPilot : MonoBehaviour
     public bool Stunt { get; set; }
     public bool TurningBack { get; private set; }
     public JetInput Input { get; private set; }
+    /// The plane flies to a runway and lands by itself. null = he flies.
+    public Landing Auto { get; private set; }
+    /// The runway that it lands on.
+    public Runway Goal { get; private set; }
+    /// He looks out of the cockpit, or of the cabin of an airliner.
+    public bool Seated => eye && eye.enabled && eye.view == JetCamera.View.Seat;
 
     JetHud screen; JetCamera eye; JetSound sound;
     Jet near;
+    bool towing;
     int boarded;
-    float keyGas;
+    float keyGas, pulled;
     float wasFar, wasFog;
 
     void Awake() => Instance = this;
@@ -49,7 +56,7 @@ public class JetPilot : MonoBehaviour
     void Seek()
     {
         near = null;
-        if (player.Now != PlayerOnFoot.State.Walking || player.CanEnter) return;
+        if (towing || player.Now != PlayerOnFoot.State.Walking || player.CanEnter) return;
         float best = reach;
         foreach (var j in Jet.All)
         {
@@ -60,10 +67,24 @@ public class JetPilot : MonoBehaviour
         if (near && GameInput.EnterExitDown) Board(near);
     }
 
+    /// Into the cockpit. An airliner at the terminal is towed to the runway first: nobody wants to push back and taxi for five minutes.
     public void Board(Jet j)
     {
-        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = 0f;
-        Sfx.Play("door_close", j.transform.position, 0.9f);
+        near = null;
+        if (!j.towed || !j.AtHome) { Sit(j); return; }
+        towing = true; Sfx.Play("door_close", j.transform.position, 0.9f);
+        hud.Curtain("poi_jet", "Samolyot uchish yo‘lagiga chiqmoqda", () =>
+        {
+            towing = false;
+            if (!j || j.Broken || j.Flown || Game.Mode != PlayerMode.OnFoot || Health.Down) return;
+            j.Tow(); Sit(j);
+        });
+    }
+
+    void Sit(Jet j)
+    {
+        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null;
+        if (j.Flight.numbers.heavy) Sfx.Play("door_close", j.transform.position, 0.9f); else Sfx.Play2D("canopy", 0.8f);
         Arsenal.Away();
         player.Hide();
         j.Take();
@@ -90,9 +111,10 @@ public class JetPilot : MonoBehaviour
             brake = screen.Brake || GameInput.Handbrake || GameInput.Brake > 0.3f && GameInput.Move == Vector2.zero
         };
         if (i.brake) keyGas = 0f;
-        Border(f);
+        bool? legs = null;
+        if (Auto != null) legs = ByItself(f, stick, ref i); else Border(f);
         Input = i;
-        if (!Now.Broken) Now.Fly(Time.deltaTime, i);
+        if (!Now.Broken) Now.Fly(Time.deltaTime, i, legs);
         if (!Now) return;                                                         // broken in this very step
         // High up one sees further.
         float k = Mathf.InverseLerp(15f, 220f, Now.Height);
@@ -102,10 +124,35 @@ public class JetPilot : MonoBehaviour
         if (GameInput.EnterExitDown && !Now.Broken) GetOut();
     }
 
+    /// The button "QO‘NISH": to the nearest runway, or to the one that is marked on the map. Pressed again, he flies himself.
+    public void Land()
+    {
+        if (!Now || Now.Broken || Now.Flight.grounded) return;
+        if (Auto != null) { ByHand(); return; }
+        var f = Now.Flight; var r = Runway.For(f, Radar.Gps.Active ? Radar.Gps.Target : (Vector3?)null, out var from, out var to);
+        if (!r) return;
+        Auto = new Landing(f, from, to); Goal = r; Stunt = TurningBack = false; f.forcedHeading = float.NaN; pulled = 0f;
+        Toast.Say("Avtopilot: " + r.title);
+    }
+
+    void ByHand() { Auto = null; Goal = null; Toast.Say("Boshqaruv sizda"); }
+
+    /// The autopilot moves the stick, the lever and the wheels. Whoever takes the stick has the plane again.
+    bool? ByItself(JetFlight f, Vector2 stick, ref JetInput i)
+    {
+        pulled = stick.magnitude > 0.45f || i.burner ? pulled + Time.deltaTime : 0f;
+        if (pulled > 0.25f) { ByHand(); return null; }
+        i = Auto.Step(f);
+        screen.Throttle = keyGas = i.throttle;
+        bool down = Auto.Wheels;
+        if (Auto.Now == Landing.Phase.Done) { Toast.Say("Qo‘ndingiz: " + Goal.title); Auto = null; Goal = null; }
+        return down;
+    }
+
     void Border(JetFlight f)
     {
         Vector3 p = f.position; p.y = 0f;
-        float away = p.magnitude;
+        float away = p.magnitude, border = this.border - f.numbers.early;
         if (!TurningBack && away > border && !f.grounded) { TurningBack = true; Stunt = false; Toast.Say("Chegara! Samolyot ortga qaytmoqda"); }
         else if (TurningBack && (away < border - 250f || f.grounded)) TurningBack = false;
         f.forcedHeading = TurningBack ? Mathf.Atan2(-p.x, -p.z) * Mathf.Rad2Deg : float.NaN;
@@ -116,9 +163,9 @@ public class JetPilot : MonoBehaviour
         var f = Now.Flight;
         if (!f.grounded) { Toast.Say("Avval qo‘ning"); return; }
         if (f.Speed > 2.5f) { Toast.Say("Avval to‘xtang"); return; }
-        var j = Now;
+        var j = Now; if (!f.numbers.heavy) Sfx.Play("canopy", j.eye.position, 0.9f);
         hud.Blink();
-        Out(j.transform.position - j.transform.right * 3.4f + j.transform.forward * j.length * 0.22f, j.transform.eulerAngles.y - 90f);
+        Out(j.transform.position - j.transform.right * (j.wide + 3.4f) + j.transform.forward * j.length * (f.numbers.heavy ? 0.34f : 0.22f), j.transform.eulerAngles.y - 90f);
     }
 
     /// He stands here now, beside the jet. It has to be on the ground.
@@ -149,7 +196,7 @@ public class JetPilot : MonoBehaviour
     void OnMode(PlayerMode m)
     {
         if (!Now || m == PlayerMode.Flying) return;
-        var j = Now; Now = null;
+        var j = Now; Now = null; Auto = null; Goal = null;
         screen.gameObject.SetActive(false); eye.enabled = false;
         cam.farClipPlane = wasFar; RenderSettings.fogDensity = wasFog;
         j.Leave();

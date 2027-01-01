@@ -1,78 +1,77 @@
 using UnityEngine;
 
-/// Sound of the jet being flown: a deep roar, a turbine whistle and the thunder of the afterburner. Made in code, no files.
+/// Sound of the plane being flown, from recordings (Tools/audio/planes.py): the running engine, its thrust, the afterburner, the air outside
+/// and, seen from the seat, the inside. The engine takes a moment to start, and runs down when he gets out.
 public class JetSound : MonoBehaviour
 {
     public JetPilot pilot;
-    AudioSource roar, whine, burn;
-    float power, level;
+    AudioSource idle, roar, burn, wind, inside, once;
+    SoundBank bank;
+    float spin; bool heavy, lit, ran;
+
+    /// How loud and how high each layer plays.
+    public struct Mix { public float idle, idlePitch, roar, roarPitch, burn, burnPitch, wind, windPitch, inside; }
+
+    /// spin: how fast the engine turns, 0 = off, 1 = running. gas: thrust without the afterburner. fire: the afterburner. speed: 1 = about 720 km/h. All 0..1.
+    public static Mix Of(bool heavy, float spin, float gas, float fire, float speed, bool seat)
+    {
+        float hull = seat ? 0.45f : 1f, left = 1f - 0.4f * speed;                 // the faster, the more of the sound stays behind
+        return new Mix
+        {
+            idle = spin * Mathf.Lerp(0.5f, 0.65f, gas) * left * hull,
+            idlePitch = Mathf.Lerp(0.35f, 1f, spin) * (heavy ? 0.94f + 0.14f * gas : 0.94f + 0.24f * gas),
+            roar = spin * Mathf.Pow(gas, 1.4f) * 0.9f * left * hull,
+            roarPitch = heavy ? 0.80f + 0.18f * gas : 0.84f + 0.20f * gas,
+            burn = spin * fire * 0.85f * left * hull,
+            burnPitch = 0.96f + 0.06f * speed,
+            wind = speed * speed * (seat ? 0.5f : 0.35f),
+            windPitch = 0.7f + 0.6f * speed,
+            inside = seat ? spin * (heavy ? 0.5f + 0.4f * Mathf.Max(gas, speed) : 0.35f) : 0f
+        };
+    }
 
     void Start()
     {
-        roar = Loop("JetRoar", Noise(0.035f, 0.5f, 11)); burn = Loop("JetBurner", Noise(0.012f, 0.85f, 23)); whine = Loop("JetTurbine", Turbine());
+        var d = FindAnyObjectByType<AudioDirector>(); bank = d ? d.bank : null;
+        idle = Loop("JetEngine"); roar = Loop("JetThrust"); burn = Loop("JetBurner"); wind = Loop("JetWind"); inside = Loop("JetInside");
+        once = AudioDirector.NewSource(transform, "JetOnce", 0f, 1f, 10f); once.priority = 20;
+        if (!bank) return;
+        burn.clip = bank.Pick("jet_burn"); wind.clip = bank.Pick("wind"); inside.clip = bank.Pick("liner_in"); Kind(false);
     }
 
-    AudioSource Loop(string name, AudioClip c)
+    AudioSource Loop(string name)
     {
         var s = AudioDirector.NewSource(transform, name, 0f, 1f, 10f);
-        s.clip = c; s.loop = true; s.volume = 0f; s.priority = 20;
+        s.loop = true; s.volume = 0f; s.priority = 20;
         return s;
+    }
+
+    void Kind(bool big)
+    {
+        heavy = big; if (!bank) return;
+        idle.Stop(); roar.Stop(); idle.clip = bank.Pick(big ? "liner_fan" : "jet_idle"); roar.clip = bank.Pick(big ? "liner_roar" : "jet_roar");
     }
 
     void Update()
     {
-        var j = pilot.Now;
-        bool on = j && !j.Broken;
-        float dt = Time.deltaTime;
-        level = Mathf.MoveTowards(level, on ? 1f : 0f, dt * (j && j.Broken ? 6f : 1.2f));
-        if (on) power = Mathf.MoveTowards(power, pilot.Input.burner ? 1f : 0.15f + 0.65f * pilot.Input.throttle, dt * 0.7f);
-        else if (level <= 0f) power = 0f;
-        float speed = on ? Mathf.Clamp01(j.Flight.Speed / 200f) : 0f, fire = on ? j.Fire : 0f;
-        Set(roar, level * (0.10f + 0.34f * power + 0.14f * speed), 0.65f + 0.55f * power);
-        Set(whine, level * (0.05f + 0.05f * power) * (1f - 0.5f * speed), 0.6f + 0.6f * power);
-        Set(burn, level * 0.5f * Mathf.InverseLerp(0.15f, 1f, fire), 0.9f + 0.1f * speed);
+        var j = pilot.Now; bool on = j && !j.Broken; float dt = Time.deltaTime;
+        if (on && !ran) { spin = 0f; if (heavy != j.Flight.numbers.heavy) Kind(j.Flight.numbers.heavy); }
+        ran = on;
+        spin = Mathf.MoveTowards(spin, on ? 1f : 0f, dt * (j && j.Broken ? 6f : on ? heavy ? 0.25f : 0.35f : 0.4f));
+        bool seat = on && pilot.Seated; AudioDirector.Cockpit = seat;
+        var f = on ? j.Flight : null;
+        if (on && f.Burner > 0.05f && !lit && bank) { var c = bank.Pick("burner"); if (c) once.PlayOneShot(c, seat ? 0.4f : 0.8f); }
+        lit = on && f.Burner > 0.05f;
+        var m = Of(heavy, spin, on ? f.Power : 0f, on ? f.Burner : 0f, on ? Mathf.Clamp01(f.Speed / 200f) : 0f, seat);
+        Set(idle, m.idle, m.idlePitch); Set(roar, m.roar, m.roarPitch); Set(burn, m.burn, m.burnPitch); Set(wind, m.wind, m.windPitch); Set(inside, m.inside, 1f);
     }
+
+    void OnDestroy() => AudioDirector.Cockpit = false;
 
     static void Set(AudioSource s, float volume, float pitch)
     {
+        if (!s.clip) return;
         s.volume = volume; s.pitch = pitch;
         if (volume > 0.002f) { if (!s.isPlaying) s.Play(); } else if (s.isPlaying) s.Stop();
     }
-
-    const int Rate = 22050;
-
-    /// Filtered noise that repeats without a click. cut: smaller = deeper. wobble: slow swelling.
-    static AudioClip Noise(float cut, float gain, int seed)
-    {
-        int n = Rate * 3, fade = Rate / 2; var r = new System.Random(seed);
-        var raw = new float[n + fade]; float a = 0f, b = 0f, top = 0f;
-        for (int i = 0; i < raw.Length; i++)
-        {
-            float w = (float)(r.NextDouble() * 2.0 - 1.0);
-            a += (w - a) * cut * 3f; b += (a - b) * cut * 3f; raw[i] = b + a * 0.12f;
-        }
-        var d = new float[n];
-        for (int i = 0; i < n; i++)
-        {
-            float k = i < fade ? (float)i / fade : 1f;
-            d[i] = i < fade ? raw[i] * Mathf.Sqrt(k) + raw[n + i] * Mathf.Sqrt(1f - k) : raw[i];
-            top = Mathf.Max(top, Mathf.Abs(d[i]));
-        }
-        for (int i = 0; i < n; i++) d[i] *= gain / top;
-        return Clip("noise", d);
-    }
-
-    static AudioClip Turbine()
-    {
-        int n = Rate * 2; var d = new float[n];
-        // Whole numbers of waves in two seconds, so the loop closes.
-        for (int i = 0; i < n; i++)
-        {
-            float t = (float)i / Rate * Mathf.PI * 2f;
-            d[i] = (Mathf.Sin(t * 1240f) + 0.5f * Mathf.Sin(t * 1861f + 1f) + 0.3f * Mathf.Sin(t * 2482f + 2f)) * 0.3f * (0.85f + 0.15f * Mathf.Sin(t * 3f));
-        }
-        return Clip("turbine", d);
-    }
-
-    static AudioClip Clip(string name, float[] d) { var c = AudioClip.Create(name, d.Length, 1, Rate, false); c.SetData(d, 0); return c; }
 }

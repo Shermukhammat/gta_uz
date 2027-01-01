@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// Sets the import options of everything in Assets/Audio and fills Assets/Audio/SoundBank.asset.
 /// File names: Sfx/<id>.wav or Sfx/<id>_1.wav, _2 ... for variants; Engine/<engine>.bytes (the player's car),
-/// Engine/<engine>_loop_<rpm>.wav (the cars around him).
+/// Engine/<engine>_loop_<rpm>.wav (the cars around him); Planes/<id>.wav (loops of JetSound).
 public static class SoundBankBuilder
 {
     const string Root = "Assets/Audio";
@@ -33,6 +33,7 @@ public static class SoundBankBuilder
             int u = n.LastIndexOf('_');
             Add(u > 0 && int.TryParse(n.Substring(u + 1), out _) ? n.Substring(0, u) : n, p);
         }
+        foreach (var p in Files("Planes")) Add(Path.GetFileNameWithoutExtension(p), p);
         foreach (var p in Files("Ambient")) Add("ambient_" + Path.GetFileNameWithoutExtension(p), p);
         bank.sounds = groups.Select(g => new SoundBank.Entry { id = g.Key, clips = g.Value.ToArray() }).ToArray();
 
@@ -64,7 +65,7 @@ public static class SoundBankBuilder
         bool longClip = path.Contains("/Ambient/") || path.Contains("/Music/");
         var s = imp.defaultSampleSettings;
         s.compressionFormat = longClip ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
-        s.loadType = longClip ? AudioClipLoadType.CompressedInMemory : path.Contains("/Engine/") ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+        s.loadType = longClip ? AudioClipLoadType.CompressedInMemory : path.Contains("/Engine/") || path.Contains("/Planes/") ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
         s.quality = 0.55f;
         s.sampleRateSetting = path.Contains("/Engine/") ? AudioSampleRateSetting.OverrideSampleRate : AudioSampleRateSetting.PreserveSampleRate;
         s.sampleRateOverride = 32000;

@@ -6,20 +6,11 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// Makes prefabs of the planes from Assets/Planes/Models/<id>.kmesh, .json and pictures (written by plane.py).
-/// Planes with "jet": true get the component Jet and can be flown, the others just stand at the airport.
+/// Makes prefabs of the planes from Assets/Planes/Models/<id>.kmesh, .json and pictures (written by plane.py), with the wheels of <id>_gear.kmesh
+/// (Blender/planes/gear.py). Planes with "jet": true get the component Jet and can be flown, the others just stand there. "heavy" = an airliner.
 public static class PlaneBuilder
 {
     public const string Dir = "Assets/Planes";
-
-    [Serializable] class Info
-    {
-        public string id = "", title = "", credit = "";
-        public bool jet = true;
-        public float stand = 2f, nozzle = 0.45f, low, cruise = 125f, top = 205f, turn = 27f, roll = 130f;
-        public Vector3 eye, min, max;
-        public Vector3[] nozzles = new Vector3[0];
-    }
 
     public static Dictionary<string, GameObject> BuildAll(Material flame)
     {
@@ -29,7 +20,7 @@ public static class PlaneBuilder
         AssetDatabase.Refresh();
         foreach (var f in Directory.GetFiles(Dir + "/Models", "*.json").OrderBy(x => x))
         {
-            var i = JsonUtility.FromJson<Info>(File.ReadAllText(f));
+            var i = PlaneInfo.Read(Path.GetFileNameWithoutExtension(f));
             made[i.id] = Build(i, flame);
         }
         AssetDatabase.SaveAssets();
@@ -37,7 +28,7 @@ public static class PlaneBuilder
         return made;
     }
 
-    static GameObject Build(Info i, Material flame)
+    static GameObject Build(PlaneInfo i, Material flame)
     {
         Picture($"{Dir}/Models/{i.id}_albedo.png", true); Picture($"{Dir}/Models/{i.id}_mask.png", false);
         var paint = Mat(i.id);
@@ -45,20 +36,21 @@ public static class PlaneBuilder
         var root = new GameObject(i.id) { layer = Layers.Prop };
         try
         {
-            var body = Lods(root.transform, i.id, i.id, paint, glass, out var points);
-            GameObject gear = null;
-            if (File.Exists($"{Dir}/Models/{i.id}_gear.kmesh")) { gear = Child(root.transform, "Gear"); body.AddRange(Single(gear.transform, i.id + "_gear", paint)); }
-            var size = Solids(root.transform, i, points);
+            var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos;
+            var body = levels.Select((d, l) => (Renderer)View(root.transform, $"{i.id}_{l}", d, paint, glass)).ToList();
+            var gear = Gear(root.transform, i, paint, out var near, out var far, out var moving, out var wheels);
+            Distances(root, i.heavy, body, near, far, moving);
+            body.AddRange(near); body.AddRange(far); body.AddRange(moving);
+            var size = Solids(root.transform, i, points, wheels);
             if (i.jet)
             {
                 var j = root.AddComponent<Jet>();
-                j.id = i.id; j.title = i.title; j.gear = gear; j.flame = flame; j.length = i.max.z - i.min.z;
-                j.numbers = new JetNumbers { stand = i.stand, cruise = i.cruise, top = i.top, turn = i.turn, rollRate = i.roll };
+                j.id = i.id; j.title = i.title; j.gear = gear; j.flame = flame; j.length = i.Length;
+                j.numbers = i.Numbers(); j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
                 j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
                 j.nozzles = i.nozzles.Select((n, k) => { var t = Child(root.transform, "Nozzle" + k).transform; t.localPosition = n; t.localScale = new Vector3(i.nozzle / 0.5f, i.nozzle / 0.5f, 1f); return t; }).ToArray();
-                Vector3 tip = points.OrderByDescending(p => p.x).First(), tail = points.OrderByDescending(p => p.y).First();
-                j.feelers = new[] { new Vector3(0f, 0f, i.max.z - 0.5f), new Vector3(tip.x - 0.3f, tip.y, tip.z), new Vector3(-tip.x + 0.3f, tip.y, tip.z), new Vector3(tail.x, tail.y - 0.3f, tail.z), Vector3.zero };
+                j.feelers = i.Feelers(points);
             }
             return PrefabUtility.SaveAsPrefabAsset(root, $"{Dir}/Prefabs/{i.id}.prefab");
         }
@@ -67,26 +59,38 @@ public static class PlaneBuilder
 
     static GameObject Child(Transform parent, string name) { var g = new GameObject(name) { layer = Layers.Prop }; g.transform.SetParent(parent, false); return g; }
 
-    static List<Renderer> Lods(Transform root, string id, string file, Material paint, Material glass, out Vector3[] points)
+    /// What is drawn how far away. The numbers are parts of the screen height: an airliner has more triangles, and is four times as long.
+    static void Distances(GameObject root, bool heavy, List<Renderer> body, List<Renderer> near, List<Renderer> far, List<Renderer> moving)
     {
-        var all = new List<Renderer>(); var levels = KitMeshFile.Read($"{Dir}/Models/{file}.kmesh"); var lods = new LOD[levels.Length];
-        points = levels[0].pos;
-        float[] at = { 0.22f, 0.07f, 0.006f };                                     // part of the screen height
-        for (int l = 0; l < levels.Length; l++)
+        float[] at = heavy ? new[] { 0.55f, 0.14f, 0.05f, 0.004f } : new[] { 0.22f, 0.07f, 0.03f, 0.006f };
+        Renderer Body(int l) => body[Mathf.Min(l, body.Count - 1)];
+        var lods = new[]
         {
-            var r = View(root, $"{id}_{l}", levels[l], paint, glass); r.shadowCastingMode = l == 0 ? ShadowCastingMode.Off : ShadowCastingMode.On;
-            if (l == 0) r.shadowCastingMode = ShadowCastingMode.On;
-            all.Add(r); lods[l] = new LOD(at[Mathf.Min(l, 2)], new Renderer[] { r });
-        }
-        lods[levels.Length - 1].screenRelativeTransitionHeight = 0.006f;
-        var g = root.gameObject.AddComponent<LODGroup>(); g.SetLODs(lods); g.RecalculateBounds();
-        return all;
+            new LOD(at[0], new[] { Body(0) }.Concat(near).Concat(moving).ToArray()), new LOD(at[1], new[] { Body(1) }.Concat(far).Concat(moving).ToArray()),
+            new LOD(at[2], new[] { Body(2) }.Concat(far).ToArray()), new LOD(at[3], new[] { Body(2) })
+        };
+        var g = root.AddComponent<LODGroup>(); g.SetLODs(lods); g.RecalculateBounds();
     }
 
-    static IEnumerable<Renderer> Single(Transform root, string file, Material paint)
+    /// The wheels: two meshes of everything standing (near and far), and every leg, door and bay at its hinge for the moments in which they move.
+    static JetGear Gear(Transform root, PlaneInfo i, Material paint, out List<Renderer> near, out List<Renderer> far, out List<Renderer> moving, out Vector3[] points)
     {
-        var r = View(root, file, KitMeshFile.Read($"{Dir}/Models/{file}.kmesh")[0], paint, paint);
-        yield return r;
+        near = new List<Renderer>(); far = new List<Renderer>(); moving = new List<Renderer>(); points = new Vector3[0];
+        string file = $"{Dir}/Models/{i.id}_gear.kmesh"; if (!File.Exists(file)) return null;
+        var shapes = KitMeshFile.Read(file); points = shapes[0].pos;
+        if (shapes.Length != i.fold.Length + 2) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of wheels, {i.fold.Length} hinges. Run Blender/planes/gear.py again"); return null; }
+        var gear = Child(root, "Gear").AddComponent<JetGear>(); gear.time = i.foldTime;
+        gear.standing = Child(gear.transform, "Standing"); gear.moving = Child(gear.transform, "Folding");
+        near.Add(View(gear.standing.transform, i.id + "_gear", shapes[0], paint, paint)); far.Add(View(gear.standing.transform, i.id + "_gear_far", shapes[1], paint, paint));
+        gear.parts = i.fold;
+        for (int k = 0; k < i.fold.Length; k++)
+        {
+            var p = gear.parts[k]; p.pivot = Child(gear.moving.transform, "Hinge" + k).transform;
+            p.At(0f, out var at, out var turn); p.pivot.localPosition = at; p.pivot.localRotation = turn;
+            moving.Add(View(p.pivot, $"{i.id}_fold{k}", shapes[k + 2], paint, paint));
+        }
+        gear.moving.SetActive(false);
+        return gear;
     }
 
     static MeshRenderer View(Transform root, string name, KitMeshFile.Lod d, Material paint, Material glass)
@@ -98,13 +102,14 @@ public static class PlaneBuilder
         var g = Child(root, name);
         g.AddComponent<MeshFilter>().sharedMesh = m;
         var r = g.AddComponent<MeshRenderer>();
-        r.sharedMaterials = d.mats.Select(x => x == "glass" ? glass : paint).ToArray();
+        r.sharedMaterials = d.mats.Select(x => x == "glass" ? glass : paint).ToArray(); r.shadowCastingMode = ShadowCastingMode.On;
         r.lightProbeUsage = LightProbeUsage.Off; r.reflectionProbeUsage = ReflectionProbeUsage.Off;
         return r;
     }
 
-    /// Boxes for the body and the wings, cut from the shape: people and cars bump into a standing plane, and can walk under its wings.
-    static Collider[] Solids(Transform root, Info i, Vector3[] p)
+    /// Boxes for the body, the wings and the three groups of wheels, cut from the shape: people and cars bump into a standing plane, and can walk
+    /// under its wings.
+    static Collider[] Solids(Transform root, PlaneInfo i, Vector3[] p, Vector3[] wheels)
     {
         var g = Child(root, "Solid"); var made = new List<Collider>();
         float wide = Mathf.Max(0.7f, (i.max.z - i.min.z) * 0.045f);
@@ -126,6 +131,10 @@ public static class PlaneBuilder
                 float a = Mathf.Lerp(wide, i.max.x, k / 3f), b = Mathf.Lerp(wide, i.max.x, (k + 1f) / 3f);
                 Box(p.Where(q => q.x * s >= a && q.x * s <= b && q.y < i.max.y * 0.45f));
             }
+        // Only the lowest part of a leg: the wheels themselves, or an open door would be a wall.
+        float tyre = -i.stand + (i.heavy ? 1.3f : 0.75f), side = i.heavy ? 1.5f : 0.9f;
+        Box(wheels.Where(q => q.y < tyre && Mathf.Abs(q.x) < side && q.z > 1f));
+        foreach (float s in new[] { -1f, 1f }) Box(wheels.Where(q => q.y < tyre && q.x * s > side));
         return made.ToArray();
     }
 

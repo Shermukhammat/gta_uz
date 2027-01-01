@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 
-static class ScreenPages
+public static class ScreenPages
 {
     static string Data(string path) => File.ReadAllText(Application.dataPath + "/" + path);
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
@@ -32,7 +32,7 @@ static class ScreenPages
     // ---------------------------------------------------------------- the game around the screen
     static UiSkin skin; static RoadNetwork roads; static CarCatalog catalog;
 
-    static UiSkin Skin()
+    public static UiSkin Skin()
     {
         if (skin is object) return skin;
         skin = ScriptableObject.CreateInstance<UiSkin>();
@@ -150,6 +150,7 @@ static class ScreenPages
         switch (page)
         {
             case "drive": case "walk": break;
+            case "jet": Fly(w.Skip(1).FirstOrDefault(x => System.IO.File.Exists(Application.dataPath + $"/Planes/Models/{x}.json")) ?? "f35", Is, hud, chase, hero); break;
             case "phone": phone.Toggle(); break;
             case "home": menus.ShowHome(); break;
             case "cars": Call("GoCars"); break; case "shop": Call("GoShop"); break; case "settings": Call("GoSettings"); break; case "hero": Call("GoHero"); break;
@@ -161,5 +162,19 @@ static class ScreenPages
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
         if (Is("job")) { hud.ShowJob("Mijoz kutmoqda", "Chorsu bozori, 340 m"); Frames(5); }
+    }
+
+    // ---------------------------------------------------------------- a plane
+    /// The flying screen of this plane, seen from behind it. air = high over the city, auto = on its way to the runway by itself, late = nearly there, rolls = just landed.
+    static void Fly(string id, Func<string, bool> Is, Hud hud, ChaseCamera chase, Transform hero)
+    {
+        Vector3 a = new Vector3(-350f, 0f, -1320f), b = new Vector3(750f, 0f, -1320f); a.y = b.y = hero.position.y;
+        var strip = new GameObject("Runway").AddComponent<Runway>(); strip.title = "Aeroport"; strip.a = a; strip.b = b;
+        var jet = UnityEngine.Object.Instantiate((GameObject)Assets.Load($"Assets/Planes/Prefabs/{id}.prefab", typeof(GameObject)), a + Vector3.up * PlaneInfo.Read(id).stand, Quaternion.Euler(0f, 90f, 0f)).GetComponent<Jet>(); jet.gameObject.SetActive(true);
+        var g = new GameObject("Pilot"); g.SetActive(false); var p = g.AddComponent<JetPilot>(); p.hud = hud; p.chase = chase; p.cam = Camera.main; p.player = hero.gameObject.AddComponent<PlayerOnFoot>(); g.SetActive(true); p.player.BeginOnFoot(a + new Vector3(0f, 0f, 20f), 180f); Frames(3);
+        p.Board(jet); Frames(10); if (!Is("air") && !Is("auto") && !Is("late") && !Is("rolls")) return;
+        var f = jet.Flight; f.Place(new Vector3(900f, a.y + 260f, 500f), 250f); f.grounded = false; f.velocity = f.Forward * f.numbers.cruise * 0.9f; UnityEngine.Object.FindAnyObjectByType<JetHud>().Throttle = 0.7f; Frames(200);
+        if (Is("air")) return;
+        p.Land(); for (int i = 0; i < 12000 && p.Auto != null && !(Is("auto") && i > 250) && !(Is("late") && p.Auto.Left < 900f && p.Auto.Wheels) && !(Is("rolls") && p.Auto.Now == Landing.Phase.Roll); i++) Frames(1);
     }
 }

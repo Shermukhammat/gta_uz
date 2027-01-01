@@ -56,6 +56,8 @@ public static partial class CityBuilder
             f.level = Highest(f) + 0.35f;
             Lay(f, f == own ? OwnPavement(f) : Pavement(f, f == port)); Skirts(f); Fence(f);
             Road(f, scene, world, hide);
+            var strip = Child(f.root, "Runway").AddComponent<Runway>(); float end = f == own ? 450f : 550f;
+            strip.title = f.name; strip.a = f.P(-end, f.runway); strip.b = f.P(end, f.runway); strip.half = f == own ? 15f : 22.5f;
         }
         Airport(port, planes);
         var jets = AirBase(fort, planes);
@@ -329,7 +331,13 @@ public static partial class CityBuilder
         for (float u = -150f; u <= 151f; u += 60f) House(f, "lamp_double", u, 119f, 1f, 0f);
         for (float u = 20f; u < 92f; u += 10f) House(f, "pine", u, 180f, 0f, 1f);
         string[] ids = { "uzairways", "b787", "uzairways", "b787" }; var at = Stands(true);
-        for (int i = 0; i < at.Length; i++) if (planes.TryGetValue(ids[i], out var p)) Plane(f, p, at[i], 62f, 0f, 1f, StandOf(ids[i]));
+        for (int i = 0; i < at.Length; i++)
+        {
+            if (!planes.TryGetValue(ids[i], out var p)) continue;
+            // Nose to the terminal: whoever gets in is towed to the start of the runway first.
+            var j = Plane(f, p, at[i], 62f, 0f, 1f, StandOf(ids[i])).GetComponent<Jet>(); if (!j) continue;
+            j.towed = true; j.start = f.P(-512f, f.runway); j.startYaw = f.Face(1f, 0f).eulerAngles.y;
+        }
     }
 
     static Jet[] AirBase(Field f, Dictionary<string, GameObject> planes)

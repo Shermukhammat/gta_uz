@@ -38,6 +38,10 @@ YleArkisto: “Henkilöauto, kaasutus, Lada 1500 Combi” (254221), CC BY 4.0
 han1: “Car acceleration” (19024), CC BY 3.0
 Soundholder: “Renault Kangoo 1.6 16v onboard” (425656), CC BY 3.0
 Chippy569 (162499–162528), sv650nut (488956), marksayer (535944), ladako (555319), rodrigocswm (584878), Therancher01 (610771), chlund (500193), rabbydaw (504866): CC0
+Samolyot tovushlari (o‘zgartirilgan):
+alex36917: “crj 900 airplane jet engine start” (582249), CC BY 4.0
+Walking.With.Microphones: “Boeing 737-800 Takeoff (inside)” (556149), CC BY 4.0
+ikbenraar (322178), Sandermotions (276290, 276291, 276296), krzyslangos (610077), m_cel (534856), TiesWijnen (413312), Drummered64 (561304, 562206), craigsmith (479492), 77Pacer (425273), klangfabrik (117409): CC0
 Quyish shoxobchasi, zaryadlash va ustaxona tovushlari (CC0): kentspublicdomain (466886), evsecrets (347542), jacekksiazek (397932), Rudmer_Rotteveel (591524)
 Havola: freesound.org/s/ va qavs ichidagi raqam. Litsenziyalar: creativecommons.org/licenses/by/4.0 va creativecommons.org/licenses/by/3.0
 

@@ -12,6 +12,7 @@
 #   town   films the doors of hospital, police station, kiosk and pharmacy (Tools/ci/town.json)
 #   garage films the page with the cars, the desk at home, a repair shop and a car park (Tools/ci/garage.json)
 #   hangar films the player's own hangar: buying it, parking a car, flying a jet out and rolling it in again (Tools/ci/hangar.json)
+#   planes films all six planes: take-off, wheels folding, the landing button, the Boeings from the terminal to the runway and back (Tools/ci/planes.json), with sound
 #   day    the same streets from sunrise to deep night, airport, hangar, stations and home with their lamps, a drive into the night (Tools/ci/day.json)
 #   phone  films the phone of the hero and the radio: every page, a car that is brought, a taxi ride (Tools/ci/phone.json)
 #   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json), with sound
@@ -113,6 +114,7 @@ for job in "$@"; do
     sound) run 20 sound -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/sound.json || bad=1 ;;
     garage) run 25 garage -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/garage.json || bad=1 ;;
     hangar) run 25 hangar -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hangar.json || bad=1 ;;
+    planes) run 25 planes -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/planes.json || bad=1 ;;
     day)   run 25 day -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/day.json || bad=1 ;;
     phone) run 25 phone -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/phone.json || bad=1 ;;
     apk)   app && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;

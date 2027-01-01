@@ -66,6 +66,11 @@ Game/Assets/Audio/Sfx/plug.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/unplug.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/wrench.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/hangar_door.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/legs*.wav -filter -diff -merge -text
+Game/Assets/Audio/Planes/*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/burner.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/canopy.wav -filter -diff -merge -text
+Game/Assets/Planes/Models/*.kmesh -diff -merge -text
 Game/Assets/Audio/Sfx/end_*.wav -filter -diff -merge -text
 Game/Assets/UI/End/*.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_hangar.png -filter -diff -merge -text

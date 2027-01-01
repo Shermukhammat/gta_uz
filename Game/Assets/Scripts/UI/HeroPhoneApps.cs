@@ -29,7 +29,12 @@ public partial class HeroPhone
 
     void LookBank(bool fresh)
     {
-        bankSom.text = Wallet.Som(Wallet.Money);
+        string som = Wallet.Som(Wallet.Money);
+        if (bankSom.text != som)                                  // a very rich man's number is smaller, so that all of it can be read
+        {
+            bankSom.fontSize = 62; bankSom.text = som;
+            float w = bankSom.preferredWidth; if (w > Width - 64f) bankSom.fontSize = Mathf.FloorToInt(62f * (Width - 64f) / w);
+        }
         bool fine = Wanted.Stars > 0;
         if (fineCard.activeSelf != fine || fresh)
         {

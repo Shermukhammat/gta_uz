@@ -138,26 +138,28 @@ namespace UnityEngine
             if (made.TryGetValue(path, out var o) && o) return o;
             if (path.Contains("/Data/Cars/") && type == typeof(CarSpec)) { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); s.name = id; return made[path] = s; }
             if (path.Contains("/Prefabs/Cars/") && type == typeof(GameObject)) { var s = (CarSpec)Load($"Assets/Data/Cars/{id}.asset", typeof(CarSpec)); return made[path] = new GameObject(id, true) { clone = () => CarFactory.Build(s).gameObject }; }
-            if (path.Contains("/Planes/Prefabs/") && type == typeof(GameObject))
-            {
-                string text = System.IO.File.ReadAllText(Application.dataPath + path.Substring("Assets".Length));
-                var g = new GameObject(id, true) { clone = () => { var c = new GameObject(id); c.SetActive(false); Plane(c, text); return c; } };
-                Plane(g, text); return made[path] = g;
-            }
+            if (path.EndsWith("/UiSkin.asset")) return made[path] = ScreenPages.Skin();
+            if (path.Contains("/Planes/Prefabs/") && type == typeof(GameObject)) { var g = new GameObject(id, true) { clone = () => { var c = new GameObject(id); c.SetActive(false); Plane(c, id); return c; } }; Plane(g, id); return made[path] = g; }
             return null;
         }
 
-        /// A jet with the numbers of its prefab, without its picture.
-        static void Plane(GameObject g, string text)
+        /// A plane with its numbers, its feelers and its folding wheels, without its picture: what PlaneBuilder makes of the same files.
+        static void Plane(GameObject g, string id)
         {
-            var j = g.AddComponent<Jet>(); var n = j.numbers;
-            string Word(string key) => System.Text.RegularExpressions.Regex.Match(text, $@"(?m)^ +{key}: (.*)$").Groups[1].Value.Trim();
-            float Number(string key) => float.Parse(Word(key), System.Globalization.CultureInfo.InvariantCulture);
-            j.id = Word("id"); j.title = Word("title"); j.length = Number("length");
-            n.liftOff = Number("liftOff"); n.cruise = Number("cruise"); n.top = Number("top"); n.push = Number("push"); n.turn = Number("turn"); n.rollRate = Number("rollRate"); n.stand = Number("stand");
-            var f = new List<Vector3>(); string part = text.Substring(text.IndexOf("  feelers:"));
-            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(part.Substring(0, part.IndexOf("  length:")), @"x: (\S+), y: (\S+), z: (\S+)}")) { float V(int k) => float.Parse(m.Groups[k].Value, System.Globalization.CultureInfo.InvariantCulture); f.Add(new Vector3(V(1), V(2), V(3))); }
-            j.feelers = f.ToArray(); j.views = new Renderer[] { g.AddComponent<MeshRenderer>() };
+            var i = PlaneInfo.Read(id); var j = g.AddComponent<Jet>(); if (!shapes.TryGetValue(id, out var points)) shapes[id] = points = Points(Application.dataPath + $"/Planes/Models/{id}.kmesh");
+            j.id = i.id; j.title = i.title; j.length = i.Length; j.wide = i.wide; j.numbers = i.Numbers(); j.feelers = i.Feelers(points); j.views = new Renderer[] { g.AddComponent<MeshRenderer>() };
+            Transform Child(Transform under, string name) { var c = new GameObject(name); c.transform.SetParent(under, false); return c.transform; }
+            j.eye = Child(g.transform, "Eye"); j.eye.localPosition = i.eye; j.nozzles = i.nozzles.Select(n => { var t = Child(g.transform, "Nozzle"); t.localPosition = n; return t; }).ToArray();
+            var gear = j.gear = Child(g.transform, "Gear").gameObject.AddComponent<JetGear>(); gear.time = i.foldTime; gear.standing = Child(gear.transform, "Standing").gameObject; gear.moving = Child(gear.transform, "Folding").gameObject;
+            gear.parts = i.fold; foreach (var p in gear.parts) p.pivot = Child(gear.moving.transform, "Hinge"); gear.moving.SetActive(false);
+        }
+        static readonly Dictionary<string, Vector3[]> shapes = new Dictionary<string, Vector3[]>();
+
+        /// The corners of the nearest shape in a file of KitMeshFile.
+        static Vector3[] Points(string file)
+        {
+            using var r = new System.IO.BinaryReader(System.IO.File.OpenRead(file)); r.ReadInt32(); r.ReadInt32(); r.ReadInt32(); var p = new Vector3[r.ReadInt32()]; r.ReadInt32();
+            for (int k = 0; k < p.Length; k++) p[k] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); return p;
         }
     }
 }

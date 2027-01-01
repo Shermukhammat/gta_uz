@@ -8,8 +8,8 @@ public class CarContactShadow : MonoBehaviour { }  public static class CarEffect
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraClear : MonoBehaviour { } public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
 public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
-public static class SmoothKeeper { public static float Scale = 0.82f; } public class PlayerOnFoot : MonoBehaviour { public static readonly string[] HeroNames = { "Bolta", "Aziza" }; } public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
-public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
+public static class SmoothKeeper { public static float Scale = 0.82f; } public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
+public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } } public class PedestrianManager : MonoBehaviour { public static PedestrianManager Instance; public void Report(TrafficSim s) { } }
 public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
@@ -25,6 +25,15 @@ public class CarDamage : MonoBehaviour
     public void Repair() { sheet = new DamageSheet(); Exploded = false; Changes++; }
     public void Explode() { Exploded = true; Changes++; }
     public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
+}
+/// The hero without his body: where he is and what he does, as far as others ask.
+public class PlayerOnFoot : MonoBehaviour
+{
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting }
+    public static PlayerOnFoot Instance { get; private set; } public static readonly string[] HeroNames = { "Bolta", "Aziza" };
+    public State Now { get; private set; } = State.Hidden; public bool CanEnter; void Awake() => Instance = this;
+    public void BeginOnFoot(Vector3 at, float yaw) { transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Game.Walk(transform); }
+    public void Hide() { Now = State.Hidden; CanEnter = false; }
 }
 /// The number plate of a car without its picture.
 public class CarLook : MonoBehaviour

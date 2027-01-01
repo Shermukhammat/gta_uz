@@ -1,2 +1,2 @@
-cars scene phone apk | test play sound
-0.3.10 first round: phone of the hero, music, radio, jets with weight
+cars scene apk | test play planes hangar phone
+0.3.10 second round: wheels that fold, landing button, both Boeings to fly, real plane sounds, and a film of all six planes

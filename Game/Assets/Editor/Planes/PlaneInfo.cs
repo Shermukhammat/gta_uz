@@ -1,0 +1,41 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+
+/// What Planes/Models/<id>.json says about a plane, and what follows from it. Plain code: the tests without Unity (Tools/sim) read it too.
+[Serializable]
+public class PlaneInfo
+{
+    public string id = "", title = "", credit = "";
+    public bool jet = true, heavy;                     // can be flown; an airliner
+    public float stand = 2f, nozzle = 0.45f, low, cruise = 125f, top = 205f, turn = 27f, roll = 130f, wide, foldTime = 3.6f;
+    public Vector3 eye, min, max;
+    public Vector3[] nozzles = new Vector3[0];
+    public JetGear.Part[] fold = new JetGear.Part[0];
+
+    public float Length => max.z - min.z;
+
+    /// What the file does not say keeps the value from above.
+    public static PlaneInfo Read(string id)
+    {
+        var i = new PlaneInfo();
+        JsonUtility.FromJsonOverwrite(File.ReadAllText(Path.Combine(Application.dataPath, "Planes", "Models", id + ".json")), i);
+        return i;
+    }
+
+    public JetNumbers Numbers() => heavy ? JetNumbers.Liner(stand) : new JetNumbers { stand = stand, cruise = cruise, top = top, turn = turn, rollRate = roll };
+
+    /// The points that must not touch anything: nose, wing tips, top of the tail, middle; on the long wings of an airliner also half way out.
+    /// Not its engines: they hang so low that a landing with one wing a little down would end in a fire.
+    public Vector3[] Feelers(Vector3[] points)
+    {
+        Vector3 tip = points.OrderByDescending(p => p.x).First(), tail = points.OrderByDescending(p => p.y).First();
+        var f = new[] { new Vector3(0f, 0f, max.z - 0.5f), new Vector3(tip.x - 0.3f, tip.y, tip.z), new Vector3(-tip.x + 0.3f, tip.y, tip.z), new Vector3(tail.x, tail.y - 0.3f, tail.z), Vector3.zero };
+        if (!heavy) return f;
+        Vector3 half = tip * 0.5f;
+        var near = points.Where(p => Mathf.Abs(p.x - half.x) < 0.8f && p.y > tip.y * 0.5f - 1.5f).ToArray();
+        if (near.Length > 0) half = new Vector3(half.x, near.Average(p => p.y), near.Average(p => p.z));
+        return f.Concat(new[] { half, new Vector3(-half.x, half.y, half.z) }).ToArray();
+    }
+}

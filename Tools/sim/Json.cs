@@ -44,6 +44,9 @@ namespace UnityEngine
 
         public static T FromJson<T>(string text) { if (string.IsNullOrEmpty(text)) return default; using (var d = JsonDocument.Parse(text)) return (T)Read(d.RootElement, typeof(T)); }
 
+        /// Changes only what the text has.
+        public static void FromJsonOverwrite(string text, object o) { using (var d = JsonDocument.Parse(text)) foreach (var f in Fields(o.GetType())) if (d.RootElement.TryGetProperty(f.Name, out var v)) f.SetValue(o, Read(v, f.FieldType)); }
+
         static object Read(JsonElement e, Type t)
         {
             if (t == typeof(string)) return e.ValueKind == JsonValueKind.String ? e.GetString() : "";

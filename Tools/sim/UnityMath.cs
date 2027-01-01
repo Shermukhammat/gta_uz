@@ -22,11 +22,24 @@ namespace UnityEngine
         public static bool operator !=(Vector2 a, Vector2 b) => !(a == b);
         public override bool Equals(object o) => o is Vector2 v && v == this; public override int GetHashCode() => HashCode.Combine(x, y);
         public static implicit operator Vector3(Vector2 v) => new Vector3(v.x, v.y, 0); public static implicit operator Vector2(Vector3 v) => new Vector2(v.x, v.y);
-        public static Vector2 ClampMagnitude(Vector2 v, float m) => v.sqrMagnitude > m * m ? v.normalized * m : v;
+        public static Vector2 Max(Vector2 a, Vector2 b) => new Vector2(MathF.Max(a.x, b.x), MathF.Max(a.y, b.y)); public static Vector2 ClampMagnitude(Vector2 v, float m) => v.sqrMagnitude > m * m ? v.normalized * m : v;
         public static Vector2 Lerp(Vector2 a, Vector2 b, float t) => a + (b - a) * Mathf.Clamp01(t);
         public static float Dot(Vector2 a, Vector2 b) => a.x * b.x + a.y * b.y; public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
     }
 
+    public struct Vector3Int : IEquatable<Vector3Int>
+    {
+        public int x, y, z;
+        public Vector3Int(int a, int b, int c) { x = a; y = b; z = c; }
+        public static Vector3Int RoundToInt(Vector3 v) => new Vector3Int(Mathf.RoundToInt(v.x), Mathf.RoundToInt(v.y), Mathf.RoundToInt(v.z));
+        public static Vector3Int FloorToInt(Vector3 v) => new Vector3Int(Mathf.FloorToInt(v.x), Mathf.FloorToInt(v.y), Mathf.FloorToInt(v.z));
+        public static Vector3Int operator +(Vector3Int a, Vector3Int b) => new Vector3Int(a.x + b.x, a.y + b.y, a.z + b.z);
+        public static Vector3Int operator -(Vector3Int a, Vector3Int b) => new Vector3Int(a.x - b.x, a.y - b.y, a.z - b.z);
+        public bool Equals(Vector3Int o) => x == o.x && y == o.y && z == o.z;
+        public override bool Equals(object o) => o is Vector3Int v && Equals(v);
+        public override int GetHashCode() => x * 73856093 ^ y * 19349663 ^ z * 83492791;
+        public override string ToString() => $"({x}, {y}, {z})";
+    }
     public struct Vector3
     {
         public float x, y, z;

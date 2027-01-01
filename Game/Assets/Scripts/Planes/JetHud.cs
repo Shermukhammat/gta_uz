@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public class JetHud : MonoBehaviour
 {
     public Vector2 Stick => stick.Value;
-    public float Throttle => throttle.Value;
+    public float Throttle { get => throttle.Value; set => throttle.Value = value; }
     public bool Burner { get; private set; }
     public bool Brake { get; private set; }
     public Action<Vector2> Swiped;
@@ -15,10 +15,12 @@ public class JetHud : MonoBehaviour
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
-    TapButton burner, stunt, exit, roll;
-    Text speed, height, hint;
-    RectTransform horizon;
-    int lastSpeed = -1, lastHeight = -1; string lastHint = "";
+    TapButton burner, brake, stunt, exit, roll, wheels, land;
+    Text speed, height, hint, far;
+    RectTransform all, horizon, mark;
+    Camera cam;
+    int lastSpeed = -1, lastHeight = -1, lastFar = -1; string lastHint = "";
+    Runway ahead; float looked;
 
     public static JetHud Create(Hud hud, JetPilot pilot)
     {
@@ -37,9 +39,10 @@ public class JetHud : MonoBehaviour
         stick = JetStick.Create(t);
         throttle = JetThrottle.Create(t);
         burner = Hold(t, "FORSAJ", new Vector2(-372, 150), 190, Ui.Accent, on => Burner = on);
-        Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) throttle.Value = 0f; });
-        stunt = Ui.Round(t, "reset", Ui.BottomRight, new Vector2(-560, 104), 116, () => { pilot.Stunt = !pilot.Stunt; Toast.Say(pilot.Stunt ? "Tryuk rejimi: aylana oling!" : "Oddiy parvoz"); });
-        Ui.Label(Ui.Box(stunt.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(160, 28)), "TRYUK", 24, Ui.White);
+        brake = Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) throttle.Value = 0f; });
+        stunt = Named(t, "reset", "TRYUK", () => { pilot.Stunt = !pilot.Stunt; Toast.Say(pilot.Stunt ? "Tryuk rejimi: aylana oling!" : "Oddiy parvoz"); });
+        wheels = Named(t, "legs", "G‘ILDIRAK", () => { if (pilot.Now) pilot.Now.MoveWheels(); });
+        land = Named(t, "landing", "QO‘NISH", () => pilot.Land());
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         exit = Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
         roll = Ui.Round(t, "garage", Ui.TopRight, new Vector2(-222, -330), 112, pilot.RollIn, 0.58f); roll.on = true;          // on the apron of his hangar
@@ -53,8 +56,28 @@ public class JetHud : MonoBehaviour
         // A thin line that stays level: shows how far the jet leans.
         horizon = Ui.Box(t, "Horizon", Ui.Center, new Vector2(0, 0), new Vector2(10, 10));
         foreach (float x in new[] { -150f, 150f }) Ui.Pic(Ui.Box(horizon, "Line", Ui.Center, new Vector2(x, 0), new Vector2(110, 4)), "white", new Color(1f, 1f, 1f, 0.5f));
+        // Where the runway is that one can land on.
+        all = (RectTransform)t; mark = Ui.Box(t, "Runway", Ui.Center, Vector2.zero, new Vector2(64, 64)); mark.SetSiblingIndex(1);
+        Ui.Pic(Ui.Fill(mark, "Ring"), "ring_thin", new Color(1f, 1f, 1f, 0.75f)); Ui.Pic(Ui.Box(mark, "Strip", Ui.Center, Vector2.zero, new Vector2(7, 30)), "white", new Color(1f, 1f, 1f, 0.85f));
+        far = Ui.Label(Ui.Box(mark, "Far", Ui.Bottom, new Vector2(0, -16), new Vector2(200, 30)), "", 26, Ui.White);
         hint = Ui.Label(Ui.Box(t, "Hint", Ui.Top, new Vector2(0, -210), new Vector2(1000, 60)), "", 42, Ui.Warm, TextAnchor.MiddleCenter, Ui.Skin.title);
     }
+
+    static TapButton Named(Transform t, string icon, string name, Action tap)
+    {
+        var b = Ui.Round(t, icon, Ui.BottomRight, Vector2.zero, 116, tap);
+        b.label = Ui.Label(Ui.Box(b.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(170, 28)), name, 24, Ui.White);
+        return b;
+    }
+
+    /// An airliner has no afterburner and flies no loops: the other buttons move down.
+    void Arrange(bool heavy)
+    {
+        burner.gameObject.SetActive(!heavy); stunt.gameObject.SetActive(!heavy);
+        Put(brake, -372, heavy ? 128 : 352); Put(stunt, -560, 104); Put(wheels, -560, heavy ? 104 : 254); Put(land, -560, heavy ? 254 : 404);
+    }
+
+    static void Put(TapButton b, float x, float y) => ((RectTransform)b.transform).anchoredPosition = new Vector2(x, y);
 
     static Text Number(RectTransform box, float x, string unit)
     {
@@ -75,7 +98,7 @@ public class JetHud : MonoBehaviour
         return b;
     }
 
-    public void Reset() { throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = -1; }
+    public void Reset() { throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy); }
     void OnDisable() { Burner = Brake = false; }
 
     void Update()
@@ -85,13 +108,39 @@ public class JetHud : MonoBehaviour
         int v = Mathf.RoundToInt(f.Speed * 3.6f), h = Mathf.Max(0, Mathf.RoundToInt(j.Height));
         if (v != lastSpeed) { lastSpeed = v; speed.text = v.ToString(); }
         if (h != lastHeight) { lastHeight = h; height.text = h.ToString(); }
-        stunt.on = pilot.Stunt; burner.on = pilot.Input.burner;
+        stunt.on = pilot.Stunt; burner.on = pilot.Input.burner; land.on = pilot.Auto != null;
+        wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
+        if (wheels.gameObject.activeSelf == f.grounded) { wheels.gameObject.SetActive(!f.grounded); land.gameObject.SetActive(!f.grounded); }
+        ShowRunway(f);
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
-        string s = f.Stalling ? "TEZLIK PAST! Gaz bering"
+        string s = pilot.Auto != null ? Auto() : f.Stalling ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
-            : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!" : "";
+            : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!"
+            : j.TooFast ? "Qo‘nish uchun gazni kamaytiring" : "";
         if (s != lastHint) { lastHint = s; hint.text = s; }
+    }
+
+    /// What the autopilot is doing. A new text only when the number on the screen changes.
+    string Auto()
+    {
+        var a = pilot.Auto; if (a.Now == Landing.Phase.Roll) return "Avtopilot: tormoz beryapti";
+        int k = Mathf.Max(1, Mathf.RoundToInt(a.Left / 100f)); if (k == autoFar) return autoText;
+        autoFar = k; return autoText = $"Avtopilot qo‘nyapti: {k / 10},{k % 10} km qoldi";
+    }
+    int autoFar = -1; string autoText = "";
+
+    void ShowRunway(JetFlight f)
+    {
+        if (Time.time > looked) { looked = Time.time + 0.5f; ahead = f.grounded ? null : pilot.Goal ? pilot.Goal : Runway.For(f, null, out _, out _); }
+        if (!cam) cam = Camera.main;
+        Vector3 v = ahead && cam ? cam.WorldToViewportPoint(ahead.Middle) : Vector3.zero;
+        bool seen = ahead && v.z > 60f && v.x > 0.06f && v.x < 0.94f && v.y > 0.06f && v.y < 0.9f;
+        if (mark.gameObject.activeSelf != seen) mark.gameObject.SetActive(seen);
+        if (!seen) return;
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(all, new Vector2(v.x * Screen.width, v.y * Screen.height), null, out var at)) mark.anchoredPosition = at - all.rect.center;
+        int k = Mathf.RoundToInt(Vector3.Distance(f.position, ahead.Middle) / 100f);
+        if (k != lastFar) { lastFar = k; far.text = $"{k / 10},{k % 10} km"; }
     }
 }
 

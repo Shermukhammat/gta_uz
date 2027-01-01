@@ -17,6 +17,7 @@ using UnityEngine.Rendering.Universal;
 /// Each key sets all held inputs until the next key. "press" is one of enterExit jump camera lights reset pause
 ///   in_<car id> (sits in a new car of this kind) watch watchin unwatch (a still camera at the driver's door) engine
 ///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt die caught
+///   jet_<id> (on foot beside this plane) runway approach fly_x_y_z_yaw_km/h side_x_y_z_x_y_z (a camera that flies along beside his plane)
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   probe (how long does each part of the picture take on this computer)
 ///   start (leave the menu) home cars shop othertab mend sell yes lots buylot closesheet garage desk bay_Repair bay_CarPark dent hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
@@ -158,7 +159,7 @@ public class PlayCapture : MonoBehaviour
                 case "watchin":                          // the same from behind, into the open door
                     var wi = Game.PlayerCar.transform; Eye.enabled = false;
                     Camera.main.transform.position = wi.TransformPoint(new Vector3(-3.1f, 1.5f, -2.4f)); Camera.main.transform.LookAt(wi.TransformPoint(new Vector3(-0.7f, 0.85f, 0.25f))); break;
-                case "unwatch": Eye.enabled = true; break;
+                case "unwatch": if (beside == null) Eye.enabled = true; beside = null; break;
                 case "probe": render = Probe; break;     // how long does each part of the picture take on this computer?
                 case "showroom":
                     FindAnyObjectByType<GameFlow>().EnterShowroom(new RoadNetwork.Poi { name = "Avtosalon", type = PoiType.CarDealer, pos = Game.Focus.position, yaw = Game.Focus.eulerAngles.y }); break;
@@ -243,6 +244,11 @@ public class PlayCapture : MonoBehaviour
                     var fl = JetPilot.Instance.Now.Flight; fl.Place(new Vector3(1420f, fl.position.y - fl.numbers.stand, -360f), 0f); JetPilot.Instance.Now.transform.position = fl.position; break;
                 case "approach":                         // coming in to land there
                     var fa = JetPilot.Instance.Now.Flight; fa.Place(new Vector3(1420f, 45f, -900f), 0f); fa.grounded = false; fa.velocity = new Vector3(0f, -2f, 78f); JetPilot.Instance.Now.transform.position = fa.position; break;
+                case string s when s.StartsWith("fly_"):         // his plane into the air: x_y_z_yaw_km/h
+                    var wp = s.Split('_'); float W(int i) => float.Parse(wp[i], System.Globalization.CultureInfo.InvariantCulture);
+                    var fw = JetPilot.Instance.Now.Flight; fw.Place(new Vector3(W(1), W(2), W(3)), W(4)); fw.grounded = false; fw.velocity = fw.Forward * (W(5) / 3.6f); JetPilot.Instance.Now.transform.SetPositionAndRotation(fw.position, fw.Rotation); break;
+                case string s when s.StartsWith("side_"):        // the camera flies along beside his plane: at x_y_z in its axes, looks at x_y_z
+                    var sp = s.Split('_'); beside = new float[6]; for (int i = 0; i < 6; i++) beside[i] = float.Parse(sp[i + 1], System.Globalization.CultureInfo.InvariantCulture); break;
                 // his own hangar: "hall" puts him, "carhall" his car, "jethall" his jet to x_z_yaw in its own axes; "eyehall" sets a still camera x_y_z that looks at x_y_z
                 case string s when s.StartsWith("hall_") || s.StartsWith("carhall_") || s.StartsWith("jethall_") || s.StartsWith("eyehall_"):
                     var ha = Hangar.Instance.transform; var hp = s.Split('_'); float N(int i) => float.Parse(hp[i], System.Globalization.CultureInfo.InvariantCulture);
@@ -294,6 +300,7 @@ public class PlayCapture : MonoBehaviour
     }
 
     GameObject other;
+    float[] beside;
 
     /// Puts the car 14 m in front of the nearest copy of this kit piece, where the way is free.
     ICar heardCar;
@@ -322,6 +329,11 @@ public class PlayCapture : MonoBehaviour
     {
         t += EndScene.Playing || Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step;
         if (sound != null) Listen();
+        var plane = JetPilot.Instance ? JetPilot.Instance.Now : null;
+        if (beside != null && plane && Camera.main)
+        {
+            var ct = Camera.main.transform; ct.position = plane.transform.TransformPoint(new Vector3(beside[0], beside[1], beside[2])); ct.LookAt(plane.transform.TransformPoint(new Vector3(beside[3], beside[4], beside[5])));
+        }
         foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (a.isPlaying && a.volume > 0.02f) { string id = a.clip ? a.clip.name : a.name; loud[id] = Mathf.Max(loud.TryGetValue(id, out float l) ? l : 0f, a.volume); }
         if (t >= nextLog)

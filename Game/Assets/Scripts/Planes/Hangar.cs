@@ -107,7 +107,7 @@ public class Hangar : MonoBehaviour
     /// He sits in this jet on the apron or in the hall, and it stands.
     public bool Reaches(Jet j)
     {
-        if (!j || j.Broken || !MyJets.Open || !j.Flight.grounded || j.Flight.Speed > 2.5f) return false;
+        if (!j || j.Broken || j.numbers.heavy || !MyJets.Open || !j.Flight.grounded || j.Flight.Speed > 2.5f) return false;
         Vector3 p = transform.InverseTransformPoint(j.transform.position);
         return Mathf.Abs(p.x) < 46f && p.z > -15f && p.z < 62f && Mathf.Abs(p.y) < 8f;
     }

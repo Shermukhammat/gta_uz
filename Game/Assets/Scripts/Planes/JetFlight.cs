@@ -68,6 +68,12 @@ public class JetFlight
     public float Lift { get { float s = Mathf.Max(0f, Vector3.Dot(velocity, Forward)) / numbers.liftOff; return Mathf.Clamp01(s * s); } }
     public bool Stalling => !grounded && Lift < 0.8f;
     public float HeightOver(float ground) => position.y - numbers.stand - ground;
+    /// The gas that keeps this speed, the way the nose points now.
+    public float Hold(float speed)
+    {
+        float v = speed / numbers.cruise;
+        return Mathf.Clamp01(v * v + (Forward.y * Gravity * 0.55f + (gearDown ? 1.2f * Mathf.Clamp01(speed / 60f) : 0f)) / numbers.push);
+    }
 
     public void Place(Vector3 wheels, float yaw)
     {
@@ -137,7 +143,7 @@ public class JetFlight
         }
         else if (h < 60f)
         {
-            float sink = 1.5f + 0.13f * Mathf.Max(0f, h), most = Mathf.Min(numbers.bank, Mathf.Lerp(12f, 40f, h / 60f));
+            float sink = 1.5f + 0.18f * Mathf.Max(0f, h), most = Mathf.Min(numbers.bank, Mathf.Lerp(12f, 40f, h / 60f));
             toPitch = Mathf.Max(toPitch, -Mathf.Asin(Mathf.Clamp01(sink / Mathf.Max(20f, Speed))) * Mathf.Rad2Deg);
             toBank = Mathf.Clamp(toBank, -most, most);
         }
