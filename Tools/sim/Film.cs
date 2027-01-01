@@ -1,4 +1,4 @@
-// sim.sh film <job.json>: a film of the planes (Tools/ci/planes.json, keys as in PlayCapture) without pictures. Says what the plane does at every shot, so that the
+// sim.sh film <job.json>: a film of the planes (Tools/ci/{planes,climb}.json, keys as in PlayCapture) without pictures. Says what the plane does at every shot, so that the
 // times in the file fit before the slow build machine draws it.
 using System;
 using System.Collections.Generic;
@@ -31,18 +31,18 @@ public static class Film
         }
         var ui = new GameObject("UI"); ui.SetActive(false); var hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase; ui.SetActive(true);
         var hero = new GameObject("Hero"); var walker = hero.AddComponent<PlayerOnFoot>(); var g = new GameObject("Pilot"); g.SetActive(false); var p = g.AddComponent<JetPilot>(); p.hud = hud; p.chase = chase; p.cam = cam; p.player = walker; g.SetActive(true);
-        Toast.Show = s => Console.WriteLine($"{Time.time,7:F1}      \"{s}\""); walker.BeginOnFoot(new Vector3(0f, 0f, 0f), 0f);
+        Toast.Show = s => Console.WriteLine($"{Time.time,7:F1}      \"{s}\""); void Body(string who) { if (walker.person) UnityEngine.Object.Destroy(walker.person.gameObject); walker.person = Bones.Make(who); walker.person.transform.SetParent(hero.transform, false); } Body("bolta"); walker.BeginOnFoot(new Vector3(0f, 0f, 0f), 0f);
         int next = 0, shot = 0; var now = new Key(); float t0 = Time.time; GameInput.Scripted = null; float said = -9f;
         while (Time.time - t0 < job.seconds && Play.Broken == null)
         {
             float t = Time.time - t0;
-            while (next < job.keys.Length && job.keys[next].t <= t) { now = job.keys[next++]; if (now.press != "") { Console.WriteLine($"{t,7:F1}   {now.press}"); Do(now.press, jets, walker, p); } }
+            while (next < job.keys.Length && job.keys[next].t <= t) { now = job.keys[next++]; if (now.press != "") { Console.WriteLine($"{t,7:F1}   {now.press}"); if (now.press == "bolta" || now.press == "aziza") Body(now.press); else Do(now.press, jets, walker, p); } }
             GameInput.Touch.throttle = now.throttle; GameInput.Touch.brake = now.brake; GameInput.Touch.run = now.run; GameInput.Touch.handbrake = now.handbrake; GameInput.Touch.move = new Vector2(now.moveX, now.moveY); GameInput.Poll();
             Play.Frame();
             bool take = shot < job.shots.Length && t >= job.shots[shot]; if (take) shot++;
             if (take || a.Length > 1 && t - said >= 1f)
             {
-                said = t; var j = p.Now; Console.WriteLine(!j ? $"{t,7:F1} {(take ? "##" : "  ")} {Game.Mode} {walker.transform.position:F0}"
+                said = t; var j = p.Now; Console.WriteLine(!j ? $"{t,7:F1} {(take ? "##" : "  ")} {Game.Mode} {walker.transform.position.ToString("F1")}{(JetEntry.Playing ? " gets in or out" : "")} {string.Join(" ", jets.Where(x => x.roof && (x.roof.Open > 0f || x.roof.Down > 0f)).Select(x => $"{x.id} roof {x.roof.Open:F2} ladder {x.roof.Down:F2}"))}"
                     : $"{t,7:F1} {(take ? "##" : "  ")} {j.id,-9} {j.transform.position:F0} up {j.Height:F0} m {j.Flight.Speed * 3.6f:F0} km/h gas {j.Flight.Power:F2}{(j.Flight.Burner > 0.1f ? "+" : "")} wheels {(j.gear ? j.gear.K : 0f):F2}{(j.Flight.grounded ? " on the ground" : "")} bank {j.Flight.bank:F0} pitch {j.Flight.pitch:F0}{(p.Auto != null ? $" auto {p.Auto.Now} {p.Auto.Left:F0} m" : "")}{(j.Broken ? " BROKEN" : "")}");
             }
         }

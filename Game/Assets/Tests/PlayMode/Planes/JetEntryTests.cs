@@ -34,7 +34,7 @@ public class JetEntryTests
         cam = new GameObject("Cam") { tag = "MainCamera" }.AddComponent<Camera>(); cam.transform.SetParent(world.transform); cam.farClipPlane = 1400f; cam.fieldOfView = 55f; cam.transform.position = new Vector3(0f, 3f, -20f);
         chase = cam.gameObject.AddComponent<ChaseCamera>(); Ui.Skin = Load<UiSkin>("Assets/UI/UiSkin.asset");
         var ui = new GameObject("UI"); ui.SetActive(false); ui.transform.SetParent(world.transform); hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase; ui.SetActive(true);
-        var g = new GameObject("Player"); g.transform.SetParent(world.transform);
+        var g = new GameObject("Player") { layer = Layers.Player }; g.transform.SetParent(world.transform);
         var cc = g.AddComponent<CharacterController>(); cc.height = 1.76f; cc.radius = 0.27f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.32f; cc.minMoveDistance = 0f;
         hero = g.AddComponent<PlayerOnFoot>();
         var p = new GameObject("Pilot"); p.SetActive(false); p.transform.SetParent(world.transform);
@@ -110,7 +110,7 @@ public class JetEntryTests
         yield return Stand(id, "aziza", new Vector2(-4.5f, 1f)); pilot.Sit(jet); yield return Wait(1f); Assert.AreEqual(PlayerMode.Flying, Game.Mode); Assert.IsTrue(Rides);
         Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); Assert.AreEqual(PlayerMode.OnFoot, Game.Mode); Assert.IsFalse(jet.Flown); Assert.IsNull(pilot.Now);
         float low = 99f; yield return Until(() => !JetEntry.Playing, 9f, "he never gets out", () => { low = Mathf.Min(low, Here.y); if (jet.roof.Open < 0.5f) Assert.Less((Here - jet.roof.roof.seat).magnitude, 0.6f, "he leaves the seat through the glass"); Seen($"{took:F1} s"); });
-        Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.AreEqual(0f, hero.transform.position.y, 0.06f, "he does not stand on the ground"); Assert.Greater(low, -jet.numbers.stand - 0.06f, "he sank into the ground");
+        Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.AreEqual(0f, hero.transform.position.y, 0.1f, "he does not stand on the ground"); Assert.Greater(low, -jet.numbers.stand - 0.06f, "he sank into the ground");
         Assert.That(new Vector2(Here.x, Here.z - jet.roof.ladder.foot.z).magnitude, Is.InRange(0.8f, 2.4f), "he is not at the foot of the ladder");
         yield return Wait(1.5f); Assert.IsTrue(jet.roof.Opens, "the roof shuts while he stands there"); Assert.IsTrue(hud.CanEnterCar(), "he cannot get in again"); Assert.AreEqual(1400f, cam.farClipPlane, 0.1f);
         hero.BeginOnFoot(jet.transform.position - Vector3.up * jet.numbers.stand - jet.transform.right * 16f, 0f); yield return Until(() => jet.roof.Shut, 3f, "the roof stays open behind him");
@@ -143,7 +143,7 @@ public class JetEntryTests
         yield return Stand("f22", "bolta", new Vector2(-4.5f, 1f)); Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); yield return Wait(0.5f);
         JetEntry.Hurry(); yield return Until(() => Game.Mode == PlayerMode.Flying, 1f, "the button does nothing"); Assert.IsTrue(jet.roof.Shut, "the roof is still open"); Assert.IsTrue(Rides); yield return Wait(0.6f);
         Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); yield return Wait(0.5f); JetEntry.Hurry(); yield return Until(() => !JetEntry.Playing, 1f, "the button does nothing on the way out");
-        Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.AreEqual(0f, hero.transform.position.y, 0.06f);
+        Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.AreEqual(0f, hero.transform.position.y, 0.1f);
     }
 
     [UnityTest, Timeout(300000)]

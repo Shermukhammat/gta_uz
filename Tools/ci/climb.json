@@ -1,0 +1,18 @@
+{"scene": "Assets/Scenes/City.unity", "out": "/out/climb", "width": 1218, "height": 540, "ui": true, "wav": true, "seconds": 57.5, "step": 0.03333333333333333, "car": "nexia2",
+ "keys": [
+  {"t": 0.4, "press": "start"},
+  {"t": 0.7, "press": "hour_15"},
+  {"t": 0.8, "press": "jet_f22"},
+  {"t": 1.4, "press": "enterExit"},
+  {"t": 12.0, "press": "enterExit"},
+  {"t": 20, "press": "bolta"},
+  {"t": 20.1, "press": "jet_su57"},
+  {"t": 20.6, "press": "enterExit"},
+  {"t": 30, "press": "aziza"},
+  {"t": 30.1, "press": "jet_j10"},
+  {"t": 30.6, "press": "enterExit"},
+  {"t": 40, "press": "aziza"},
+  {"t": 40.1, "press": "jet_f35"},
+  {"t": 40.6, "press": "enterExit"},
+  {"t": 50.0, "press": "enterExit"}],
+ "shots": [1.3, 2.0, 3.0, 4.2, 5.2, 6.0, 6.8, 7.6, 8.3, 9.0, 11.2, 12.9, 14.0, 15.0, 16.2, 17.4, 19.2, 22.4, 24.6, 25.6, 26.4, 27.8, 28.6, 32.4, 34.6, 35.6, 36.4, 37.8, 38.6, 42.4, 44.6, 45.6, 46.4, 47.8, 48.6, 51.6, 53.2, 55.0, 57.0]}
