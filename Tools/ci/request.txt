@@ -1,2 +1,2 @@
-cars scene apk | play test race races
-0.3.11: street races at night, with a film of a whole race and the other three driven to their end
+cars scene apk | drive shots test | play
+0.3.12: new map, lamps, turn signals, parking brake, one main camera, new bodies of the Malibu 1, the S07 and the back of the Nexia 1

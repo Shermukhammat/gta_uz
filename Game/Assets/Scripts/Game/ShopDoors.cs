@@ -35,14 +35,10 @@ public class ShopDoors : MonoBehaviour
 
     void Start() { hud.DoorPressed = Press; Hose.Rubber = hoseMaterial; }
 
-    static bool Usable(RoadNetwork.Poi p) => p.type == PoiType.GunShop || p.type == PoiType.CarDealer || p.type == PoiType.Hospital || p.type == PoiType.Police
-                                          || p.type == PoiType.Food || p.type == PoiType.Shop && (p.name == "Kiosk" || p.name == "Dorixona");
-
-    /// Where one stands to use it. A kiosk stands on its point, everything else behind it.
-    public static Vector3 Place(RoadNetwork.Poi p) => p.pos + Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward * (p.name == "Kiosk" ? 2.3f : 0f);
+    public static Vector3 Place(RoadNetwork.Poi p) => TownPlaces.Spot(p);
 
     string IconOf(Door d) => d == tow ? "tow" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
-                           : d.poi.type == PoiType.Shop ? d.poi.name == "Dorixona" ? "poi_hospital" : "poi_food" : Radar.IconFor(d.poi.type);
+                           : TownPlaces.Icon(d.poi);
 
     static Color ColourOf(RoadNetwork.Poi p) => p.type == PoiType.Hospital || p.name == "Dorixona" ? new Color(0.30f, 0.95f, 0.55f, 0.75f)
                                               : p.type == PoiType.Police ? new Color(0.35f, 0.60f, 1f, 0.80f) : p.type == PoiType.Race ? new Color(1f, 0.20f, 0.48f, 0.85f) : new Color(1f, 0.55f, 0.22f, 0.75f);
@@ -69,7 +65,7 @@ public class ShopDoors : MonoBehaviour
         }
         foreach (var p in from.pois)
         {
-            if (Usable(p)) doors.Add(new Door { poi = p, at = Place(p) });
+            if (TownPlaces.HasDoor(p)) doors.Add(new Door { poi = p, at = Place(p) });
             if (p.type == PoiType.Race) doors.Add(new Door { poi = p, at = p.pos, ring = 3.2f, foot = 3.4f, car = 4.5f });
             if (p.type == PoiType.CarPark) foreach (var l in Garages.All) if (l.name == p.name) doors.Add(new Door { poi = p, lot = l, at = p.pos, ring = 1.6f, foot = 2.2f, car = 3f });
             int bay = p.type == PoiType.Repair ? RepairShop.Bay(from, p) : -1;

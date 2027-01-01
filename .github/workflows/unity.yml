@@ -68,7 +68,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh
 
-      # The first line of the request has two halves: what the app needs, then | and what is only looked at.
+      # The first line of the request has up to three parts: what the app needs, then | what is looked at first, then | what takes long.
       - name: Make the app
         if: env.SIGNED_IN == 'true'
         env:
@@ -121,3 +121,21 @@ jobs:
           cd "$RUNNER_TEMP" && tar czf tests.tgz --exclude='*.apk' out && ls -la tests.tgz
           tag="build-${{ github.run_number }}"
           gh release upload "$tag" tests.tgz --clobber --repo "$GITHUB_REPOSITORY" || gh release create "$tag-tests" tests.tgz --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "$tag-tests" --notes "Commit $GITHUB_SHA"
+
+      - name: Long tests
+        if: "!cancelled() && env.SIGNED_IN == 'true'"
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          jobs=$(grep -v '^#' Tools/ci/request.txt | head -1 | cut -s -d'|' -f3); [ -n "$jobs" ] || exit 0
+          docker run --rm -v "$PWD:/repo" -v "$RUNNER_TEMP/out:/out" -w /repo -e UNITY_EMAIL -e UNITY_PASSWORD "$IMAGE" bash Tools/ci/unity.sh $jobs
+
+      - name: Add the long tests
+        if: always() && env.SIGNED_IN == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$(grep -v '^#' Tools/ci/request.txt | head -1 | cut -s -d'|' -f3)" ] || exit 0
+          cd "$RUNNER_TEMP" && tar czf more.tgz --exclude='*.apk' out && ls -la more.tgz
+          gh release upload "build-${{ github.run_number }}" more.tgz --clobber --repo "$GITHUB_REPOSITORY"

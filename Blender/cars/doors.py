@@ -68,6 +68,10 @@ def windscreen(i,O):
     for n in np.unique(k): j=k==n;q[j]=np.average(s[j],weights=r[j])<.02 and np.average(z[j],weights=r[j])>.06
     if q.any(): print('door',i,'frame of the windscreen given back:',int(q.sum()),'triangles',U(D[0][q]).reshape(-1,3).min(0).round(2),U(D[0][q]).reshape(-1,3).max(0).round(2));write(b,join(read(b),tuple(a[q] for a in D)));write(d,tuple(a[~q] for a in D))
 RULES=dict(spark=spark,onix=onix,damas=damas)
+SEAM=dict(malibu1=3)                                                    # cars whose gaps are narrow strips of this colour cell in the skin: the strip stays with the car, so the open door ends in a clean line and not in teeth
+def seam(P,T,mine,cell):
+    """triangles of the door that lie in the gap: of that colour, and a corner is a corner of the car as well"""
+    c=T.mean(1);q=mine&(c[:,1]<32/1024)&((c[:,0]*1024//32).astype(int)==cell);near=cKDTree(P[~mine].reshape(-1,3)).query(P[q].reshape(-1,3),distance_upper_bound=1e-4)[0].reshape(-1,3).min(1)<1e-4;q[np.flatnonzero(q)[~near]]=False;return q
 def main(A,ids):
     for i in ids:
         f=A+'/Cars/Models/'+i+'.fbx';bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.import_scene.fbx(filepath=f);J=json.load(open(f[:-3]+'json'));pv=J['doorPivot'];O=bpy.data.objects
@@ -75,7 +79,7 @@ def main(A,ids):
             if n in O and O[n].location.length<1e-4: O[n].location=(-pv['x'],-pv['z'],pv['y'])
         bpy.context.view_layer.update()
         for l in(0,1):
-            b,d=O[f'Body_LOD{l}'],O[f'Door_LOD{l}'];B,D=read(b),read(d);X=join(B,D);P=U(X[0]);mine=np.arange(len(P))>=len(B[0]);k=parts(P+mine[:,None,None]*100.);lo,hi=boxes(P,k);new=RULES.get(i,lambda *a:a[4])(P,P.mean(1),lo,hi,mine);
+            b,d=O[f'Body_LOD{l}'],O[f'Door_LOD{l}'];B,D=read(b),read(d);X=join(B,D);P=U(X[0]);mine=np.arange(len(P))>=len(B[0]);k=parts(P+mine[:,None,None]*100.);lo,hi=boxes(P,k);new=RULES.get(i,lambda *a:a[4])(P,P.mean(1),lo,hi,mine);new=new&~seam(P,X[2],mine,SEAM[i]) if i in SEAM and not l else new
             for w,q in(('to the door',new&~mine),('back to the body',mine&~new)):
                 for a in np.unique(k[q]): g=q&(k==a);print('   ',w,int(g.sum()),'of',int((k==a).sum()),'tris',*(f'{n} {P[g][...,j].min():.2f}..{P[g][...,j].max():.2f}' for j,n in enumerate('xyz')))
             print('door',i,l,'body',len(B[0]),'->',int((~new).sum()),'door',len(D[0]),'->',int(new.sum()));write(b,tuple(q[~new] for q in X));write(d,tuple(q[new] for q in X))

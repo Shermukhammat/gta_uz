@@ -30,7 +30,7 @@ public static class ScreenPages
     }
 
     // ---------------------------------------------------------------- the game around the screen
-    static UiSkin skin; static RoadNetwork roads; static CarCatalog catalog;
+    static UiSkin skin; static RoadNetwork roads, town; static CarCatalog catalog;
 
     public static UiSkin Skin()
     {
@@ -78,6 +78,15 @@ public static class ScreenPages
         return roads;
     }
 
+    /// The same with everything that is only added when the scene is built: gun shops, showrooms, stations, races, his hangar.
+    static RoadNetwork Town()
+    {
+        if (town is object) return town;
+        town = UnityEngine.Object.Instantiate(Roads()); CityPlaces.Prepare(town);
+        if (!town.pois.Any(p => p.type == PoiType.Hangar)) town.pois = town.pois.Append(new RoadNetwork.Poi { name = Garages.Hangar.name, type = PoiType.Hangar, pos = new Vector3(-1100f, 0f, 450f), yaw = 90f }).ToArray();
+        return town;
+    }
+
     /// The cars of the shop with the names and prices that are written in GameBuilder.cs.
     static CarCatalog Cars()
     {
@@ -115,13 +124,13 @@ public static class ScreenPages
         Forget(); PlayerPrefs.SetInt("tip_phone", 1); PlayerPrefs.SetInt("tip_view", 1);
         bool Is(string s) => w.Skip(1).Contains(s);
         Screen.width = Is("narrow") ? 1920 : 2436;
-        Ui.Skin = Skin(); var net = Roads(); DayClock.Load(); DayClock.Set(w.Skip(1).Where(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)).Select(F).DefaultIfEmpty(17.5f).First());
+        Ui.Skin = Skin(); var net = Town(); DayClock.Load(); DayClock.Set(w.Skip(1).Where(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)).Select(F).DefaultIfEmpty(17.5f).First());
         Settings.Steer = Is("wheel") ? SteerMode.Wheel : Is("tilt") ? SteerMode.Tilt : SteerMode.Buttons;
         var shop = Cars(); MyCars.Load(shop); Wallet.Pay(Wallet.Money, "-"); Wallet.Add(Is("poor") ? 60000 : 486350000, "Sovg‘a");
         new GameObject("Roads").AddComponent<GameRoot>().roads = net; Game.Roads = net;
 
         // where he is: in his car on a street, or on his feet on a pavement
-        Vector3 at = new Vector3(-690f, 0f, 250f); var lane = net.lanes[net.NearestLane(at, 200f, out float s0)]; lane.Sample(s0, out at, out var dir);
+        Vector3 at = new Vector3(-690f, 0f, 250f); foreach (var x in w) { var m = Regex.Match(x, @"^at_(-?\d+)_(-?\d+)$"); if (m.Success) at = new Vector3(F(m.Groups[1].Value), 0f, F(m.Groups[2].Value)); } var lane = net.lanes[net.NearestLane(at, 200f, out float s0)]; lane.Sample(s0, out at, out var dir);
         string which = w.Skip(1).Where(x => x.StartsWith("in_")).Select(x => x.Substring(3)).FirstOrDefault() ?? "cobalt";
         var car = CarFactory.Build(shop.Find(which)); car.transform.name = which; car.Teleport(at, Quaternion.LookRotation(dir)); CarPapers.Of(car).mine = true; CarLook.Of(car).Set("01A777AA");
         var ground = new GameObject("Ground") { layer = 6 }; var box = ground.AddComponent<BoxCollider>(); box.size = new Vector3(4000f, 2f, 4000f); ground.transform.position = new Vector3(0f, at.y - 1f, 0f);
@@ -159,7 +168,7 @@ public static class ScreenPages
             case "phone": phone.Toggle(); break;
             case "home": menus.ShowHome(); break;
             case "cars": Call("GoCars"); break; case "shop": Call("GoShop"); break; case "settings": Call("GoSettings"); break; case "hero": Call("GoHero"); break;
-            case "pause": menus.ShowPause(); break; case "map": menus.ShowMap(); break;
+            case "pause": menus.ShowPause(); break; case "map": menus.ShowMap(); foreach (var x in w.Skip(1)) if (x.StartsWith("pick_")) menus.PickOnMap(Enum.Parse<TownPlaces.Kind>(x.Substring(5))); break;
             default: if (page.StartsWith("phone.")) phone.Page(page.Substring(6)); else throw new Exception("no page " + page); break;
         }
         if (page.StartsWith("race")) hud.Visible = false;                          // GameFlow does that behind every page

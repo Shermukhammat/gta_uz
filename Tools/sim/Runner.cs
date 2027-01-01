@@ -19,6 +19,8 @@ static class Runner
         for (int i = 0; i < a.Length; i++) if (a[i] == "-part") { var p = a[++i].Split('/'); part = int.Parse(p[0]); parts = int.Parse(p[1]); } else if (a[i] == "-v") loud = true; else filter.Add(a[i]);
         int n = 0, good = 0, bad = 0, off = 0;
         foreach (var t in typeof(Runner).Assembly.GetTypes().OrderBy(t => t.Name))
+        {
+            bool begun = false;
             foreach (var m in t.GetMethods().Where(m => m.GetCustomAttribute<TestAttribute>() != null || m.GetCustomAttributes<TestCaseAttribute>().Any() || m.GetCustomAttribute<UnityEngine.TestTools.UnityTestAttribute>() != null))
                 foreach (var args in Cases(t, m))
                 {
@@ -27,6 +29,7 @@ static class Runner
                     if (n++ % parts != part) continue;
                     UnityEngine.Debug.lines.Clear(); string why = null; var clock = System.Diagnostics.Stopwatch.StartNew(); object o = Activator.CreateInstance(t);
                     bool play = typeof(System.Collections.IEnumerator).IsAssignableFrom(m.ReturnType);
+                    if (!begun) { begun = true; Call<OneTimeSetUpAttribute>(t, o); }              // such tests keep what they need in static fields
                     try { if (play) UnityEngine.Play.Enter(); Call<SetUpAttribute>(t, o); var r = m.Invoke(o, args); if (play) try { UnityEngine.Play.Run((System.Collections.IEnumerator)r); } catch (Exception e) { throw new TargetInvocationException(e); } }
                     catch (TargetInvocationException e) when (e.InnerException is IgnoreException) { off++; good--; }
                     catch (TargetInvocationException e) { why = e.InnerException is AssertionException x ? x.Message : e.InnerException.ToString(); }
@@ -35,6 +38,8 @@ static class Runner
                     if (loud) Console.WriteLine($"{(why == null ? "ok" : "FAILED")} {name} {clock.ElapsedMilliseconds} ms");
                     foreach (var l in UnityEngine.Debug.lines) if (loud || l.StartsWith("error") || l.StartsWith("exception")) Console.WriteLine("  " + l);
                 }
+            if (begun) Call<OneTimeTearDownAttribute>(t, Activator.CreateInstance(t));
+        }
         Console.WriteLine($"tests {n / parts}: passed {good}, failed {bad}, skipped {off}");
         return bad > 0 ? 1 : 0;
     }
@@ -50,6 +55,7 @@ static class Runner
             object[] v; var s = p.GetCustomAttribute<ValueSourceAttribute>();
             if (s != null) { var from = s.type ?? t; var f = from.GetField(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic); v = ((System.Collections.IEnumerable)(f != null ? f.GetValue(null) : from.GetProperty(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null))).Cast<object>().ToArray(); }
             else v = p.GetCustomAttribute<ValuesAttribute>()?.values ?? new object[] { p.ParameterType == typeof(bool) ? false : (object)null };
+            if (v.Length == 0) v = p.ParameterType.IsEnum ? Enum.GetValues(p.ParameterType).Cast<object>().ToArray() : new object[] { false, true };      // [Values] alone: every value there is
             all = all.SelectMany(x => v.Select(y => x.Append(y is IConvertible && !p.ParameterType.IsEnum ? Convert.ChangeType(y, p.ParameterType) : y).ToArray())).ToArray();
         }
         return all;

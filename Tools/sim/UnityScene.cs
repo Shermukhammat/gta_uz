@@ -212,7 +212,7 @@ namespace UnityEditor { public static class AssetDatabase { public static T Load
 
 namespace NUnit.Framework
 {
-    public class TestAttribute : Attribute { } public class SetUpAttribute : Attribute { } public class TearDownAttribute : Attribute { } public class TestFixtureAttribute : Attribute { } [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)] public class TestCaseAttribute : Attribute { public object[] args; public TestCaseAttribute(params object[] a) => args = a; }
+    public class TestAttribute : Attribute { } public class SetUpAttribute : Attribute { } public class TearDownAttribute : Attribute { } public class OneTimeSetUpAttribute : Attribute { } public class OneTimeTearDownAttribute : Attribute { } public class TestFixtureAttribute : Attribute { } [AttributeUsage(AttributeTargets.Method, AllowMultiple = true)] public class TestCaseAttribute : Attribute { public object[] args; public TestCaseAttribute(params object[] a) => args = a; }
     public class ValueSourceAttribute : Attribute { public Type type; public string name; public ValueSourceAttribute(string n) => name = n; public ValueSourceAttribute(Type t, string n) { type = t; name = n; } } public class ValuesAttribute : Attribute { public object[] values; public ValuesAttribute(params object[] v) => values = v; }
     public class AssertionException : Exception { public AssertionException(string m) : base(m) { } } public class IgnoreException : Exception { public IgnoreException(string m) : base(m) { } }
     public class Constraint { internal Func<object, bool> ok; internal string text; } public class RangeConstraint : Constraint { }

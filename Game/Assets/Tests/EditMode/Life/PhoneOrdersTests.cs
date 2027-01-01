@@ -125,6 +125,26 @@ public class PhoneOrdersTests
         Assert.AreEqual(0, PhoneOrders.Stops(null, Vector3.zero, null, null).Count);
     }
 
+    /// Airfields lie outside: no street near the gate, but there is a road up to it.
+    [Test]
+    public void ATaxiDrivesUpToTheGateOfTheAirport()
+    {
+        var gate = Poi(PoiType.Airport, "Toshkent aeroporti", 300f, 40f); gate.yaw = 270f;
+        var net = Street(null, gate, Poi(PoiType.Food, "Non", 300f, -60f)); var me = new Vector3(9f, 0f, -150f);
+        var all = PhoneOrders.Stops(net, me, null, null); Assert.AreEqual(1, all.Count);
+        Assert.AreEqual("Aeroport", all[0].name); Assert.AreEqual("Toshkent aeroporti", all[0].place); Assert.Less(Flat(all[0].at, gate.pos), 0.5f); Assert.AreEqual(90f, Mathf.Repeat(all[0].yaw, 360f), 0.5f, "he looks at the field");
+        all = PhoneOrders.Stops(net, me, null, gate.pos); Assert.AreEqual(2, all.Count, "marked on the map"); Assert.IsTrue(all[0].mark);
+        Assert.AreEqual(1, PhoneOrders.Stops(net, me, null, new Vector3(300f, 0f, -60f)).Count, "no road goes to this one");
+    }
+
+    [Test]
+    public void ATaxiGoesToTheStreetRaceOnlyAtNight()
+    {
+        var net = Street(null, Poi(PoiType.Race, "Xiyobon aylanasi", 20f, 120f)); var me = new Vector3(9f, 0f, -150f);
+        DayClock.Set(14f); Assert.AreEqual(0, PhoneOrders.Stops(net, me, null, null).Count);
+        DayClock.Set(22f); Assert.AreEqual("Poyga", PhoneOrders.Stops(net, me, null, null)[0].name);
+    }
+
     [Test]
     public void TheClockGoesOnWhileHeRides()
     {

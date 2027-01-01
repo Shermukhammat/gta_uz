@@ -220,7 +220,7 @@ public partial class HeroPhone
         stops.Show(places.Count, fresh);
     }
 
-    static void StopRowIcon(PhoneList.Row r, PhoneOrders.Stop s) { r.icon.sprite = Ui.Skin.Get(s.mark ? "pin" : s.home ? "home" : Radar.IconFor(s.type)); r.icon.color = Sun; }
+    static void StopRowIcon(PhoneList.Row r, PhoneOrders.Stop s) { r.icon.sprite = Ui.Skin.Get(s.mark ? "pin" : TownPlaces.Of(s.kind).icon); r.icon.color = Sun; }
 
     void StopRow(PhoneList.Row r)
     {

@@ -8,12 +8,14 @@ public class Radar : MonoBehaviour
     public static readonly Gps Gps = new Gps();
     const float Size = 268f;
 
-    class Blip { public RectTransform rt; public Vector3 pos; public bool target, always; }
+    class Blip { public RectTransform rt; public Vector3 pos; public TownPlaces.Kind kind; }
 
     RectTransform turn, move, me;
     UiLine line;
-    Blip target;
+    RectTransform target;
     readonly List<Blip> blips = new List<Blip>();
+    readonly bool[] use = new bool[(int)TownPlaces.Kind.None], stays = new bool[(int)TownPlaces.Kind.None];      // of each kind
+    float nextLook;
     readonly List<RectTransform> racers = new List<RectTransform>();      // the others in a street race
     float pxPerMetre = 0.95f;
     int version = -1;
@@ -50,75 +52,35 @@ public class Radar : MonoBehaviour
         me = Ui.Box(rt, "Me", Ui.Center, Vector2.zero, new Vector2(46, 46));
         Ui.Pic(me, "arrow_me", Color.white);
         Ui.Pic(Ui.Box(rt, "Rim", Ui.Center, Vector2.zero, new Vector2(Size + 14, Size + 14)), "ring", new Color(0.93f, 0.96f, 0.98f, 0.85f));
-        var north = Ui.Box(rt, "Target", Ui.Center, Vector2.zero, new Vector2(44, 44));
-        Ui.Pic(north, "pin", Ui.Route);
-        target = new Blip { rt = north, target = true };
-        north.gameObject.SetActive(false);
+        target = Ui.Box(rt, "Target", Ui.Center, Vector2.zero, new Vector2(44, 44));
+        Ui.Pic(target, "pin", Ui.Route);
+        target.gameObject.SetActive(false);
     }
 
-    public static string IconFor(PoiType t)
-    {
-        switch (t)
-        {
-            case PoiType.Fuel: return "poi_fuel";
-            case PoiType.Food: return "poi_food";
-            case PoiType.Shop: return "poi_shop";
-            case PoiType.Bazaar: return "poi_bazaar";
-            case PoiType.Mosque: return "poi_mosque";
-            case PoiType.Metro: return "poi_metro";
-            case PoiType.BusStop: return "poi_bus";
-            case PoiType.Park: return "poi_park";
-            case PoiType.Station: return "poi_station";
-            case PoiType.Garage: return "home";               // the player's own home
-            case PoiType.Service: return "poi_service";
-            case PoiType.GunShop: return "poi_guns";
-            case PoiType.CarDealer: return "poi_dealer";
-            case PoiType.Police: return "poi_police";
-            case PoiType.Hospital: return "poi_hospital";
-            case PoiType.Repair: return "poi_service";
-            case PoiType.CarPark: return "garage";
-            case PoiType.Charge: return "poi_charge";
-            case PoiType.Hangar: case PoiType.Airport: case PoiType.AirBase: return "poi_jet";
-            case PoiType.Race: return "poi_race";
-            default: return "star";
-        }
-    }
-
-    public static Color ColorFor(PoiType t)
-    {
-        switch (t)
-        {
-            case PoiType.Fuel: return new Color(1f, 0.55f, 0.25f);
-            case PoiType.GunShop: return new Color(1f, 0.42f, 0.20f);
-            case PoiType.CarDealer: return new Color(1f, 0.74f, 0.24f);
-            case PoiType.Police: return new Color(0.45f, 0.65f, 1f);
-            case PoiType.Hospital: return new Color(0.45f, 0.95f, 0.60f);
-            case PoiType.Garage: case PoiType.CarPark: return new Color(0.35f, 0.92f, 0.90f);
-            case PoiType.Repair: case PoiType.Hangar: return new Color(1f, 0.60f, 0.30f);
-            case PoiType.Charge: return new Color(0.16f, 0.88f, 0.80f);
-            case PoiType.Race: return new Color(1f, 0.45f, 0.66f);
-            case PoiType.Food: case PoiType.Bazaar: return new Color(1f, 0.78f, 0.32f);
-            case PoiType.Mosque: return new Color(0.45f, 0.90f, 0.85f);
-            case PoiType.Park: return new Color(0.55f, 0.88f, 0.45f);
-            case PoiType.Metro: case PoiType.Station: case PoiType.BusStop: return new Color(0.55f, 0.75f, 1f);
-            default: return new Color(1f, 1f, 1f, 0.95f);
-        }
-    }
-
+    /// Only what is of use to him, see TownPlaces: a coloured disc with a white picture, the same as on the big map.
     void MakeBlips(RoadNetwork net)
     {
         builtFor = net;
         PlaneMark.Fields(move, net);
         foreach (var b in blips) Destroy(b.rt.gameObject);
         blips.Clear();
-        foreach (var p in net.pois)
+        foreach (var p in TownPlaces.All(net))
         {
-            if (p.type == PoiType.BusStop || p.type == PoiType.Shop) continue;      // too many for the small map
-            var rt = Ui.Box(turn, p.name, Ui.Center, Vector2.zero, new Vector2(34, 34));
-            Ui.Pic(rt, "disc", new Color(0.04f, 0.07f, 0.09f, 0.85f));
-            if (!PlaneMark.On(rt, p.type, 26)) Ui.Icon(rt, IconFor(p.type), Vector2.zero, 24, ColorFor(p.type));
-            blips.Add(new Blip { rt = rt, pos = p.pos, always = p.type == PoiType.Garage || p.type == PoiType.AirBase || p.type == PoiType.Airport });
+            var look = TownPlaces.Of(p.kind); var rt = Ui.Box(turn, look.name, Ui.Center, Vector2.zero, new Vector2(36, 36));
+            Ui.Pic(rt, "disc", Color.white); Ui.Pic(Ui.Fill(rt, "Colour", 2.5f, 2.5f, 2.5f, 2.5f), "disc", look.colour);
+            Ui.Icon(rt, look.icon, Vector2.zero, 23, Color.white);
+            blips.Add(new Blip { rt = rt, pos = p.poi.pos, kind = p.kind });
         }
+        nextLook = 0f;
+    }
+
+    /// What is of use changes with his car, his health and the hour.
+    void LookAround()
+    {
+        if (Time.unscaledTime < nextLook) return;
+        nextLook = Time.unscaledTime + 0.5f;
+        bool flies = Game.Mode == PlayerMode.Flying;
+        for (int k = 0; k < use.Length; k++) { use[k] = TownPlaces.Now((TownPlaces.Kind)k); stays[k] = TownPlaces.Stays((TownPlaces.Kind)k, flies); }
     }
 
     void LateUpdate()
@@ -142,11 +104,12 @@ public class Radar : MonoBehaviour
 
         Quaternion back = Quaternion.Euler(0, 0, -yaw);
         float rim = Size * 0.5f;
+        LookAround();
         foreach (var b in blips)
         {
             Vector2 d = new Vector2(b.pos.x - p.x, b.pos.z - p.z) * pxPerMetre;
-            if (b.always) d = Vector2.ClampMagnitude(d, rim - 14f);                 // home stays on the edge
-            bool show = d.sqrMagnitude < (rim + 12f) * (rim + 12f);
+            if (stays[(int)b.kind]) d = Vector2.ClampMagnitude(d, rim - 14f);
+            bool show = use[(int)b.kind] && d.sqrMagnitude < (rim + 12f) * (rim + 12f);
             if (b.rt.gameObject.activeSelf != show) b.rt.gameObject.SetActive(show);
             if (!show) continue;
             b.rt.anchoredPosition = d;
@@ -155,12 +118,12 @@ public class Radar : MonoBehaviour
 
         Racers(p, rim);
 
-        if (target.rt.gameObject.activeSelf != Gps.Active) target.rt.gameObject.SetActive(Gps.Active);
+        if (target.gameObject.activeSelf != Gps.Active) target.gameObject.SetActive(Gps.Active);
         if (Gps.Active)
         {
             Vector2 d = new Vector2(Gps.Target.x - p.x, Gps.Target.z - p.z) * pxPerMetre;
             d = Quaternion.Euler(0, 0, yaw) * d;
-            target.rt.anchoredPosition = Vector2.ClampMagnitude(d, rim - 6f) + new Vector2(0, 14);
+            target.anchoredPosition = Vector2.ClampMagnitude(d, rim - 6f) + new Vector2(0, 14);
         }
         if (version != Gps.Version)
         {

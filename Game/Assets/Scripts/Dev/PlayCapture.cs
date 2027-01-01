@@ -17,7 +17,7 @@ using UnityEngine.Rendering.Universal;
 /// Each key sets all held inputs until the next key. "press" is one of enterExit jump camera lights reset pause
 ///   in_<car id> (sits in a new car of this kind) watch watchin unwatch (a still camera at the driver's door) engine
 ///   guns (all of them) money gunshop hide stars0..stars5 unseen hurt die caught
-///   jet_<id> (on foot beside this plane) runway approach fly_x_y_z_yaw_km/h side_x_y_z_x_y_z (a camera that flies along beside his plane)
+///   jet_<id> (on foot beside this plane) runway approach fly_x_y_z_yaw_km/h side_x_y_z_x_y_z (a camera that flies along beside his plane or his car)
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   probe (how long does each part of the picture take on this computer)
 ///   racestart_<race id> (his car at the place where it starts) race_<race id> (begins at once) raceauto (a racing driver takes his wheel) racequiet (nobody calls the police) raceleave
@@ -103,6 +103,9 @@ public class PlayCapture : MonoBehaviour
                 case "engine": GameInput.Touch.engine = true; break;
                 case "reset": GameInput.Touch.reset = true; break;
                 case "pause": GameInput.Touch.pause = true; break;
+                case "signalLeft": GameInput.Touch.signalLeft = true; break;
+                case "signalRight": GameInput.Touch.signalRight = true; break;
+                case "hazard": GameInput.Touch.hazard = true; break;
                 case "start": Menu.Hide(); Menu.StartPressed?.Invoke(); break;
                 case "cars": Menu.SendMessage("GoCars"); break;
                 case "shop": Menu.SendMessage("GoShop"); break;
@@ -119,6 +122,7 @@ public class PlayCapture : MonoBehaviour
                 case "hero": Menu.SendMessage("GoHero"); break;
                 case "home": Menu.SendMessage("GoHome"); break;
                 case "map": Menu.ShowMap(); break;
+                case string s when s.StartsWith("mapkind_"): Menu.PickOnMap(System.Enum.Parse<TownPlaces.Kind>(s.Substring(8))); break;      // a tap on a kind in the list of the map
                 case "menu": Menu.Hide(); Menu.ToMenuPressed?.Invoke(); break;
                 case "aziza": Settings.Hero = 1; break;
                 case "bolta": Settings.Hero = 0; break;
@@ -354,9 +358,10 @@ public class PlayCapture : MonoBehaviour
         t += EndScene.Playing || Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step;
         if (sound != null) Listen();
         var plane = JetPilot.Instance ? JetPilot.Instance.Now : null;
-        if (beside != null && plane && Camera.main)
+        var bound = plane ? plane.transform : Game.PlayerCar != null ? Game.PlayerCar.transform : null;
+        if (beside != null && bound && Camera.main)
         {
-            var ct = Camera.main.transform; ct.position = plane.transform.TransformPoint(new Vector3(beside[0], beside[1], beside[2])); ct.LookAt(plane.transform.TransformPoint(new Vector3(beside[3], beside[4], beside[5])));
+            var ct = Camera.main.transform; ct.position = bound.TransformPoint(new Vector3(beside[0], beside[1], beside[2])); ct.LookAt(bound.TransformPoint(new Vector3(beside[3], beside[4], beside[5])));
         }
         foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (a.isPlaying && a.volume > 0.02f) { string id = a.clip ? a.clip.name : a.name; loud[id] = Mathf.Max(loud.TryGetValue(id, out float l) ? l : 0f, a.volume); }

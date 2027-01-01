@@ -44,12 +44,6 @@ public class CarLook : MonoBehaviour
     public void Renew() { Plates.Free(Number); Number = null; Set(Plates.New()); }
 }
 public class EndScene { public static bool Playing; }
-public class Marker : MonoBehaviour
-{
-    public static Marker Make(Transform parent, Material m, float radius, float height, Color c) { var g = new GameObject("Marker"); g.transform.SetParent(parent, false); return g.AddComponent<Marker>(); }
-    public void Put(Vector3 p) { transform.position = p; Show(true); }
-    public void Show(bool on) { if (gameObject.activeSelf != on) gameObject.SetActive(on); }
-}
 /// The hose of a pump without its tube.
 public class Hose : MonoBehaviour { public static Hose Pump(Stations.Station s, ICar c) => new GameObject("Hose").AddComponent<Hose>(); public static Hose Plug(Stations.Bay b, ICar c) => new GameObject("Cable").AddComponent<Hose>(); }
 public class SoundBank : ScriptableObject { public AudioClip Pick(string id) => null; }

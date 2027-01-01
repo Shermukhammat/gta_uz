@@ -44,6 +44,7 @@ public partial class Menus : MonoBehaviour
     public void ShowHome() => Go(Page.Home);
     public void ShowPause() { Go(Page.Pause); Game.SetPaused(true); }
     public void ShowMap() { back = page == Page.Pause ? Page.Pause : Page.None; Go(Page.Map); Game.SetPaused(true); map.Open(); }
+    public void PickOnMap(TownPlaces.Kind k) => map.Pick(k);
     public void Hide() { Go(Page.None); Game.SetPaused(false); }
 
 #if UNITY_EDITOR
@@ -276,16 +277,7 @@ public partial class Menus : MonoBehaviour
         Ui.Slant(t, "BOSH MENYU", Ui.TopLeft, new Vector2(96, -686), new Vector2(500, 104), () => { Hide(); ToMenuPressed?.Invoke(); Go(Page.Home); }, false, "car");
     }
 
-    void BuildMap()
-    {
-        var t = NewPage(Page.Map);
-        map = t.AddComponent<MapPage>();
-        map.Build((RectTransform)t.transform);
-        BackButton(t.transform, Back);
-        Title(t.transform, "XARITA");
-        Ui.Slant(t.transform, "YO‘LNI O‘CHIRISH", Ui.TopRight, new Vector2(-70, -88), new Vector2(430, 90), () => { Radar.Gps.Clear(); map.Redraw(); }, false, "close");
-        Ui.Label(Ui.Box(t.transform, "Hint", Ui.Bottom, new Vector2(0, 40), new Vector2(1000, 40)), "Boradigan joyni bosing", 32, Ui.Dim, TextAnchor.MiddleCenter, Ui.Skin.text);
-    }
+    void BuildMap() => map = MapPage.Create((RectTransform)NewPage(Page.Map).transform, Back, Hide);
 }
 
 /// Reports finger movement in reference pixels.
@@ -293,126 +285,4 @@ public class DragArea : MonoBehaviour, IDragHandler
 {
     public Action<Vector2> Dragged;
     public void OnDrag(PointerEventData e) => Dragged?.Invoke(e.delta * (1080f / Mathf.Max(1, Screen.height)));
-}
-
-/// Full city map: drag to move, pinch or wheel to zoom, tap to set the GPS target.
-public class MapPage : MonoBehaviour, IDragHandler, IPointerClickHandler, IScrollHandler, IPointerDownHandler, IPointerUpHandler
-{
-    RectTransform view, world, me, pin;
-    UiLine line;
-    float zoom = 0.55f;
-    readonly List<RectTransform> marks = new List<RectTransform>();
-    readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
-    float pinch = -1f;
-    bool moved;
-    RoadNetwork built;
-    readonly List<Vector2> tmp = new List<Vector2>();
-
-    public void Build(RectTransform page)
-    {
-        view = Ui.Fill(page, "View");
-        Ui.Pic(view, "white", Color.clear, true);
-        view.gameObject.AddComponent<RectMask2D>();
-        world = Ui.Box(view, "World", Ui.Center, Vector2.zero, Vector2.zero);
-        var r = Ui.Skin.radarWorld;
-        var m = Ui.Box(world, "Map", Ui.Center, r.center, r.size);
-        var raw = m.gameObject.AddComponent<RawImage>(); raw.texture = Ui.Skin.radarMap; raw.raycastTarget = false;
-        line = Ui.Box(world, "Route", Ui.Center, Vector2.zero, Vector2.zero).gameObject.AddComponent<UiLine>();
-        line.color = Ui.Route; line.raycastTarget = false;
-        me = Ui.Box(world, "Me", Ui.Center, Vector2.zero, new Vector2(64, 64)); Ui.Pic(me, "arrow_me", Ui.Accent);
-        pin = Ui.Box(world, "Pin", Ui.Center, Vector2.zero, new Vector2(64, 64), new Vector2(0.5f, 0.1f)); Ui.Pic(pin, "pin", Ui.Route);
-    }
-
-    public void Open()
-    {
-        if (Game.Roads && built != Game.Roads)
-        {
-            built = Game.Roads; PlaneMark.Fields(world, built);
-            foreach (var m in marks) Destroy(m.gameObject);
-            marks.Clear();
-            foreach (var p in built.pois)
-            {
-                var rt = Ui.Box(world, p.name, Ui.Center, new Vector2(p.pos.x, p.pos.z), new Vector2(46, 46));
-                Ui.Pic(rt, "disc", new Color(0.03f, 0.06f, 0.08f, 0.92f));
-                if (!PlaneMark.On(rt, p.type, 34)) Ui.Icon(rt, Radar.IconFor(p.type), Vector2.zero, 32, Radar.ColorFor(p.type));
-                if (p.type != PoiType.BusStop && p.type != PoiType.Shop)
-                    Ui.Label(Ui.Box(rt, "Name", Ui.Bottom, new Vector2(0, -18), new Vector2(300, 30)), p.name, 25, Color.white, TextAnchor.MiddleCenter);
-                marks.Add(rt);
-            }
-            me.SetAsLastSibling(); pin.SetAsLastSibling();
-        }
-        if (Game.Focus) world.anchoredPosition = -new Vector2(Game.Focus.position.x, Game.Focus.position.z) * zoom;
-        Redraw();
-    }
-
-    public void Redraw()
-    {
-        world.localScale = Vector3.one * zoom;
-        Vector3 inv = Vector3.one / zoom;
-        foreach (var m in marks) m.localScale = inv * Mathf.Clamp(zoom / 0.55f, 0.75f, 1.15f);
-        me.localScale = pin.localScale = inv;
-        if (Game.Focus)
-        {
-            me.anchoredPosition = new Vector2(Game.Focus.position.x, Game.Focus.position.z);
-            me.localRotation = Quaternion.Euler(0, 0, -Game.Focus.eulerAngles.y);
-        }
-        pin.gameObject.SetActive(Radar.Gps.Active);
-        pin.anchoredPosition = new Vector2(Radar.Gps.Target.x, Radar.Gps.Target.z);
-        tmp.Clear();
-        foreach (var q in Radar.Gps.path) tmp.Add(new Vector2(q.x, q.z));
-        line.width = 11f / zoom;
-        line.SetPoints(tmp);
-    }
-
-    void Clamp()
-    {
-        var r = Ui.Skin.radarWorld;
-        Vector2 half = r.size * 0.5f * zoom, c = r.center * zoom, p = world.anchoredPosition + c;
-        p.x = Mathf.Clamp(p.x, -half.x, half.x); p.y = Mathf.Clamp(p.y, -half.y, half.y);
-        world.anchoredPosition = p - c;
-    }
-
-    void Zoom(float f, Vector2 at)
-    {
-        float z = Mathf.Clamp(zoom * f, 0.36f, 2.2f); f = z / zoom; zoom = z;
-        world.anchoredPosition = at + (world.anchoredPosition - at) * f;
-        Clamp(); Redraw();
-    }
-
-    Vector2 Local(Vector2 screen) { RectTransformUtility.ScreenPointToLocalPointInRectangle(view, screen, null, out var p); return p; }
-
-    public void OnPointerDown(PointerEventData e) { fingers[e.pointerId] = e.position; pinch = -1f; if (fingers.Count == 1) moved = false; }
-    public void OnPointerUp(PointerEventData e) { fingers.Remove(e.pointerId); pinch = -1f; }
-
-    public void OnDrag(PointerEventData e)
-    {
-        fingers[e.pointerId] = e.position;
-        moved = true;
-        if (fingers.Count >= 2)
-        {
-            var it = fingers.Values.GetEnumerator();
-            it.MoveNext(); Vector2 a = it.Current; it.MoveNext(); Vector2 b = it.Current;
-            float d = Vector2.Distance(a, b);
-            if (pinch > 1f) Zoom(d / pinch, Local((a + b) * 0.5f));
-            pinch = d;
-        }
-        else { world.anchoredPosition += e.delta / view.lossyScale.x; Clamp(); }
-    }
-
-    public void OnScroll(PointerEventData e) => Zoom(e.scrollDelta.y > 0 ? 1.15f : 0.87f, Local(e.position));
-
-    public void OnPointerClick(PointerEventData e)
-    {
-        if (moved || !Game.Roads) return;
-        Vector2 w = (Local(e.position) - world.anchoredPosition) / zoom;
-        var target = new Vector3(w.x, 0, w.y);
-        foreach (var p in Game.Roads.pois) if ((new Vector2(p.pos.x, p.pos.z) - w).magnitude < 38f / zoom * 0.7f) target = p.pos;
-        int l = Game.Roads.NearestLane(target, 250f, out float s);
-        if (l < 0) return;
-        Game.Roads.lanes[l].Sample(s, out var on, out _);
-        Radar.Gps.SetTarget(on);
-        if (Game.Focus) Radar.Gps.Tick(Game.Roads, Game.Focus.position, Game.Focus.forward);
-        Sfx.Play2D("ui_ok", 0.7f);
-        Redraw();
-    }
 }

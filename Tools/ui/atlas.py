@@ -275,6 +275,16 @@ def _(c):
     c.move_to(50,8); c.curve_to(62,16,74,19,86,19); c.curve_to(88,54,74,78,50,92); c.curve_to(26,78,12,54,14,19); c.curve_to(26,19,38,16,50,8); c.close_path(); c.fill(); cut(c); c.save(); c.translate(50,49); c.scale(.58,.58); c.translate(-50,-53); star5(c,38); c.fill(); c.restore(); over(c)
 @icon('poi_hospital',96)
 def _(c): rr(c,37,12,26,76,5); c.fill(); rr(c,12,37,76,26,5); c.fill()
+@icon('poi_pill',96)              # chemist: a capsule, one half empty
+def _(c): c.save(); c.translate(50,50); c.rotate(-P/4); rr(c,-40,-19,80,38,19); c.fill(); cut(c); c.rectangle(-3,-22,6,44); c.fill(); c.new_path(); c.move_to(6,-11.5); c.line_to(20,-11.5); c.arc(20,0,11.5,-P/2,P/2); c.line_to(6,11.5); c.close_path(); c.fill(); over(c); c.restore()
+@icon('poi_hangar',96)            # hangar: an arched hall with its gate open and a plane in it
+def _(c):
+    c.move_to(6,84); c.line_to(6,58); c.curve_to(6,6,94,6,94,58); c.line_to(94,84); c.close_path(); c.fill(); cut(c); c.move_to(18,84); c.line_to(18,62); c.curve_to(18,26,82,26,82,62); c.line_to(82,84); c.close_path(); c.fill(); over(c)
+    c.new_sub_path(); c.arc(50,66,8,0,2*P); c.fill(); poly(c,(50,64),(76,75),(76,80),(50,72),(24,80),(24,75)); c.fill(); poly(c,(47,46),(53,46),(54,62),(46,62)); c.fill()
+@icon('plus',96)
+def _(c): c.set_line_width(13); c.move_to(50,20); c.line_to(50,80); c.move_to(20,50); c.line_to(80,50); c.stroke()
+@icon('minus',96)
+def _(c): c.set_line_width(13); c.move_to(20,50); c.line_to(80,50); c.stroke()
 # guns from the side, 300 x 130
 def pistol(c):
     poly(c,(58,30),(236,30),(240,34),(240,62),(58,62)); c.fill(); c.rectangle(222,24,8,8); c.fill(); c.rectangle(64,24,12,8); c.fill(); poly(c,(66,60),(212,60),(212,74),(66,74)); c.fill()

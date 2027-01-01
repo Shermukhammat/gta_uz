@@ -118,15 +118,14 @@ public static class PhoneOrders
     public class Stop
     {
         public string name, place;                            // "Shifoxona", and what it is called on the map
-        public PoiType type; public bool home, mark;          // his own home; the place he marked on the map
+        public TownPlaces.Kind kind; public bool mark;        // what he can do there; the place he marked on the map
         public Vector3 at; public float yaw;                  // where he stands when he gets out
         public float metres; public long som;
     }
 
-    static readonly (PoiType type, string name)[] Towns =
+    static readonly TownPlaces.Kind[] Towns =
     {
-        (PoiType.CarDealer, "Avtosalon"), (PoiType.Repair, "Ustaxona"), (PoiType.GunShop, "Ovchi do‘koni"), (PoiType.Hospital, "Shifoxona"),
-        (PoiType.Police, "Politsiya"), (PoiType.Bazaar, "Bozor"), (PoiType.Airport, "Aeroport"), (PoiType.Hangar, "Angar"),
+        TownPlaces.Kind.Dealer, TownPlaces.Kind.Repair, TownPlaces.Kind.Guns, TownPlaces.Kind.Hospital, TownPlaces.Kind.Police, TownPlaces.Kind.Race, TownPlaces.Kind.Airport, TownPlaces.Kind.Hangar,
     };
 
     /// Where a taxi takes him from here: home, the place he marked, and the nearest one of every kind. Where he is already is not in the list.
@@ -136,16 +135,17 @@ public static class PhoneOrders
         if (!net) return all;
         void Add(Stop s, Vector3 to)
         {
-            if (Flat(to, me) < 70f || !Kerb(net, to, out s.at, out s.yaw)) return;
+            if (Flat(to, me) < 70f || !Kerb(net, to, out s.at, out s.yaw) && !Gate(net, to, out s.at, out s.yaw)) return;
             s.metres = Flat(s.at, me) * Detour; s.som = Ride(s.metres); all.Add(s);
         }
         if (mark.HasValue) Add(new Stop { name = "Xaritadagi belgi", place = "", mark = true }, mark.Value);
-        if (home.HasValue) Add(new Stop { name = "Uy", place = "", home = true, type = PoiType.Garage }, home.Value);
+        if (home.HasValue) Add(new Stop { name = "Uy", place = "", kind = TownPlaces.Kind.Home }, home.Value);
         foreach (var t in Towns)
         {
+            if (!TownPlaces.Now(t)) continue;
             RoadNetwork.Poi near = null; float d = float.MaxValue;
-            foreach (var p in net.pois) { if (p.type != t.type) continue; float k = Flat(p.pos, me); if (k < d) { d = k; near = p; } }
-            if (near != null) Add(new Stop { name = t.name, place = near.name == t.name ? "" : near.name, type = t.type }, near.pos);
+            foreach (var p in net.pois) { if (TownPlaces.Of(p) != t) continue; float k = Flat(p.pos, me); if (k < d) { d = k; near = p; } }
+            string name = TownPlaces.Of(t).name; if (near != null) Add(new Stop { name = name, place = near.name == name ? "" : near.name, kind = t }, near.pos);
         }
         return all;
     }
@@ -166,6 +166,17 @@ public static class PhoneOrders
         if (Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out var hit, 8f, Layers.GroundMask, QueryTriggerInteraction.Ignore)) at = hit.point;
         Vector3 look = to - at; look.y = 0f;
         yaw = Quaternion.LookRotation(look.sqrMagnitude > 4f ? look : Vector3.Cross(Vector3.up, dir)).eulerAngles.y;
+        return true;
+    }
+
+    /// The gate of an airfield is far from the street: the taxi drives the road up to it, and he gets out there and looks at the field.
+    static bool Gate(RoadNetwork net, Vector3 to, out Vector3 at, out float yaw)
+    {
+        at = to; yaw = 0f; RoadNetwork.Poi gate = null;
+        foreach (var p in net.pois) if ((p.type == PoiType.Airport || p.type == PoiType.AirBase || p.type == PoiType.Hangar) && Flat(p.pos, to) < 30f) gate = p;
+        if (gate == null) return false;
+        at = gate.pos; yaw = gate.yaw + 180f;                // the place looks towards the city
+        if (Physics.Raycast(at + Vector3.up * 3f, Vector3.down, out var hit, 8f, Layers.GroundMask, QueryTriggerInteraction.Ignore)) at = hit.point;
         return true;
     }
 
