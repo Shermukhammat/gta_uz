@@ -107,6 +107,7 @@ public class FuellingTests
         foreach (var id in new[] { "nexia2", "damas" })
         {
             yield return Arrive(id, Stations.All[0], 0); Vector3 stood = car.transform.position;
+            yield return Until(() => PumpTools.Shown > 0, 60f, "nozzles hang at the pumps");                     // it looks where he is twice a second of real time, and a test runs faster
             Fuelling.Paged = true; int hung = PumpTools.Shown; Assert.GreaterOrEqual(hung, 24, "nozzles hang at the pumps");
             Assert.IsTrue(Fuelling.Bring(Stations.All[0], car, Fuel.Petrol), id); Assert.IsTrue(Fuelling.Playing); Assert.IsTrue(Fuelling.Comes(Fuel.Petrol)); Assert.IsFalse(Fuelling.In(Fuel.Petrol));
             yield return Until(() => Fuelling.In(Fuel.Petrol), 14f, "the nozzle is in the car", () => { Assert.AreEqual(PlayerMode.Driving, Game.Mode, "a taxi ride must not end here"); Assert.AreSame(car, Game.PlayerCar); });
