@@ -11,3 +11,13 @@ or meshes taken out of a finished app. Good for finding broken pixels, checking 
 
 A pixel that is "no number" comes out black, and the glow (bloom) of the game makes a giant white ball of it. That happened with
 a single point without a direction in the far model of the airliners (version 0.3.1).
+
+# The whole city without Unity, at any hour
+
+- `city.py <Assets folder> <pack folder>`: takes ground, houses, trees, lamps and pictures out of the city's files (6 seconds; landmarks and things
+  that stand in the scene as objects are not in it).
+- `../sim/sim.sh lamps <pack folder>` and then `lamps.py <pack folder>`: the light of all street lamps, with the game's own `LampMap` code.
+- `sheet.py <out.jpg> <columns> <hours> <views> pack=<pack folder>`: several hours and places on one sheet, 1 second a picture. It asks
+  `../sim/sim.sh look <hours>` for the numbers of `DayLook` and draws with `city.js`: sun map, sky, street, glow, tone mapping like the game.
+
+After the kit or the city was built again in Unity, `Blender/kit/windows.py <Assets folder>` has to number the windows again, otherwise they stay dark at night.

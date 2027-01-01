@@ -21,13 +21,14 @@ def make(shader,name,out,defines=()):
     with tempfile.TemporaryDirectory() as T:
         for stage,entry in(('vert',v),('frag',f)):
             p=f'{T}/a.{stage}.hlsl'; open(p,'w').write(''.join(f'#define {d}\n' for d in defines)+src)
-            run('glslangValidator','-D','-V','-S',stage,'-e',entry,'--auto-map-bindings','--auto-map-locations','--hlsl-offsets','-I'+folder,'-I'+HERE+'/stub','-o',f'{T}/a.spv',p)
+            run('glslangValidator','-D','-V','-S',stage,'-e',entry,'--auto-map-bindings','--auto-map-locations','--hlsl-offsets','-I'+folder,'-I'+folder.split('/Assets/')[0],'-I'+HERE+'/stub','-o',f'{T}/a.spv',p)
             run('spirv-opt','-O',f'{T}/a.spv','-o',f'{T}/b.spv')
             r=json.loads(run('spirv-cross',f'{T}/b.spv','--reflect')); ren=[]
             for x in r.get('outputs' if stage=='vert' else 'inputs',[]): ren+=['--rename-interface-variable','out' if stage=='vert' else 'in',str(x['location']),'v%d'%x['location']]
             if stage=='vert':
                 for x in r.get('inputs',[]): ren+=['--rename-interface-variable','in',str(x['location']),'a%d'%x['location']]; info.setdefault('attributes',{})[x['name']]=x['location']
             g=run('spirv-cross',f'{T}/b.spv','--es','--version','300','--flatten-ubo','--combined-samplers-inherit-bindings',*(['--force-temporary'] if os.environ.get('HALF') and stage=='frag' else []),*ren)
+            g=re.sub(r'#if defined\(GL_AMD_gpu_shader_half_float\).*?#endif\n','',g,flags=re.S).replace('float16_t','float')        # browsers have no such type
             open(f'{out}.{stage}','w').write(g)
             for u in r.get('ubos',[]): info.setdefault('ubo',{})[u['name']]={m['name']:dict(offset=m['offset'],type=m['type']) for m in r['types'][u['type']]['members']}
             info.setdefault('names',{})[stage]=re.findall(r'uniform (?:highp |mediump |lowp )?(\w+) (\w+)',g)
