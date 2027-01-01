@@ -39,4 +39,17 @@ public class ScreenTests
         foreach (var m in mine.Skip(1)) Assert.GreaterOrEqual(Gap(m.at, The("Pedals")), -0.5f, "a tap on " + m.n + " brakes");
         foreach (var m in mine) Assert.IsTrue(m.at.xMin >= 0f && m.at.xMax <= width && m.at.yMin >= 0f, m.n + " is on the screen: " + Say(m.at));
     }
+
+    /// Who phones the police has a sign over the head, and the words that are called out lie on nothing.
+    [Test]
+    public void TheCallerHasASignAndTheWordsHaveRoom([Values("drive", "drive/eyes", "drive/wheel", "walk/walk", "walk/walk/door")] string page, [Values("whole", "notch", "notchright")] string hole)
+    {
+        ScreenPages.Open(page + "/calls/say_a_radio_1/" + hole);
+        var cam = Camera.main; Vector3 v = cam.WorldToViewportPoint(Witness.Head + Vector3.up * 0.35f); var sign = All("Caller").Where(r => r.rect.width > 60f).ToArray();
+        Assert.AreEqual(1, sign.Length, $"a sign over his head, he is at {v} of the picture"); Assert.AreEqual(v.x * 2436f, Place(sign[0]).center.x, 3f); Assert.AreEqual(v.y * 1080f, Place(sign[0]).center.y, 3f);
+        var words = The("Said"); float long_ = All("Said").First().GetComponent<UnityEngine.UI.Text>().preferredWidth; Assert.Less(long_, 860f, "the longest line has room");
+        words = Rect.MinMaxRect(words.center.x - long_ * 0.5f, words.yMin, words.center.x + long_ * 0.5f, words.yMax);
+        foreach (var n in page.StartsWith("drive") ? new[] { "Speed", "Fuel", "Change", "pedal_brake", "ParkingBrake", page.Contains("wheel") ? "Wheel" : "right" } : new[] { "Stick" })
+            foreach (var o in All(n)) Assert.GreaterOrEqual(Gap(words, Place(o)), 6f, $"the words {Say(words)} and {n} {Say(Place(o))}");
+    }
 }

@@ -197,7 +197,7 @@ namespace UnityEngine.UI
 
     public class Image : MaskableGraphic
     {
-        public enum Type { Simple, Sliced, Tiled, Filled } public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 }
+        public enum Type { Simple, Sliced, Tiled, Filled } public enum FillMethod { Horizontal, Vertical, Radial90, Radial180, Radial360 } public enum Origin360 { Bottom, Right, Top, Left }
         public Sprite sprite; public Type type; public FillMethod fillMethod = FillMethod.Radial360; public float fillAmount = 1f, pixelsPerUnitMultiplier = 1f; public int fillOrigin; public bool fillClockwise = true, preserveAspect;
         internal override void Say(StringBuilder t, Rect r)
         {

@@ -14,7 +14,8 @@ public enum PersonAction : byte { Idle, Move, LookAround, WaitBus, Phone, Chat, 
 [DefaultExecutionOrder(-1000)]
 public class Person : MonoBehaviour
 {
-    public Transform head, model; public Transform[] armL, armR; public float scale = 1f, height = 1.75f, pace = 1.3f, walkSpeed = 1.35f, seatHip = 0.46f; public CapsuleCollider capsule;
+    public Transform head, model; public Transform[] armL, armR; public float scale = 1f, height = 1.75f, pace = 1.3f, walkSpeed = 1.35f, seatHip = 0.46f, share = 1f; public CapsuleCollider capsule; public bool child, female; public Animator animator; public Renderer[] renderers = new Renderer[0]; public Vector3 eye = new Vector3(0f, 1.62f, 0.1f);
+    public Vector3 EyeNow() => head ? head.position + head.rotation * (new Vector3(0f, 0.075f, 0.085f) * scale) : transform.TransformPoint(eye); public float StepPhase => Action == PersonAction.Move ? Mathf.Repeat(clock, 1f) : 0f;
     public PersonAction Action { get; private set; } public string who; public Transform[] bones;
     public float clock; float rate = 1f;
     public bool seen = true; public void SetLook(int i) { } public void SetVisible(bool on) => seen = on; public bool Visible => seen; public void ShowHead(bool on) { }

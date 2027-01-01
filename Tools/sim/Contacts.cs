@@ -23,7 +23,7 @@ namespace UnityEngine
         static int step;
 
         public static void Ignore(Collider a, Collider b, bool on) { var k = Key(a, b); if (on) apart.Add(k); else apart.Remove(k); }
-        public static void IgnoreLayers(int a, int b, bool on) => never[a, b] = never[b, a] = on;
+        public static void IgnoreLayers(int a, int b, bool on) => never[a, b] = never[b, a] = on; public static bool Never(int a, int b) => never[a, b]; public static bool Apart(Collider a, Collider b) => apart.Count > 0 && apart.Contains(Key(a, b));
         static (int, int) Key(Object a, Object b) { int i = a.GetInstanceID(), j = b.GetInstanceID(); return i < j ? (i, j) : (j, i); }
 
         public static void Simulate(float dt)

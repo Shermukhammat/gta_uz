@@ -200,6 +200,16 @@ def _(c):
     for x in (-7,7):
         for y in (-20,-5,10): rr(c,x-4.5,y-4.5,9,9,2.5); c.fill()
     c.restore()
+@icon('eye')
+def _(c):
+    c.move_to(8,50); c.curve_to(26,18,74,18,92,50); c.curve_to(74,82,26,82,8,50); c.close_path(); c.set_line_width(8); c.stroke()
+    c.arc(50,50,15,0,2*P); c.fill(); cut(c); c.arc(55,45,4.5,0,2*P); c.fill(); over(c)
+@icon('poi_thief',96)
+def _(c):
+    c.move_to(6,36); c.curve_to(20,26,38,28,50,37); c.curve_to(62,28,80,26,94,36); c.curve_to(95,54,86,70,70,70); c.curve_to(60,70,56,60,50,60); c.curve_to(44,60,40,70,30,70); c.curve_to(14,70,5,54,6,36); c.close_path(); c.fill()
+    cut(c)
+    for s in (-1,1): c.save(); c.translate(50+s*21,49); c.rotate(s*-.16); c.scale(1,.62); c.arc(0,0,11.5,0,2*P); c.restore(); c.fill()
+    over(c)
 @icon('skip')
 def _(c): poly(c,(24,26),(24,74),(60,50)); c.fill_preserve(); c.stroke(); rr(c,68,22,10,56,4); c.fill()
 @icon('shuffle')
@@ -336,6 +346,8 @@ def _(c,w,h): c.set_line_join(C.LINE_JOIN_ROUND); poly(c,(26,8),(w-8,8),(w-26,h-
 def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,0,h,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
 @item('fade_h',256,8)
 def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,w,0,(0,(1,1,1,1)),(1,(1,1,1,0)))); c.fill()
+@item('fade_mid',256,8)       # full in the middle, gone at both ends: behind a line of words
+def _(c,w,h): c.rectangle(0,0,w,h); c.set_source(lin(0,0,w,0,(0,(1,1,1,0)),(.10,(1,1,1,.22)),(.26,(1,1,1,1)),(.74,(1,1,1,1)),(.90,(1,1,1,.22)),(1,(1,1,1,0)))); c.fill()
 @item('vignette',256,144)     # clear in the middle, full at the edges: the player gets hurt
 def _(c,w,h):
     a=np.zeros((h,w,4),np.uint8); y,x=np.mgrid[0:h,0:w]; d=np.sqrt(((x+.5)/w*2-1)**2*.86+((y+.5)/h*2-1)**2*.86); v=np.clip((d-.52)/.62,0,1)**1.7*255

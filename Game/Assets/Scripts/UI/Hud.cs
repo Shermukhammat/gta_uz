@@ -57,6 +57,7 @@ public class Hud : MonoBehaviour
         walk = Ui.Layer(safe, "Walk", true).gameObject;
         BuildInfo(); BuildDrive(); BuildWalk();
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
+        CrimeHud.Create(info.transform); Subtitle.Create(safe);
         combat.Armed = MakeRoom; MakeRoom(true);
         parts = PartsPanel.Create(info.transform);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);

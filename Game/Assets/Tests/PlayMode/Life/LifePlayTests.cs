@@ -5,61 +5,8 @@ using UnityEngine;
 using UnityEngine.TestTools;
 
 /// The whole life system in play mode, on the test town with box cars.
-public class LifePlayTests
+public class LifePlayTests : StreetBench
 {
-    GameObject world;
-    TrafficManager traffic; PedestrianManager crowd; PlayerOnFoot player;
-    List<CarSpec> catalog;
-
-    /// before = what has to stand there before the first car appears.
-    IEnumerator Make(int cars, int people, Vector3 start, bool withPlayer = true, System.Action before = null)
-    {
-        Time.captureDeltaTime = 1f / 30f;
-        world = new GameObject("World");
-        var floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.name = "Floor"; floor.layer = Layers.Ground; floor.transform.SetParent(world.transform);
-        floor.transform.localScale = new Vector3(600f, 1f, 600f); floor.transform.position = new Vector3(0f, -0.5f, 0f);
-        var cam = new GameObject("Cam") { tag = "MainCamera" }.AddComponent<Camera>(); cam.transform.SetParent(world.transform); cam.farClipPlane = 600f; cam.transform.position = start + new Vector3(0f, 3f, -6f);
-        var root = new GameObject("GameRoot"); root.SetActive(false); root.transform.SetParent(world.transform); root.AddComponent<GameRoot>().roads = TestTown.Build(); root.SetActive(true);
-        catalog = BoxCar.Catalog(world.transform);
-        world.AddComponent<SignalController>();
-        traffic = world.AddComponent<TrafficManager>(); traffic.catalog = catalog; traffic.count = cars; traffic.parked = 4; traffic.Seed = 11;
-        crowd = world.AddComponent<PedestrianManager>(); crowd.prefabs = new[] { MakePerson("walker") }; crowd.count = people;
-        world.AddComponent<DoorLife>().every = 1e6f; DoorLife.Instance.most = 0; world.AddComponent<SeatedDrivers>();
-        if (withPlayer)
-        {
-            var g = new GameObject("Player"); g.transform.SetParent(world.transform);
-            var cc = g.AddComponent<CharacterController>(); cc.height = 1.76f; cc.radius = 0.27f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.32f; cc.minMoveDistance = 0f;
-            player = g.AddComponent<PlayerOnFoot>(); player.person = MakePerson("player"); player.person.transform.SetParent(g.transform, false); player.visual = player.person.transform; player.person.gameObject.SetActive(true);
-            player.BeginOnFoot(start, 0f);
-        }
-        before?.Invoke();
-        yield return null;
-    }
-
-    Person MakePerson(string name)
-    {
-        var g = new GameObject(name); g.transform.SetParent(world.transform, false);
-        var p = g.AddComponent<Person>(); p.renderers = new Renderer[0];
-        g.SetActive(name == "player");
-        return p;
-    }
-
-    [TearDown]
-    public void Clean()
-    {
-        GameInput.Scripted = null; GameInput.Touch.Release();
-        Time.captureDeltaTime = 0f;
-        if (world) Object.DestroyImmediate(world);
-        // Whoever got out of a car stands in the scene by himself, no longer under World, and would open the doors of the next test.
-        foreach (var p in Object.FindObjectsByType<PlayerOnFoot>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p) Object.DestroyImmediate(p.gameObject);
-        foreach (var c in Object.FindObjectsByType<BoxCar>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (c) Object.DestroyImmediate(c.gameObject);
-        foreach (var p in Object.FindObjectsByType<Person>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (p) Object.DestroyImmediate(p.gameObject);
-        CarRegistry.Kept.Clear();
-        Game.ShowMenu(null);
-    }
-
-    static IEnumerator Wait(float seconds) { float t = 0f; while (t < seconds) { t += Time.deltaTime; yield return null; } }
-
     /// People of the city on the street around this place. (The whole crowd stays as big as it is: when somebody gets out, another one far away goes.)
     static int Around(Vector3 at, float radius) { int n = 0; foreach (var p in Object.FindObjectsByType<CityPerson>(FindObjectsSortMode.None)) if ((p.transform.position - at).sqrMagnitude < radius * radius) n++; return n; }
 
@@ -122,8 +69,6 @@ public class LifePlayTests
         Assert.IsTrue(kept.gameObject.activeSelf);
         foreach (var c in traffic.Cars) Assert.Greater((c.Position - kept.transform.position).magnitude, 60f);
     }
-
-    IEnumerator Press(System.Action set) { bool done = false; GameInput.Scripted = () => { if (!done) { set(); done = true; } }; yield return null; yield return null; GameInput.Scripted = null; }
 
     [UnityTest, Timeout(300000)]
     public IEnumerator PlayerTakesATrafficCarAndLeavesIt()

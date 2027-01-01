@@ -42,6 +42,9 @@ namespace UnityEngine
 
         internal static void Added(MonoBehaviour m) { if (!on) return; all.Add(m); Refresh(m); }
 
+        /// Part of a copy that is not complete yet: it wakes up when Refresh is called for the whole copy.
+        internal static void Born(MonoBehaviour m) { if (on) all.Add(m); }
+
         internal static void Refresh(MonoBehaviour m)
         {
             if (!on || m.dead) return;

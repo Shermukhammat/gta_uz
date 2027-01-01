@@ -1,8 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Listens for crimes, gives and takes the wanted stars, sends police cars and officers and arrests the player.
-/// One object in the scene, filled in by GameBuilder. An invented city police: no real badges or names.
+/// Listens for crimes, gives and takes the wanted stars, sends police cars and officers and arrests the player. What no officer saw himself
+/// the police only know when somebody has told them on the phone (PoliceCall). One object in the scene, filled in by GameBuilder.
+/// An invented city police: no real badges or names.
 [DefaultExecutionOrder(-60)]
 public class PoliceForce : MonoBehaviour
 {
@@ -24,15 +25,18 @@ public class PoliceForce : MonoBehaviour
     float trouble, hidden, nextThink, nextCar, nextOut;
     int starsBefore;
     Vector3 lastSeen; bool known;
+    readonly PoliceCall call = new PoliceCall();
+    readonly List<PedestrianManager.Seer> seers = new List<PedestrianManager.Seer>(4);
+    float rumour, since; int scares;                     // trouble people saw that was not worth a call; when the first star came; how often the caller ran away
 
     public int Cars => cars.Count;
     public int Officers { get { int n = 0; foreach (var o in officers) if (!o.IsDown) n++; return n; } }
 
-    void Awake() => Crime.Happened += OnCrime;
-    void OnDestroy() => Crime.Happened -= OnCrime;
+    void Awake() { Crime.Happened += OnCrime; call.Ask = who => PedestrianManager.Instance && who is PedestrianManager.Seer s ? PedestrianManager.Instance.MoodOf(s) : PoliceCall.Mood.Gone; }
+    void OnDestroy() { Crime.Happened -= OnCrime; Witness.Hide(); }
 
     // ======================================================================== the stars
-    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 6f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
+    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 12f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
 
     public static int StarsFor(float trouble)
     {
@@ -44,22 +48,66 @@ public class PoliceForce : MonoBehaviour
     void OnCrime(CrimeKind kind, Vector3 where, ICar car)
     {
         if (Game.Mode == PlayerMode.Menu || Health.Down) return;
-        bool police = kind == CrimeKind.HitPoliceCar || kind == CrimeKind.HurtOfficer;
-        if (!police && !Witness(where, kind == CrimeKind.ShotsFired ? 70f : 45f, kind)) return;
+        bool loud = kind == CrimeKind.ShotsFired;
+        // They were there themselves. (A street race: somebody at a window has called them before.)
+        if (kind == CrimeKind.HitPoliceCar || kind == CrimeKind.HurtOfficer || kind == CrimeKind.StreetRace || PoliceSee(where, loud)) { Know(Weight(kind), where, kind == CrimeKind.HurtOfficer ? 2 : 0, 1.5f); return; }
+        var people = PedestrianManager.Instance; if (!people) return;
+        people.Seers(where, loud ? 70f : 45f, loud, seers);
+        if (Crime.Victim is PedestrianManager.Seer him && him.Here && !seers.Contains(him)) seers.Insert(0, him);
+        if (seers.Count == 0) return;                                                     // nobody saw it: nobody knows
+        if (Wanted.Stars > 0) { Know(Weight(kind), where, 0, 1.5f); return; }             // they look for him already: people only have to shout it
+        bool calls = call.Now != PoliceCall.Stage.None;
+        if (!calls) { rumour += Weight(kind); if (StarsFor(rumour) == 0) return; }
+        var first = seers[0]; foreach (var s in seers) if (people.MoodOf(s) == PoliceCall.Mood.Fine) { first = s; break; }
+        call.Saw(first, calls ? Weight(kind) : rumour, where, Random.Range(1f, 2.2f), Random.Range(4f, 6.5f));
+        foreach (var s in seers) call.Also(s);
+        if (!calls) { rumour = 0f; scares = 0; }
+    }
+
+    /// The police know it now. until = seconds before the first car sets out.
+    void Know(float weight, Vector3 where, int least, float until)
+    {
+        if (call.Now != PoliceCall.Stage.None) { weight += call.Trouble; call.Stop(); }
         if (Wanted.Stars > 0) trouble = Mathf.Max(trouble, Steps[Wanted.Stars - 1]);
-        trouble = Mathf.Min(trouble + Weight(kind), Steps[4] + 60f);
-        int stars = StarsFor(trouble);
-        if (kind == CrimeKind.HurtOfficer) stars = Mathf.Max(stars, 2);
-        if (stars > Wanted.Stars) { if (Wanted.Stars == 0) { Sfx.Play2D("wanted"); nextCar = Time.time + 1.5f; } Wanted.Set(stars); }
+        trouble = Mathf.Min(trouble + weight, Steps[4] + 60f);
+        int stars = Mathf.Max(StarsFor(trouble), least);
+        if (stars > Wanted.Stars) { if (Wanted.Stars == 0) { Sfx.Play2D("wanted"); since = Time.time; nextCar = Time.time + until; } Wanted.Set(stars); }
         lastSeen = where; known = true; hidden = 0f;
     }
 
-    bool Witness(Vector3 where, float radius, CrimeKind kind)
+    bool PoliceSee(Vector3 where, bool loud)
     {
-        if (kind == CrimeKind.StoleCar || kind == CrimeKind.StreetRace) return true;      // the driver himself; somebody at a window who called them
-        if (PedestrianManager.Instance && PedestrianManager.Instance.AnyoneNear(where, radius)) return true;
-        foreach (var o in officers) if (!o.IsDown && (o.transform.position - where).sqrMagnitude < 6400f) return true;
+        foreach (var o in officers) if (o && !o.IsDown && Near(o.transform.position, where, 80f, loud)) return true;
+        foreach (var c in cars) if (c && c.aboard > 0 && Near(c.transform.position, where, loud ? 80f : 60f, loud)) return true;
         return false;
+    }
+
+    static bool Near(Vector3 eye, Vector3 there, float far, bool heard) => (eye - there).sqrMagnitude < far * far && (heard || !Physics.Linecast(eye + Vector3.up * 1.4f, there + Vector3.up * 1.2f, 1 << Layers.Building, QueryTriggerInteraction.Ignore));
+
+    /// The one who saw it: he stares, he phones, he runs away when the hero comes close, and in the end the police know it.
+    void Listen(float dt)
+    {
+        var people = PedestrianManager.Instance;
+        if (call.Now == PoliceCall.Stage.None || !people || Health.Down) { call.Stop(); rumour = Mathf.MoveTowards(rumour, 0f, dt * 0.5f); Witness.Hide(); return; }
+        if (call.Caller is PedestrianManager.Seer near && Game.Mode == PlayerMode.OnFoot && call.Ask(near) == PoliceCall.Mood.Fine && (near.At - Game.Focus.position).sqrMagnitude < 2.6f * 2.6f)
+        {
+            people.Chase(near, Game.Focus.position, 5f);
+            if (++scares >= 2) { scares = 0; call.Drop(); }
+        }
+        bool told = false; var before = call.Now; var who = call.Caller;
+        if (call.Now != PoliceCall.Stage.None && call.Step(dt)) told = true;
+        if (told) { Know(call.Trouble, call.Where, 0, Random.Range(4f, 7f)); Witness.Hide(); return; }
+        if (!(call.Caller is PedestrianManager.Seer s) || call.Ask(s) == PoliceCall.Mood.Gone) { Witness.Hide(); return; }
+        bool phones = call.Now == PoliceCall.Stage.Phoning;
+        people.Stare(s, (Game.Focus.position - s.At).sqrMagnitude < 3600f ? Game.Focus.position : call.Where, phones);
+        Witness.Show(phones, call.Progress, s.Head);
+        if (phones && (before != PoliceCall.Stage.Phoning || !ReferenceEquals(who, s))) Phone(s);
+    }
+
+    static void Phone(PedestrianManager.Seer s)
+    {
+        Toast.Say("Kimdir posbonlarga qo‘ng‘iroq qilyapti");
+        Speech.Shout(Say.Call, Speech.Of(s.Who.female, s.Who.pace < 1f, s.Look, out float pitch), s.Head, pitch);
     }
 
     void Watch(float dt)
@@ -75,7 +123,8 @@ public class PoliceForce : MonoBehaviour
             foreach (var c in cars)
                 if (c.aboard > 0 && !c.goingHome && (c.transform.position - p).sqrMagnitude < SeeFar * SeeFar && !Physics.Linecast(c.transform.position + Vector3.up * 1.4f, p, 1 << Layers.Building, QueryTriggerInteraction.Ignore)) { seen = true; break; }
         float giveUp = 16f + 8f * Wanted.Stars;
-        if (seen) { hidden = 0f; lastSeen = Game.Focus.position; } else hidden += dt;
+        // Before the first car is on its way nobody looks for him: that time does not count.
+        if (seen) { hidden = 0f; lastSeen = Game.Focus.position; } else if (cars.Count + officers.Count > 0 || Time.time > since + 16f) hidden += dt;
         Wanted.See(seen, hidden / giveUp);
         if (hidden >= giveUp) { trouble = 0f; Wanted.Set(0); Toast.Say("Posbonlar sizni yo‘qotdi"); }
     }
@@ -98,10 +147,10 @@ public class PoliceForce : MonoBehaviour
     void Update()
     {
         if (!Game.Focus || !Game.Roads || Game.Paused) return;
-        if (Game.Mode == PlayerMode.Menu) { if (cars.Count + officers.Count > 0) Clear(); trouble = 0f; return; }
+        if (Game.Mode == PlayerMode.Menu) { if (cars.Count + officers.Count > 0) Clear(); trouble = rumour = 0f; call.Stop(); Witness.Hide(); return; }
         float dt = Time.deltaTime;
         if (!cam) cam = Camera.main;
-        Seize(dt);
+        Seize(dt); Listen(dt);
         if (Time.time < nextThink) return;
         float since = 0.2f + Mathf.Min(0.2f, Time.time - nextThink); nextThink = Time.time + 0.2f;
         Watch(since);

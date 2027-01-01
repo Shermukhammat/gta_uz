@@ -68,6 +68,13 @@ public class DoorLife : MonoBehaviour
         return s.entry;
     }
 
+    /// The one who gets out there, as a witness of it.
+    public PedestrianManager.Seer Owner(CarEntry entry)
+    {
+        foreach (var s in scenes) if (s.entry == entry && s.body != null && PedestrianManager.Instance) return PedestrianManager.Instance.SeerOf(s.body);
+        return null;
+    }
+
     void Update()
     {
         float dt = Mathf.Min(Time.deltaTime, 0.05f);

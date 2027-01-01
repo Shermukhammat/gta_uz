@@ -143,7 +143,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         LeaveSeat();
         if (TrafficManager.Instance) TrafficManager.Instance.Release(car);
         if (SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(car);
-        Car = car;
+        Car = car; CarPapers.Of(car).taken = true;
         Show(true);
         Sit();
         TakeWheel();
@@ -610,6 +610,14 @@ public partial class PlayerOnFoot : MonoBehaviour
         return false;
     }
 
+    /// It is not his car: whoever sees it calls the police (PoliceForce). owner = the one he puts out.
+    void Steal(PedestrianManager.Seer owner)
+    {
+        var papers = CarPapers.Of(Car); if (!papers.Strange) return;
+        papers.taken = true;
+        Crime.Report(CrimeKind.StoleCar, Car.transform.position, Car, owner);
+    }
+
     /// Everybody else lets go of the car. Returns the driver who sits in it, or -1.
     int TakeOver()
     {
@@ -639,6 +647,7 @@ public partial class PlayerOnFoot : MonoBehaviour
             leaver = DoorLife.Instance ? DoorLife.Instance.Evict(Car, leaverLook) : null;
             if (leaver == null && SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(Car);
             leaverLook = -1;
+            Steal(leaver != null ? DoorLife.Instance.Owner(leaver) : null);
         }
         if (entry.SeatTaken && leaverLook < 0 && (leaver == null || leaver.Clear)) entry.SeatTaken = false;
         entry.Haste = GameInput.Run ? 1.5f : Mathf.Max(1f, entry.Haste);
@@ -686,7 +695,7 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void TakeWheel()
     {
-        driving = true; CanEnter = false; Last = Car;
+        driving = true; CanEnter = false; Last = Car; Steal(null);
         Car.Driver = MakeDriver != null ? MakeDriver() : new SimpleDriver();
         Game.Drive(Car);
         if (chaseCamera) chaseCamera.Follow(Car.transform, false);

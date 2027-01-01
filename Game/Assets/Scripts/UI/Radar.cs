@@ -12,7 +12,7 @@ public class Radar : MonoBehaviour
 
     RectTransform turn, move, me;
     UiLine line;
-    RectTransform target;
+    RectTransform target, caller;
     readonly List<Blip> blips = new List<Blip>();
     readonly bool[] use = new bool[(int)TownPlaces.Kind.None], stays = new bool[(int)TownPlaces.Kind.None];      // of each kind
     float nextLook;
@@ -55,6 +55,9 @@ public class Radar : MonoBehaviour
         target = Ui.Box(rt, "Target", Ui.Center, Vector2.zero, new Vector2(44, 44));
         Ui.Pic(target, "pin", Ui.Route);
         target.gameObject.SetActive(false);
+        caller = Ui.Box(rt, "Caller", Ui.Center, Vector2.zero, new Vector2(42, 42));
+        Ui.Pic(caller, "disc", Color.white); Ui.Pic(Ui.Fill(caller, "Colour", 3, 3, 3, 3), "disc", Ui.Red); Ui.Icon(caller, "phone", Vector2.zero, 28, Color.white);
+        caller.gameObject.SetActive(false);
     }
 
     /// Only what is of use to him, see TownPlaces: a coloured disc with a white picture, the same as on the big map.
@@ -117,6 +120,13 @@ public class Radar : MonoBehaviour
         }
 
         Racers(p, rim);
+        if (caller.gameObject.activeSelf != Witness.On) caller.gameObject.SetActive(Witness.On);
+        if (Witness.On)
+        {
+            Vector2 d = Quaternion.Euler(0, 0, yaw) * (new Vector2(Witness.Head.x - p.x, Witness.Head.z - p.z) * pxPerMetre);
+            caller.anchoredPosition = Vector2.ClampMagnitude(d, rim - 12f);
+            caller.localScale = Vector3.one * (1f + (Witness.Phones ? 0.12f * Mathf.Sin(Time.unscaledTime * 9f) : 0f));
+        }
 
         if (target.gameObject.activeSelf != Gps.Active) target.gameObject.SetActive(Gps.Active);
         if (Gps.Active)

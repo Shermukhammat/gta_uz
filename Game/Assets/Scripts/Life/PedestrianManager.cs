@@ -34,6 +34,19 @@ public class PedestrianManager : MonoBehaviour
         internal bool flinch;                // already shows the blow it got
         internal float downAt;               // Time.time when he was shot down
         internal WalkerState shown; internal StandStyle style; internal float ground;
+        internal Seer seer; internal float keep;      // as a witness; stays on the street until this time
+    }
+
+    /// Somebody as long as he is on this street. A Body is used again for the next person, this is not: so nobody takes the next one for him.
+    public sealed class Seer
+    {
+        internal readonly Body body;
+        internal Seer(Body b) { body = b; }
+        public bool Here => body.seer == this && body.w != null;
+        public Vector3 At => body.t.position;
+        public Vector3 Head => body.t.position + Vector3.up * (body.person.height + 0.1f);
+        public Person Who => body.person;
+        public int Look => body.look;
     }
 
     readonly List<Body> bodies = new List<Body>(32);
@@ -198,7 +211,7 @@ public class PedestrianManager : MonoBehaviour
         if (!shot.byPlayer) { Sim.Flee(b.w, shot.from, 6f); return; }
         bool first = b.health >= 100f;
         b.health -= shot.damage;
-        if (first || b.health <= 0f) Crime.Report(CrimeKind.HurtPerson, b.w.pos);
+        if (first || b.health <= 0f) Crime.Report(CrimeKind.HurtPerson, b.w.pos, null, SeerOf(b));
         if (b.health > 0f)
         {
             Sim.Flee(b.w, shot.from, 12f);
@@ -215,12 +228,56 @@ public class PedestrianManager : MonoBehaviour
         if (b.person.capsule) b.person.capsule.enabled = false;
     }
 
-    /// Is anybody up and close enough to see what happens there?
-    public bool AnyoneNear(Vector3 pos, float radius)
+    // ======================================================================== who saw it
+    public Seer SeerOf(Body b) => b == null || b.w == null ? null : b.seer ??= new Seer(b);
+
+    /// Everybody who sees what happens there, the nearest first. heard = a noise: it needs no free sight.
+    public void Seers(Vector3 at, float radius, bool heard, List<Seer> found, int most = 4)
     {
-        foreach (var b in bodies) if (b.w != null && !b.w.down && (b.w.pos - pos).sqrMagnitude < radius * radius) return true;
-        return false;
+        found.Clear();
+        while (found.Count < most)
+        {
+            Body best = null; float near = radius * radius;
+            foreach (var b in bodies)
+            {
+                if (b.w == null || b.w.down || b.seer != null && found.Contains(b.seer)) continue;
+                float d = (b.w.pos - at).sqrMagnitude;
+                if (d < near && (heard || Sees(b, at, d))) { near = d; best = b; }
+            }
+            if (best == null) return;
+            found.Add(SeerOf(best));
+        }
     }
+
+    /// In front of him as far as one looks along a street, behind his back only what happens close by.
+    static bool Sees(Body b, Vector3 at, float d2)
+    {
+        Vector3 to = at - b.w.pos; to.y = 0f;
+        if (d2 > 14f * 14f && Vector3.Dot(to, b.w.dir) < -0.2f * to.magnitude) return false;
+        return !Physics.Linecast(b.t.position + Vector3.up * 1.55f, at + Vector3.up * 1.2f, 1 << Layers.Building, QueryTriggerInteraction.Ignore);
+    }
+
+    /// Can he phone now?
+    public PoliceCall.Mood MoodOf(Seer s)
+    {
+        if (!s.Here) return PoliceCall.Mood.Gone;
+        var b = s.body; var w = b.w;
+        if (w.down) return PoliceCall.Mood.Down;
+        return b.entry != null || w.state == WalkerState.Cross || w.state > WalkerState.Stand || w.hurry > 0f || w.stagger > 0f ? PoliceCall.Mood.Runs : PoliceCall.Mood.Fine;
+    }
+
+    /// He stops and looks there; phone = and tells it on the phone. To be called as long as it lasts.
+    public void Stare(Seer s, Vector3 at, bool phone)
+    {
+        if (!s.Here) return;
+        var b = s.body; b.keep = Time.time + 0.5f;
+        if (MoodOf(s) != PoliceCall.Mood.Fine) return;
+        if (b.held) Release(b);
+        b.w.state = WalkerState.Stand; b.w.stand = phone ? StandStyle.Phone : StandStyle.Idle; b.w.look = at; b.w.timer = 0.4f;
+    }
+
+    /// Runs away from there, whatever he was doing.
+    public void Chase(Seer s, Vector3 from, float seconds) { if (!s.Here) return; if (s.body.held) Release(s.body); Sim.Flee(s.body.w, from, seconds); }
 
     // ======================================================================== pool
     Person Pick(bool grownUp)
@@ -248,7 +305,7 @@ public class PedestrianManager : MonoBehaviour
             b = new Body { person = p, t = p.transform, kind = kind };
             p.gameObject.AddComponent<CityPerson>().body = b;
         }
-        b.look = look; b.entry = null; b.held = false; b.health = 100f;
+        b.look = look; b.entry = null; b.held = false; b.health = 100f; b.seer = null; b.keep = 0f;
         b.person.gameObject.SetActive(true);
         b.person.SetLook(look);
         b.person.SetVisible(true);
@@ -304,6 +361,7 @@ public class PedestrianManager : MonoBehaviour
             if (b.w.down && (Time.time - b.downAt > 60f || Time.time - b.downAt > 15f && !Seen(b.w.pos, d))) { Recycle(b); continue; }
             bool fast = Game.FocusVelocity.sqrMagnitude > 64f && Vector3.Dot(b.w.pos - focus, Game.FocusVelocity) < 0f;
             bool extra = bodies.Count > Wanted && d > 20f;
+            if (Time.time < b.keep && d < farthest + 45f) continue;                     // he phones the police
             if (d > farthest + 45f || ((d > farthest + 12f || (fast && d > 35f) || extra) && !Seen(b.w.pos, d))) Recycle(b);
         }
         for (int i = 0; i < (filling ? 5 : 1) && bodies.Count < Wanted; i++)

@@ -7,9 +7,11 @@ public static class CrashEffects { public static void Splinters(Vector3 at, bool
 public class CarContactShadow : MonoBehaviour { }  public static class CarEffects { public static void Wake() { } }
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
-public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
-public static class SmoothKeeper { public static float Scale = 0.82f; } public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
+public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12, people = 14; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
+public static class SmoothKeeper { public static float Scale = 0.82f; }
 public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
+#if !STREET
+public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } }
 /// The people of the street: only those who work at a place.
 public class PedestrianManager : MonoBehaviour
@@ -23,6 +25,7 @@ public class PedestrianManager : MonoBehaviour
 }
 public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } public float EdgeZ; } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
+#endif
 /// The damage of a car without its pictures: only what is saved.
 public class CarDamage : MonoBehaviour
 {
@@ -34,8 +37,9 @@ public class CarDamage : MonoBehaviour
     public void Load(DamageSheet s) { sheet = Copy(s); Changes++; }
     public void Repair() { sheet = new DamageSheet(); Exploded = false; Changes++; }
     public void Explode() { Exploded = true; Changes++; if (!TryGetComponent<CarController>(out var car)) return; car.Driver = null; car.Wrecked = true; if (Play.on && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car); }
-    public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
+    public void Shot(Vector3 at, float amount, float reach = 0f) => Damage(amount); public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
 }
+#if !STREET
 /// The hero: where he is and what he does, as far as others ask. A play (Fuelling) moves him like the real one, only the door is a wait.
 public class PlayerOnFoot : MonoBehaviour, IFiller
 {
@@ -82,6 +86,7 @@ public class PlayerOnFoot : MonoBehaviour, IFiller
     public bool In(float dt) { if ((door += dt) < 2.4f && dt < 1f) return false; door = 0f; Sit(); return true; }
     public void Stand(Vector3 at, float yaw, float v, float dt) { transform.SetPositionAndRotation(StationMan.OnGround(at, transform.position.y, dt, out _), Quaternion.Euler(0f, yaw, 0f)); if (person) person.Walk(v, dt); }
 }
+#endif
 /// The number plate of a car without its picture.
 public class CarLook : MonoBehaviour
 {
@@ -105,3 +110,11 @@ public class CarPieces : MonoBehaviour
 }
 /// Loads the signs of the city in the editor.
 public static class PoliceBuilder { public static Texture Picture(string path) => null; }
+#if STREET
+/// Shots without their light and smoke.
+public static class GunEffects { public static void Flash(Transform muzzle, float size) { } public static void Tracer(Vector3 from, Vector3 to) { } public static void Shell(Transform eject, GunKind kind, Vector3 speed) { } public static void Hit(HitKind kind, SurfaceType ground, Vector3 point, Vector3 normal, Vector3 dir, Transform moving) { } }
+#endif
+#if STREET
+namespace UnityEngine { public static class QualitySettings { public static float lodBias = 1f; public static int maximumLODLevel = 0; } }
+namespace Unity.Profiling { public struct ProfilerCategory { public static ProfilerCategory Memory; } public struct ProfilerRecorder : System.IDisposable { public long LastValue => 0; public static ProfilerRecorder StartNew(ProfilerCategory c, string what) => default; public void Dispose() { } } }
+#endif

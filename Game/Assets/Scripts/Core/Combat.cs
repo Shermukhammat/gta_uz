@@ -25,8 +25,29 @@ public enum CrimeKind : byte { ShotsFired, HurtPerson, StoleCar, HitPoliceCar, H
 public static class Crime
 {
     public static event Action<CrimeKind, Vector3, ICar> Happened;
-    public static void Report(CrimeKind kind, Vector3 where, ICar car = null) => Happened?.Invoke(kind, where, car);
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Happened = null;
+    /// Whom it was done to, while Happened is told: he saw it himself. PedestrianManager.Seer or null.
+    public static object Victim { get; private set; }
+    public static void Report(CrimeKind kind, Vector3 where, ICar car = null, object victim = null) { Victim = victim; Happened?.Invoke(kind, where, car); Victim = null; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Happened = null; Victim = null; }
+}
+
+/// Somebody saw it and phones the police. Until he has told everything nobody knows. PoliceForce writes this, the screen and the radar show it.
+public static class Witness
+{
+    public static bool On { get; private set; }               // he stares and takes out his phone, or he phones
+    public static bool Phones { get; private set; }
+    public static float Progress { get; private set; }        // 0..1 of the call
+    public static Vector3 Head { get; private set; }
+    public static event Action Changed;                       // he saw it, he phones, it is over
+
+    public static void Show(bool phones, float progress, Vector3 head)
+    {
+        bool news = !On || phones != Phones;
+        On = true; Phones = phones; Progress = progress; Head = head;
+        if (news) Changed?.Invoke();
+    }
+    public static void Hide() { if (!On) return; On = Phones = false; Progress = 0f; Changed?.Invoke(); }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = Phones = false; Progress = 0f; Changed = null; }
 }
 
 /// How much the police want the player: 0 to 5 stars.

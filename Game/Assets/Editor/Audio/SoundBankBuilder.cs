@@ -6,7 +6,7 @@ using UnityEngine;
 
 /// Sets the import options of everything in Assets/Audio and fills Assets/Audio/SoundBank.asset.
 /// File names: Sfx/<id>.wav or Sfx/<id>_1.wav, _2 ... for variants; Engine/<engine>.bytes (the player's car),
-/// Engine/<engine>_loop_<rpm>.wav (the cars around him); Planes/<id>.wav (loops of JetSound).
+/// Engine/<engine>_loop_<rpm>.wav (the cars around him); Planes/<id>.wav (loops of JetSound); Voices/<id>.wav (one line of Speech each).
 public static class SoundBankBuilder
 {
     const string Root = "Assets/Audio";
@@ -34,6 +34,7 @@ public static class SoundBankBuilder
             Add(u > 0 && int.TryParse(n.Substring(u + 1), out _) ? n.Substring(0, u) : n, p);
         }
         foreach (var p in Files("Planes")) Add(Path.GetFileNameWithoutExtension(p), p);
+        foreach (var p in Files("Voices")) Add(Path.GetFileNameWithoutExtension(p), p);                     // each line on its own: Speech picks
         foreach (var p in Files("Ambient")) Add("ambient_" + Path.GetFileNameWithoutExtension(p), p);
         bank.sounds = groups.Select(g => new SoundBank.Entry { id = g.Key, clips = g.Value.ToArray() }).ToArray();
 
@@ -62,10 +63,10 @@ public static class SoundBankBuilder
     static void Import(string path)
     {
         if (!(AssetImporter.GetAtPath(path) is AudioImporter imp)) return;
-        bool longClip = path.Contains("/Ambient/") || path.Contains("/Music/");
+        bool longClip = path.Contains("/Ambient/") || path.Contains("/Music/"), spoken = path.Contains("/Voices/");
         var s = imp.defaultSampleSettings;
-        s.compressionFormat = longClip ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
-        s.loadType = longClip ? AudioClipLoadType.CompressedInMemory : path.Contains("/Engine/") || path.Contains("/Planes/") ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
+        s.compressionFormat = longClip || spoken ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.ADPCM;
+        s.loadType = longClip || spoken ? AudioClipLoadType.CompressedInMemory : path.Contains("/Engine/") || path.Contains("/Planes/") ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
         s.quality = 0.55f;
         s.sampleRateSetting = path.Contains("/Engine/") ? AudioSampleRateSetting.OverrideSampleRate : AudioSampleRateSetting.PreserveSampleRate;
         s.sampleRateOverride = 32000;
