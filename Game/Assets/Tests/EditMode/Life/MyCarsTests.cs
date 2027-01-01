@@ -42,7 +42,7 @@ public class MyCarsTests
         Rich(before); PlayerPrefs.Save();
     }
 
-    static void Rich(long som) { Wallet.Pay(Wallet.Money); Wallet.Add(som); }
+    static void Rich(long som) { Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(som, "sinov"); }
     /// The game is closed and started again.
     void Restart() { MyCars.Forget(); MyCars.Load(shop); }
 

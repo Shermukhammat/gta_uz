@@ -69,7 +69,7 @@ public partial class Menus
         bool own = Arsenal.Owns(c.gun);
         int cost = own ? c.gun.ammoPrice : c.gun.price;
         if (own && Arsenal.AmmoOf(c.gun) >= c.gun.maxAmmo + c.gun.magazine) { Toast.Say("Cho‘ntak to‘la"); return; }
-        if (!Wallet.Pay(cost)) { Sfx.Play2D("ui_back"); Toast.Say("Pul yetmaydi, yana " + TaxiJob.Som(cost - Wallet.Money) + " kerak"); return; }
+        if (!Wallet.Pay(cost, "Qurol do‘koni")) { Sfx.Play2D("ui_back"); Toast.Say("Pul yetmaydi, yana " + TaxiJob.Som(cost - Wallet.Money) + " kerak"); return; }
         if (own) Arsenal.AddAmmo(c.gun, c.gun.ammoPack); else Arsenal.Give(c.gun);
         Sfx.Play2D("cash");
         foreach (var x in cards) MarkGun(x);

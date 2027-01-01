@@ -37,7 +37,7 @@ public static class RepairShop
         long som = Bill(c);
         var home = HomeGarage.Instance; var own = home ? home.Own(c) : null;
         if (own != null) { home.Note(own); return MyCars.Mend(own, som); }          // the garage makes the car whole with its entry
-        if (!Wallet.Pay(som)) return false;
+        if (!Wallet.Pay(som, "Ta’mirlash")) return false;
         CarDamage.Of(c).Repair();
         return true;
     }
@@ -47,7 +47,7 @@ public static class RepairShop
     {
         if (!Takes(c) || !Fuels.IsGas(gas) || !Fuels.CanFit(c.Spec)) return false;
         var f = CarFuel.Of(c);
-        if (f.sheet.kit == (int)gas || !Wallet.Pay(Fuels.KitPrice(gas))) return false;
+        if (f.sheet.kit == (int)gas || !Wallet.Pay(Fuels.KitPrice(gas), "Gaz uskunasi")) return false;
         Fuels.Fit(c.Spec, f.sheet, gas); f.Look();
         if (HomeGarage.Instance && HomeGarage.Instance.Own(c) != null) MyCars.Store();
         return true;

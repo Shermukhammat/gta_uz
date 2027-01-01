@@ -65,8 +65,11 @@ public static class DayClock
             Need();
             int minute = Mathf.Min((int)(hour * 60f + 0.001f), 1439);
             if (minute == shown) return text;
-            shown = minute; int h = minute / 60, m = minute % 60;
-            return text = (h < 10 ? "0" : "") + h + (m < 10 ? ":0" : ":") + m;
+            shown = minute; return text = Say(minute);
         }
     }
+
+    static string Say(int minute) { int h = minute / 60, m = minute % 60; return (h < 10 ? "0" : "") + h + (m < 10 ? ":0" : ":") + m; }
+    /// "09:05" for 9.09
+    public static string Say(float at) => Say(Mathf.Clamp((int)(at * 60f + 0.001f), 0, 1439));
 }

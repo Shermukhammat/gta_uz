@@ -8,7 +8,7 @@ public class Hud : MonoBehaviour
     public ChaseCamera chaseCamera;
     /// Set by the game: may the player get into a car right now?
     public Func<bool> CanEnterCar;
-    public Action PausePressed, MapPressed, TaxiPressed;
+    public Action PausePressed, MapPressed, TaxiPressed, PhonePressed, MusicPressed;
 
     RectTransform safe;
     /// Screen without the notch: other systems hang their own controls in here (JetHud).
@@ -16,13 +16,13 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, engineButton, taxiButton, jumpButton, doorButton, driveDoor, seatButton;
+    TapButton enterButton, lightsButton, engineButton, phoneButton, jumpButton, doorButton, driveDoor, seatButton;
     CombatHud combat;
     FuelGauge gauge;
     Curtain curtain;
     Text doorText;
     GameObject shifter, clutch;
-    bool manual;
+    bool manual, phoneOut; float tipAt;
     GameObject jobBox;
     Text jobTitle, jobDetail;
     Text speedText, gearText, streetText, toastText, fpsText, gpsText, clockText, dayText;
@@ -84,11 +84,13 @@ public class Hud : MonoBehaviour
         manual = false;                       // every car is an automatic
         shifter.SetActive(manual);
         clutch.SetActive(false);
-        // On a short screen the speed makes room for the gear lever, in the driver's view for the dashboard.
+        // On a short screen the speed makes room for the gear lever, in the driver's view for the dashboard, and always for the phone.
         float width = ((RectTransform)canvas.transform).rect.width;
         bool tight = manual && width < 2150f, inside = chaseCamera && chaseCamera.FirstPerson;
-        speedBox.transform.localScale = Vector3.one * (tight || inside ? 1f : 1.22f);
-        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : -73f, 26f);        // the fuel stands to its right
+        float size = phoneOut && width < 2150f ? 0.88f : tight || inside ? 1f : 1.22f, x = inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : -73f;
+        if (phoneOut) x = Mathf.Min(x, HeroPhone.Left(width) - 16f - 258f * size - width * 0.5f);          // 258: half of the speed and the fuel to its right
+        speedBox.transform.localScale = Vector3.one * size;
+        ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(x, 26f);
     }
 
     void OnView(bool inside) => ApplySettings();
@@ -101,7 +103,9 @@ public class Hud : MonoBehaviour
         walk.SetActive(m == PlayerMode.OnFoot);
         info.SetActive(m != PlayerMode.Menu);
         speedBox.SetActive(m == PlayerMode.Driving);
+        phoneButton.gameObject.SetActive(m == PlayerMode.Driving || m == PlayerMode.OnFoot);
         if (m == PlayerMode.Menu) GameInput.Touch.Release();
+        else if (tipAt <= 0f && PlayerPrefs.GetInt("tip_phone", 0) == 0) tipAt = Time.unscaledTime + 15f;
     }
 
     void BuildInfo()
@@ -109,6 +113,7 @@ public class Hud : MonoBehaviour
         var t = info.transform;
         Radar.Create(t, () => MapPressed?.Invoke());
         Ui.Round(t, "pause", Ui.TopRight, new Vector2(-84, -84), 104, () => PausePressed?.Invoke(), 0.46f);
+        phoneButton = Ui.Round(t, "phone", Ui.TopLeft, new Vector2(378, -200), 104, () => PhonePressed?.Invoke(), 0.56f);
 
         // Speed: big number, unit, gear and a thin rev bar.
         var box = Ui.Box(t, "Speed", Ui.Bottom, new Vector2(0, 26), new Vector2(276, 150), new Vector2(0.5f, 0));
@@ -145,6 +150,7 @@ public class Hud : MonoBehaviour
         Ui.Icon(Ui.Box(j, "IconSpot", Ui.Left, new Vector2(42, 0), Vector2.zero), "taxi", Vector2.zero, 46, Ui.Warm);
         jobTitle = Ui.Label(Ui.Box(j, "Title", Ui.Left, new Vector2(80, 1), new Vector2(330, 60), new Vector2(0, 0.5f)), "", 36, Color.white, TextAnchor.MiddleLeft);
         jobDetail = Ui.Label(Ui.Box(j, "Detail", Ui.Right, new Vector2(-24, 1), new Vector2(240, 60), new Vector2(1, 0.5f)), "", 34, Ui.Warm, TextAnchor.MiddleRight);
+        Ui.Round(j, "close", Ui.Right, new Vector2(50, 0), 72, () => TaxiPressed?.Invoke(), 0.42f);             // ends the work; it begins on the phone
         jobBox = j.gameObject; jobBox.SetActive(false);
         fpsText = Ui.Label(Ui.Box(t, "Fps", Ui.TopRight, new Vector2(-200, -48), new Vector2(120, 34)), "", 26, Ui.Dim, TextAnchor.MiddleRight);
     }
@@ -161,7 +167,7 @@ public class Hud : MonoBehaviour
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
         engineButton = Ui.Round(t, "engine", Ui.TopRight, new Vector2(-308, -206), 96, () => GameInput.Touch.engine = true);
         Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
-        taxiButton = Ui.Round(t, "taxi", Ui.TopLeft, new Vector2(378, -200), 104, () => TaxiPressed?.Invoke(), 0.62f);
+        RadioStrip.Create(t, new Vector2(498, -200), 104).ListPressed = () => MusicPressed?.Invoke();
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;
@@ -207,7 +213,8 @@ public class Hud : MonoBehaviour
         jobTitle.text = title; jobDetail.text = detail;
     }
 
-    public void TaxiOn(bool on) => taxiButton.on = on;
+    /// The phone is out of the pocket: its button is lit, the speed moves aside.
+    public void PhoneOn(bool on) { phoneOut = phoneButton.on = on; if (on) { PlayerPrefs.SetInt("tip_phone", 1); tipAt = 0f; } ApplySettings(); }
 
     /// Off while a menu covers the screen.
     public bool Visible
@@ -248,6 +255,7 @@ public class Hud : MonoBehaviour
             bool seat = Benches.Instance && Benches.Instance.Near;
             if (seatButton.gameObject.activeSelf != seat) seatButton.gameObject.SetActive(seat);
         }
+        if (tipAt > 0f && Time.unscaledTime > tipAt && canvas.enabled && toastTime <= 0f) { tipAt = 0f; PlayerPrefs.SetInt("tip_phone", 1); ShowToast("Telefoningiz radar yonida: musiqa, bank, taksi, evakuator"); }
         Street(dt);
         Clock();
         int g = Radar.Gps.Active ? Mathf.RoundToInt(Radar.Gps.Remaining / 10f) : -1;

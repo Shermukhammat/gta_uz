@@ -79,7 +79,7 @@ public static class TownHelp
     /// false = not enough money, nothing happened.
     public static bool Take(What w)
     {
-        if (!Wallet.Pay(Cost(w))) return false;
+        if (!Wallet.Pay(Cost(w), w == What.Doctor ? "Shifoxona" : w == What.Medicine ? "Dorixona" : w == What.Snack ? "Somsa" : w == What.Guns ? "Qurollar uchun jarima" : "Jarima")) return false;
         switch (w)
         {
             case What.Doctor: Health.Restore(); break;

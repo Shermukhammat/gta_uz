@@ -1,7 +1,8 @@
 using System;
 using UnityEngine;
 
-/// The tow truck: comes when nothing is left in the car and takes it, with him, to the nearest place where it can be filled.
+/// The tow truck: comes when nothing is left in the car and takes it, with him, to the nearest place where it can be filled. With his phone he can
+/// call it for every car he sits in, and for his own one beside him, to a repair shop too.
 public static class Evacuator
 {
     public const long Price = 250000;
@@ -15,6 +16,63 @@ public static class Evacuator
         return f.Now == Fuel.None && !(harm && (harm.Burning || harm.Exploded)) && !Chargers.Fills(c);
     }
 
+    /// The car it is called for: the one he sits in, or his own one that stands beside him.
+    public static ICar Meant()
+    {
+        if (Game.PlayerCar.Alive()) return Game.PlayerCar;
+        if (Game.Mode != PlayerMode.OnFoot || !Game.Focus || !HomeGarage.Instance) return null;
+        ICar best = null; float d = Beside;
+        foreach (var o in MyCars.All)
+        {
+            var c = HomeGarage.Instance.Of(o); if (c == null) continue;
+            float k = Vector3.Distance(c.transform.position, Game.Focus.position);
+            if (k < d) { d = k; best = c; }
+        }
+        return best;
+    }
+    const float Beside = 25f;
+
+    /// Why it does not come for this car. null = it comes.
+    public static string No(ICar c)
+    {
+        if (!c.Alive()) return "Yoningizda mashinangiz yo‘q";
+        if (Wanted.Stars > 0) return "Sizni qidirishyapti, evakuator kelmaydi";
+        var harm = CarDamage.Of(c);
+        if (harm && (harm.Burning || harm.Exploded)) return "Yonayotgan mashinani olib bo‘lmaydi";
+        if (Chargers.Fills(c)) return "Mashina zaryadlanmoqda";
+        return c.SpeedKmh > 3f ? "Avval to‘xtang" : null;
+    }
+
+    /// The nearest repair shop.
+    public static RoadNetwork.Poi Shop(Vector3 from)
+    {
+        RoadNetwork.Poi best = null; float d = float.MaxValue;
+        if (Game.Roads) foreach (var p in Game.Roads.pois)
+        {
+            if (p.type != PoiType.Repair) continue;
+            float k = (p.pos - from).sqrMagnitude;
+            if (k < d) { d = k; best = p; }
+        }
+        return best;
+    }
+
+    /// Pays and puts the car in front of it.
+    public static string ToShop(ICar c)
+    {
+        var p = Shop(c.transform.position); if (p == null) return null;
+        Wallet.Pay(Cost, "Evakuator");
+        int i = RepairShop.Bay(Game.Roads, p);
+        Put(c, i >= 0 ? Game.Roads.parking[i].pos : p.pos, i >= 0 ? Game.Roads.parking[i].yaw : p.yaw);
+        return p.name;
+    }
+
+    static void Put(ICar c, Vector3 at, float yaw)
+    {
+        if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(at, 2.6f, true);
+        c.Simulated = true;
+        c.Teleport(at, Quaternion.Euler(0f, yaw, 0f));
+    }
+
     /// Who has less pays what he has.
     public static long Cost => Math.Min(Price, Wallet.Money);
 
@@ -25,10 +83,9 @@ public static class Evacuator
     public static string Bring(ICar c)
     {
         var s = Where(c); if (s == null) return null;
-        Wallet.Pay(Cost);
+        Wallet.Pay(Cost, "Evakuator");
         var bay = Stations.Free(s, Game.Roads, c, c.transform.position);
-        if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(bay.pos, 2.6f, true);
-        c.Teleport(bay.pos, Quaternion.Euler(0f, bay.yaw, 0f));
+        Put(c, bay.pos, bay.yaw);
         return Gift(c) ?? s.Title;
     }
 

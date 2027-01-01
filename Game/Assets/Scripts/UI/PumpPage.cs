@@ -211,7 +211,7 @@ public class PumpPage : MonoBehaviour
         if (pour == null || paid == pour) return;
         paid = pour; pour.Stop(); tank.Look();
         if (pour.Done <= 0f) return;
-        Wallet.Pay(Math.Min(pour.Cost, Wallet.Money));
+        Wallet.Pay(Math.Min(pour.Cost, Wallet.Money), "Yoqilg‘i");
         filled = true;
         Sfx.Play2D("pump_end", 0.8f); Sfx.Play2D("cash", 0.8f);
     }

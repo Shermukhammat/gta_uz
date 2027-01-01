@@ -20,14 +20,30 @@ public class JetNumbers
     public float turn = 27f;            // degrees a second in a full bank
     public float rollRate = 130f;       // degrees a second
     public float stand = 2f;            // height of the middle of the jet over the ground, standing on its wheels
+    public float bank = 72f;            // the most it leans
+    public float climb = 55f;           // the steepest way up and down
+    public float ease = 1f;             // how quickly it answers the stick: 1 = a fighter
+    public float spool = 1.2f;          // seconds from no gas to full gas
+    public float load = 7f;             // times its own weight in the hardest turn
+    public float brakes = 13f;          // m/s2 on the ground
+    public float early = 0f;            // metres before the edge of the world where it turns back: wide turns need more room
+    public bool heavy;                  // an airliner: no afterburner, no loops
+
+    /// A big passenger plane: slow and calm. Turns tighter than a real one, the land is only six kilometres wide.
+    public static JetNumbers Liner(float stand) => new JetNumbers
+    {
+        stand = stand, liftOff = 64f, cruise = 120f, top = 120f, push = 4.6f, turn = 10f, rollRate = 26f, bank = 38f, climb = 17f, ease = 0.38f, spool = 3.2f, load = 2.6f,
+        brakes = 6.5f, early = 450f, heavy = true
+    };
 }
 
 /// The flight of a jet, made for a thumb on a phone: the nose goes where the stick points, let go and it flies level again.
 /// Knows nothing of the scene, so it can be tested without playing.
 public class JetFlight
 {
-    public const float Gravity = 9.81f, MaxBank = 72f, MaxPitch = 55f;
+    public const float Gravity = 9.81f;
     public const float HardLanding = 11f;                     // m/s down: more breaks the jet
+    public const float Low = 25f;                             // with the wheels up it stays this far above the ground and the roofs by itself
 
     public readonly JetNumbers numbers;
     public Vector3 position, velocity;
@@ -36,6 +52,10 @@ public class JetFlight
     /// Turns this way by itself instead of following the stick (edge of the world). NaN = off.
     public float forcedHeading = float.NaN;
     public float ceiling = 1500f;                             // height above the ground where the climb ends
+    /// What the engines give, 0..1: follows the lever with a little delay.
+    public float Power { get; private set; }
+    /// The afterburner, 0..1.
+    public float Burner { get; private set; }
 
     float rollSpeed, pitchSpeed;
 
@@ -52,20 +72,23 @@ public class JetFlight
     public void Place(Vector3 wheels, float yaw)
     {
         position = wheels + Vector3.up * numbers.stand; velocity = Vector3.zero;
-        heading = yaw; pitch = bank = rollSpeed = pitchSpeed = 0f; grounded = gearDown = true; forcedHeading = float.NaN;
+        heading = yaw; pitch = bank = rollSpeed = pitchSpeed = Power = Burner = 0f; grounded = gearDown = true; forcedHeading = float.NaN;
     }
 
-    /// One step. ground = height of the ground below. False = the jet hit it too hard and is broken.
-    public bool Step(float dt, JetInput i, float ground)
+    /// One step. ground = height of the ground below. ahead = the highest ground it reaches in the next two seconds: only the help looks at it.
+    /// False = the jet hit it too hard and is broken.
+    public bool Step(float dt, JetInput i, float ground, float ahead = float.MinValue)
     {
         if (dt <= 0f) return true;
-        if (grounded) Taxi(dt, i); else Fly(dt, i, ground);
+        if (numbers.heavy) i.burner = i.stunt = false;
+        Power = Mathf.MoveTowards(Power, i.burner ? 1f : i.throttle, dt / numbers.spool); Burner = Mathf.MoveTowards(Burner, i.burner ? 1f : 0f, dt * 2.5f);
+        if (grounded) Taxi(dt, i); else Fly(dt, i, ground, Mathf.Max(ground, ahead));
         Push(dt, i);
         position += velocity * dt;
         return Touch(ground, dt);
     }
 
-    void Fly(float dt, JetInput i, float ground)
+    void Fly(float dt, JetInput i, float ground, float highest)
     {
         float air = Mathf.Clamp01(Speed / (numbers.liftOff * 0.7f));                     // slow air, weak rudders
         bool turningBack = !float.IsNaN(forcedHeading);
@@ -84,18 +107,40 @@ public class JetFlight
         }
         else
         {
-            float toBank = i.roll * MaxBank, toPitch = i.pitch * MaxPitch;
+            float toBank = i.roll * numbers.bank, toPitch = i.pitch * numbers.climb, ease = numbers.ease;
             float over = HeightOver(ground) - ceiling;
-            if (over > -150f) toPitch = Mathf.Min(toPitch, Mathf.Lerp(MaxPitch, -4f, (over + 150f) / 150f));
+            if (over > -150f) toPitch = Mathf.Min(toPitch, Mathf.Lerp(numbers.climb, -4f, (over + 150f) / 150f));
             if (Stalling) toPitch = Mathf.Min(toPitch, Mathf.Lerp(-12f, 10f, Lift / 0.8f));             // the nose drops until it is fast again
-            wantRoll = Mathf.Clamp((toBank - bank) * 3.2f, -numbers.rollRate, numbers.rollRate);
-            wantPitch = Mathf.Clamp((toPitch - pitch) * 2.4f, -48f, 48f);
-            Ease(ref rollSpeed, wantRoll * air, dt); Ease(ref pitchSpeed, wantPitch * air, dt);
+            else Help(HeightOver(highest), ref toPitch, ref toBank);
+            wantRoll = Mathf.Clamp((toBank - bank) * 2.6f * ease, -numbers.rollRate, numbers.rollRate);
+            wantPitch = Mathf.Clamp((toPitch - pitch) * 2.4f * ease, -48f * ease, 48f * ease);
+            rollSpeed = Mathf.MoveTowards(rollSpeed, wantRoll * air, 420f * ease * ease * dt);          // the wings have weight
+            Ease(ref pitchSpeed, wantPitch * air, dt * ease);
             bank += rollSpeed * dt; pitch = Mathf.Clamp(pitch + pitchSpeed * dt, -89f, 89f);
         }
-        // Banked wings pull the jet round.
-        float round = Mathf.Sin(bank * Mathf.Deg2Rad) * numbers.turn * air * Mathf.Cos(pitch * Mathf.Deg2Rad);
-        if (!i.stunt) heading = Mathf.Repeat(heading + round / Mathf.Sin(MaxBank * Mathf.Deg2Rad) * dt, 360f);
+        // Banked wings pull the jet round: the faster, the wider, or the pilot would faint.
+        float most = Mathf.Min(numbers.turn, numbers.load * Gravity / Mathf.Max(30f, Speed) * Mathf.Rad2Deg);
+        float round = Mathf.Sin(bank * Mathf.Deg2Rad) * most * air * Mathf.Cos(pitch * Mathf.Deg2Rad);
+        if (!i.stunt) heading = Mathf.Repeat(heading + round / Mathf.Sin(numbers.bank * Mathf.Deg2Rad) * dt, 360f);
+    }
+
+    /// The jet cannot be pushed into the ground (real fighters have this too). Wheels up: it pulls out above Low by itself and climbs over what
+    /// stands in the way. Wheels down: the lower, the slower it sinks, and the wings stay nearly level, so every landing is soft.
+    void Help(float h, ref float toPitch, ref float toBank)
+    {
+        if (!gearDown)
+        {
+            // Down: what it can still stop above Low, after the moment it needs to react. Below Low: up again in a good second.
+            float pull = 30f * numbers.ease, wait = pull * 0.4f / numbers.ease, over = h - Low;
+            float fall = over > 0f ? Mathf.Sqrt(wait * wait + 2f * pull * over) - wait : over / 1.2f;
+            toPitch = Mathf.Max(toPitch, Mathf.Min(-Mathf.Asin(Mathf.Clamp(fall / Mathf.Max(20f, Speed), -1f, 1f)) * Mathf.Rad2Deg, numbers.climb * 0.8f));
+        }
+        else if (h < 60f)
+        {
+            float sink = 1.5f + 0.13f * Mathf.Max(0f, h), most = Mathf.Min(numbers.bank, Mathf.Lerp(12f, 40f, h / 60f));
+            toPitch = Mathf.Max(toPitch, -Mathf.Asin(Mathf.Clamp01(sink / Mathf.Max(20f, Speed))) * Mathf.Rad2Deg);
+            toBank = Mathf.Clamp(toBank, -most, most);
+        }
     }
 
     void Taxi(float dt, JetInput i)
@@ -121,11 +166,12 @@ public class JetFlight
             if (Vector3.Dot(velocity / v, dir) > -0.98f) velocity = Vector3.Slerp(velocity / v, dir, follow).normalized * v;
         }
         float drag = numbers.push / (numbers.cruise * numbers.cruise);
-        float a = i.burner ? drag * numbers.top * numbers.top : i.throttle * numbers.push;
+        float a = Mathf.Lerp(Power * numbers.push, drag * numbers.top * numbers.top, Burner);
         a -= drag * along * Mathf.Abs(along);
         if (!grounded)
         {
-            if (i.brake) a -= 13f * Mathf.Clamp01(along / 40f);
+            if (!i.stunt) { float s = Mathf.Sin(bank * Mathf.Deg2Rad); a -= 4f * s * s * s * s; }        // a hard turn costs speed
+            if (i.brake) a -= numbers.brakes * Mathf.Clamp01(along / 40f);
             if (gearDown) a -= 1.2f * Mathf.Clamp01(along / 60f);
             a -= f.y * Gravity * 0.55f * lift;                 // climbing costs speed, diving gives it back
             velocity += Vector3.down * (Gravity * (1f - lift) * dt);
@@ -133,9 +179,9 @@ public class JetFlight
         }
         else
         {
-            float rub = i.brake ? 13f : i.throttle < 0.04f && !i.burner ? 3.2f : 0.15f;
+            float rub = i.brake ? numbers.brakes : i.throttle < 0.04f && !i.burner ? numbers.heavy ? 1.6f : 3.2f : 0.15f;
             float n = along + a * dt;
-            n = i.burner || i.throttle >= 0.04f || along < 0f ? Mathf.MoveTowards(n, 0f, Mathf.Min(rub, 13f) * dt) : Mathf.Max(0f, n - rub * dt);
+            n = i.burner || i.throttle >= 0.04f || along < 0f ? Mathf.MoveTowards(n, 0f, rub * dt) : Mathf.Max(0f, n - rub * dt);
             velocity = (velocity.sqrMagnitude > 1f ? velocity.normalized : Flat(f)) * Mathf.Max(0f, n);
         }
     }

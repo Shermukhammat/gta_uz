@@ -7,7 +7,9 @@ public static class CrashEffects { public static void Splinters(Vector3 at, bool
 public class CarContactShadow : MonoBehaviour { }  public static class CarEffects { public static void Wake() { } }
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraClear : MonoBehaviour { } public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
-public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static void Init() { } }
+public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
+public static class SmoothKeeper { public static float Scale = 0.82f; } public class PlayerOnFoot : MonoBehaviour { public static readonly string[] HeroNames = { "Bolta", "Aziza" }; } public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
+public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } } public class PedestrianManager : MonoBehaviour { public static PedestrianManager Instance; public void Report(TrafficSim s) { } }
 public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
@@ -15,7 +17,7 @@ public static class CarDoorway { public static bool Alive(this ICar c) => CarReg
 public class CarDamage : MonoBehaviour
 {
     DamageSheet sheet = new DamageSheet();
-    public bool Exploded, Burning; public int Changes; public float Engine => sheet.engine; public float Health => sheet.health; public bool Hurt => !sheet.Clean;
+    public bool Exploded, Burning; public int Changes; public float Engine => sheet.engine; public float Health => sheet.health; public bool Hurt => !sheet.Clean; public CarPieces Pieces => TryGetComponent<CarPieces>(out var p) ? p : gameObject.AddComponent<CarPieces>();
     public static CarDamage Of(ICar c) => c.Alive() && c.transform.TryGetComponent<CarDamage>(out var d) ? d : null;
     static DamageSheet Copy(DamageSheet s) => s == null ? new DamageSheet() : JsonUtility.FromJson<DamageSheet>(JsonUtility.ToJson(s));
     public DamageSheet Save() => Copy(sheet);
@@ -39,3 +41,8 @@ public class Marker : MonoBehaviour
     public void Put(Vector3 p) { transform.position = p; Show(true); }
     public void Show(bool on) { if (gameObject.activeSelf != on) gameObject.SetActive(on); }
 }
+/// The hose of a pump without its tube.
+public class Hose : MonoBehaviour { public static Hose Pump(Stations.Station s, ICar c) => new GameObject("Hose").AddComponent<Hose>(); public static Hose Plug(Stations.Bay b, ICar c) => new GameObject("Cable").AddComponent<Hose>(); }
+public class SoundBank : ScriptableObject { public AudioClip Pick(string id) => null; }
+/// The loose parts of a car without the parts.
+public class CarPieces : MonoBehaviour { public bool Any, Broken; }

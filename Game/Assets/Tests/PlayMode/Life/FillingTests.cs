@@ -35,7 +35,7 @@ public class FillingTests
     {
         cars = PlayerPrefs.GetString("cars", null); som = PlayerPrefs.GetString("som", null);
         PlayerPrefs.DeleteKey("cars");
-        MyCars.Forget(); Wallet.Pay(Wallet.Money); Wallet.Add(5000000000);
+        MyCars.Forget(); Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(5000000000, "sinov");
         said.Clear(); Toast.Show = said.Add;
         Health.Restore(); Wanted.Set(0);
         Time.captureDeltaTime = 1f / 25f;
@@ -83,7 +83,7 @@ public class FillingTests
         CarRegistry.Kept.Clear();
         MyCars.Forget();
         if (string.IsNullOrEmpty(cars)) PlayerPrefs.DeleteKey("cars"); else PlayerPrefs.SetString("cars", cars);
-        Wallet.Pay(Wallet.Money); if (long.TryParse(som, out long m)) Wallet.Add(m);
+        Wallet.Pay(Wallet.Money, "sinov"); if (long.TryParse(som, out long m)) Wallet.Add(m, "sinov");
         Game.ShowMenu(null);
         Time.captureDeltaTime = 0f;
     }
@@ -131,14 +131,14 @@ public class FillingTests
     {
         var o = Buy("tesla"); yield return Wait(0.3f);
         var c = Living(o); Empty(o); Sit(c, Post, 180f); yield return Wait(0.3f);
-        Wallet.Pay(Wallet.Money); Wallet.Add(1000);
+        Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(1000, "sinov");
         Assert.IsFalse(chargers.Begin(c), "1 000 so‘m is not one kWh");
-        Wallet.Add(49000);
+        Wallet.Add(49000, "sinov");
         Assert.IsTrue(chargers.Begin(c)); Assert.AreEqual(50000, Chargers.Price(c, out _) , 200);
         for (int i = 0; i < 4; i++) chargers.Step(60f);
         Assert.IsFalse(Chargers.Fills(c)); Assert.Less(Wallet.Money, 200); StringAssert.Contains("Pul tugadi", said[said.Count - 1]);
         float got = c.Spec.battery - o.fuel.power; Assert.AreEqual(20f, got, 0.2f, "50 000 so‘m are 20 kWh");
-        Wallet.Add(1000000);
+        Wallet.Add(1000000, "sinov");
         Assert.IsTrue(chargers.Begin(c)); chargers.Step(10f); long before = Wallet.Money; chargers.Stop(c);
         Assert.IsFalse(Chargers.Fills(c)); Assert.Less(Wallet.Money, before + 1); StringAssert.Contains("to‘xtadi", said[said.Count - 1]);
         float now = o.fuel.power; chargers.Step(30f); Assert.AreEqual(now, o.fuel.power);
@@ -173,7 +173,7 @@ public class FillingTests
     {
         var o = Buy("cobalt"); yield return Wait(0.3f);
         var c = Living(o); Sit(c, Street); yield return Wait(0.3f); Empty(o); yield return Wait(0.3f);
-        Wallet.Pay(Wallet.Money); Wallet.Add(70000);
+        Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(70000, "sinov");
         Assert.AreEqual(70000, Evacuator.Cost); StringAssert.Contains("5 l", Evacuator.Bring(c));
         Assert.AreEqual(0, Wallet.Money); Assert.AreEqual(5f, Fuels.Left(c.Spec, o.fuel, Fuel.Petrol), 0.01f);
         yield return Wait(0.2f); Assert.AreEqual(Fuel.Petrol, CarFuel.Of(c).Now); Assert.IsFalse(Evacuator.Needed(c));
@@ -203,7 +203,7 @@ public class FillingTests
         Assert.IsFalse(RepairShop.Fit(c, Fuel.Propane), "it has it already"); Assert.IsFalse(RepairShop.Fit(c, Fuel.Petrol));
         Assert.IsTrue(RepairShop.Fit(c, Fuel.Methane)); Assert.AreEqual((int)Fuel.Methane, o.fuel.kit, "in his papers too");
         Assert.Less(Fuels.MinuteCost(c.Spec, o.fuel, Fuel.Methane), Fuels.MinuteCost(c.Spec, o.fuel, Fuel.Petrol) * 0.6f, "gas is cheap");
-        Wallet.Pay(Wallet.Money); Assert.IsFalse(RepairShop.Fit(c, Fuel.Propane)); Assert.AreEqual((int)Fuel.Methane, o.fuel.kit); Wallet.Add(1000000000);
+        Wallet.Pay(Wallet.Money, "sinov"); Assert.IsFalse(RepairShop.Fit(c, Fuel.Propane)); Assert.AreEqual((int)Fuel.Methane, o.fuel.kit); Wallet.Add(1000000000, "sinov");
         Assert.IsFalse(RepairShop.Fit(Living(ev), Fuel.Propane), "not into an electric car"); Assert.AreEqual(1000000000, Wallet.Money);
     }
 

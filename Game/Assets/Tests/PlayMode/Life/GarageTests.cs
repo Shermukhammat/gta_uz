@@ -34,7 +34,7 @@ public class GarageTests
     {
         cars = PlayerPrefs.GetString("cars", null); som = PlayerPrefs.GetString("som", null);
         PlayerPrefs.DeleteKey("cars");
-        MyCars.Forget(); Wallet.Add(5000000000);
+        MyCars.Forget(); Wallet.Add(5000000000, "sinov");
         said.Clear(); Toast.Show = said.Add;
         Health.Restore(); Wanted.Set(0);
     }
@@ -48,7 +48,7 @@ public class GarageTests
         CarRegistry.Kept.Clear();
         MyCars.Forget();
         if (string.IsNullOrEmpty(cars)) PlayerPrefs.DeleteKey("cars"); else PlayerPrefs.SetString("cars", cars);
-        Wallet.Pay(Wallet.Money); if (long.TryParse(som, out long m)) Wallet.Add(m);
+        Wallet.Pay(Wallet.Money, "sinov"); if (long.TryParse(som, out long m)) Wallet.Add(m, "sinov");
         Game.ShowMenu(null);
         Time.captureDeltaTime = 0f;
     }
@@ -184,9 +184,9 @@ public class GarageTests
         CarDamage.Of(c).Damage(40f);
         long bill = RepairShop.Bill(c), all = Wallet.Money;
         Assert.Greater(bill, 0);
-        Wallet.Pay(all);
+        Wallet.Pay(all, "sinov");
         Assert.IsFalse(RepairShop.Mend(c)); Assert.AreEqual(60f, CarDamage.Of(c).Health, 0.5f, "no money, no work"); Assert.AreEqual(0, Wallet.Money);
-        Wallet.Add(all);
+        Wallet.Add(all, "sinov");
         Assert.IsTrue(RepairShop.Mend(c)); Assert.AreEqual(100f, CarDamage.Of(c).Health, 0.01f); Assert.AreEqual(all - bill, Wallet.Money);
         CarDamage.Of(c).Explode();
         Assert.IsFalse(RepairShop.Takes(c)); Assert.AreEqual(0, RepairShop.Bill(c)); Assert.IsFalse(RepairShop.Takes(null));
@@ -349,5 +349,52 @@ public class GarageTests
         var row = new HashSet<int>(Garages.Row(Game.Roads, Garages.All[1])); int parked = 0;
         foreach (var c in traffic.Cars) if (c.use == TrafficCar.Use.Parked) { parked++; Assert.IsFalse(row.Contains(c.spot), "somebody took his place"); }
         Assert.Greater(parked, 0, "the places beside it are used");
+    }
+
+    // ------------------------------------------------------------------ with his phone
+    IEnumerator Until(System.Func<bool> done, float most) { for (float t = 0f; t < most && !done(); t += Time.deltaTime) { PhoneOrders.Tick(Time.deltaTime); yield return null; } }
+
+    [UnityTest]
+    public IEnumerator HisCarIsBroughtToHim()
+    {
+        Make();
+        var spark = Buy("spark", Color.red); garage.Refresh(Home); yield return Wait(0.3f);
+        AtPlace(Living(spark), 1); CarDamage.Of(Living(spark)).Damage(20f);
+        hero.position = new Vector3(80f, 0f, 15f); yield return Wait(0.5f);
+        Vector3? came = null; PhoneOrders.Reset(); PhoneOrders.Arrived = (o, at) => came = at; long som = Wallet.Money;
+        Assert.IsTrue(PhoneOrders.Order(spark, garage.Of(spark)), "he orders it");
+        yield return Until(() => false, 2f); Assert.IsNull(came, "it does not stand there at once"); AtPlace(Living(spark), 1);
+        yield return Until(() => came != null, 25f); Assert.IsNotNull(came, "nobody came: " + string.Join("; ", said)); yield return Wait(0.5f);
+        var c = Living(spark); Assert.Less(Off(c, came.Value), 1f); Assert.That(Off(c, hero.position), Is.InRange(9f, 96f));
+        Assert.AreEqual(som - PhoneOrders.Fetch, Wallet.Money); Assert.IsNull(PhoneOrders.Coming); Assert.IsTrue(CarPapers.Of(c).mine);
+        Assert.AreEqual(80f, CarDamage.Of(c).Health, 1f, "nobody repaired it on the way");
+        int n = 0; foreach (var x in Object.FindObjectsByType<CarController>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (x.Spec.id == "spark") n++; Assert.AreEqual(1, n, "only one of it");
+        Assert.IsNotNull(PhoneOrders.NoFetch(spark, null) ?? "free", "he can order it again");
+    }
+
+    [UnityTest]
+    public IEnumerator TheDriverTurnsBackWhenThePoliceComes()
+    {
+        Make();
+        var spark = Buy("spark", Color.red); garage.Refresh(Home); yield return Wait(0.3f);
+        hero.position = new Vector3(80f, 0f, 15f); PhoneOrders.Reset(); long som = Wallet.Money;
+        Assert.IsTrue(PhoneOrders.Order(spark, garage.Of(spark))); yield return Until(() => false, 1f);
+        Wanted.Set(2); yield return Until(() => PhoneOrders.Coming == null, 15f);
+        Assert.IsNull(PhoneOrders.Coming); Assert.AreEqual(som, Wallet.Money, "he gets his money back"); AtPlace(Living(spark), 1);
+        Wanted.Set(0);
+    }
+
+    [UnityTest]
+    public IEnumerator TheTowTruckTakesTheCarBesideHimToTheShop()
+    {
+        Make();
+        var spark = Buy("spark", Color.red); garage.Refresh(Home); yield return Wait(0.3f);
+        var bay = Game.Roads.parking[0]; Game.Roads.pois = new[] { new RoadNetwork.Poi { type = PoiType.Repair, name = "Ustaxona", pos = bay.pos + new Vector3(0f, 0f, 6f) } };
+        var c = Living(spark); Vector3 street = new Vector3(40f, 0.05f, 30f); c.Teleport(street, Quaternion.identity); hero.position = street + new Vector3(200f, 0f, 0f); yield return Wait(0.3f);
+        Assert.IsNull(Evacuator.Meant(), "his cars are far from him"); Assert.IsNotNull(Evacuator.No(null));
+        hero.position = street + new Vector3(3f, 0f, 0f); yield return Wait(0.3f);
+        Assert.AreSame(c, Evacuator.Meant(), "the one beside him"); Assert.IsNull(Evacuator.No(c)); long som = Wallet.Money;
+        Assert.AreEqual("Ustaxona", Evacuator.ToShop(c)); yield return Wait(0.3f);
+        Assert.Less(Off(c, bay.pos), 0.6f); Assert.AreEqual(som - Evacuator.Price, Wallet.Money); Assert.AreEqual("Evakuator", Ledger.All[0].what);
     }
 }

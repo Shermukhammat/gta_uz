@@ -1,2 +1,2 @@
-cars scene apk | test play
-0.3.9 third round: the app tries again when Gradle cannot fetch its tools (build 26 stopped there), walls no longer share a corner number with half a window
+cars scene phone apk | test play sound
+0.3.10 first round: phone of the hero, music, radio, jets with weight

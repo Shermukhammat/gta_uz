@@ -159,7 +159,7 @@ public class TaxiJob : MonoBehaviour
                 if ((timer -= dt) > 0f) break;
                 // Ten times a real ride: the cars have their real prices, a used one is earned with some 25 to 50 rides.
                 int pay = Mathf.RoundToInt((400000f + 900f * metres) * (stars > 4.6f ? 1.25f : stars < 3f ? 0.7f : 1f) / 1000f) * 1000;
-                Wallet.Add(pay);
+                Wallet.Add(pay, "Taksi");
                 Sfx.Play2D("ui_ok");
                 Toast.Say($"+{Som(pay)}   Baho: {stars:0.0}");
                 Show?.Invoke("Mijoz qidirilmoqda", Som(Wallet.Money));

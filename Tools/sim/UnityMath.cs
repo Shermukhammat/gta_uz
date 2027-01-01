@@ -17,7 +17,7 @@ namespace UnityEngine
         public static Vector2 operator -(Vector2 a) => new Vector2(-a.x, -a.y);
         public static Vector2 operator *(Vector2 a, float k) => new Vector2(a.x * k, a.y * k);
         public static Vector2 operator *(float k, Vector2 a) => a * k;
-        public static Vector2 operator /(Vector2 a, float k) => new Vector2(a.x / k, a.y / k);
+        public static Vector2 operator /(Vector2 a, float k) => new Vector2(a.x / k, a.y / k); public static Vector2 operator *(Vector2 a, Vector2 b) => new Vector2(a.x * b.x, a.y * b.y);
         public static bool operator ==(Vector2 a, Vector2 b) => (a - b).sqrMagnitude < 9.99999944E-11f;
         public static bool operator !=(Vector2 a, Vector2 b) => !(a == b);
         public override bool Equals(object o) => o is Vector2 v && v == this; public override int GetHashCode() => HashCode.Combine(x, y);
@@ -80,6 +80,7 @@ namespace UnityEngine
         public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public Vector4(float x, float y, float z) : this(x, y, z, 0f) { }
         public Vector4(float x, float y) : this(x, y, 0f, 0f) { }
+        public static bool operator ==(Vector4 a, Vector4 b) => a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; public static bool operator !=(Vector4 a, Vector4 b) => !(a == b); public override bool Equals(object o) => o is Vector4 v && v == this; public override int GetHashCode() => (x, y, z, w).GetHashCode();
         public float this[int i] { get => i == 0 ? x : i == 1 ? y : i == 2 ? z : w; set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else w = value; } }
         public static Vector4 zero => default; public static Vector4 one => new Vector4(1, 1, 1, 1); public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0); public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
     }
@@ -167,10 +168,12 @@ namespace UnityEngine
         public float r, g, b, a; public Color(float r, float g, float b, float a = 1f) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public static Color white => new Color(1, 1, 1); public static Color black => new Color(0, 0, 0); public static Color clear => new Color(0, 0, 0, 0); public static Color red => new Color(1, 0, 0); public static Color blue => new Color(0, 0, 1);
         static bool Near(float a, float b) => Math.Abs(a - b) < 1e-5f; public static bool operator ==(Color a, Color b) => Near(a.r, b.r) && Near(a.g, b.g) && Near(a.b, b.b) && Near(a.a, b.a); public static bool operator !=(Color a, Color b) => !(a == b);
+        static float Dark(float v) => v <= 0.0031308f ? 12.92f * v : 1.055f * MathF.Pow(v, 1f / 2.4f) - 0.055f; static float Bright(float v) => v <= 0.04045f ? v / 12.92f : MathF.Pow((v + 0.055f) / 1.055f, 2.4f);
+        public Color gamma => new Color(Dark(r), Dark(g), Dark(b), a); public Color linear => new Color(Bright(r), Bright(g), Bright(b), a); public float maxColorComponent => MathF.Max(r, MathF.Max(g, b));
         public static Color operator *(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a * k); public static Color Lerp(Color a, Color b, float t) { t = Mathf.Clamp01(t); return new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a + (b.a - a.a) * t); }
     }
     public struct Color32 { public byte r, g, b, a; public Color32(byte r, byte g, byte b, byte a) { this.r = r; this.g = g; this.b = b; this.a = a; } }
-    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height; public Vector2 center => new Vector2(x + width * 0.5f, y + height * 0.5f); }
+    public struct Rect { public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; } public float xMin => x; public float yMin => y; public float xMax => x + width; public float yMax => y + height; public Vector2 center => new Vector2(x + width * 0.5f, y + height * 0.5f); public Vector2 size => new Vector2(width, height); public Vector2 min => new Vector2(x, y); public static bool operator ==(Rect a, Rect b) => a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height; public static bool operator !=(Rect a, Rect b) => !(a == b); public override bool Equals(object o) => o is Rect r && r == this; public override int GetHashCode() => (x, y, width, height).GetHashCode(); public Vector2 max => new Vector2(x + width, y + height); public bool Contains(Vector2 p) => p.x >= x && p.y >= y && p.x < xMax && p.y < yMax; }
     public struct Ray { public Vector3 origin, direction; public Ray(Vector3 o, Vector3 d) { origin = o; direction = d; } }
 
     public struct Bounds

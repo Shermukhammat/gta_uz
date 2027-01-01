@@ -173,6 +173,49 @@ def _(c):
     c.set_line_width(7); poly(c,(50,58),(18,22),close=False); c.stroke(); c.set_line_width(4.5); c.move_to(18,22); c.line_to(18,38); c.stroke(); c.new_sub_path(); c.arc(14.5,43,5.5,-P*.35,P*.95); c.stroke()
 @icon('poi_bazaar',96)
 def _(c): poly(c,(16,20),(84,20),(92,42),(8,42)); c.fill(); [(c.new_sub_path(),c.arc(18.5+i*21,42,10.5,0,P),c.fill()) for i in range(4)]; c.rectangle(18,56,64,28); c.fill(); cut(c); c.rectangle(28,62,18,22); c.fill(); over(c)
+# ------------------------------------------------------------------ the phone of the hero
+@icon('phone')
+def _(c):
+    c.save(); c.translate(50,50); c.rotate(.21); rr(c,-22,-40,44,80,9); c.fill(); cut(c); rr(c,-16,-33,32,60,3); c.fill(); over(c); rr(c,-7,30,14,3.5,1.7); cut(c); c.fill(); over(c)
+    for x in (-7,7):
+        for y in (-20,-5,10): rr(c,x-4.5,y-4.5,9,9,2.5); c.fill()
+    c.restore()
+@icon('skip')
+def _(c): poly(c,(24,26),(24,74),(60,50)); c.fill_preserve(); c.stroke(); rr(c,68,22,10,56,4); c.fill()
+@icon('shuffle')
+def _(c):
+    c.set_line_width(8)
+    c.move_to(12,30); c.line_to(24,30); c.curve_to(46,30,48,70,68,70); c.line_to(80,70); c.stroke()
+    c.move_to(12,70); c.line_to(24,70); c.curve_to(31,70,36,65,40,59); c.stroke(); c.move_to(52,41); c.curve_to(56,35,61,30,68,30); c.line_to(80,30); c.stroke()
+    for y in (30,70): poly(c,(74,y-13),(88,y),(74,y+13)); c.fill_preserve(); c.set_line_width(3); c.stroke()
+@icon('bank')
+def _(c):
+    rr(c,10,26,80,50,9); c.fill(); cut(c); c.rectangle(10,38,80,9); c.fill(); rr(c,18,57,22,7,3); c.fill(); over(c)
+@icon('give')
+def _(c):                                                                # a car comes to him: pin and car
+    carfront(c,36,66,.88); c.new_sub_path(); c.arc(73,27,15,P*.80,P*2.20); c.line_to(73,56); c.close_path(); c.fill(); cut(c); c.arc(73,27,6,0,2*P); c.fill(); over(c)
+@item('tile',112,b=44)
+def _(c,w,h): rr(c,2,2,w-4,h-4,34); c.set_source_rgb(1,1,1); c.fill()
+@item('handset',168,b=78)
+def _(c,w,h): rr(c,2,2,w-4,h-4,66); c.set_source_rgb(1,1,1); c.fill()
+@item('ridge',512,96)
+def _(c,w,h):                                                            # the mountains behind the city
+    c.set_source_rgb(1,1,1); c.move_to(0,h); pts=[(0,58),(38,44),(70,52),(112,26),(140,38),(176,12),(214,34),(246,24),(292,46),(330,30),(366,40),(404,18),(438,36),(474,28),(512,50)]
+    for q in pts: c.line_to(*q)
+    c.line_to(w,h); c.close_path(); c.fill()
+@item('skyline',512,236)
+def _(c,w,h):                                                            # Tashkent: poplars, flats, the blue dome, the hotel, the television tower
+    g=h; c.set_source_rgb(1,1,1); c.rectangle(0,g-22,w,22); c.fill()
+    def house(x,y,ww): c.rectangle(x,g-y,ww,y); c.fill()
+    for x,y,ww in ((0,58,34),(40,44,40),(118,66,30),(186,48,30),(330,54,36),(374,88,26),(408,62,40),(470,76,42)): house(x,y,ww)
+    for x,t in ((36,62),(84,74),(96,58),(160,70),(176,54),(322,66),(366,58),(456,70)):                        # poplars
+        c.save(); c.translate(x,g-22-t/2+6); c.scale(6.5,t/2); c.arc(0,0,1,0,2*P); c.restore(); c.fill()
+    c.save(); c.translate(221,g-50); c.rectangle(-34,0,68,50); c.fill(); c.rectangle(-27,-14,54,16); c.fill(); c.move_to(-27,-12); c.curve_to(-32,-34,-14,-46,0,-60); c.curve_to(14,-46,32,-34,27,-12); c.close_path(); c.fill(); c.set_line_width(2.5); c.move_to(0,-58); c.line_to(0,-72); c.stroke(); c.restore()
+    for x in (182,260): c.rectangle(x-4,g-104,8,104); c.fill(); c.rectangle(x-6.5,g-96,13,5); c.fill(); c.move_to(x-5,g-104); c.curve_to(x-7,g-112,x-2,g-116,x,g-124); c.curve_to(x+2,g-116,x+7,g-112,x+5,g-104); c.close_path(); c.fill()
+    c.save(); c.translate(430,g); c.move_to(-30,0); c.curve_to(-24,-36,-24,-62,-30,-98); c.line_to(30,-98); c.curve_to(24,-62,24,-36,30,0); c.close_path(); c.fill(); c.restore()      # the hotel, bent like an open book
+    c.save(); c.translate(296,g)                                         # the tower on its three legs
+    for q in (-1,1): poly(c,(q*26,0),(q*19,0),(q*2,-92),(q*6,-92)); c.fill()
+    poly(c,(-6,0),(6,0),(4,-120),(-4,-120)); c.fill(); rr(c,-11,-92,22,7,3); c.fill(); rr(c,-10,-122,20,9,4); c.fill(); rr(c,-8,-132,16,7,3); c.fill(); poly(c,(-3,-130),(3,-130),(1.3,-182),(-1.3,-182)); c.fill(); c.set_line_width(1.8); c.move_to(0,-180); c.line_to(0,-226); c.stroke(); c.restore()
 # ------------------------------------------------------------------ guns, police, health
 @icon('aim',160)
 def _(c):

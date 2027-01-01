@@ -30,10 +30,11 @@ Shader "UZ/LampGlow"
             {
                 Varyings o;
                 float3 c = TransformObjectToWorld(v.positionOS.xyz), d = _WorldSpaceCameraPos - c; float dist = max(length(d), 0.1); d /= dist;
-                float wide = v.color.a * 4.0 * 1.9, least = dist * 3.6 / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y), size = max(wide, least);
+                float close = min(1.0, dist / 6.0);            // beside a lamp its glow does not fill the screen
+                float wide = v.color.a * 4.0 * 1.9 * close, least = dist * 3.6 / (abs(UNITY_MATRIX_P._m11) * _ScreenParams.y), size = max(wide, least);
                 float3 right = normalize(float3(d.z, 0.0, -d.x) + float3(1e-5, 0, 0)), up = cross(d, right);
                 // a little in front of its own housing
-                float3 p = c + d * 0.45 + (right * v.uv.x + up * v.uv.y) * size;
+                float3 p = c + d * (0.45 * close) + (right * v.uv.x + up * v.uv.y) * size;
                 o.positionCS = TransformWorldToHClip(p);
                 half small = half(wide / size);               // as much light as before on more pixels
                 half air = half(saturate(exp2(-dist * 0.0011)));

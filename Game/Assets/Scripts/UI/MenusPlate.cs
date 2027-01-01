@@ -102,7 +102,7 @@ public partial class Menus
         if (wanted == PlateNow) { ClosePlate(); return; }
         if (!Plates.Valid(wanted) || Plates.Taken(wanted)) { Sfx.Play2D("ui_back"); MarkPlate(); return; }
         int cost = shop ? 0 : Plates.Price(wanted);
-        if (cost > 0 && !Wallet.Pay(cost)) { Poor(cost); return; }
+        if (cost > 0 && !Wallet.Pay(cost, "Davlat raqami")) { Poor(cost); return; }
         if (shop) fresh = wanted; else MyCars.SetPlate(mine, wanted);
         Sfx.Play2D(cost > 0 ? "cash" : "ui_ok");
         Toast.Say("Yangi raqam: " + Plates.Pretty(wanted));

@@ -121,19 +121,30 @@ public class PlayCapture : MonoBehaviour
                 case "aziza": Settings.Hero = 1; break;
                 case "bolta": Settings.Hero = 0; break;
                 case "taxi": FindAnyObjectByType<TaxiJob>().Toggle(); break;
+                // ---- the phone of the hero and the radio
+                case "pocket": FindAnyObjectByType<HeroPhone>().Close(false); break;
+                case "radio": FindAnyObjectByType<RadioStrip>().SendMessage("Press"); break;
+                case string s when s.StartsWith("phone."): FindAnyObjectByType<HeroPhone>().Page(s.Substring(6)); break;
+                case string s when s.StartsWith("row"): FindAnyObjectByType<PhoneList>()?.Tapped(int.Parse(s.Substring(3))); break;          // a line of the list that is shown there
+                case string s when s.StartsWith("press_"):       // any button, by the first words on it
+                    foreach (var b in FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (b.label && b.label.text.StartsWith(s.Substring(6))) { b.Tapped?.Invoke(); Debug.Log("[PLAY] pressed " + b.label.text); break; }
+                    break;
+                case string s when s.StartsWith("own_"):         // a second car
+                    foreach (var oc in Menu.catalog.cars) if (oc && oc.id == s.Substring(4)) { MyCars.Buy(oc, oc.paints[0], null, out _); HomeGarage.Instance.Refresh(Game.Focus.position); }
+                    break;
                 case "near": case "far": case "driver": case "bonnet":
                     Eye.SetView(now.press == "near" ? CameraView.Near : now.press == "far" ? CameraView.Far : now.press == "driver" ? CameraView.Driver : CameraView.Bonnet); break;
                 case "eyes": Eye.SetWalkView(true); break;
                 case "shoulder": Eye.SetWalkView(false); break;
                 case "guns": foreach (var w in Arsenal.All) { Arsenal.Give(w); Arsenal.AddAmmo(w, 200); } break;
-                case "money": Wallet.Add(5000000); break;
-                case "rich": Wallet.Add(40000000000); break;
+                case "money": Wallet.Add(5000000, "Sinov"); break;
+                case "rich": Wallet.Add(40000000000, "Sinov"); break;
                 case "gunshop": Menu.ShowGuns(); break;
                 case "hide": Menu.Hide(); break;
                 case string s when s.StartsWith("in_"):      // sits in a new car of this kind, on the place of the one he has now
                     foreach (var cs in Menu.catalog.cars)
                     {
-                        if (!cs || cs.id != s.Substring(3) || Game.PlayerCar == null) continue;
+                        if (!cs || !cs.prefab || cs.id != s.Substring(3) || Game.PlayerCar == null) continue;
                         var was = Game.PlayerCar.transform; Vector3 cp = was.position; Quaternion cr = was.rotation;
                         was.gameObject.SetActive(false); Destroy(was.gameObject);
                         var mine = Instantiate(cs.prefab, cp, cr).GetComponent<ICar>(); mine.Teleport(cp, cr); mine.Rig.SetPaint(cs.paints[0]); CarPapers.Of(mine).mine = true;

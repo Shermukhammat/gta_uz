@@ -25,7 +25,7 @@ public class MyJetsTests
         Rich(before); PlayerPrefs.Save();
     }
 
-    static void Rich(long som) { Wallet.Pay(Wallet.Money); Wallet.Add(som); }
+    static void Rich(long som) { Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(som, "sinov"); }
     static void Restart() { MyJets.Forget(); MyJets.Load(); }
     static void BuyHangar() { Assert.IsTrue(MyCars.BuyLot(Garages.Hangar)); }
     static OwnJet Buy(string id) { Assert.AreEqual(MyJets.Deal.Done, MyJets.Buy(id, out var o), id); return o; }

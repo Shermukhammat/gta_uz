@@ -1,0 +1,165 @@
+// sim.sh ui <folder> <page> [page ...]: builds screens of the game with the real city, cars and money and writes down what stands where.
+// Tools/ui/look.py draws it. A page is a name and after slashes how it stands: phone.music/drive/21.5   drive/stars3   cars   map   settings
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using UnityEngine;
+using UnityEngine.UI;
+
+static class ScreenPages
+{
+    static string Data(string path) => File.ReadAllText(Application.dataPath + "/" + path);
+    static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+    public static int Run(string[] a)
+    {
+        Directory.CreateDirectory(a[0]); int bad = 0;
+        foreach (var word in a.Skip(1))
+        {
+            Debug.lines.Clear(); Play.Enter();
+            try { Make(word.Split('/')); File.WriteAllText($"{a[0]}/{word.Replace('/', '_')}.json", Screens.Write()); if (Play.Broken != null) { bad++; Console.WriteLine($"{word}: {Play.Broken}"); } else Console.WriteLine(word); }
+            catch (Exception e) { bad++; Console.WriteLine($"{word}: {e}"); }
+            foreach (var l in Debug.lines) if (l.StartsWith("error") || l.StartsWith("exception")) Console.WriteLine("  " + l);
+            Play.Leave(); Forget();
+        }
+        return bad;
+    }
+
+    // ---------------------------------------------------------------- the game around the screen
+    static UiSkin skin; static RoadNetwork roads; static CarCatalog catalog;
+
+    static UiSkin Skin()
+    {
+        if (skin is object) return skin;
+        skin = ScriptableObject.CreateInstance<UiSkin>();
+        skin.atlas = new Texture2D("UI/ui_atlas.png"); skin.rects = new TextAsset(Data("UI/ui_atlas.txt")); skin.logoStacked = new Texture2D("UI/Brand/logo_stacked.png"); skin.jets = new Texture2D("UI/jets.png");
+        skin.text = new Font("UI/Fonts/BarlowCondensed-Medium.ttf"); skin.bold = new Font("UI/Fonts/BarlowCondensed-SemiBold.ttf"); skin.title = new Font("UI/Fonts/BarlowCondensed-ExtraBoldItalic.ttf");
+        skin.radarMap = new Texture2D("World/radar.png"); skin.radarWorld = new Rect(-1024, -1024, 2048, 2048); skin.credits = Data("UI/credits.txt");
+        return skin;
+    }
+
+    /// The streets and places of the city, read from the text of its file.
+    static RoadNetwork Roads()
+    {
+        if (roads is object) return roads;
+        roads = ScriptableObject.CreateInstance<RoadNetwork>();
+        var lanes = new List<RoadNetwork.Lane>(); var junctions = new List<RoadNetwork.Junction>(); var parking = new List<RoadNetwork.ParkingSpot>(); var pois = new List<RoadNetwork.Poi>(); var points = new List<Vector3>();
+        string part = ""; RoadNetwork.Lane lane = null; RoadNetwork.ParkingSpot spot = null; RoadNetwork.Poi poi = null;
+        Vector3 V(string l) { var m = Regex.Match(l, @"x: ([^,]+), y: ([^,]+), z: ([^}]+)}"); return new Vector3(F(m.Groups[1].Value), F(m.Groups[2].Value), F(m.Groups[3].Value)); }
+        string Word(string l) { string w = l.Substring(l.IndexOf(": ") + 2).Trim(); return w.StartsWith("\"") ? Regex.Unescape(w.Trim('"')) : w.Trim('\''); }
+        void Done() { if (lane != null) { lane.points = points.ToArray(); lanes.Add(lane); } lane = null; points.Clear(); }
+        foreach (var raw in File.ReadLines(Application.dataPath + "/Data/City/Roads.asset"))
+        {
+            string l = raw.TrimEnd();
+            if (l.Length > 3 && l[0] == ' ' && l[2] != ' ' && l[2] != '-') { Done(); part = l.Trim().Split(':')[0]; continue; }
+            switch (part)
+            {
+                case "lanes":
+                    if (l.StartsWith("  - id:")) { Done(); lane = new RoadNetwork.Lane { id = lanes.Count }; }
+                    else if (l.StartsWith("    - {")) points.Add(V(l));
+                    else if (l.StartsWith("    width:")) lane.width = F(Word(l)); else if (l.StartsWith("    speedKmh:")) lane.speedKmh = F(Word(l));
+                    else if (l.StartsWith("    next:")) { string h = l.Substring(9).Trim(); lane.next = Enumerable.Range(0, h.Length / 8).Select(i => BitConverter.ToInt32(Convert.FromHexString(h.Substring(8 * i, 8)))).ToArray(); }
+                    else if (l.StartsWith("    left:")) lane.left = int.Parse(Word(l)); else if (l.StartsWith("    right:")) lane.right = int.Parse(Word(l)); else if (l.StartsWith("    junction:")) lane.junction = int.Parse(Word(l)); else if (l.StartsWith("    street: ")) lane.street = Word(l);
+                    break;
+                case "parking": if (l.StartsWith("  - pos:")) parking.Add(spot = new RoadNetwork.ParkingSpot { pos = V(l) }); else if (l.StartsWith("    yaw:")) spot.yaw = F(Word(l)); break;
+                case "junctions": if (l.StartsWith("  - id:")) junctions.Add(new RoadNetwork.Junction { id = junctions.Count }); else if (l.StartsWith("    center:")) junctions[junctions.Count - 1].center = V(l); break;
+                case "pois":
+                    if (l.StartsWith("  - name:")) pois.Add(poi = new RoadNetwork.Poi { name = Word(l) }); else if (l.StartsWith("    type:")) poi.type = (PoiType)int.Parse(Word(l));
+                    else if (l.StartsWith("    pos:")) poi.pos = V(l); else if (l.StartsWith("    yaw:")) poi.yaw = F(Word(l)); break;
+            }
+        }
+        Done(); roads.lanes = lanes.ToArray(); roads.junctions = junctions.ToArray(); roads.parking = parking.ToArray(); roads.pois = pois.ToArray();
+        foreach (var l in roads.lanes) l.Prepare();
+        return roads;
+    }
+
+    /// The cars of the shop with the names and prices that are written in GameBuilder.cs.
+    static CarCatalog Cars()
+    {
+        string text = Data("Editor/Game/GameBuilder.cs"); catalog = ScriptableObject.CreateInstance<CarCatalog>(); var all = new List<CarSpec>();
+        foreach (Match id in Regex.Matches(Regex.Match(text, "Order = {([^}]*)}").Groups[1].Value, "\"(\\w+)\""))
+        {
+            var s = (CarSpec)Assets.Load($"Assets/Data/Cars/{id.Groups[1].Value}.asset", typeof(CarSpec)); if (!s) continue;
+            s.id = id.Groups[1].Value; var n = Regex.Match(text, "\\[\"" + s.id + "\"\\] = \\(\"([^\"]*)\", \"([^\"]*)\", (\\d+)\\)");
+            if (n.Success) { s.displayName = n.Groups[1].Value; s.brand = n.Groups[2].Value; s.price = int.Parse(n.Groups[3].Value) * 1000; }
+            s.playable = true; if (!s.prefab) s.prefab = (GameObject)Assets.Load($"Assets/Prefabs/Cars/{s.id}.prefab", typeof(GameObject)); all.Add(s);
+        }
+        catalog.cars = all.ToArray(); return catalog;
+    }
+
+    static void Forget()
+    {
+        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
+    }
+
+    static void Frames(int n) { for (int i = 0; i < n; i++) Play.Frame(); }
+
+    /// A phone that gives no songs: it was not allowed, there are none, it still looks or it still asks. The word stands last in the name of the page.
+    class NoMusic : IMusicBox
+    {
+        public string kind; public bool Allowed => kind == "empty" || kind == "reading"; public void Ask(Action<bool> answer) { if (kind == "refused") answer(false); } public void Read() { }
+        public List<Song> Found => kind == "empty" ? new List<Song>() : null; public void Play(Song s) { } public void Pause() { } public void Resume() { } public void Stop() { } public MusicState State => MusicState.None; public float Position => 0f; public void Sound(float loud, float dull) { }
+    }
+
+    /// Listens to the music in his car or from his pocket (MusicPlayer without its sound).
+    class Ears : MonoBehaviour { void Update() => Songs.Tick(Game.Mode == PlayerMode.Driving ? Songs.Ear.Car : Game.Mode == PlayerMode.OnFoot ? Songs.Ear.Pocket : Songs.Ear.Nobody, 1f, 0f); }
+
+    // ---------------------------------------------------------------- one screen
+    static void Make(string[] w)
+    {
+        Forget(); PlayerPrefs.SetInt("tip_phone", 1); PlayerPrefs.SetInt("tip_view", 1);
+        bool Is(string s) => w.Skip(1).Contains(s);
+        Screen.width = Is("narrow") ? 1920 : 2436;
+        Ui.Skin = Skin(); var net = Roads(); DayClock.Load(); DayClock.Set(w.Skip(1).Where(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)).Select(F).DefaultIfEmpty(17.5f).First());
+        var shop = Cars(); MyCars.Load(shop); Wallet.Pay(Wallet.Money, "-"); Wallet.Add(Is("poor") ? 60000 : 486350000, "Sovg‘a");
+        new GameObject("Roads").AddComponent<GameRoot>().roads = net; Game.Roads = net;
+
+        // where he is: in his car on a street, or on his feet on a pavement
+        Vector3 at = new Vector3(-690f, 0f, 250f); var lane = net.lanes[net.NearestLane(at, 200f, out float s0)]; lane.Sample(s0, out at, out var dir);
+        var car = CarFactory.Build(shop.Find("cobalt")); car.transform.name = "cobalt"; car.Teleport(at, Quaternion.LookRotation(dir)); CarPapers.Of(car).mine = true; CarLook.Of(car).Set("01A777AA");
+        var ground = new GameObject("Ground") { layer = 6 }; var box = ground.AddComponent<BoxCollider>(); box.size = new Vector3(4000f, 2f, 4000f); ground.transform.position = new Vector3(0f, at.y - 1f, 0f);
+        var cam = new GameObject("Camera").AddComponent<Camera>(); Camera.main = cam; var chase = cam.gameObject.AddComponent<ChaseCamera>();
+        var hero = new GameObject("Hero").transform; hero.position = at + Quaternion.LookRotation(dir) * new Vector3(6f, 0f, 2f); hero.rotation = Quaternion.LookRotation(dir);
+
+        // his house with its three places
+        var house = new GameObject("House"); house.SetActive(false); var garage = house.AddComponent<HomeGarage>(); for (int i = 0; i < 3; i++) { garage.spots[i] = new GameObject("Spot").transform; garage.spots[i].position = new Vector3(-725.8f + 3.75f * i, at.y, 347.9f); } house.SetActive(true);
+        if (Is("rich")) foreach (var id in new[] { "spark", "tesla", "zeekr" }) MyCars.Buy(shop.Find(id), new Color(0.75f, 0.1f, 0.1f), Plates.New(), out _);
+        
+
+        // what he did before, so that the bank has something to tell
+        DayClock.Advance(0f); Wallet.Pay(174150, "Yoqilg‘i: AI-92, 13,5 l"); Wallet.Add(912000, "Taksi: Chorsu bozori"); Wallet.Pay(2500000, "Jarima"); Wallet.Add(40250000, "Mashina sotildi: Chumoli"); Wallet.Pay(100000, "Mashina keltirildi: Legenda 2"); Wallet.Pay(1500000, "Shifoxona");
+        foreach (var x in w.Skip(1)) if (x.StartsWith("stars")) Wanted.Set(int.Parse(x.Substring(5)));
+
+        var ui = new GameObject("UI"); ui.SetActive(false); var hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase; var menus = ui.AddComponent<Menus>(); menus.catalog = shop; ui.SetActive(true);
+        var phone = HeroPhone.Create(ui.transform); phone.Changed += () => hud.PhoneOn(phone.Open); phone.HomeAt = () => new Vector3(-715.8f, 0f, 352.9f); phone.TaxiOn = () => Is("work"); hud.CanEnterCar = () => Is("door");
+        Songs.Box = Is("refused") || Is("empty") || Is("reading") || Is("asking") ? new NoMusic { kind = w.Last() } : (IMusicBox)new PretendMusic();
+        bool walks = Is("walk");
+        ui.AddComponent<Ears>();
+        if (w[0] == "home" || w[0] == "cars" || w[0] == "shop" || w[0] == "hero") Game.ShowMenu(car.transform);
+        else if (walks) Game.Walk(hero); else { car.Ignition = true; Game.Drive(car); }
+        Frames(3);
+        if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
+        if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
+
+        string page = w[0]; object o = page.StartsWith("phone") ? (object)phone : menus;
+        void Call(string name, params object[] v) => o.GetType().GetMethod(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic, null, v.Select(x => x.GetType()).ToArray(), null).Invoke(o, v);
+        switch (page)
+        {
+            case "drive": case "walk": break;
+            case "phone": phone.Toggle(); break;
+            case "home": menus.ShowHome(); break;
+            case "cars": Call("GoCars"); break; case "shop": Call("GoShop"); break; case "settings": Call("GoSettings"); break; case "hero": Call("GoHero"); break;
+            case "pause": menus.ShowPause(); break; case "map": menus.ShowMap(); break;
+            default: if (page.StartsWith("phone.")) phone.Page(page.Substring(6)); else throw new Exception("no page " + page); break;
+        }
+        Frames(40);
+        if (Is("end")) { foreach (var l in UnityEngine.Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.verticalNormalizedPosition = 0f; Frames(3); }
+        if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
+        if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
+        if (Is("job")) { hud.ShowJob("Mijoz kutmoqda", "Chorsu bozori, 340 m"); Frames(5); }
+    }
+}

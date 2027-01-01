@@ -75,6 +75,16 @@ public static class Ui
         return t;
     }
 
+    /// Puts the words in; when they are too long for this width they end with dots.
+    public static void Fit(Text t, string s, float width)
+    {
+        t.text = s;
+        if (t.preferredWidth <= width) return;
+        int a = 0, b = s.Length;                                   // a letters fit, b do not
+        while (b - a > 1) { int m = (a + b) / 2; t.text = s.Substring(0, m).TrimEnd() + "…"; if (t.preferredWidth <= width) a = m; else b = m; }
+        t.text = s.Substring(0, a).TrimEnd() + "…";
+    }
+
     /// Panel with a thin light edge.
     public static RectTransform Panel(Transform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size, Color c, Vector2? pivot = null)
     {
@@ -145,6 +155,8 @@ public static class Ui
     {
         if (EventSystem.current || UnityEngine.Object.FindAnyObjectByType<EventSystem>()) return;
         var go = new GameObject("EventSystem", typeof(EventSystem));
+        // A finger is never still. With Unity's 10 points a tap in a list would often count as the beginning of a pull.
+        go.GetComponent<EventSystem>().pixelDragThreshold = Mathf.Max(10, Mathf.RoundToInt(Screen.dpi * 0.06f));
 #if ENABLE_INPUT_SYSTEM
         go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 #else

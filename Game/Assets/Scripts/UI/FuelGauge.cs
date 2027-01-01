@@ -60,6 +60,7 @@ public class FuelGauge : MonoBehaviour
         {
             shown = f; number = -1;
             icon.sprite = Ui.Skin.Get(f == Fuel.Power ? "bolt" : f == Fuel.Petrol ? "poi_fuel" : "gas_bottle");
+            amount.fontSize = f == Fuel.Methane ? 31 : 38;              // its unit is longer
         }
         if (Time.unscaledTime > quiet) Tell(watch.Step(fuel.Rest), f == Fuel.Power);
 
@@ -73,7 +74,7 @@ public class FuelGauge : MonoBehaviour
             for (int i = 0; i < cells.Length; i++) cells[i].color = i < n ? now : Out;
         }
         int k = FuelWatch.Amount(s, t, f);
-        if (k != number) { number = k; amount.text = k + "<size=22>" + (f == Fuel.Power ? "%" : " " + FuelWatch.Unit(f)) + "</size>"; }
+        if (k != number) { number = k; amount.text = k + (f == Fuel.Methane ? "<size=20>" : "<size=22>") + (f == Fuel.Power ? "%" : " " + FuelWatch.Unit(f)) + "</size>"; }
 
         if (second.activeSelf != (other != Fuel.None)) second.SetActive(other != Fuel.None);
         if (other != Fuel.None) { float share = Fuels.Share(s, t, other); if (Mathf.Abs(share - beside) > 0.004f) { beside = share; thin.localScale = new Vector3(1f, share, 1f); } }

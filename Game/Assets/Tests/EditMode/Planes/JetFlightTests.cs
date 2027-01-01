@@ -82,10 +82,113 @@ public class JetFlightTests
         float z = f.position.z; Run(f, 12f, new JetInput { brake = true }); Assert.Less(f.Speed, 0.1f); Assert.Less(f.position.z - z, 400f);
     }
 
+    /// Only the stunt mode lets him do it: in normal flight the jet pulls out by itself.
     [Test] public void BreaksWhenItDivesIntoTheGroundOrHasNoWheels()
     {
-        Assert.IsFalse(Run(Flying(200f), 10f, new JetInput { throttle = 1f, pitch = -1f }));
-        var f = Flying(5f, 75f); Assert.IsFalse(Run(f, 20f, new JetInput { throttle = 0.3f, pitch = -0.1f }));
+        Assert.IsFalse(Run(Flying(200f), 10f, new JetInput { throttle = 1f, pitch = -1f, stunt = true }));
+        var f = Flying(5f, 75f); Assert.IsFalse(Run(f, 20f, new JetInput { throttle = 0.3f, pitch = -0.1f, stunt = true }));
+    }
+
+    [Test] public void FliesOnLowWhenTheStickIsHeldDown([Values(-0.33f, -1f)] float stick, [Values(60f, 150f, 600f)] float from, [Values(70f, 120f, 200f)] float speed)
+    {
+        var f = Flying(from, speed); float low = 1e9f;
+        for (float t = 0f; t < 25f; t += Dt)
+        {
+            Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 1f, burner = speed > 150f, pitch = stick }, 0f), $"broke after {t:F1} s at {f.velocity}");
+            low = Mathf.Min(low, f.HeightOver(0f));
+        }
+        Assert.Greater(low, 2f); Assert.Less(f.HeightOver(0f), 45f, "low flying has to stay possible");
+    }
+
+    [Test] public void EveryLandingIsSoft([Values(-0.1f, -0.25f, -0.5f, -1f)] float stick, [Values(0f, 1f)] float lean, [Values(66f, 80f, 100f)] float speed)
+    {
+        var f = Flying(60f, speed); f.gearDown = true; float down = 0f;
+        for (float t = 0f; t < 60f && !f.grounded; t += Dt) { down = f.velocity.y; Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 0.3f, pitch = stick, roll = lean }, 0f), $"broke at {f.velocity}, bank {f.bank:F0}"); }
+        Assert.IsTrue(f.grounded, "never came down"); Assert.Greater(down, -3.5f); Assert.Less(Mathf.Abs(f.bank), 16f);
+    }
+
+    [Test] public void SeesTheHillBeforeItIsThere()
+    {
+        // A slope of 60 m that begins 300 m ahead. He holds the stick down.
+        float Hill(float z) => Mathf.Clamp((z - 300f) * 0.25f, 0f, 60f);
+        var f = Flying(40f, 120f);
+        for (float t = 0f; t < 12f; t += Dt)
+        {
+            Vector3 p = f.position, v = f.velocity; float ahead = Mathf.Max(Hill(p.z + v.z), Hill(p.z + v.z * 2f));
+            Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 1f, pitch = -0.5f }, Hill(p.z), ahead), $"broke at z {p.z:F0}");
+        }
+        Assert.Greater(f.position.z, 1000f);
+    }
+
+    [Test] public void TheFasterTheWiderTheTurn()
+    {
+        float Rate(float speed, bool burner)
+        {
+            var f = Flying(900f, speed); Run(f, 2f, new JetInput { throttle = 1f, burner = burner, roll = 1f }); float a = f.heading, v = f.Speed; Run(f, 0.5f, new JetInput { throttle = 1f, burner = burner, roll = 1f });
+            float r = Mathf.DeltaAngle(a, f.heading) / 0.5f; Assert.Less(r * Mathf.Deg2Rad * v, 7.4f * 9.81f, "no pilot stands more"); return r;
+        }
+        Assert.AreEqual(27f, Rate(115f, false), 1.5f); Assert.AreEqual(20f, Rate(205f, true), 1.5f);
+    }
+
+    [Test] public void AHardTurnCostsSpeed()
+    {
+        var f = Flying(900f, 124f); Run(f, 7f, new JetInput { throttle = 1f, roll = 1f }); Assert.Less(f.Speed, 117f); Assert.Greater(f.Speed, 85f);
+        Run(f, 12f, new JetInput { throttle = 1f }); Assert.Greater(f.Speed, 117f, "and comes back");
+    }
+
+    [Test] public void LeansWithWeightButWithoutWaiting()
+    {
+        var f = Flying(900f); float t = 0f; while (f.bank < 65f && t < 5f) { f.Step(Dt, new JetInput { throttle = 1f, roll = 1f }, 0f); t += Dt; }
+        Assert.Greater(t, 0.85f); Assert.Less(t, 1.25f);
+        float most = f.bank; for (float u = 0f; u < 2f; u += Dt) { f.Step(Dt, new JetInput { throttle = 1f, roll = 1f }, 0f); most = Mathf.Max(most, f.bank); } Assert.Less(most, 75f, "swings past");
+        t = 0f; while (f.bank > 5f && t < 5f) { f.Step(Dt, new JetInput { throttle = 1f }, 0f); t += Dt; } Assert.Less(t, 1.5f);
+    }
+
+    [Test] public void TheEngineNeedsAMoment()
+    {
+        var f = New(); f.Step(Dt, new JetInput { throttle = 1f }, 0f); Assert.Less(f.Power, 0.05f);
+        Run(f, 0.6f, new JetInput { throttle = 1f }); Assert.AreEqual(0.5f, f.Power, 0.05f); Run(f, 0.8f, new JetInput { throttle = 1f }); Assert.AreEqual(1f, f.Power, 0.001f);
+        Run(f, 1.4f, new JetInput()); Assert.AreEqual(0f, f.Power, 0.001f);
+    }
+
+    // ---- airliners
+
+    static JetFlight Liner(bool flying, float height = 400f, float speed = 110f)
+    {
+        var f = new JetFlight(JetNumbers.Liner(5f)); f.Place(Vector3.zero, 0f);
+        if (flying) { f.position = new Vector3(0f, height, 0f); f.velocity = Vector3.forward * speed; f.grounded = false; f.gearDown = false; }
+        return f;
+    }
+
+    [Test] public void AnAirlinerGetsOffTheRunwayOfTheAirport()
+    {
+        var f = Liner(false); float t = 0f;
+        while (f.grounded && t < 60f) { Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 1f, pitch = 0.7f }, 0f)); t += Dt; }
+        Assert.IsFalse(f.grounded); Assert.Less(f.position.z, 800f); Assert.Greater(f.position.z, 300f, "it is heavy");
+        Run(f, 10f, new JetInput { throttle = 1f, pitch = 0.5f }); Assert.Greater(f.HeightOver(0f), 80f); Assert.IsFalse(f.Stalling);
+    }
+
+    [Test] public void AnAirlinerLeansOnlyALittleAndHasNoStunts()
+    {
+        var f = Liner(true); float most = 0f;
+        for (float t = 0f; t < 20f; t += Dt) { Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 1f, roll = 1f, stunt = true, burner = true }, 0f)); most = Mathf.Max(most, Mathf.Abs(f.bank)); }
+        Assert.Less(most, 42f); Assert.Greater(most, 30f); Assert.Less(f.Speed, 125f, "no afterburner");
+        f = Liner(true); Run(f, 19f, new JetInput { throttle = 1f, roll = 1f }); Assert.Greater(f.heading, 130f); Assert.Less(f.heading, 230f);
+    }
+
+    [Test] public void AnAirlinerLandsSoftlyAndStopsOnTheRunway([Values(-0.15f, -0.5f, -1f)] float stick)
+    {
+        var f = Liner(true, 90f, 78f); f.gearDown = true; float down = 0f;
+        for (float t = 0f; t < 90f && !f.grounded; t += Dt) { down = f.velocity.y; Assert.IsTrue(f.Step(Dt, new JetInput { throttle = 0.3f, pitch = stick }, 0f), $"broke at {f.velocity}"); }
+        Assert.IsTrue(f.grounded); Assert.Greater(down, -4f);
+        float z = f.position.z; Run(f, 25f, new JetInput { brake = true }); Assert.Less(f.Speed, 0.1f); Assert.Less(f.position.z - z, 650f);
+    }
+
+    [Test] public void AnAirlinerTurnsBackBeforeTheLandEnds()
+    {
+        var f = Liner(true, 400f, 120f); f.position.z = 2700f - f.numbers.early; f.forcedHeading = 180f; float far = 0f;
+        for (float t = 0f; t < 40f; t += Dt) { f.Step(Dt, new JetInput { throttle = 1f }, 0f); far = Mathf.Max(far, f.position.z); }
+        Assert.Less(far, 3150f);
     }
 
     [Test] public void ComesBackFromTheEdgeOfTheWorld()

@@ -28,7 +28,7 @@ public class HangarTests
     public void Keep()
     {
         foreach (var k in Keys) { kept[k] = PlayerPrefs.GetString(k, null); if (k != "som") PlayerPrefs.DeleteKey(k); }
-        MyCars.Forget(); MyJets.Forget(); Wallet.Add(40000000000);
+        MyCars.Forget(); MyJets.Forget(); Wallet.Add(40000000000, "sinov");
         said.Clear(); Toast.Show = said.Add;
         Health.Restore(); Wanted.Set(0);
     }
@@ -40,7 +40,7 @@ public class HangarTests
         if (world) Object.DestroyImmediate(world);
         MyCars.Forget(); MyJets.Forget();
         foreach (var k in Keys) if (string.IsNullOrEmpty(kept[k])) PlayerPrefs.DeleteKey(k); else PlayerPrefs.SetString(k, kept[k]);
-        Wallet.Pay(Wallet.Money); if (long.TryParse(kept["som"], out long m)) Wallet.Add(m);
+        Wallet.Pay(Wallet.Money, "sinov"); if (long.TryParse(kept["som"], out long m)) Wallet.Add(m, "sinov");
         Game.ShowMenu(null);
         Time.captureDeltaTime = 0f;
     }

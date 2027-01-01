@@ -41,6 +41,7 @@ public class AudioDirector : MonoBehaviour
         playerCar.bank = bank;
         traffic = gameObject.AddComponent<TrafficAudio>();
         traffic.bank = bank;
+        gameObject.AddComponent<MusicPlayer>().director = this;
         if (cabin && !cabin.GetComponent<MixGuard>()) cabin.gameObject.AddComponent<MixGuard>();
     }
 

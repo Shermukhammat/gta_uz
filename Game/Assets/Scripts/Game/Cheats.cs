@@ -14,7 +14,7 @@ public static class Cheats
         switch (code.Trim().ToLowerInvariant())
         {
             case "sardor":
-                Wallet.Add(Rich);
+                Wallet.Add(Rich, "Sovg‘a");
                 PlayerPrefs.Save();
                 Sfx.Play2D("cash");
                 Toast.Say("+" + TaxiJob.Som(Rich) + "   Hisobda: " + TaxiJob.Som(Wallet.Money));

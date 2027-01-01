@@ -67,7 +67,7 @@ public static class MyCars
     {
         if (l == null) return false;
         if (Owns(l)) return true;
-        if (!Wallet.Pay(l.price)) return false;
+        if (!Wallet.Pay(l.price, l.name)) return false;
         lots.Add(l.id); Settle(); Say();
         return true;
     }
@@ -93,7 +93,7 @@ public static class MyCars
     {
         got = null;
         if (Full) return Deal.Full;
-        if (!Wallet.Pay(s.price)) return Deal.Poor;
+        if (!Wallet.Pay(s.price, "Mashina: " + s.displayName)) return Deal.Poor;
         got = Add(s.id, plate, paint);
         Say();
         return Deal.Done;
@@ -153,8 +153,9 @@ public static class MyCars
     {
         if (!CanSell(o)) return 0;
         long som = Worth(o);
+        string name = Spec(o) ? Spec(o).displayName : o.car;
         Remove(o);
-        if (som > 0) Wallet.Add(som);
+        if (som > 0) Wallet.Add(som, "Sotildi: " + name);
         Say();
         return som;
     }
@@ -172,7 +173,7 @@ public static class MyCars
     /// Whole again for this much money. false = not enough, nothing happened.
     public static bool Mend(OwnCar o, long som)
     {
-        if (o == null || !cars.Contains(o) || !Wallet.Pay(som)) return false;
+        if (o == null || !cars.Contains(o) || !Wallet.Pay(som, "Ta’mirlash")) return false;
         o.damage = new DamageSheet();
         Mended?.Invoke(o); Say();
         return true;

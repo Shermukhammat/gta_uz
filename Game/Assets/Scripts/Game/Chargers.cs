@@ -96,7 +96,7 @@ public class Chargers : MonoBehaviour
     static void Pay(Charge k)
     {
         long due = System.Math.Min(k.pour.Cost - k.paid, Wallet.Money);
-        if (due > 0 && Wallet.Pay(due)) k.paid += due;
+        if (due > 0 && Wallet.Pay(due, "Zaryadlash")) k.paid += due;
     }
 
     void End(Charge k, string why)

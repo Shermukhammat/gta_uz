@@ -34,7 +34,7 @@ public class Downfall : MonoBehaviour
         Vector3 place = home.position; float yaw = home.eulerAngles.y;
         if (Nearest(caught ? PoiType.Police : PoiType.Hospital, out var p)) { yaw = p.yaw; place = InFront(p.pos, yaw, 1.6f); }
         Before?.Invoke();
-        Wallet.Pay(Math.Min(cost, Wallet.Money));
+        Wallet.Pay(Math.Min(cost, Wallet.Money), caught ? "Jarima" : "Shifoxona");
         if (caught) Arsenal.Confiscate();
         Wanted.Set(0); Health.Restore(); Arrest.Set(0f);
         DayClock.Skip(caught ? 8f : 6f);                                    // hours on the ward, or with the police

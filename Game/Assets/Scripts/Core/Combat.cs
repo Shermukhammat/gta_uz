@@ -108,10 +108,11 @@ public static class Wallet
     /// "money" is how the versions before 0.3 kept it.
     static long Read() => long.TryParse(PlayerPrefs.GetString("som", ""), out long m) ? Math.Min(Math.Max(0, m), Most) : Math.Max(0, PlayerPrefs.GetInt("money", 0));
 
-    public static void Add(long som) => Money += som;
+    /// why: the words for it on the bank page of his phone (Ledger).
+    public static void Add(long som, string why) { Money += som; Ledger.Note(why, som); }
     /// Once per phone: enough for a first gun and a number plate.
-    public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(5000000); }
-    public static bool Pay(long som) { if (Money < som) return false; Money -= som; return true; }
+    public static void Welcome() { if (PlayerPrefs.GetInt("welcome", 0) == 1) return; PlayerPrefs.SetInt("welcome", 1); Add(5000000, "Boshlang‘ich pul"); }
+    public static bool Pay(long som, string why) { if (Money < som) return false; if (som > 0) { Money -= som; Ledger.Note(why, -som); } return true; }
     /// 1500000 as people write it: "1 500 000 so‘m".
     public static string Som(long v) => v.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ') + " so‘m";
     /// For buttons: "90 ming", "12,73 mln", "1,05 mlrd". What does not fit into two figures is left out.

@@ -74,7 +74,7 @@ public static class MyJets
         got = null;
         var k = Of(id);
         if (k == null || !Open || Full) return Deal.Full;
-        if (!Wallet.Pay(k.price)) return Deal.Poor;
+        if (!Wallet.Pay(k.price, "Samolyot: " + k.name)) return Deal.Poor;
         got = Add(id, false);
         Say();
         return Deal.Done;
@@ -117,7 +117,7 @@ public static class MyJets
     {
         if (o == null || !jets.Contains(o)) return 0;
         long som = Worth(o);
-        jets.Remove(o); Wallet.Add(som); Say();
+        jets.Remove(o); Wallet.Add(som, "Sotildi: " + Of(o.jet)?.name); Say();
         return som;
     }
 

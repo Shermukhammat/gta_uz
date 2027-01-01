@@ -25,7 +25,7 @@ public class TownHelpTests
         Arsenal.Load(null);
     }
 
-    static void Rich(long som) { Wallet.Pay(Wallet.Money); Wallet.Add(som); }
+    static void Rich(long som) { Wallet.Pay(Wallet.Money, "sinov"); Wallet.Add(som, "sinov"); }
     static void Be(float health) { Health.Restore(); Health.Hurt(100f - health); }
 
     [Test]

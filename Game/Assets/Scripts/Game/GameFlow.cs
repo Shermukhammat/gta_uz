@@ -23,6 +23,7 @@ public class GameFlow : MonoBehaviour
     readonly PlayerDriver driver = new PlayerDriver();
     ICar car;                                 // the car on the page
     OwnCar shown;                             // which one of his that is, null = a new one
+    HeroPhone phone;
     ICar came; OwnCar cameOwn;                // the car he sat in when he opened the page in the city
     Vector3 backAt; float backYaw;            // where he stands again when he had none
     float helpless;
@@ -50,7 +51,12 @@ public class GameFlow : MonoBehaviour
         hud.CanEnterCar = () => player.CanEnter;
         hud.TaxiPressed = taxi.Toggle;
         taxi.Show = hud.ShowJob;
-        taxi.Changed = hud.TaxiOn;
+        phone = HeroPhone.Create(transform);
+        hud.PhonePressed = phone.Toggle; hud.MusicPressed = phone.ShowMusic;
+        phone.Changed += () => hud.PhoneOn(phone.Open);
+        phone.MapPressed = menus.ShowMap; phone.TaxiPressed = taxi.Toggle; phone.TaxiOn = () => taxi.On;
+        phone.Curtain = hud.Curtain; phone.HomeAt = () => home.door ? home.door.position : menuSpot.position;
+        phone.PutHero = (at, yaw) => { player.BeginOnFoot(at, yaw); var q = Quaternion.Euler(0f, yaw, 0f); chase.Arrive(at + q * new Vector3(0f, 2.2f, -4f), Quaternion.Euler(12f, yaw, 0f), 0f); };
         if (doors)
         {
             doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else EnterShowroom(p); };
@@ -255,7 +261,8 @@ public class GameFlow : MonoBehaviour
         menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;
         if (menus.OnHeroPage) { menuCamera.distance = 3.4f; menuCamera.half = 0.3f; }
-        if (GameInput.PauseDown && !EndScene.Playing) menus.Back();
+        if (phone.Open && (menus.Covers || EndScene.Playing || Health.Down)) phone.Close(true);
+        if (GameInput.PauseDown && !EndScene.Playing) { if (phone.Open) phone.Back(); else menus.Back(); }
         if (Game.Mode != PlayerMode.Driving || Game.Paused || Game.PlayerCar == null) { helpless = 0f; return; }
 
         var c = Game.PlayerCar;
@@ -286,17 +293,17 @@ public class GameFlow : MonoBehaviour
         hud.Blink();
     }
 
-    System.DateTime leftAt;
+    System.DateTime leftAt; bool asked;                // when the game was covered; by Android's question about the music files
 
     void OnApplicationPause(bool away)
     {
         // Phones cover a game for a blink while somebody plays: the two finger tool of Infinix, a panel, a dialog. Then the game just
         // goes on. The pause menu only waits for a player who has really been away.
-        if (away) { leftAt = System.DateTime.UtcNow; DayClock.Save(); PlayerPrefs.Save(); return; }
+        if (away) { leftAt = System.DateTime.UtcNow; asked = Songs.State == Songs.Look.Asking; DayClock.Save(); PlayerPrefs.Save(); return; }
         if (leftAt == default) return;
         double seconds = (System.DateTime.UtcNow - leftAt).TotalSeconds;
         leftAt = default;
         Debug.Log($"[AWAY] {seconds:F2} s");
-        if (seconds > 2.5 && Game.Mode != PlayerMode.Menu && !Game.Paused && !EndScene.Playing) menus.ShowPause();
+        if (seconds > 2.5 && !(asked && seconds < 60) && Game.Mode != PlayerMode.Menu && !Game.Paused && !EndScene.Playing) menus.ShowPause();
     }
 }
