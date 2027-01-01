@@ -15,7 +15,7 @@ public class JetSoundTests
             float now = Loud(JetSound.Of(heavy, 1f, i / 20f, 0f, speed, seat));
             Assert.That(now, Is.GreaterThanOrEqualTo(last - 0.01f)); Assert.That(now - last, Is.LessThan(1f)); last = now;
         }
-        Assert.That(last - first, Is.GreaterThan(3f));
+        Assert.That(last - first, Is.GreaterThan(seat ? 1.5f : 3f));          // in the seat the cabin and the wind are always there
     }
 
     [Test] public void TheAfterburnerIsTheLoudest()
