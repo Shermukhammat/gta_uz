@@ -108,6 +108,7 @@ public class ShopDoors : MonoBehaviour
         switch (w)
         {
             case TownHelp.What.Lot: return d.lot.price;
+            case TownHelp.What.Hangar: return MyJets.Open ? 0 : d.lot.price;       // so the words change as soon as it is his
             case TownHelp.What.Plug: return Chargers.Price(Game.PlayerCar, out _);
             case TownHelp.What.Unplug: return Chargers.Percent(Game.PlayerCar);
             case TownHelp.What.Tow: return Evacuator.Cost;

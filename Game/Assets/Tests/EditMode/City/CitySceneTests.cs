@@ -19,6 +19,10 @@ public class CitySceneTests
         Physics.SyncTransforms();
     }
 
+    /// The tests after this one want an empty place.
+    [OneTimeTearDown]
+    public void Close() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
     static bool Ground(Vector3 p, out RaycastHit hit) => Physics.Raycast(p + Vector3.up * 2.2f, Vector3.down, out hit, 6f, ~0, QueryTriggerInteraction.Ignore);
 
     [Test]

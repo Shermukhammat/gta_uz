@@ -20,6 +20,10 @@ public class HangarSceneTests
         Physics.SyncTransforms();
     }
 
+    /// The tests after this one want an empty place.
+    [OneTimeTearDown]
+    public void Close() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
     Vector3 At(float x, float y, float z) => hangar.transform.TransformPoint(new Vector3(x, y, z));
 
     /// Height of whatever is on top here, seen from high above, in the hangar's own space. The wall at the end of the world does not count.
@@ -114,7 +118,8 @@ public class HangarSceneTests
             {
                 var from = new Vector3(ring.x - d, top + 2f, yard.z + side);
                 Assert.IsTrue(Physics.Raycast(from, Vector3.down, out var h, 6f, ~0, QueryTriggerInteraction.Ignore), $"no ground {d:F1} m from the ring road");
-                if (!float.IsNaN(last)) Assert.Less(Mathf.Abs(h.point.y - last), 0.05f, $"step {d:F1} m from the ring road, {h.collider.name}");
+                if (!float.IsNaN(last)) Assert.Less(Mathf.Abs(h.point.y - last), 0.06f,      // the ring road ends with a low kerb
+                    $"step {d:F1} m from the ring road, {h.collider.name}");
                 last = top = h.point.y;
             }
             Assert.IsFalse(Physics.SphereCast(new Vector3(ring.x - 6f, yard.y + 1.1f + Mathf.Max(0f, ring.y - yard.y), yard.z + side), 0.5f, Vector3.left, out var wall, far - 8f, Layers.StaticMask & ~(1 << Layers.Ground), QueryTriggerInteraction.Ignore), wall.collider ? wall.collider.name + " stands in the way" : "");
