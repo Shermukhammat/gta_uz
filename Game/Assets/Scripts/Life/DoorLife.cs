@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// Little scenes with car doors, where the player can see them: somebody parks, gets out and walks away; somebody walks to
-/// a parked car, gets in and drives off; the driver of a car the player takes gets out first.
+/// a parked car, gets in and drives off; the driver of a car the player takes gets out first, and then does what OwnerRules says:
+/// calls the police from the pavement, runs after his car, or pulls the thief out of it again.
 [DefaultExecutionOrder(-80)]
 public class DoorLife : MonoBehaviour
 {
@@ -16,7 +17,7 @@ public class DoorLife : MonoBehaviour
     public float nearest = 9f, farthest = 42f;
 
     enum Kind : byte { Arrive, Depart, Evicted }
-    enum Stage : byte { Coming, Resting, Out, Leaving, Walking, In, Starting }
+    enum Stage : byte { Coming, Resting, Out, Leaving, Walking, In, Starting, Angry, Chase, Grab, Pull, Watch }
 
     class Scene
     {
@@ -25,6 +26,8 @@ public class DoorLife : MonoBehaviour
         public PedestrianManager.Body body;
         public readonly CarEntry entry = new CarEntry();
         public float t; public int look;
+        // the owner whose car is taken
+        public OwnerRules.Way way; public Vector3 stood; public CarEntry thief; public float next, sat, free; public bool pulled; public PedestrianManager.Seer seer;
     }
 
     readonly List<Scene> scenes = new List<Scene>(4);
@@ -63,15 +66,33 @@ public class DoorLife : MonoBehaviour
         if (!people) return null;
         var s = new Scene { kind = Kind.Evicted, car = car, look = look };
         if (!StartOut(s, 1.15f)) return null;
-        s.entry.LeaveOpen = true;
-        scenes.Add(s);
+        s.entry.LeaveOpen = true; Robbed(s, people);
         return s.entry;
+    }
+
+    /// There was no room at the door, so nobody could watch it: he stands beside the car already.
+    public PedestrianManager.Seer PutOut(ICar car, int look)
+    {
+        var people = PedestrianManager.Instance; if (!people || people.Sim == null) return null;
+        Vector3 at = CarDoorway.ExitPlace(car), to = car.transform.position - at; to.y = 0f;
+        var s = new Scene { kind = Kind.Evicted, car = car, look = look, stage = Stage.Angry, body = people.Appear(look, at, to.normalized) };
+        if (s.body == null) return null;
+        way.Clear(); way.Add(at); people.Sim.Send(s.body.w, way);
+        Robbed(s, people);
+        return s.seer;
+    }
+
+    void Robbed(Scene s, PedestrianManager people)
+    {
+        s.way = OwnerRules.Of(s.look, s.body.person.pace); s.stood = s.car.transform.position; s.seer = people.SeerOf(s.body);
+        people.Shout(s.body, Say.Owner);
+        scenes.Add(s);
     }
 
     /// The one who gets out there, as a witness of it.
     public PedestrianManager.Seer Owner(CarEntry entry)
     {
-        foreach (var s in scenes) if (s.entry == entry && s.body != null && PedestrianManager.Instance) return PedestrianManager.Instance.SeerOf(s.body);
+        foreach (var s in scenes) if (s.entry == entry) return s.seer;
         return null;
     }
 
@@ -83,7 +104,8 @@ public class DoorLife : MonoBehaviour
         var traffic = TrafficManager.Instance; var people = PedestrianManager.Instance;
         if ((next -= dt) > 0f || !traffic || traffic.Sim == null || !people || people.Sim == null) return;
         next = 1.4f;
-        if (scenes.Count >= most || Game.FocusVelocity.sqrMagnitude > 90f) return;
+        int busy = 0; foreach (var s in scenes) if (s.stage != Stage.Watch) busy++;
+        if (busy >= most || Game.FocusVelocity.sqrMagnitude > 90f) return;
         if (turn++ % 2 == 0 ? BeginArrive(traffic) || BeginDepart(traffic, people) : BeginDepart(traffic, people) || BeginArrive(traffic))
             next = every * (0.7f + 0.8f * (float)rnd.NextDouble());
     }
@@ -130,10 +152,11 @@ public class DoorLife : MonoBehaviour
     {
         s.t += dt;
         var people = PedestrianManager.Instance;
+        if (s.seer != null && !s.seer.Here) s.body = null;                                 // gone from the street: this body is somebody else now
         bool carGone = !s.car.Alive() || !s.car.transform.gameObject.activeInHierarchy;
         // The player took the car, or a crash moved it.
         bool changed = s.tc != null && s.kind != Kind.Evicted && s.stage != Stage.Coming && s.stage != Stage.Leaving && s.tc.use != TrafficCar.Use.Parked;
-        if (!people || carGone || changed || (s.body != null && (s.body.w == null || !s.body.w.active || !s.body.person))) return End(s);
+        if (!people || carGone || changed || (s.kind == Kind.Evicted && s.body == null) || (s.body != null && (s.body.w == null || !s.body.w.active || !s.body.person))) return End(s);
 
         switch (s.stage)
         {
@@ -150,12 +173,28 @@ public class DoorLife : MonoBehaviour
             case Stage.Out:
                 if (s.entry.Step(dt)) return true;
                 if (s.body.w == null) return End(s);
+                if (s.kind == Kind.Evicted) { Beside(s, people); Next(s, Stage.Angry); return true; }
                 WalkAway(s, people);
                 Next(s, Stage.Leaving);
                 return true;
 
+            case Stage.Angry: case Stage.Chase: case Stage.Grab:
+                if (Beaten(s, people)) return End(s);
+                if (s.body.w.state > WalkerState.Errand) { s.next = 0f; return true; }    // jumps aside
+                return s.stage == Stage.Angry ? Angry(s, people, dt) : s.stage == Stage.Chase ? Chase(s, people) : Grab(s, people);
+
+            case Stage.Pull: return Pull(s, people, dt);
+
+            case Stage.Watch:                                       // on the pavement, he phones; if the car stands there alone he goes back to it
+                if (Beaten(s, people) || s.t > 60f || (s.body.w.pos - s.car.transform.position).sqrMagnitude > 2500f) { s.body = null; return End(s); }
+                if (people.MoodOf(s.seer) == PoliceCall.Mood.Fine && !(PoliceForce.Instance && PoliceForce.Instance.Hears(s.seer)) && Free(s, dt, 1.5f)) ToHandle(s, people);
+                return true;
+
             case Stage.Leaving:
+                if (s.kind == Kind.Evicted && Beaten(s, people)) return End(s);
+                if (s.kind == Kind.Evicted && Free(s, dt, 0.7f)) { ToHandle(s, people); return true; }
                 if (!s.body.w.arrived && s.t < 25f) return true;
+                if (s.kind == Kind.Evicted) { people.Release(s.body); Next(s, Stage.Watch); return true; }
                 if (s.kind == Kind.Arrive) Arrived++;
                 return End(s);
 
@@ -187,20 +226,126 @@ public class DoorLife : MonoBehaviour
 
     static void Next(Scene s, Stage stage) { s.stage = stage; s.t = 0f; }
 
+    // ======================================================================== his car is taken
+    /// Out of the thief's way, next to the driver's door.
+    void Beside(Scene s, PedestrianManager people)
+    {
+        var w = s.body.w; s.body.entry = null; w.pos = s.body.t.position; w.dir = s.body.t.forward;
+        way.Clear(); way.Add(s.car.transform.TransformPoint(new Vector3(s.car.Rig.bounds.min.x - 1.35f, 0f, s.car.Rig.driverSeat.z - 0.25f)));
+        people.Sim.Send(w, way); w.hurry = 1f;
+    }
+
+    static bool Moves(ICar c) => Mathf.Abs(c.ForwardSpeed) > 1.6f;
+    static bool Away(Scene s) => Mathf.Abs(s.car.ForwardSpeed) > 0.9f && (s.car.transform.position - s.stood).sqrMagnitude > 1.4f;
+
+    /// Somebody has hit him: he has had enough and runs away. He does not go back to the car.
+    bool Beaten(Scene s, PedestrianManager people)
+    {
+        if (!s.body.w.down && s.body.health >= 100f) return false;
+        if (!s.body.w.down && s.body.w.path.Count > 0) { float reel = s.body.w.stagger; people.Release(s.body); people.Sim.Flee(s.body.w, PlayerOnFoot.Instance ? PlayerOnFoot.Instance.transform.position : s.car.transform.position, 12f); s.body.w.stagger = reel; }
+        s.body = null;
+        return true;
+    }
+
+    /// Stands beside it and tells him what he thinks of it.
+    bool Angry(Scene s, PedestrianManager people, float dt)
+    {
+        var w = s.body.w; var hero = PlayerOnFoot.Instance; bool his = hero && hero.Car == s.car, sits = his && hero.Now == PlayerOnFoot.State.Driving;
+        if (Away(s)) { if (s.way == OwnerRules.Way.Calls) return ToPavement(s, people); s.next = 0f; Next(s, Stage.Chase); return true; }
+        s.sat = sits ? s.sat + dt : 0f;
+        if (w.arrived || w.state == WalkerState.Stand) { w.state = WalkerState.Stand; w.stand = StandStyle.Chat; w.look = s.car.transform.TransformPoint(s.car.Rig.driverSeat); w.timer = 0.3f; }
+        if (s.t > 1.2f && s.next == 0f) { s.next = 1f; people.Shout(s.body, Say.Owner); }
+        if (Free(s, dt, 0.7f)) { ToHandle(s, people); return true; }
+        if (s.way == OwnerRules.Way.Fights && s.sat > OwnerRules.Grabs && !Moves(s.car) && CarDoorway.DoorCanOpen(s.car)) { ToHandle(s, people); return true; }
+        return s.way == OwnerRules.Way.Calls && s.t > 2.4f || s.t > OwnerRules.Waits ? ToPavement(s, people) : true;
+    }
+
+    /// Nobody sits in his car any more and the thief has gone away from it: for so many seconds.
+    static bool Free(Scene s, float dt, float seconds)
+    {
+        var hero = PlayerOnFoot.Instance; var hurt = CarDamage.Of(s.car);
+        bool free = s.car != Game.PlayerCar && !(hero && (hero.Car == s.car || (hero.transform.position - s.car.transform.position).sqrMagnitude < 20f)) && !Moves(s.car) && !(hurt && (hurt.Exploded || hurt.Burning || hurt.Engine < 15f));
+        s.free = free ? s.free + dt : 0f;
+        return s.free > seconds && CarDoorway.DoorCanOpen(s.car);
+    }
+
+    void ToHandle(Scene s, PedestrianManager people)
+    {
+        CarDoorway.RouteAround(s.car, s.body.w.pos, CarEntry.HandlePlace(s.car), way);
+        people.Sim.Send(s.body.w, way); s.body.w.hurry = 2f; Next(s, Stage.Grab);
+    }
+
+    /// Runs behind it until he has no breath or sees that it makes no sense.
+    bool Chase(Scene s, PedestrianManager people)
+    {
+        var w = s.body.w; var t = s.car.transform; Vector3 to = t.position - w.pos; to.y = 0f;
+        if (s.t > OwnerRules.Breath || to.sqrMagnitude > OwnerRules.Gone * OwnerRules.Gone) return ToPavement(s, people);
+        if (s.t > 0.3f && !Moves(s.car) && to.sqrMagnitude < 25f) { s.stood = t.position; s.next = 1f; Beside(s, people); Next(s, Stage.Angry); return true; }        // caught it at the next light
+        if (s.t < s.next) return true;
+        if (s.next == 0f || s.t > 3f && s.next < 3.1f) people.Shout(s.body, Say.Stop);
+        s.next = s.t + 0.3f;
+        way.Clear(); way.Add(t.TransformPoint(new Vector3(-0.5f, 0f, s.car.Rig.bounds.min.z - 0.9f)));
+        people.Sim.Send(w, way); w.hurry = 1f; w.sprint = OwnerRules.Sprint;
+        return true;
+    }
+
+    /// The last step to the handle.
+    bool Grab(Scene s, PedestrianManager people)
+    {
+        if (Away(s)) { s.next = 0f; Next(s, Stage.Chase); return true; }
+        if (s.t > 20f || !CarDoorway.DoorCanOpen(s.car)) return ToPavement(s, people);
+        var hero = PlayerOnFoot.Instance; bool his = hero && hero.Car == s.car;
+        if (his && hero.Now != PlayerOnFoot.State.Driving) { Beside(s, people); s.next = 0f; Next(s, Stage.Angry); return true; }              // the thief is at the door again
+        if (!s.body.w.arrived) return true;
+        s.thief = null; s.pulled = false; s.free = 0f;
+        s.body.entry = s.entry; s.entry.StartIn(s.body.person, s.body.t, s.car, 1.3f); s.entry.SeatTaken = his;
+        Next(s, Stage.Pull);
+        return true;
+    }
+
+    /// He tears the door open, pulls the thief out and sits down himself.
+    bool Pull(Scene s, PedestrianManager people, float dt)
+    {
+        var hero = PlayerOnFoot.Instance;
+        if (Moves(s.car) && !s.pulled) { s.entry.Abort(); DoorMover.Of(s.car).Move(0f, 0.3f); s.body.entry = null; s.body.w.pos = s.body.t.position; s.next = 0f; Next(s, Stage.Chase); return true; }
+        if (!s.pulled && s.entry.Now >= CarEntry.Phase.Open && s.entry.Door.Open > 0.9f)
+        {
+            s.pulled = true; s.thief = hero ? hero.DragOut(s.car) : null;
+            if (s.thief != null) people.Shout(s.body, Say.Out);
+        }
+        if (s.pulled && s.entry.SeatTaken && (s.thief == null || s.thief.Clear) && (s.free += dt) > 0.45f) s.entry.SeatTaken = false;
+        if (s.entry.Step(dt)) return true;
+        if (PoliceForce.Instance) PoliceForce.Instance.Settled(s.seer);
+        people.Vanish(s.body); s.body = null;
+        return Back(s);
+    }
+
+    /// He has his car back and drives on.
+    bool Back(Scene s)
+    {
+        CarPapers.Of(s.car).taken = false;
+        var traffic = TrafficManager.Instance; if (!traffic || !traffic.DriveOn(s.car, s.look)) return End(s);
+        if (SeatedDrivers.Instance && traffic.Find(s.car) is TrafficCar c) SeatedDrivers.Instance.Seat(c);
+        Toast.Say("Egasi mashinasini qaytarib oldi");
+        return End(s);
+    }
+
+    /// He runs to the pavement, where nobody runs him over, and phones there (PoliceForce).
+    bool ToPavement(Scene s, PedestrianManager people)
+    {
+        var w = s.body.w; if (!people.Sim.NearestPavement(w.pos, 45f, out var goal)) goal = w.pos;
+        CarDoorway.RouteAround(s.car, w.pos, goal, way); people.Sim.Send(w, way); w.hurry = 8f;
+        Next(s, Stage.Leaving);
+        return true;
+    }
+
     /// Around the car to the pavement.
     void WalkAway(Scene s, PedestrianManager people)
     {
         s.body.entry = null;
         var w = s.body.w; var t = s.car.transform; var b = s.car.Rig.bounds;
         w.pos = s.body.t.position; w.dir = s.body.t.forward;
-        Vector3 goal = t.TransformPoint(new Vector3(b.max.x + 1.5f, 0f, b.min.z + 0.4f));
-        if (s.kind == Kind.Evicted)
-        {
-            int n = people.Sim.NearestNode(w.pos, 40f);
-            if (n >= 0) goal = Game.Roads.walk[n].pos;
-        }
-        CarDoorway.RouteAround(s.car, w.pos, goal, way);
-        if (s.kind == Kind.Evicted) way.Insert(0, t.TransformPoint(new Vector3(b.min.x - 1.35f, 0f, s.car.Rig.driverSeat.z - 0.25f)));     // out of the player's way first
+        CarDoorway.RouteAround(s.car, w.pos, t.TransformPoint(new Vector3(b.max.x + 1.5f, 0f, b.min.z + 0.4f)), way);
         people.Sim.Send(w, way);
     }
 

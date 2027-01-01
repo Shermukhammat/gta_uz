@@ -272,8 +272,8 @@ public class TrafficSim
     float Idm(TrafficAgent g, float gap, float leaderV)
     {
         gap = Mathf.Max(0.15f, gap);
-        float want = g.gap + Mathf.Max(0f, g.v * g.headway + g.v * (g.v - leaderV) / (2f * Mathf.Sqrt(g.accel * g.brake)));
-        float q = want / gap, a = g.accel * (1f - q * q);
+        float want = g.gap + Mathf.Max(0f, g.v * g.headway + g.v * (g.v - leaderV) / (2f * Mathf.Sqrt(g.Push * g.brake)));
+        float q = want / gap, a = g.Push * (1f - q * q);
         // The model overreacts when somebody pulls in front: never brake much harder than the situation needs.
         float dv = Mathf.Max(0f, g.v - leaderV);
         return Mathf.Max(a, -1.3f - 1.5f * dv * dv / (2f * Mathf.Max(0.2f, gap - 0.8f)));
@@ -311,7 +311,7 @@ public class TrafficSim
         }
         if (g.oldLane >= 0) vmax = Mathf.Max(4f, vmax * 0.97f);
         float r = g.v / Mathf.Max(0.5f, vmax);
-        limitA = r <= 1f ? g.accel * (1f - r * r * r * r) : -Mathf.Min(3f, (g.v - vmax) * 1.1f);
+        limitA = r <= 1f ? g.Push * (1f - r * r * r * r) : -Mathf.Min(3f, (g.v - vmax) * 1.1f);
         reason = HoldReason.None;
 
         if (g.kerb == KerbMove.In) ToKerb(g);
@@ -322,13 +322,14 @@ public class TrafficSim
         AtZebras(g, look);
         AtObstacles(g, look, dt);
         AtRoadEnd(g, look);
+        g.free = limitA > 0.5f; if (g.rush > 0f) g.rush -= dt;
         if (g.hold > 0f) { g.hold -= dt; Limit(-6f, HoldReason.Obstacle); }
 
         // The first car needs a moment after the light turns green.
         if (g.held && reason == HoldReason.Light) g.goDelay = g.reaction;
         else if (wasHeld && !g.held && g.v < 0.3f && g.goDelay > 0f) { g.goDelay -= dt; g.held = true; Limit(-1f, HoldReason.Light); }
 
-        g.wantA = Mathf.Clamp(limitA, -HardBrake, g.accel);
+        g.wantA = Mathf.Clamp(limitA, -HardBrake, g.Push);
         g.why = g.wantA < 0.2f ? reason : HoldReason.None;
         g.stopped = g.v < 0.25f ? g.stopped + dt : 0f;
         if (g.held && g.v < 1f && g.arrive == 0f) g.arrive = time;
@@ -466,7 +467,7 @@ public class TrafficSim
                 float oStop = o.v * o.v / 7f;
                 bool oCannotStop = o.entered && o.v > 0.6f && z.otherFrom - oFront < oStop + 0.5f;
                 float itsStart = Arrival(z.otherFrom - oFront, o.v, 0.9f), itsEnd = Arrival(z.otherTo - oRear, Mathf.Max(o.v, 1f), 0.7f);
-                float myStart = Arrival(z.from - bumper, g.v, g.accel), myEnd = Arrival(z.to - myRear, Mathf.Max(g.v, 0.3f), g.accel * 0.8f);
+                float myStart = Arrival(z.from - bumper, g.v, g.Push), myEnd = Arrival(z.to - myRear, Mathf.Max(g.v, 0.3f), g.Push * 0.8f);
                 float margin = g.stopped > 8f ? 0.4f : 1.1f;
                 if (First(g, o, lit)) yield = oCannotStop && itsStart < myEnd;
                 else yield = !(myEnd + margin < itsStart || itsEnd + 0.4f < myStart);
@@ -764,7 +765,7 @@ public class TrafficSim
             if (gap < ahead) { ahead = gap; aheadV = Mathf.Max(0f, Vector3.Dot(o.vel, g.dir)); }
         }
         float vmax = roads.SafeSpeed(lane, s) * g.speedFactor, r = g.v / Mathf.Max(1f, vmax);
-        float free = g.accel * (1f - r * r * r * r);
+        float free = g.Push * (1f - r * r * r * r);
         return ahead < Far ? Mathf.Min(free, Idm(g, ahead, aheadV)) : free;
     }
 

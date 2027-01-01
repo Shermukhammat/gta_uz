@@ -17,7 +17,7 @@ public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instanc
 public class PedestrianManager : MonoBehaviour
 {
     public class Body { public Person person; public Transform t; public bool held; }
-    public static PedestrianManager Instance; public Person[] prefabs = new Person[0]; public bool Shy; void Awake() => Instance = this; void OnDestroy() { if (Instance == this) Instance = null; }
+    public static PedestrianManager Instance; public Person[] prefabs = new Person[0]; public bool Shy; public Person KindOf(int look) => prefabs.Length == 0 ? null : prefabs[Mathf.Abs(look) % prefabs.Length]; void Awake() => Instance = this; void OnDestroy() { if (Instance == this) Instance = null; }
     public void Report(TrafficSim s) { } public void FillNow(float seconds = 1f) { }
     public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir) { if (Shy) return null; var p = Bones.Make(kind.name); p.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up)); return new Body { person = p, t = p.transform, held = true }; }
     public void Release(Body b) => b.held = false;

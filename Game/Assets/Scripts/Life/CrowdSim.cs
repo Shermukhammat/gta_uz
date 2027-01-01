@@ -130,6 +130,20 @@ public class CrowdSim
         return best;
     }
 
+    /// The closest place on a pavement: not a corner of the net, but the next point of the way between two. False = none within radius.
+    public bool NearestPavement(Vector3 p, float radius, out Vector3 at)
+    {
+        net.WalkNodesNear(p, radius + 20f, near); float best = radius * radius; at = p; bool any = false;
+        foreach (int i in near) foreach (int j in net.walk[i].links)
+        {
+            if (j < i || IsCrossing(i, j)) continue;
+            Vector3 a = net.walk[i].pos, d = net.walk[j].pos - a; float l = d.sqrMagnitude;
+            Vector3 q = a + d * (l > 0.01f ? Mathf.Clamp01(Vector3.Dot(p - a, d) / l) : 0f);
+            float m = Flat(q - p).sqrMagnitude; if (m < best) { best = m; at = q; any = true; }
+        }
+        return any;
+    }
+
     // ======================================================================== one step
     /// Moves one person by dt. The owner decides how often: every frame when close, less often far away.
     public void Step(Walker w, float dt)
@@ -357,7 +371,7 @@ public class CrowdSim
     public void Send(Walker w, List<Vector3> way)
     {
         w.path.Clear(); w.path.AddRange(way); w.step = 0; w.arrived = false;
-        w.crosswalk = -1; w.side = 0f; w.hurry = 0f; w.state = WalkerState.Errand;
+        w.crosswalk = -1; w.side = w.hurry = w.sprint = 0f; w.state = WalkerState.Errand;
     }
 
     /// The errand is over: back to the nearest pavement and on with the walk.
@@ -377,7 +391,7 @@ public class CrowdSim
         if (d < (last ? 0.10f : 0.35f)) { if (last) { w.arrived = true; w.speed = 0f; } else w.step++; return; }
         to /= d;
         Turn(w, to, dt, 420f);
-        float straight = Mathf.Clamp(Vector3.Dot(w.dir, to), 0.12f, 1f), want = Mathf.Max(w.hurry > 0f ? 3f : w.pace, 1.1f) * straight;
+        float straight = Mathf.Clamp(Vector3.Dot(w.dir, to), 0.12f, 1f), want = Mathf.Max(w.hurry > 0f ? Mathf.Max(3f, w.sprint) : w.pace, 1.1f) * straight;
         if (last) want = Mathf.Min(want, 0.35f + d * 2.2f);
         w.speed = Mathf.MoveTowards(w.speed, want, dt * 4f);
         // Close to a point he goes straight to it, so that nobody runs in circles.

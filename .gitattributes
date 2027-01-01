@@ -80,6 +80,9 @@ Game/Assets/Audio/Sfx/lever_*.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/epb_*.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/hood_*.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/boot_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/alarm_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/car_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/spark_*.wav -filter -diff -merge -text
 Game/Assets/UI/End/*.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_hangar.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_sale.png -filter -diff -merge -text

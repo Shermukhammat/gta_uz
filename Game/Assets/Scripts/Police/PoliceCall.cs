@@ -49,6 +49,9 @@ public class PoliceCall
         Stop();
     }
 
+    /// This one has nothing to tell any more.
+    public void Forget(object who) { others.Remove(who); if (Now != Stage.None && ReferenceEquals(Caller, who)) Drop(); }
+
     public void Stop() { Now = Stage.None; Caller = null; others.Clear(); }
 
     /// true once: the police know now (Trouble, Where).

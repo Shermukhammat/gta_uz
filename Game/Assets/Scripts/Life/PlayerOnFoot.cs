@@ -185,7 +185,7 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void LeaveSeat()
     {
-        scene = null; part = 0; StopEntry();
+        scene = null; part = 0; StopEntry(); dragged = false;
         if (hands) hands.LetAll(0f);
         LeaveShell(); mustFly = flying = false; roll = dip = spin = 0f;
         leaver = null; leaverLook = -1;
@@ -628,6 +628,7 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void StartEntry()
     {
+        if (TrafficManager.Instance && TrafficManager.Instance.DrivesOff(Car)) { Now = State.Walking; Car = null; near = null; nextLook = Time.time + 1f; speed = 0f; return; }
         if (!byDoor) { EnterInTheDark(); return; }
         Now = State.GettingIn; driving = false; speed = 0f; sideways = 0f; ease = 0f; leaver = null;
         body.enabled = false;
@@ -673,6 +674,7 @@ public partial class PlayerOnFoot : MonoBehaviour
             if (SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(Car);
             Sfx.Play("door_close", Car.transform.position + Vector3.up, 0.9f);
             Sit();
+            Steal(look >= 0 && DoorLife.Instance ? DoorLife.Instance.PutOut(Car, look) : null);
             TakeWheel();
             Now = State.Driving;
         });
@@ -748,6 +750,19 @@ public partial class PlayerOnFoot : MonoBehaviour
         if (TrafficManager.Instance) TrafficManager.Instance.Adopt(old);
     }
 
+    /// Its owner has torn the door open and pulls him out. Returns the scene, so that the other one sees when the doorway is free; null = he does not sit there.
+    public CarEntry DragOut(ICar car)
+    {
+        if (Now != State.Driving || Car != car || !car.Alive() || Health.Down) return null;
+        SwitchOff(car);
+        transform.SetParent(null, true);
+        Now = State.GettingOut; body.enabled = false; dragged = true;
+        entry.StartOut(person, transform, car, 1.5f); entry.LeaveOpen = true;
+        IAmOnFoot(); ShowClimbing(car, false);
+        return entry;
+    }
+    bool dragged;
+
     void GetOut(float dt)
     {
         if (!Car.Alive()) { LeaveSeat(); StartWalking(); return; }
@@ -756,11 +771,12 @@ public partial class PlayerOnFoot : MonoBehaviour
         // Wants to walk already: the door falls shut behind him.
         if (busy && entry.Now == CarEntry.Phase.Away && GameInput.Move.magnitude > 0.35f) { entry.WalkOff(); busy = false; }
         if (busy) return;
-        Vector3 at = transform.position; Quaternion turn = transform.rotation;
+        Vector3 at = transform.position, thrown = dragged ? (Car.transform.forward * 0.5f - Car.transform.right).normalized * 4.6f : Vector3.zero; Quaternion turn = transform.rotation; dragged = false;
         LeaveSeat();
         PutAt(at, turn);
         speed = 0.5f;
         StartWalking();
+        if (thrown != Vector3.zero) { Knock(thrown, 0.9f); Sfx.Play("bump", at + Vector3.up * 0.4f, 0.8f, 0.9f); }
         if (wantedHero >= 0) SetHero(wantedHero);
     }
 }

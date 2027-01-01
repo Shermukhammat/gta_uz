@@ -42,11 +42,12 @@ public class Walker
     public int step;                    // next point of the path
     public bool arrived;                // stands at the end of it
 
-    public bool OnRoad => state == WalkerState.Cross || state == WalkerState.Errand || (state >= WalkerState.Dodge && (crosswalk >= 0 || path.Count > 0));
+    public float sprint;                // m/s while in a hurry on an errand, 0 = the usual run
+    public bool OnRoad => state == WalkerState.Cross || state == WalkerState.Errand || (state == WalkerState.Stand && path.Count > 0) || (state >= WalkerState.Dodge && (crosswalk >= 0 || path.Count > 0));
 
     public void Clear()
     {
-        active = false; from = to = crosswalk = -1; at = speed = side = timer = hurry = carry = 0f;
+        active = false; from = to = crosswalk = -1; at = speed = side = timer = hurry = carry = sprint = 0f;
         state = WalkerState.Walk; stand = StandStyle.Idle; push = Vector3.zero; down = false; stagger = 0f; nextStop = 30f;
         path.Clear(); step = 0; arrived = false;
     }

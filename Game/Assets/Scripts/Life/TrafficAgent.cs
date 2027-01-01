@@ -59,6 +59,9 @@ public class TrafficAgent
     public float changeCheck;
     public bool atRoadEnd;
     public float hold;                  // seconds it must stand still (somebody opens the door)
+    public bool free;                   // nothing but that keeps it from driving on
+    public float rush;                  // seconds it drives away from somebody as fast as it can
+    public float Push => rush > 0f ? accel * 2.2f : accel;
 
     // ---- parking
     public KerbMove kerb;

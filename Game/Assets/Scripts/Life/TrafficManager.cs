@@ -149,9 +149,21 @@ public class TrafficManager : MonoBehaviour
     public void HoldStill(ICar car)
     {
         var c = Find(car);
-        if (c == null) return;
+        if (c == null || (c.agent != null && c.agent.rush > 0f)) return;
         c.shock = Mathf.Max(c.shock, 1.5f);
         if (c.agent != null) c.agent.hold = Mathf.Max(c.agent.hold, 1.5f);
+    }
+
+    /// He has his hand on the door of a car that somebody drives. Who is quick and has a free road does not wait for him: true = gone.
+    public bool DrivesOff(ICar car)
+    {
+        var c = Find(car);
+        if (c == null || c.use != TrafficCar.Use.Lane || c.agent == null || !c.agent.free || !OwnerRules.Quick(c.driverLook)) return false;
+        c.shock = c.agent.hold = 0f; c.agent.rush = 6f;
+        Sfx.Play("horn", c.Position + Vector3.up, 0.8f, c.hornPitch);
+        var p = PedestrianManager.Instance ? PedestrianManager.Instance.KindOf(c.driverLook) : null;
+        if (p) { var voice = Speech.Of(p.female, p.pace < 1.05f, c.driverLook, out float pitch); Speech.Shout(Say.Owner, voice, c.Position + Vector3.up * 1.2f, pitch, 0.8f); }
+        return true;
     }
 
     // ======================================================================== the kerb
@@ -252,6 +264,19 @@ public class TrafficManager : MonoBehaviour
         c.agent = Sim.AddAtKerb(k.lane, s, Vector3.Dot(axle - mid, new Vector3(d.z, 0f, -d.x)), axle, t.forward, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail);
         c.sim = Sim; c.driverLook = look; c.use = TrafficCar.Use.Lane; c.spot = -1; c.busy = false; c.car.Driver = c;
         SetPhysics(c, false, 0f);
+        return true;
+    }
+
+    /// Somebody sits down in a car that stands about in the street and drives on: its owner has got it back.
+    public bool DriveOn(ICar car, int look)
+    {
+        var c = Find(car); if (Sim == null || c == null || c.use != TrafficCar.Use.Left) return false;
+        var t = c.go.transform; Vector3 axle = t.TransformPoint(new Vector3(0f, 0f, c.frontZ));
+        int lane = Game.Roads.NearestLane(axle, 25f, out float s, t.forward); if (lane < 0) return false;
+        SetPhysics(c, true, 0f);
+        c.agent = Sim.Add(lane, s, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail, 0f); c.agent.physical = true; c.sim = Sim;
+        c.use = TrafficCar.Use.Physics; c.driverLook = look; c.calm = c.lost = c.shock = 0f; c.hazard = c.busy = false; c.car.Driver = c;
+        Sim.Follow(c.agent, axle, t.forward, 0f);
         return true;
     }
 

@@ -32,8 +32,15 @@ public class PoliceForce : MonoBehaviour
     public int Cars => cars.Count;
     public int Officers { get { int n = 0; foreach (var o in officers) if (!o.IsDown) n++; return n; } }
 
-    void Awake() { Crime.Happened += OnCrime; call.Ask = who => PedestrianManager.Instance && who is PedestrianManager.Seer s ? PedestrianManager.Instance.MoodOf(s) : PoliceCall.Mood.Gone; }
-    void OnDestroy() { Crime.Happened -= OnCrime; Witness.Hide(); }
+    public static PoliceForce Instance { get; private set; }
+    void Awake() { Instance = this; Crime.Happened += OnCrime; call.Ask = who => PedestrianManager.Instance && who is PedestrianManager.Seer s ? PedestrianManager.Instance.MoodOf(s) : PoliceCall.Mood.Gone; }
+    void OnDestroy() { Crime.Happened -= OnCrime; Witness.Hide(); if (Instance == this) Instance = null; }
+
+    /// He is on the phone with them, or will be.
+    public bool Hears(PedestrianManager.Seer who) => call.Now != PoliceCall.Stage.None && ReferenceEquals(call.Caller, who);
+
+    /// He has got his car back: he does not call them any more.
+    public void Settled(PedestrianManager.Seer who) { if (who != null) call.Forget(who); }
 
     // ======================================================================== the stars
     public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 12f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
@@ -107,7 +114,7 @@ public class PoliceForce : MonoBehaviour
     static void Phone(PedestrianManager.Seer s)
     {
         Toast.Say("Kimdir posbonlarga qo‘ng‘iroq qilyapti");
-        Speech.Shout(Say.Call, Speech.Of(s.Who.female, s.Who.pace < 1f, s.Look, out float pitch), s.Head, pitch);
+        PedestrianManager.Instance.Shout(s, Say.Call);
     }
 
     void Watch(float dt)

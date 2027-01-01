@@ -18,6 +18,7 @@ public class PedestrianManager : MonoBehaviour
 
     public CrowdSim Sim { get; private set; }
     public int Count => bodies.Count;
+    public IReadOnlyList<Body> Bodies => bodies;
     /// Script time of the people in milliseconds per frame (smoothed).
     public float FrameCost { get; private set; }
 
@@ -275,6 +276,15 @@ public class PedestrianManager : MonoBehaviour
         if (b.held) Release(b);
         b.w.state = WalkerState.Stand; b.w.stand = phone ? StandStyle.Phone : StandStyle.Idle; b.w.look = at; b.w.timer = 0.4f;
     }
+
+    /// He calls something out, always with the same voice. Returns how long it takes, 0 = nothing.
+    public float Shout(Body b, Say say, float volume = 1f)
+    {
+        if (b?.w == null) return 0f;
+        var voice = Speech.Of(b.person.female, b.person.pace < 1.05f, b.look, out float pitch);
+        return Speech.Shout(say, voice, b.t.position + Vector3.up * (b.person.height - 0.1f), pitch, volume);
+    }
+    public float Shout(Seer s, Say say, float volume = 1f) => s.Here ? Shout(s.body, say, volume) : 0f;
 
     /// Runs away from there, whatever he was doing.
     public void Chase(Seer s, Vector3 from, float seconds) { if (!s.Here) return; if (s.body.held) Release(s.body); Sim.Flee(s.body.w, from, seconds); }
