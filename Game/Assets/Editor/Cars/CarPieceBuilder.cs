@@ -62,7 +62,8 @@ public static class CarPieceBuilder
     /// Never read again in the game: no second copy in memory.
     static void Seal(Mesh m) { var so = new SerializedObject(m); so.FindProperty("m_IsReadable").boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
 
-    public static CarPiece[] Make(string id, Entry[] entries, Vector3 doorPivot, Dictionary<string, MeshFilter> model)
+    /// `hatch`: the rear window opens with the lid although it lies flat (a liftback).
+    public static CarPiece[] Make(string id, Entry[] entries, Vector3 doorPivot, Dictionary<string, MeshFilter> model, bool hatch = false)
     {
         string path = $"{Folder}/{id}.asset";
         AssetDatabase.DeleteAsset(path);
@@ -86,7 +87,7 @@ public static class CarPieceBuilder
                 case CarPart.Boot:
                     q.mesh = Cut(name, body, part); q.lining = Cut(name + " lining", inside, part);
                     var rear = entries.FirstOrDefault(x => x.part == (int)CarPart.WindB);
-                    if (rear != null && Hatch(e, rear))                          // a tailgate: the window belongs to it, and it hangs from the roof
+                    if (rear != null && (hatch || Hatch(e, rear)))                          // a tailgate: the window belongs to it, and it hangs from the roof
                     {
                         q.glass = Cut(name + " glass", glass, CarPart.WindB);
                         if (!PieceRules.Sideways(e.axis)) q.hinge = new Vector3(0f, rear.center.y + rear.size.y * 0.5f, rear.center.z + rear.size.z * 0.5f);
@@ -117,6 +118,7 @@ public static class CarPieceBuilder
 
     static readonly CarPart[] Every = (CarPart[])Enum.GetValues(typeof(CarPart));
 
-    /// Does the rear window stand upright above the lid, in one door with it? In a saloon it lies flat in front of the lid.
-    static bool Hatch(Entry lid, Entry window) => window.size.y > window.size.z * 0.8f && window.center.z - window.size.z * 0.5f < lid.center.z + 0.02f;
+    /// Does the rear window stand upright above the lid, in one door with it? In a saloon it lies flat in front of the lid. A door with its hinges at the side
+    /// always has its window in it: a spare wheel moves its middle far back.
+    static bool Hatch(Entry lid, Entry window) => window.size.y > window.size.z * 0.8f && (PieceRules.Sideways(lid.axis) || window.center.z - window.size.z * 0.5f < lid.center.z + 0.02f);
 }

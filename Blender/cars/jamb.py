@@ -10,6 +10,7 @@ from mathutils import Vector
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from parts import read,write,split,U,back,tree,cell,Kit,Flat,DOORL,DOORR,MIRL,ALWAYS
 import fbx
+from inside import pieces
 DEEP,HIGH,SEAL=.075,.040,.016                                                     # how deep the edge goes below the window line and above it, how wide the seal is
 FLIP=np.array([-1.,1,1])
 of=lambda X: (X[3][:,0,3]*255//16).astype(int)
@@ -48,19 +49,29 @@ def jamb(K,f,S,belt):
                 for s in(1,-1): K.quad([B[k],B[k+1],C[k+1],C[k]],'rubber',.5,face=(B[k]+C[k])/2-np.array([s,0,0]))
         # the sill: from the lower edge of the door up to the floor
         yb=np.array([bottom(f,z) for z in zs]); low_=yb<belt-.35; ok=low_&(yb<fl[:,1]-.004)&(f.at(f.S,np.stack([zs,yb+.02],1))>.004); said.append(f'{len(q)} points, sill {int(ok.sum())} of {len(zs)}, floor x {np.median(fl[:,0]):.2f} y {np.median(fl[:,1]):.2f}, door down to {yb.min():.2f}')
-        W=np.stack([-(fl[:,0]+.003),yb-.008,zs],1); T=np.stack([-(fl[:,0]+.003),fl[:,1]+.006,zs],1)
+        under=lambda y: np.minimum(fl[:,0]+.003,f.at(f.D,np.stack([zs,y],1))-.016)                    # never further out than the skin of the door, which may draw in towards the road
+        W=np.stack([-under(yb+.012),yb-.008,zs],1); T=np.stack([-under(fl[:,1]+.006),fl[:,1]+.006,zs],1)
         for k in range(len(zs)-1):
             if ok[k] and ok[k+1]: K.quad([W[k],W[k+1],T[k+1],T[k]],'paint',(.38,.38,.52,.52),face=(W[k]+T[k+1])/2-np.array([1,0,0]))
             if low_[k] and low_[k+1] and min(fl[k:k+2,0]-far[k:k+2])>.004: inner=[np.array([-far[j]+.02,T[j,1]-.004,zs[j]]) for j in(k,k+1)]; K.quad([T[k],T[k+1],inner[1],inner[0]],'rubber',.45,face=T[k]+np.array([0,1.,0]))      # where the floor draws back (beside the wheel house) a shelf reaches it
     return said
-def plate(f,glass,belt,step=.06,deep=.012):
-    """a dark sheet behind the skin of the door and of its window frame, seen from inside only"""
-    z=np.arange(f.o[0],f.o[0]+f.S.shape[0]*f.step,step); y=np.arange(f.o[1],f.o[1]+f.S.shape[1]*f.step,step); K=Kit(dict(rubber=3)); E=np.stack(np.meshgrid(z,y,indexing='ij'),-1); d=f.at(f.S,E.reshape(-1,2)).reshape(E.shape[:2]); h=f.at(f.D,E.reshape(-1,2)).reshape(E.shape[:2]); ok=d>-step*1.5
-    for a in range(len(z)-1):
-        for b in range(len(y)-1):
-            if (d[a:a+2,b:b+2]>.01).any() and ok[a:a+2,b:b+2].all(): c=[np.array([-(h[i,j]-deep),y[j],z[i]]) for i,j in((a,b),(a+1,b),(a+1,b+1),(a,b+1))]; K.quad(c,'rubber',.45,face=sum(c)/4+np.array([1.,0,0]))
-    Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); k=np.ones(len(Y[0]),bool); 
-    for s in(lambda q: f.where(q)[0]-.010,lambda q: -glass.where(q)[0]-.002): Y,k=split(Y,k,s(Y[0].reshape(-1,3)).reshape(-1,3),None,(k,)); k&=s(Y[0].mean(1))>0
+def plate(f,glass,belt,L=None,step=.06,deep=.010):
+    """a dark sheet behind the skin of the door and of its window frame, seen from inside only; never in front of the lining (L)"""
+    K=Kit(dict(rubber=3)); t_=tree(L) if L is not None else None
+    def x(t,h):
+        x=-(h-deep); a=t_.ray_cast(Vector((x+.20,t[1],t[0])),Vector((-1,0,0)),.215)[0] if t_ else None; return x if a is None else max(min(x,a[0]-.003),-(h-.002))
+    def cell(z,y,w,more):
+        q=np.array([[z,y],[z+w,y],[z+w,y+w],[z,y+w]]); m=np.r_[q,[[z+w/2,y+w/2]]]; d=f.at(f.S,m)-.001; g=-glass.at(glass.S,m)-.002
+        if d.max()<-w*.7 or g.max()<-w*.7: return
+        if more and min(abs(d).min(),abs(g).min())<w*.75:                 # along the outline and round the window in smaller steps
+            for a in(0,1):
+                for b in(0,1): cell(z+a*w/2,y+b*w/2,w/2,more-1)
+            return
+        c=[np.array([x(t,h),t[1],t[0]]) for t,h in zip(q,f.at(f.D,q))]; K.quad(c,'rubber',.45,face=sum(c)/4+np.array([1.,0,0]))
+    for z in np.arange(f.o[0],f.o[0]+f.S.shape[0]*f.step,step):
+        for y in np.arange(f.o[1],f.o[1]+f.S.shape[1]*f.step,step): cell(z,y,step,1)
+    Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); k=np.ones(len(Y[0]),bool)
+    for s in(lambda q: f.where(q)[0]-.001,lambda q: -glass.where(q)[0]-.002): Y,k=split(Y,k,s(Y[0].reshape(-1,3)).reshape(-1,3),None,(k,)); k&=s(Y[0].mean(1))>0
     return give(tuple(a[k] for a in Y),slice(None),DOORL)
 def main(A,ids):
     for i in ids:
@@ -74,6 +85,10 @@ def main(A,ids):
         # a piece of the opening's own edge that was cut out with the door would stand out from the open door like a flap
         n=np.cross(D[0][:,1]-D[0][:,0],D[0][:,2]-D[0][:,0]); k=skin&(abs(n[:,1])>.75*np.linalg.norm(n,axis=1))&(np.ptp(D[0][...,0],axis=1)>.06)&(D[2].mean(1)<1/32).all(1); flap=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]]))
         d,h=f.where(D[0].mean(1)); n=np.cross(D[0][:,1]-D[0][:,0],D[0][:,2]-D[0][:,0]); k=skin&(h<-.03)&(h>-.3)&((abs(d)<.06)&(abs(n[:,0])<.5*np.linalg.norm(n,axis=1))|(D[2].mean(1)<1/32).all(1)); flap+=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]])); glass=flat(G[0])
+        # crumbs of the dark gap strip that hang on the painted edge of the door
+        d,h=(v.reshape(-1,3) for v in f.where(D[0].reshape(-1,3))); q=D[2].mean(1); dark=skin&(q[:,1]<1/32)&np.isin((q[:,0]*32).astype(int),(2,3))&(D[0][...,1].max(1)<belt-.01); k=np.zeros(len(dark),bool); c=np.full(len(dark),-1); c[dark]=pieces(D[0][dark]) if dark.any() else -1; wide=np.zeros(c.max()+2); np.maximum.at(wide,c,d.max(1)); k=dark&(wide[c]<.035)&(abs(h)<.02).all(1); crumbs=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]]))
+        # painted sheets far under the skin belong to the wing or to the pillar
+        top=Flat(f_all:=np.concatenate([D[0][skin],G[0]]),np.zeros(len(f_all),bool),way=(-1.,0,0)); q=D[2].mean(1); k=skin&(q[:,1]<1/32)&(q[:,0]<2/32)&(top.where(D[0].mean(1))[1]<-.055); under=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]]))
         # what of the body lies on the skin inside of the door
         d,h=(v.reshape(-1,3) for v in f.where(B[0].reshape(-1,3))); k=(of(B)==ALWAYS)&(d.max(1)>.06)&(abs(h)<.03).all(1)&(B[0][...,0].max(1)<-.4)&~lamp(B)
         if k.any(): B,k=split(B,k,d-.003,None,(k,)); k&=f.where(B[0].mean(1))[0]>.003
@@ -82,12 +97,16 @@ def main(A,ids):
         teeth=0
         for m in(1,FLIP):
             d,h=(v.reshape(-1,3) for v in f.where((B[0]*m).reshape(-1,3))); k=(of(B)==ALWAYS)&(abs(h)<.035).all(1)&(d.max(1)>-.003)&(d.min(1)<.05)&((B[0]*m)[...,0].max(1)<-.4)&~lamp(B); B,k=split(B,k,d+.003,None,(k,)); d=f.where(B[0].mean(1)*m)[0]; k&=d>-.003; teeth+=int(k.sum()); B=tuple(a[~k] for a in B)
+        # the same for the doors themselves: what stands out beyond the clean outline goes
+        def even(Y,on,m):
+            d,h=(v.reshape(-1,3) for v in f.where((Y[0]*m).reshape(-1,3))); k=on&(h<.035).all(1)&(h>-.30).all(1)&(d.min(1)<-.003)&~lamp(Y); Y,k=split(Y,k,d+.003,None,(k,)); k&=f.where(Y[0].mean(1)*m)[0]<-.003; return tuple(a[~k] for a in Y),int(k.sum())
+        D,a=even(D,of(D)!=MIRL,1); B,b=even(B,of(B)==DOORR,FLIP); teeth=f'{teeth}+{a}+{b}'
         # edges that came with the body lie in the shade of the opening
         for m in(1,FLIP): d,h=f.where(B[0].mean(1)*m); k=(of(B)==ALWAYS)&(abs(d)<.07)&(h<-.03)&(h>-.26)&((B[0]*m)[...,0].max(1)<-.4)&~lamp(B); C=B[3].copy(); C[k,:,0]=np.minimum(C[k,:,0],.42); B=(B[0],B[1],B[2],C)
         # the inside without what goes with the doors
         S=X[0][(of(X)!=DOORR)]; alb,msk=np.array(Image.open(f_[:-4]+'_albedo.png').convert('RGB')).astype(float),np.array(Image.open(f_[:-4]+'_mask.png').convert('RGBA')).astype(float)
         K=Kit(dict(paint=0,rubber=3)); said=jamb(K,f,S,belt); Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); Z=turn((Y[0]*FLIP,Y[1]*FLIP,Y[2],Y[3])); new=tuple(np.concatenate([a,b]) for a,b in zip(Y,Z)); new=give(new,slice(None),ALWAYS)
-        B=tuple(np.concatenate([a,b]) for a,b in zip(B,new)); put=lambda n,X: write(O[n],(back(X[0]),back(X[1]),X[2],X[3])); put('Body_LOD0',B); D=tuple(np.concatenate([a,b]) for a,b in zip(D,plate(f,glass,belt))); put('Door_LOD0',D); fbx.save(f_)
+        B=tuple(np.concatenate([a,b]) for a,b in zip(B,new)); put=lambda n,X: write(O[n],(back(X[0]),back(X[1]),X[2],X[3])); put('Body_LOD0',B); D=tuple(np.concatenate([a,b]) for a,b in zip(D,plate(f,glass,belt,L[0] if L is not None else None))); put('Door_LOD0',D); fbx.save(f_)
         # the linings
         r=of(X)==DOORR; cut=0
         def trim(Y,on,mirror):
@@ -102,6 +121,6 @@ def main(A,ids):
             L,l=trim(L,np.ones(len(L[0]),bool),False); X=tuple(np.concatenate([a,b[~l]]) for a,b in zip(X,L)); off=int((~l).sum()); L=tuple(a[l] for a in L)
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.fbx(filepath=cab); bpy.context.view_layer.update(); O=bpy.data.objects; put('Interior',X)
         if L is not None: put('DoorCard',L)
-        fbx.save(cab); print('JAMB',i,'flap',flap,'strip',moved,'teeth',teeth,'edge',len(new[0]),*said,'trim',cut,off if L is not None else '-',flush=True)
+        fbx.save(cab); print('JAMB',i,'flap',flap,'crumbs',crumbs,'under',under,'strip',moved,'teeth',teeth,'edge',len(new[0]),*said,'trim',cut,off if L is not None else '-',flush=True)
 from PIL import Image
 if __name__=='__main__': main(sys.argv[1],sys.argv[2:])

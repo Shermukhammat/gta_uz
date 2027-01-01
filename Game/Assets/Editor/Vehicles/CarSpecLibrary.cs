@@ -417,12 +417,12 @@ public static class CarSpecLibrary
             case "chazor":
                 s.brand = "ORZU"; s.displayName = "Bahor"; s.blurb = "Gibrid, 180 ot kuchi. Benzini kam ketadi, joyidan elektromobildek siljiydi.";
                 s.paints = new[] { White, Black, Grey, Silver, Blue, Wine }; s.trafficShare = 0.10f; s.electric = true;
-                s.mass = 1595; s.size = new Vector3(1.837f, 1.495f, 4.780f); s.wheelbase = 2.718f; s.trackFront = 1.580f; s.trackRear = 1.590f;
+                s.mass = 1595; s.size = new Vector3(1.837f, 1.495f, 4.780f); s.wheelbase = 2.696f; s.trackFront = 1.580f; s.trackRear = 1.590f;
                 s.cogHeight = 0.52f; s.frontWeight = 0.59f; s.dragCd = 0.27f; s.frontalArea = 2.28f; s.efficiency = 0.93f;
                 s.idleRpm = 0; s.redlineRpm = 15200; s.engineInertia = 0.045f; s.engineBrake = 68;
                 s.torque = Curve(0, 325, 2200, 325, 3900, 323, 4700, 277, 6000, 217, 7500, 174, 9000, 145, 11000, 119, 13000, 100, 14600, 80, 15300, 0, 16500, 0);
-                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = 10.2f;
-                s.wheelRadius = 0.342f; s.tyreWidth = 0.215f; s.grip = 0.92f;
+                s.gears = new[] { 1f }; s.reverseGear = 0.5f; s.finalDrive = 9.85f;
+                s.wheelRadius = 0.330f; s.tyreWidth = 0.215f; s.grip = 0.92f;
                 s.travel = 0.19f; s.frequencyFront = 1.14f; s.frequencyRear = 1.25f; s.damping = 0.34f; s.antiRollFront = 11500; s.antiRollRear = 6000;
                 s.maxSteer = 36; s.brakeForce = 15900; s.brakeFront = 0.68f; s.handbrakeForce = 7000; s.abs = true;
                 s.engineSound = "ev"; s.enginePitch = 0.98f;

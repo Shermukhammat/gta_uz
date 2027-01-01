@@ -43,6 +43,8 @@ public class CarRig : MonoBehaviour
     public Vector3[] headLamps, tailLamps;          // local, for light cones and glow
     public Vector3[] turnLamps = new Vector3[0];    // front left, front right, rear left, rear right
     public Vector3 exhaust;
+    /// Where petrol, the charger and gas go in, and which way the body looks there. On the left side of the car, the gas valve under the bonnet. Zero = there is none.
+    public Vector3 fill, fillOut, plug, plugOut, valve;
 
     static readonly int PaintId = Shader.PropertyToID("_PaintColor");
     static readonly int LampsAId = Shader.PropertyToID("_LampsA");   // head, high, tail, brake

@@ -152,7 +152,7 @@ public class CarPieces : MonoBehaviour
         foreach (var p in parts)
         {
             if (before <= 0f) { p.had = p.stress; p.now = 0f; }                                          // a new crash
-            float away = Mathf.Sqrt(p.of.Box.SqrDistance(at)); bool faces = PieceRules.Faces(p.Name, into);
+            float away = Mathf.Sqrt(p.of.Box.SqrDistance(PieceRules.At(p.Name, p.of.Box, at))); bool faces = PieceRules.Faces(p.Name, into);
             if (IsWindow(p.Name))
             {
                 // Side and rear windows are tempered: they burst at once, and all of them when the whole car is crushed.

@@ -22,6 +22,29 @@ public class PieceRulesTests
         Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.DoorL, PieceRules.Stress(0f, 15f, 1.4f, false)));
     }
 
+    [System.Serializable] class Model { public Vector3 boundsMax = default; public Piece[] parts = default; }
+    [System.Serializable] class Piece { public int part = 0; public Vector3 center = default, size = default; }
+
+    /// A wall bends the bonnet of every car, also of a tall one whose bonnet lies half a metre above the middle of the hit. In a small crash it holds.
+    [Test]
+    public void TheBonnetOfATallCarIsNotOutOfReach()
+    {
+        int seen = 0;
+        foreach (string f in System.IO.Directory.GetFiles(Application.dataPath + "/Cars/Models", "*.json"))
+        {
+            var m = JsonUtility.FromJson<Model>(System.IO.File.ReadAllText(f)); if (m.parts == null) continue;
+            foreach (var h in m.parts)
+            {
+                if (h.part != (int)CarPart.Hood) continue;
+                var box = new Bounds(h.center, h.size); Vector3 at = PieceRules.At(CarPart.Hood, box, new Vector3(0f, 0.55f, m.boundsMax.z)); float away = Mathf.Sqrt(box.SqrDistance(at)); seen++;
+                string id = System.IO.Path.GetFileNameWithoutExtension(f);
+                Assert.That(PieceRules.State(CarPart.Hood, Wall(54f, away)), Is.InRange(PieceState.Loose, PieceState.Hanging), id); Assert.AreEqual(PieceState.Fixed, PieceRules.State(CarPart.Hood, Wall(30f, away)), id);
+            }
+        }
+        Assert.Greater(seen, 20);
+        Vector3 low = new Vector3(0f, 0.1f, 2f); Assert.AreEqual(low, PieceRules.At(CarPart.BumperF, new Bounds(Vector3.up, Vector3.one), low), "only the bonnet");
+    }
+
     /// Two cars of the same weight share the push: into a standing car at 40 km/h nothing falls off.
     [Test]
     public void AHitOnAnotherCarIsHalfAsHard()

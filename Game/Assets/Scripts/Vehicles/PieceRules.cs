@@ -50,6 +50,11 @@ public static class PieceRules
         }
     }
 
+    /// Where a hit counts for this part. The nose of a tall car is hit from the bumper up to the edge of its bonnet, and the middle of that is far below it:
+    /// for the bonnet no hit into the nose lies deeper than this.
+    public const float UnderTheBonnet = 0.25f;
+    public static Vector3 At(CarPart p, Bounds box, Vector3 at) { if (p == CarPart.Hood) at.y = Mathf.Max(at.y, box.min.y - UnderTheBonnet); return at; }
+
     /// How much one hit adds. before, lost: hardest hit of this crash until now and with this one, so that many contacts
     /// of one crash count like one. distance: from the hit to the box of the part.
     public static float Stress(float before, float lost, float distance, bool faces)

@@ -1,16 +1,16 @@
 # The lamps of each car as in photos of the real one. Read by lamps.py, which explains the words. Metres in the straight view; later lines win. keep = places in the json that were set by hand and stay.
 CARS['zeekr']=dict(
- front=[L(FLASH,box(.60,.95,.78,1.05),12,only=(11,)),L(HEAD,only=(9,),level=14)],
- rear=[L(RED,level=9,only=(3,)),L(RED,box(-.1,.70,1.07,1.13),12),L(CORNER,box(.745,.95,.93,1.13),11),L(BACK,level=14,only=(6,))])
+ front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=13),L(DAY,only=(11,),level=12),L(TURN,only=(7,8),level=13)],
+ rear=[L(RED,only=(3,),level=12),L(TAIL,only=(4,),level=12),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=13)])
 CARS['yuanup']=dict(
  front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=12),L(DAY,only=(11,),level=12),L(TURN,only=(7,8),level=13)],
  rear=[L(RED,only=(3,),level=11),L(TAIL,only=(4,),level=11),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=13),L(TURN,only=(7,8),level=13)])
 CARS['chazor']=dict(
- front=[L(HEAD,only=(9,),level=14),L(FLASH,only=(11,),level=11),L(TURN,only=(7,8),level=14)],
- rear=[L(RED,only=(3,),level=12),L(RED,box(.40,.85,.84,.935),10,only=(5,)),L(TURN,only=(7,8),level=13),L(BACK,only=(6,),level=12)])
+ front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=12),L(DAY,only=(11,),level=12),L(TURN,only=(7,8),level=14)],
+ rear=[L(RED,only=(3,),level=11),L(TAIL,only=(4,),level=11),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=13),L(TURN,only=(7,8),level=13)])
 CARS['han']=dict(
- front=[L(HEAD,only=(9,),level=14),L(FLASH,only=(11,),level=12)],
- rear=[L(RED,only=(3,),level=12),L(TURN,only=(7,8),level=13),L(BACK,only=(6,),level=12)])
+ front=[L(LOW,only=(1,),level=12),L(HIGH,only=(2,),level=12),L(DAY,only=(11,),level=12),L(TURN,only=(7,8),level=13)],
+ rear=[L(RED,only=(3,),level=10),L(TAIL,only=(4,),level=11),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=13)])
 CARS['tesla']=dict(
  front=[L(HEAD,only=(9,),level=1,spots=[((.665,.71),.035,13),((.725,.75),.035,13)]),L(FLASH,only=(11,),level=11),L(NO,box(.40,.95,.38,.52),only=(11,))],
  rear=[L(RED,only=(3,),level=11),L(NO,box(.35,.70,.34,.46),only=(5,))])
@@ -57,11 +57,11 @@ CARS['matiz']=dict(
  front=[L(HEAD,only=(9,),level=3,spots=[((.50,.715),(.055,.042),11)]),L(TURN,only=(7,8),level=7,spots=[((.413,.607),.03,6)]),L(NO,only=(3,4,5))],
  rear=[L(RED,only=(3,),level=7),L(RED,box(.62,.72,.80,.91),13,only=(5,))])
 CARS['l07']=dict(
- front=[L(FLASH,only=(11,),level=12),L(HEAD,[(.822,.785),(.822,.835),(.91,.835),(.91,.742),(.838,.742),(.838,.785)],14,only='any'),L(NO,box(.70,.95,.45,.65))],
- rear=[L(RED,only=(3,),level=13),L(CORNER,box(.648,.78,.998,1.11),14,only=(3,4,5)),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=14),L(NO,box(-.1,.95,.40,.60))])
+ front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=14),L(DAY,only=(11,),level=11),L(TURN,only=(7,8),level=13)],
+ rear=[L(RED,only=(3,),level=12),L(TAIL,only=(4,),level=12),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=13)])
 CARS['s07']=dict(
- front=[L(FLASH,only=(11,),level=12),L(TURN,only=(7,8),level=14),L(HEAD,box(.738,.875,.915,.963),14,only=(0,2)),L(NO,box(.70,.95,.60,.82))],
- rear=[L(RED,only=(3,),level=13),L(RED,only=(4,5),level=10),L(RED,box(.68,.735,1.06,1.16),13,only=(3,4,5)),L(CORNER,box(.735,.83,1.058,1.17),13,only=(3,4,5)),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=14),L(NO,box(-.1,.95,.40,.70))])
+ front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=14),L(DAY,only=(11,),level=11),L(TURN,only=(7,8),level=13)],
+ rear=[L(RED,only=(3,),level=11),L(TAIL,only=(4,),level=12),L(STOP,only=(5,),level=13),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=13)])
 CARS['malibu1']=dict(
  front=[L(HEAD,ball(.68,.758,.043),5,[((.68,.758),.028,9)],look='glass',only='any'),L(HIGH,box(.47,.59,.70,.79),9,only=(7,8)),L(TURN,box(.46,.605,.64,.70),11,only=(7,8)),L(LOW,only=(2,),level=4),L(NO,only=(11,))],
  rear=[L(RED,only=(3,),level=9),L(TAIL,only=(4,),level=7),L(STOP,only=(5,),level=12),L(BACK,only=(6,),level=12),L(TURN,only=(7,8),level=13),L(NO,box(.45,.85,.50,.65))])

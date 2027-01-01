@@ -9,6 +9,7 @@ namespace UnityEngine
     {
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
+        public float this[int i] { get => i == 0 ? x : y; set { if (i == 0) x = value; else y = value; } }
         public static Vector2 zero => default; public static Vector2 one => new Vector2(1, 1); public static Vector2 up => new Vector2(0, 1); public static Vector2 right => new Vector2(1, 0); public static Vector2 left => new Vector2(-1, 0); public static Vector2 down => new Vector2(0, -1);
         public float magnitude => MathF.Sqrt(x * x + y * y); public float sqrMagnitude => x * x + y * y;
         public Vector2 normalized { get { float m = magnitude; return m > 1e-5f ? this / m : zero; } }
@@ -192,6 +193,7 @@ namespace UnityEngine
 
     public struct Bounds
     {
+    public float SqrDistance(Vector3 p) { Vector3 a = min, b = max; float x = Mathf.Max(a.x - p.x, 0f, p.x - b.x), y = Mathf.Max(a.y - p.y, 0f, p.y - b.y), z = Mathf.Max(a.z - p.z, 0f, p.z - b.z); return x * x + y * y + z * z; }
         public void Expand(float by) => size = size + Vector3.one * by;
         public Vector3 center, extents; public Bounds(Vector3 c, Vector3 size) { center = c; extents = size * 0.5f; }
         public Vector3 size { get => extents * 2f; set => extents = value * 0.5f; } public Vector3 min => center - extents; public Vector3 max => center + extents;

@@ -43,7 +43,7 @@ public class CarPiecesTests
                 if (p.part <= CarPart.DoorR) Assert.AreEqual(1f, p.axis.magnitude, 0.01f, p.part + " axis");
                 if (p.part <= CarPart.DoorR) Assert.Less(Mathf.Sqrt(p.Box.SqrDistance(p.hinge)), 0.25f, p.part + " hangs on its own edge");
             }
-            Assert.That(triangles, Is.InRange(1500, 30000), "loose parts, triangles");      // all of them at once; the L07 has 28,000
+            Assert.That(triangles, Is.InRange(1500, 33000), "loose parts, triangles");      // all of them at once; the Yuan Up has 31,200
         }
     }
 
@@ -229,7 +229,7 @@ public class CarPiecesTests
 
     /// The inside of a tailgate belongs to the salon's model: it leaves its place together with the lid.
     [Test]
-    public void TheLiningOfATailgateGoesWithIt([Values("l9", "gklass", "x5", "spark", "yuanup")] string id)
+    public void TheLiningOfATailgateGoesWithIt([Values("l9", "gklass", "x5", "spark", "yuanup", "s07", "l07")] string id)
     {
         using (var b = Bench(id))
         {
