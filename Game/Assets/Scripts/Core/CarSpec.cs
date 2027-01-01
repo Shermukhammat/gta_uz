@@ -35,6 +35,7 @@ public class CarSpec : ScriptableObject
     public AnimationCurve torque = new AnimationCurve(new Keyframe(800, 85), new Keyframe(3200, 123), new Keyframe(5400, 104), new Keyframe(6400, 70));   // Nm at full throttle
     public float engineInertia = 0.14f;       // kg m^2
     public float engineBrake = 28f;           // Nm at redline, foot off the gas
+    public float limiter;                     // km/h at which the electronics take the gas away, 0 = it goes as fast as it can
 
     [Header("Gearbox")]
     public DriveType drive = DriveType.FrontWheel;
@@ -83,6 +84,7 @@ public class CarSpec : ScriptableObject
     public float EngineLoudness => id switch
     {
         "nexia1" or "vaz2104" or "bus" => 1.10f,
+        "f90" => 1.08f,
         "tico" or "matiz" or "damas" or "labo" => 1.05f,
         "tracker" or "onix" or "malibu2" or "equinox" or "k5" => 0.92f,
         _ => 1f

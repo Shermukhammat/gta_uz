@@ -9,7 +9,7 @@ public class RaceFieldTests
     static List<CarSpec> Cars()
     {
         var all = new List<CarSpec>(); var some = new GameObject("any prefab");
-        foreach (string id in new[] { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "matiz", "damas", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h" })
+        foreach (string id in CarSpecLibrary.Ids.Except(new[] { "vaz2104", "bus", "labo" }))      // those three have no model yet
         { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); s.id = id; s.prefab = some; all.Add(s); }
         return all;
     }
@@ -21,7 +21,7 @@ public class RaceFieldTests
         foreach (var mine in cars)
             for (int again = 0; again < 20; again++)
             {
-                var got = RaceField.Pick(cars, mine, 4, rnd); Assert.AreEqual(4, got.Count); if (mine.id != "han" && mine.id != "zeekr" && mine.id != "damas" && mine.id != "tico" && mine.id != "matiz") CollectionAssert.AllItemsAreUnique(got);
+                var got = RaceField.Pick(cars, mine, 4, rnd); Assert.AreEqual(4, got.Count); if (cars.Count(c => Mathf.Abs(Mathf.Log(RaceField.Strength(c) / RaceField.Strength(mine))) < 0.45f) >= 4) CollectionAssert.AllItemsAreUnique(got);
                 var ratio = got.Select(c => RaceField.Strength(c) / RaceField.Strength(mine)).ToArray();
                 if (again == 0) System.Console.WriteLine($"{mine.id} {RaceField.Strength(mine):0} W/kg against {string.Join(", ", got.Select((c, i) => $"{c.id} {ratio[i]:0.00}"))}");
                 for (int i = 0; i < 4; i++) if (ratio[i] < 0.63f || ratio[i] > 1.6f) bad.Add($"{mine.id} against {got[i].id}: {ratio[i]:0.00}");

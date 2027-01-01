@@ -140,7 +140,7 @@ def main(A,ids,again=False):
         for n in('Body_LOD0','Door_LOD0'):
             if n not in O: continue
             X=read(O[n]); a=len(X[0]); X=light(X,{z:CARS[i][k] for k,z in(('front',1),('rear',-1)) if k in CARS[i]},pic,n); write(O[n],X); print('LAMPS',i,n,a,'->',len(X[0]),'triangles'); all_=X if all_ is None else tuple(np.concatenate(q) for q in zip(all_,X))
-        p=where(all_); head,tail=p((LOW,HEAD),1),p((RED,CORNER),-1); turns=[p((TURN,TURN+1,FLASH,CORNER),z) for z in(1,-1)]
+        p=where(all_); keep=CARS[i].get('keep',()); had=lambda k,v: info.get(k) if k in keep or not v else v; head,tail=had('headLamps',p((LOW,HEAD),1)),had('tailLamps',p((RED,CORNER),-1)); turns=[p((TURN,TURN+1,FLASH,CORNER),z) for z in(1,-1)]
         if not head or not tail or None in turns: raise SystemExit(f'{i}: lamps are missing: head {head} tail {tail} turn {turns}')
         info['headLamps'],info['tailLamps'],info['turnLamps'],info['lamps']=head,tail,turns[0]+turns[1],1; print('LAMPS',i,'head',*head[1].values(),'tail',*tail[1].values(),'turn',*turns[0][1].values(),'/',*turns[1][1].values())
         fbx.save(f+'.fbx'); json.dump(info,open(f+'.json','w'))

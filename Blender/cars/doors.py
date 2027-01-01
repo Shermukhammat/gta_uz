@@ -43,8 +43,6 @@ def inside(c,outline):
     for (x0,y0),(x1,y1) in zip(q,np.roll(q,-1,0)): r^=((y0>y)!=(y1>y))&(x<(x1-x0)*(y-y0)/(y1-y0+1e-12)+x0)
     return r
 # ------------------------------------------------------------------ what belongs to the door: (z, y) outlines along the gaps
-SPARK=[(-.250,.295),(-.247,.36),(-.243,.44),(-.238,.52),(-.236,.64),(-.239,.72),(-.245,.80),(-.255,.88),(-.271,.96),(-.286,1.02),(.05,1.02),(.70,.93),(.785,.93),(.784,.88),(.788,.84),(.792,.80),(.794,.76),(.796,.72),(.798,.68),(.797,.64),(.794,.60),(.792,.56),(.788,.52),(.784,.48),(.779,.44),(.773,.40),(.767,.36),(.761,.32),(.757,.295)]
-def spark(P,c,lo,hi,mine): return mine|((c[:,0]<-.60)&inside(c,SPARK)&(hi[:,2]<1.95))
 def within(lo,hi,x,y,z,t=.012):
     """parts that lie completely inside this box"""
     r=np.ones(len(lo),bool)
@@ -54,6 +52,8 @@ def onix(P,c,lo,hi,mine):                             # the window frame, the fo
     return mine|within(lo,hi,(-1.03,-.55),(.93,1.45),(-.30,.95))|(within(lo,hi,(-.77,-.69),(.94,1.11),(-1.20,.71))&(c[:,2]>-.212))
 def damas(P,c,lo,hi,mine):                            # a mudflap and a wheel nut are not parts of the door
     return mine&~within(lo,hi,(-.73,-.50),(.10,.50),(.55,1.30))
+def f90(P,c,lo,hi,mine):                             # the painted strip between the windscreen and the window of the door belongs to the body
+    return mine&~((c[:,1]>1.19)&(c[:,2]>-.02)&(c[:,2]<.40)&(c[:,0]>np.interp(c[:,1],(1.19,1.22,1.27,1.32,1.37,1.42),(-.680,-.668,-.643,-.610,-.560,-.50))))
 def far(P,ask):
     """how far these places are from the triangles"""
     t=BVHTree.FromPolygons([tuple(p) for p in P.reshape(-1,3)],[(3*n,3*n+1,3*n+2) for n in range(len(P))]);h=[t.find_nearest(tuple(p),.5) for p in ask];return np.array([q[3] if q[0] is not None else 9. for q in h])
@@ -67,7 +67,7 @@ def windscreen(i,O):
     P=U(G[0]);lo,hi=boxes(P,parts(P));mid=(lo[:,0]<.12)&(hi[:,0]>-.12)&(hi[:,2]>.2);D=read(d);Q=U(D[0]);k=parts(Q);c=Q.mean(1);r=np.linalg.norm(np.cross(Q[:,1]-Q[:,0],Q[:,2]-Q[:,0]),axis=1)+1e-9;s,z=far(P[mid],c),far(U(W[0]),c);q=np.zeros(len(Q),bool)
     for n in np.unique(k): j=k==n;q[j]=np.average(s[j],weights=r[j])<.02 and np.average(z[j],weights=r[j])>.06
     if q.any(): print('door',i,'frame of the windscreen given back:',int(q.sum()),'triangles',U(D[0][q]).reshape(-1,3).min(0).round(2),U(D[0][q]).reshape(-1,3).max(0).round(2));write(b,join(read(b),tuple(a[q] for a in D)));write(d,tuple(a[~q] for a in D))
-RULES=dict(spark=spark,onix=onix,damas=damas)
+RULES=dict(onix=onix,damas=damas,f90=f90)
 SEAM=dict(malibu1=3)                                                    # cars whose gaps are narrow strips of this colour cell in the skin: the strip stays with the car, so the open door ends in a clean line and not in teeth
 def seam(P,T,mine,cell):
     """triangles of the door that lie in the gap: of that colour, and a corner is a corner of the car as well"""

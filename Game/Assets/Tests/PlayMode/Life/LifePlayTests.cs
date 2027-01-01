@@ -22,7 +22,7 @@ public class LifePlayTests
         var root = new GameObject("GameRoot"); root.SetActive(false); root.transform.SetParent(world.transform); root.AddComponent<GameRoot>().roads = TestTown.Build(); root.SetActive(true);
         catalog = BoxCar.Catalog(world.transform);
         world.AddComponent<SignalController>();
-        traffic = world.AddComponent<TrafficManager>(); traffic.catalog = catalog; traffic.count = cars; traffic.parked = 4;
+        traffic = world.AddComponent<TrafficManager>(); traffic.catalog = catalog; traffic.count = cars; traffic.parked = 4; traffic.Seed = 11;
         crowd = world.AddComponent<PedestrianManager>(); crowd.prefabs = new[] { MakePerson("walker") }; crowd.count = people;
         world.AddComponent<DoorLife>().every = 1e6f; DoorLife.Instance.most = 0; world.AddComponent<SeatedDrivers>();
         if (withPlayer)

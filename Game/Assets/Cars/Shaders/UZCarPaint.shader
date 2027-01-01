@@ -124,6 +124,11 @@ Shader "UZ/CarPaint"
                 half hurt = CarDent(v.positionOS.xyz, v.normalOS, part);
                 float3 p = TransformObjectToWorld(v.positionOS.xyz);
                 half3 n = half3(TransformObjectToWorldNormal(v.normalOS));
+                if (_Back > 0.5h)                                       // parts are missing, so backs are drawn too: they step back a little, or a sheet and the back of its lining fight for the same place
+                {
+                    float3 away = p - _WorldSpaceCameraPos;
+                    p += normalize(away) * (dot(away, float3(n)) > 0.0 ? 0.005 : 0.0);
+                }
                 o.positionCS = TransformWorldToHClip(p);
                 o.positionWS = float4(p, ComputeFogFactor(o.positionCS.z));
                 o.place = float4(v.positionOS.xyz, hurt);

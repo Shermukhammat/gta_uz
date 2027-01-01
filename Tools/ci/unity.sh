@@ -118,6 +118,7 @@ for job in "$@"; do
     hangar) run 25 hangar -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hangar.json || bad=1 ;;
     planes) run 25 planes -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/planes.json || bad=1 ;;
     drive) run 25 drive -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/drive.json || bad=1 ;;
+    newcars) run 25 newcars -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/newcars.json || bad=1 ;;
     inside) run 25 inside -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/inside.json || bad=1 ;;
     day)   run 25 day -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/day.json || bad=1 ;;
     race)  run 30 race -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/race.json || bad=1 ;;

@@ -67,6 +67,13 @@ public static class PieceRules
     /// Degrees it stands open when the lock is bent but still holds.
     public static float Ajar(CarPart p) => p == CarPart.Hood ? 3.2f : p == CarPart.Boot ? 4f : p == CarPart.DoorL || p == CarPart.DoorR ? 2.2f : 2.6f;
 
+    /// Does the lid at the back turn around upright hinges, like the back door of an old cross-country car?
+    public static bool Sideways(Vector3 axis) => Mathf.Abs(axis.y) > 0.5f;
+    /// The sign of its angle, so that it opens away from the car. hinge, center: of the door, in the space of the car.
+    public static float SideTurn(Vector3 hinge, Vector3 center) => hinge.x < center.x ? 1f : -1f;
+    /// What such a door feels, turned so that Swing can move it as if it were the driver's door.
+    public static Vector3 LikeADoor(Vector3 felt, float turn) => new Vector3(felt.z, felt.y, -felt.x * turn);
+
     const float WindHood = 0.027f, WindDoor = 0.012f, BootSpring = 7f;
     /// A torn off lock lets the bonnet go up at this speed, a hanging bumper is torn off, m/s.
     public const float HoodFlies = 75f / 3.6f, BumperFlies = 60f / 3.6f;

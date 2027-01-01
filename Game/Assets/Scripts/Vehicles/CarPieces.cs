@@ -14,6 +14,7 @@ public class CarPieces : MonoBehaviour
         public float stress, angle, speed, widest, length, lay, drags;
         public float had, now;                        // stress before this crash, and what this crash alone has done until now
         public float turn = 1f;                       // sign of the angle around the axis
+        public bool sideways;                         // the lid at the back is a door with upright hinges
         public readonly Lid lid = new Lid();          // opened by hand, only as long as nothing is broken
         public Vector3 hinge, axis;
         public CarPart Name => of.part;
@@ -39,7 +40,7 @@ public class CarPieces : MonoBehaviour
     // ------------------------------------------------------------------ what the shaders are told
     /// _Gone of the painted body: 14 keeps the engine bay out of the picture as long as nothing in front of it is missing.
     public int BodyMask { get; private set; } = Hidden;
-    /// _Gone of the inside: the lining of the right door leaves with the door.
+    /// _Gone of the inside: the linings of the right door and of a tailgate leave with them.
     public int CabinMask { get; private set; } = Hidden;
     /// _Gone of the windows of the body.
     public int GlassMask { get; private set; } = Hidden;
@@ -73,6 +74,7 @@ public class CarPieces : MonoBehaviour
             switch (p.part)
             {
                 case CarPart.Hood: x.length = p.size.z; x.turn = -1f; x.lay = Lay(p); break;
+                case CarPart.Boot when PieceRules.Sideways(p.axis): x.sideways = true; x.length = p.size.x; x.turn = PieceRules.SideTurn(p.hinge, p.center); break;
                 case CarPart.Boot: x.length = Mathf.Max(p.size.z, p.size.y * 0.9f); x.lay = Lay(p); x.widest = Mathf.Min(x.widest, 62f - x.lay); break;
                 case CarPart.DoorL: x.length = p.size.z; if (door) x.hinge = door.localPosition; x.widest = Mathf.Min(x.widest, rig.doorAngle); break;
                 case CarPart.DoorR: x.length = p.size.z; x.turn = -1f; if (door) x.hinge = new Vector3(-door.localPosition.x, door.localPosition.y, door.localPosition.z); break;
@@ -363,7 +365,7 @@ public class CarPieces : MonoBehaviour
         int body = gone | glass & ~DriverDoor;
         BodyMask = Broken || Open ? body | Covers : body | Hidden;
         GlassMask = body | Hidden;
-        CabinMask = Hidden | ((gone & 1 << (int)CarPart.DoorR) != 0 ? 1 << (int)CarPart.DoorR : 0);
+        CabinMask = Hidden | gone & (1 << (int)CarPart.DoorR | 1 << (int)CarPart.Boot);
         rig.SetTorn(Broken || Open);
         damage.Show();
         if (swinging == 0 && !Open && !doorByHand) enabled = false;
@@ -451,7 +453,7 @@ public class CarPieces : MonoBehaviour
             bool hangs = p.state == PieceState.Hanging;
             if (p.Name == CarPart.DoorL && door && Busy) { p.angle = rig.DoorOpen * rig.doorAngle; p.speed = 0f; continue; }
             float noise = Mathf.PerlinNoise(time * 7f, i * 3.7f) * 2f - 1f; bool hit = false;
-            for (float left = dt; left > 1e-4f; left -= 0.01f) hit |= PieceRules.Swing(p.Name, hangs, p.length, p.lay, felt, speed, noise, p.widest, Mathf.Min(left, 0.01f), ref p.angle, ref p.speed);
+            for (float left = dt; left > 1e-4f; left -= 0.01f) hit |= PieceRules.Swing(p.sideways ? CarPart.DoorL : p.Name, hangs, p.length, p.lay, p.sideways ? PieceRules.LikeADoor(felt, p.turn) : felt, p.sideways ? 0f : speed, noise, p.widest, Mathf.Min(left, 0.01f), ref p.angle, ref p.speed);
             Pose(p);
             if (hit && bang <= 0f)
             {

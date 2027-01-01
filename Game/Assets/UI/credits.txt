@@ -5,14 +5,16 @@ Toshkentga o‘xshatib yasalgan o‘yin shahri. Barcha mashina, do‘kon va komp
 Quyidagi 3D modellar asosida qayta ishlangan (CC BY 4.0, o‘zgartirilgan):
 Legenda 1, Legenda 2, Lochin, Safar, Jayron: uzb_rx7 (7356a1413a384f7f8290ddfbdee11a7f, bfd798c2695847b28ab681d42abc7056, 99f158337e2741ac9af2848675f9128a)
 Legenda 3: cantonesemoviecarstuntscarcoll (d4aeb4b769654c1f8f28cf3b80e08523)
-Sardor: Q.SARDOR (f91cbef731444f939e263041400216ca)
 Karvon: own.guest (70f8556e4b3840e7b975f0e000b54757)
 Chumoli: Jamshidbek (d9c29cddd29847b49682be539fa79cfc)
 Kapalak: dikijivan8 (b7aafdf572914452a6e4c1858c3f4e9c)
 Shahzoda: ua1k (98b27f2c284146b7b64698f094c0f7d5)
 Chaqmoq: wintrez (3a602469d7874d1397efa67182198705)
-Sulton 1: shu o‘yin uchun noldan yasalgan
-Burgut, Chaqqon, Sulton 2, Qoplon, Yulduz, Bahor, Xoqon, Bo‘ron, To‘lqin: Ddiaz Design (43e7378889b34e9cabf23e6f386d4b87, 78557059b7194451a8ac2ad8f9a04d7d, 507a7761496748bb933cf7863f49a991, ffb97bdc35e44ce6a03cebc1eef7d025, 2e04b67017ed49e982a1f0737eb7f0ae, c3bdefa332384e95a9fd249d0abb25c3, 98b9fdf30fc742f39b8600f2cd3f4b49, 4eb4a93ae47b47f4b213dd89a0ad89f0, 2e82d2aaaa3d47debf39b1160d3fe376), CC BY-NC-SA 4.0, o‘zgartirilgan
+Akula: Myedsu (ffe1a3a1bcb34e0bb80f1aa41c9edb46)
+Arslon: DirectMaker (e1b2382b65d542fea09ae27c53f82f4a)
+Pahlavon: kuzovi shu o‘yin uchun yasalgan, o‘lchamlari arttujulin skanidan olingan (40570e04d85642c886b0ff64ca9b44dd)
+Sulton 1, Chaqqon, Sardor, Yulduz, Saroy, Yo‘lbars: shu o‘yin uchun noldan yasalgan
+Burgut, Sulton 2, Qoplon, Bahor, Xoqon, Bo‘ron, To‘lqin: Ddiaz Design (43e7378889b34e9cabf23e6f386d4b87, 507a7761496748bb933cf7863f49a991, ffb97bdc35e44ce6a03cebc1eef7d025, c3bdefa332384e95a9fd249d0abb25c3, 98b9fdf30fc742f39b8600f2cd3f4b49, 4eb4a93ae47b47f4b213dd89a0ad89f0, 2e82d2aaaa3d47debf39b1160d3fe376), CC BY-NC-SA 4.0, o‘zgartirilgan
 Shunqor: DogeAvalon2006 / amirbuilds2000 (1b4972d22c0a4288a43b5d9ef0082fb2), CC BY-NC 4.0, o‘zgartirilgan
 Havola: sketchfab.com/models/ va qavs ichidagi raqam. Litsenziya: creativecommons.org/licenses/by/4.0
 
@@ -37,7 +39,9 @@ Dvigatel tovushlari haqiqiy mashinalarning ovoz yozuvlaridan tayyorlangan (o‘z
 YleArkisto: “Henkilöauto, kaasutus, Lada 1500 Combi” (254221), CC BY 4.0
 han1: “Car acceleration” (19024), CC BY 3.0
 Soundholder: “Renault Kangoo 1.6 16v onboard” (425656), CC BY 3.0
-Chippy569 (162499–162528), sv650nut (488956), marksayer (535944), ladako (555319), rodrigocswm (584878), Therancher01 (610771), chlund (500193), rabbydaw (504866): CC0
+lmartins: “Maserati GranTurismo S” (465453), CC BY 4.0
+Dan_AudioFile: “E-type Jaguar, car engine” (614697, 614700), CC BY 4.0
+Chippy569 (162499–162528), sv650nut (488956), marksayer (535944), ladako (555319), rodrigocswm (584878), Therancher01 (610771), chlund (500193), rabbydaw (504866), victormalloy (113203, 113204), Kinoton (478597), Ears68 (185150, 185151), lonskwad2020 (435212): CC0
 Samolyot tovushlari (o‘zgartirilgan):
 alex36917: “crj 900 airplane jet engine start” (582249), CC BY 4.0
 Walking.With.Microphones: “Boeing 737-800 Takeoff (inside)” (556149), CC BY 4.0

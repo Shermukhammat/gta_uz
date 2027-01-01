@@ -214,6 +214,31 @@ public class CarPiecesTests
         }
     }
 
+    /// The Gelandewagen's back door has its hinges on the left and the spare wheel on it: it goes to the side, never up, and its window goes with it.
+    [Test]
+    public void TheBackDoorOfTheGelandewagenOpensToTheSide()
+    {
+        using (var b = Bench("gklass"))
+        {
+            var d = On(b); var p = d.Pieces.Piece(CarPart.Boot); Assert.IsTrue(p.glass, "its window"); Assert.Greater(Mathf.Abs(p.axis.y), 0.9f); Assert.Less(p.hinge.x, -0.5f);
+            d.Pieces.OpenByHand(CarPart.Boot, true); Hands(d, 1.2f); Assert.That(d.Pieces.Angle(CarPart.Boot), Is.InRange(65f, 82f));
+            var look = b.car.transform.GetComponentsInChildren<Transform>().First(t => t.name == "Loose part"); Vector3 was = p.center, now = look.localPosition + look.localRotation * p.center;
+            Assert.AreEqual(was.y, now.y, 0.01f); Assert.Less(now.z, was.z - 0.3f, "behind the car"); Assert.Less(now.x, was.x - 0.2f, "over to its hinges"); CarDebris.Sweep();
+        }
+    }
+
+    /// The inside of a tailgate belongs to the salon's model: it leaves its place together with the lid.
+    [Test]
+    public void TheLiningOfATailgateGoesWithIt([Values("l9", "gklass", "x5", "spark", "yuanup")] string id)
+    {
+        using (var b = Bench(id))
+        {
+            var d = On(b); Assert.IsTrue(d.Pieces.Piece(CarPart.Boot).lining, "a lining"); int bit = 1 << (int)CarPart.Boot;
+            Assert.AreEqual(0, d.Pieces.CabinMask & bit); d.Pieces.OpenByHand(CarPart.Boot, true); Assert.AreNotEqual(0, d.Pieces.CabinMask & bit, "not drawn twice");
+            Hands(d, 1f); d.Pieces.OpenByHand(CarPart.Boot, false); Hands(d, 1f); Assert.AreEqual(0, d.Pieces.CabinMask & bit, "back in its place"); CarDebris.Sweep();
+        }
+    }
+
     [Test]
     public void DrivingOffShutsEverything()
     {

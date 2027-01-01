@@ -240,6 +240,7 @@ public class CarDynamics
         right = body.right; up = body.up; forward = body.forward; vel = body.velocity; spin = body.angularVelocity;
 
         float roadSpeed = Vector3.Dot(vel, forward);
+        if (spec.limiter > 0f) input.throttle *= Mathf.Clamp01((spec.limiter / 3.6f + 0.5f - roadSpeed) / 1f);      // fast cars are held at a speed by their electronics
         StepGearbox(dt, roadSpeed);
         SetSteering();
         SetBrakes();

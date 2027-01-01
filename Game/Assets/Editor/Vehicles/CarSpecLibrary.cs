@@ -19,14 +19,20 @@ using UnityEngine;
 ///   auto-data.net, cars-data.com  Matiz 0.8: 52 hp, 69 Nm, 17 s, 144 km/h, 806 kg, 145/70 R13, 38 l, sizes (gear ratios: the usual set of this gearbox)
 ///   auto-data.net, carnewschina.com       Deepal S07: electric 190 kW, 320 Nm, 6.7 s, 180 km/h, 1950 kg, 66.8 kWh; with a petrol engine that makes current 175 kW, 320 Nm,
 ///                                         7.7 s, 180 km/h, 31.7 kWh, 45 l (1895 kg with the smaller battery, so about 1980 kg); 235/55 R19, sizes
+///   auto-data.net (1 January 2027)        Li L9: two motors 330 kW, 620 Nm, 5.2 s, 180 km/h (held), 2570 kg, Cd 0.30, 52.3 kWh, 235 km with them, 65 l, 7.6 l; its petrol engine only makes current
+///                                         Mercedes G 500 of 2018: V8, 422 hp, 610 Nm, 5.9 s, 210 km/h (held), 2354 kg, Cd 0.54, 75 l, nine gears
+///                                         BMW 525i 24V (E34): 192 hp, 250 Nm, 8.6 s, 230 km/h, 1480 kg, 80 l, 9 l, five gears
+///                                         BMW X5 xDrive35i (E70, 2010): 306 hp, 400 Nm, 6.8 s, 235 km/h, 2070 kg, Cd 0.33, 85 l, 10.1 l, eight gears
+///                                         BMW M5 (F90): V8, 600 hp, 750 Nm, 3.4 s, 250 km/h (held), 1855 kg, 68 l, 10.5 l, eight gears
 /// Not published, so chosen by us: centre of gravity, springs, anti-roll bars, brakes, and the gear ratios of Spark, Cobalt,
-/// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed).
+/// Nexia 3, Tico, Damas and the bus (typical sets for these gearboxes, checked against the real top speed). The sets of the automatic boxes with eight
+/// and nine gears and of the E34 are the makers' usual ones, written from memory.
 public static class CarSpecLibrary
 {
-    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "matiz", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h" };
+    public static readonly string[] Ids = { "nexia1", "nexia2", "nexia3", "spark", "cobalt", "onix", "tracker", "tico", "matiz", "damas", "vaz2104", "bus", "labo", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h", "l9", "gklass", "e34", "x5", "f90" };
 
     /// Cars that are driven by a motor: one gear, nothing to change.
-    public static readonly string[] Electric = { "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h" };
+    public static readonly string[] Electric = { "tesla", "yuanup", "chazor", "han", "zeekr", "l07", "l07h", "s07", "s07h", "l9" };
 
     /// Two versions of one car share the model: the second one takes the files of the first.
     public static string ModelOf(string id) => id switch { "l07h" => "l07", "s07h" => "s07", _ => id };
@@ -64,6 +70,11 @@ public static class CarSpecLibrary
             case "l07h": return new Real { sprint = 100, zeroTo = 7.5f, top = 175, source = "auto-data.net, 160 kW, petrol engine only makes current" };
             case "s07": return new Real { sprint = 100, zeroTo = 6.7f, top = 180, source = "auto-data.net, 190 kW" };
             case "s07h": return new Real { sprint = 100, zeroTo = 7.7f, top = 180, source = "auto-data.net, 175 kW, petrol engine only makes current" };
+            case "l9": return new Real { sprint = 100, zeroTo = 5.2f, top = 180, source = "auto-data.net, 330 kW, petrol engine only makes current" };
+            case "gklass": return new Real { sprint = 100, zeroTo = 5.9f, top = 210, source = "auto-data.net, G 500 of 2018" };
+            case "e34": return new Real { sprint = 100, zeroTo = 8.6f, top = 230, source = "auto-data.net, 525i 24V" };
+            case "x5": return new Real { sprint = 100, zeroTo = 6.8f, top = 235, source = "auto-data.net, E70 xDrive35i of 2010" };
+            case "f90": return new Real { sprint = 100, zeroTo = 3.4f, top = 250, source = "auto-data.net, M5 with 600 hp" };
             case "vaz2104": return new Real { sprint = 100, zeroTo = 17.0f, top = 143, source = "vazbook.ru" };
             default: return new Real { sprint = 60, zeroTo = 19.0f, top = 85, source = "typical 12 m city bus, limiter" };
         }
@@ -74,15 +85,15 @@ public static class CarSpecLibrary
     {
         switch (id)
         {
-            case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": return 2;
-            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": case "yuanup": case "chazor": case "han": case "zeekr": case "l07": case "l07h": case "s07": case "s07h": return 6;
+            case "nexia3": case "spark": case "cobalt": case "gentra": case "lacetti": case "e34": return 2;
+            case "onix": case "tracker": case "malibu1": case "malibu2": case "equinox": case "k5": case "tesla": case "yuanup": case "chazor": case "han": case "zeekr": case "l07": case "l07h": case "s07": case "s07h": case "l9": case "gklass": case "x5": case "f90": return 6;
             default: return 0;
         }
     }
 
     /// The parking brake is a button (Malibu: owner's manual 2013; Equinox: 2021; the others have no lever in any picture of their insides).
     /// Onix, Tracker and everything older have the lever between the seats.
-    static bool ButtonBrake(string id) => id is "malibu1" or "malibu2" or "equinox" or "k5" or "tesla" or "yuanup" or "chazor" or "han" or "zeekr" or "l07" or "l07h" or "s07" or "s07h";
+    static bool ButtonBrake(string id) => id is "malibu1" or "malibu2" or "equinox" or "k5" or "tesla" or "yuanup" or "chazor" or "han" or "zeekr" or "l07" or "l07h" or "s07" or "s07h" or "l9" or "gklass" or "x5" or "f90";
 
     /// Tank (l), use (l for 100 km), battery (kWh), use (kWh for 100 km), and how many of them in the city run on gas.
     /// Sources (read December 2026): auto-data.net Nexia, Damas, Tico, Matiz, Onix, Tracker, Lacetti, Gentra, Malibu 1 and 2, BYD, Zeekr, Deepal; autodata1.com Equinox;
@@ -122,6 +133,11 @@ public static class CarSpecLibrary
             case "chazor": Petrol(48f, 4.6f); Power(8.3f, 14.5f); break;
             case "l07h": Petrol(45f, 5.0f); Power(28.4f, 15f); break;
             case "s07h": Petrol(45f, 5.6f); Power(31.7f, 17f); break;
+            case "l9": Petrol(65f, 7.6f, 0f, 0f, "AI-95"); Power(52.3f, 22.3f); break;
+            case "gklass": Petrol(75f, 11.8f, 0f, 0f, "AI-95"); break;
+            case "e34": Petrol(80f, 10.5f, 0.70f); break;                       // 9 l in all, more in a town; the old ones mostly got a bottle
+            case "x5": Petrol(85f, 12f, 0.55f, 0.2f, "AI-95"); break;            // 10.1 l in all, 13.2 in a town
+            case "f90": Petrol(68f, 12.5f, 0f, 0f, "AI-95"); break;                 // 10.5 l in all, 14.5 in a town
             default: Petrol(50f, 7.5f); break;
         }
     }
@@ -148,7 +164,7 @@ public static class CarSpecLibrary
 
     public static void Fill(CarSpec s, string id)
     {
-        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id); s.electricBrake = ButtonBrake(id); Drinks(s, id);
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.limiter = 0f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id); s.electricBrake = ButtonBrake(id); Drinks(s, id);
         switch (id)
         {
             case "nexia1":
@@ -483,6 +499,71 @@ public static class CarSpecLibrary
                 s.travel = 0.23f; s.frequencyFront = 1.10f; s.frequencyRear = 1.22f; s.damping = 0.33f; s.antiRollFront = 13500; s.antiRollRear = 7000;
                 s.maxSteer = 35; s.brakeForce = 16200; s.brakeFront = 0.68f; s.handbrakeForce = 7300; s.abs = true;
                 s.engineSound = "i4_big"; s.enginePitch = 1.03f;
+                break;
+            case "l9":
+                s.brand = "UFQ"; s.displayName = "Saroy"; s.blurb = "Gibrid, 449 ot kuchi, to‘rt g‘ildirak yuritma. Olti o‘rinli uy: keng, jim va juda tez.";
+                s.paints = new[] { White, Grey, Black, Silver, C(0x4B5A4C), C(0x6E5A48) }; s.trafficShare = 0.03f; s.drive = DriveType.AllWheel; s.electric = true;
+                s.mass = 2650; s.size = new Vector3(1.998f, 1.760f, 5.250f); s.wheelbase = 3.105f; s.trackFront = 1.695f; s.trackRear = 1.710f;
+                s.cogHeight = 0.60f; s.frontWeight = 0.50f; s.dragCd = 0.30f; s.frontalArea = 2.95f; s.efficiency = 0.97f;
+                s.idleRpm = 0; s.redlineRpm = 13200; s.engineInertia = 0.080f; s.engineBrake = 116; s.limiter = 180;
+                s.torque = Curve(0, 640, 2500, 640, 4900, 638, 5800, 545, 7000, 452, 8500, 372, 10000, 316, 11500, 275, 12600, 251, 13100, 120, 13500, 0, 15000, 0);
+                s.gears = new[] { 1f }; s.reverseGear = 0.4f; s.finalDrive = 9.9f;
+                s.wheelRadius = 0.386f; s.tyreWidth = 0.265f; s.grip = 0.94f;
+                s.travel = 0.22f; s.frequencyFront = 1.04f; s.frequencyRear = 1.14f; s.damping = 0.38f; s.antiRollFront = 23000; s.antiRollRear = 13500;
+                s.maxSteer = 37; s.brakeForce = 28000; s.brakeFront = 0.64f; s.handbrakeForce = 12000; s.abs = true;
+                s.engineSound = "ev"; s.enginePitch = 0.86f;
+                break;
+            case "gklass":
+                s.brand = "QOYA"; s.displayName = "Pahlavon"; s.blurb = "4.0 V8 turbo, 422 ot kuchi, to‘rt g‘ildirak yuritma. Burchakli, baland, tog‘dan qo‘rqmaydi.";
+                s.paints = new[] { Black, White, Grey, C(0x3F4A3A), Silver, C(0x6B6257) }; s.trafficShare = 0.02f; s.drive = DriveType.AllWheel;
+                s.mass = 2430; s.size = new Vector3(1.960f, 2.006f, 4.850f); s.wheelbase = 2.890f; s.trackFront = 1.640f; s.trackRear = 1.640f;
+                s.cogHeight = 0.76f; s.frontWeight = 0.52f; s.dragCd = 0.54f; s.frontalArea = 3.00f; s.efficiency = 0.79f; s.shiftTime = 0.14f;
+                s.idleRpm = 650; s.redlineRpm = 6200; s.engineInertia = 0.24f; s.engineBrake = 92; s.limiter = 210;
+                s.torque = Curve(600, 260, 1000, 380, 1500, 540, 2000, 610, 3500, 612, 4750, 608, 5300, 560, 5900, 480, 6300, 390, 7000, 140);
+                s.gears = new[] { 5.354f, 3.243f, 2.252f, 1.636f, 1.211f, 1.000f, 0.865f, 0.717f, 0.601f }; s.reverseGear = 4.798f; s.finalDrive = 3.45f;
+                s.wheelRadius = 0.392f; s.tyreWidth = 0.275f; s.grip = 0.92f;
+                s.travel = 0.24f; s.frequencyFront = 1.14f; s.frequencyRear = 1.26f; s.damping = 0.36f; s.antiRollFront = 30000; s.antiRollRear = 17000;
+                s.maxSteer = 36; s.brakeForce = 25200; s.brakeFront = 0.66f; s.handbrakeForce = 11000; s.abs = true;
+                s.engineSound = "v8"; s.enginePitch = 0.93f;
+                break;
+            case "e34":
+                s.brand = "QANOT"; s.displayName = "Akula"; s.blurb = "2.5, olti silindr, 192 ot kuchi, orqa yuritma. To‘qsoninchi yillarning afsonasi.";
+                s.paints = new[] { Black, C(0x2B2E33), Silver, Wine, Blue, C(0x35493F) }; s.trafficShare = 0.04f; s.drive = DriveType.RearWheel;
+                s.mass = 1555; s.size = new Vector3(1.754f, 1.432f, 4.730f); s.wheelbase = 2.800f; s.trackFront = 1.476f; s.trackRear = 1.495f;
+                s.cogHeight = 0.53f; s.frontWeight = 0.52f; s.dragCd = 0.31f; s.frontalArea = 2.07f; s.efficiency = 0.87f; s.shiftTime = 0.28f;
+                s.idleRpm = 720; s.redlineRpm = 6500; s.engineInertia = 0.17f; s.engineBrake = 58;
+                s.torque = Curve(600, 118, 1200, 180, 2000, 210, 3000, 232, 4200, 250, 5000, 243, 5900, 228.5f, 6500, 196, 7200, 80);
+                s.gears = new[] { 4.230f, 2.520f, 1.660f, 1.220f, 1.000f }; s.reverseGear = 4.040f; s.finalDrive = 3.23f;
+                s.wheelRadius = 0.318f; s.tyreWidth = 0.225f; s.grip = 0.93f;
+                s.travel = 0.20f; s.frequencyFront = 1.12f; s.frequencyRear = 1.24f; s.damping = 0.32f; s.antiRollFront = 11000; s.antiRollRear = 4500;
+                s.maxSteer = 38; s.brakeForce = 15300; s.brakeFront = 0.67f; s.handbrakeForce = 7200; s.abs = true;
+                s.engineSound = "i6"; s.enginePitch = 1.04f;
+                break;
+            case "x5":
+                s.brand = "QANOT"; s.displayName = "Arslon"; s.blurb = "3.0 turbo, olti silindr, 306 ot kuchi, to‘rt g‘ildirak yuritma. Katta, kuchli va chaqqon.";
+                s.paints = new[] { Black, White, Grey, Silver, Blue, C(0x4A3B33) }; s.trafficShare = 0.04f; s.drive = DriveType.AllWheel;
+                s.mass = 2145; s.size = new Vector3(1.926f, 1.770f, 4.870f); s.wheelbase = 2.885f; s.trackFront = 1.628f; s.trackRear = 1.634f;
+                s.cogHeight = 0.66f; s.frontWeight = 0.50f; s.dragCd = 0.33f; s.frontalArea = 2.87f; s.efficiency = 0.84f; s.shiftTime = 0.14f;
+                s.idleRpm = 680; s.redlineRpm = 6900; s.engineInertia = 0.20f; s.engineBrake = 70;
+                s.torque = Curve(600, 150, 1000, 290, 1300, 395, 3000, 402, 5000, 400, 5800, 370.5f, 6400, 325, 6900, 250, 7600, 80);
+                s.gears = new[] { 4.714f, 3.143f, 2.106f, 1.667f, 1.285f, 1.000f, 0.839f, 0.667f }; s.reverseGear = 3.317f; s.finalDrive = 3.91f;
+                s.wheelRadius = 0.372f; s.tyreWidth = 0.255f; s.grip = 0.94f;
+                s.travel = 0.22f; s.frequencyFront = 1.14f; s.frequencyRear = 1.25f; s.damping = 0.36f; s.antiRollFront = 21000; s.antiRollRear = 12000;
+                s.maxSteer = 36; s.brakeForce = 22000; s.brakeFront = 0.65f; s.handbrakeForce = 9600; s.abs = true;
+                s.engineSound = "i6"; s.enginePitch = 0.98f;
+                break;
+            case "f90":
+                s.brand = "QANOT"; s.displayName = "Yo‘lbars"; s.blurb = "4.4 V8 turbo, 600 ot kuchi, to‘rt g‘ildirak yuritma. Yuz kilometrga 3,4 soniya. Ehtiyot bo‘l.";
+                s.paints = new[] { C(0x1F3F78), Black, White, C(0x6F7378), Red, C(0x2F3A33) }; s.trafficShare = 0.015f; s.drive = DriveType.AllWheel;
+                s.mass = 1940; s.size = new Vector3(1.902f, 1.484f, 4.997f); s.wheelbase = 2.982f; s.trackFront = 1.595f; s.trackRear = 1.590f;
+                s.cogHeight = 0.53f; s.frontWeight = 0.54f; s.dragCd = 0.33f; s.frontalArea = 2.35f; s.efficiency = 0.97f; s.shiftTime = 0.08f;
+                s.idleRpm = 680; s.redlineRpm = 7000; s.engineInertia = 0.20f; s.engineBrake = 96; s.limiter = 250;
+                s.torque = Curve(600, 300, 1000, 430, 1400, 600, 1800, 750, 3500, 770, 5600, 770, 6200, 700, 6700, 640, 7000, 570, 7700, 180);
+                s.gears = new[] { 5.000f, 3.200f, 2.143f, 1.720f, 1.313f, 1.000f, 0.823f, 0.640f }; s.reverseGear = 3.478f; s.finalDrive = 3.15f;
+                s.wheelRadius = 0.352f; s.tyreWidth = 0.280f; s.grip = 0.97f;
+                s.travel = 0.18f; s.frequencyFront = 1.16f; s.frequencyRear = 1.28f; s.damping = 0.37f; s.antiRollFront = 13800; s.antiRollRear = 7600;
+                s.maxSteer = 36; s.brakeForce = 21500; s.brakeFront = 0.64f; s.handbrakeForce = 9000; s.abs = true;
+                s.engineSound = "v8"; s.enginePitch = 1f;
                 break;
             case "bus":
                 s.displayName = "Avtobus"; s.blurb = "12 metr, 300 ot kuchi, 13 tonna. Shoshilmaydi.";

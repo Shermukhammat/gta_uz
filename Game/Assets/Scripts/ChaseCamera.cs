@@ -477,7 +477,7 @@ public class ChaseCamera : MonoBehaviour
         bool far = view == CameraView.Far && !climbs;
         float longer = (carLength - 4.5f) * 0.5f, taller = carHeight - 1.39f, huge = Mathf.Max(0f, taller - 0.6f);      // huge: a bus, look over its roof
         float back = (far ? farDistance : climbs ? distance * 0.84f : distance) + longer + taller * 0.9f + huge * 2.4f + zoom + extraDistanceAtTop * speedK + backwardsDistance * backwards + pull;
-        float up = (far ? farHeight : height) + taller * 0.8f + huge * 1.1f + zoom * 0.25f + backwardsHeight * backwards, eye = lookHeight + taller * 0.7f;
+        float up = (far ? farHeight : height) + taller * 1.02f + huge * 1.1f + zoom * 0.25f + backwardsHeight * backwards, eye = lookHeight + taller * 0.7f;
         back = Mathf.Max(back, carLength * 0.5f + 1f);
 
         float rise = up - eye, radius = Mathf.Sqrt(back * back + rise * rise);

@@ -18,12 +18,14 @@ public static class GameBuilder
     public const string ScenePath = "Assets/Scenes/City.unity";
     const string CatalogPath = "Assets/Data/CarCatalog.asset";
     const string Apk = "Builds/UZDrive.apk";
-    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "l07h", "l07", "s07h", "s07", "han", "zeekr", "matiz", "tico", "damas", "labo", "vaz2104", "bus" };
+    static readonly string[] Order = { "nexia2", "nexia3", "nexia1", "spark", "cobalt", "onix", "tracker", "lacetti", "gentra", "malibu1", "malibu2", "equinox", "k5", "tesla", "yuanup", "chazor", "l07h", "l07", "s07h", "s07", "han", "zeekr", "l9", "e34", "x5", "f90", "gklass", "matiz", "tico", "damas", "labo", "vaz2104", "bus" };
 
     /// Names in the game. All invented: Uzbek words that do not sound like the real cars.
     /// Prices in thousand so'm are the real ones of the car behind it, looked up on 2026-12-31. Sold new: official price lists
     /// (autostrada.uz: cobalt, onix, tracker, damas, labo; kursiv.media: chazor; spot.uz, October 2024: yuanup). Only used: middle of the offers (zamin.uz after OLX, 2026-12-20: nexia2,
     /// nexia3, spark, gentra, malibu1, malibu2, matiz; a-bozor.uz: nexia1, tico, equinox, k5, tesla, han, zeekr, l07 (as SL03) and s07 (both versions of each cost about the same); uzavtonarx.uz: lacetti). vaz2104 and bus are guesses.
+    /// Looked up on 2027-01-01: l9 (rg.ru, official price in Uzbekistan), gklass (prom.uz, price "from"), e34 (olx.uz, middle of 18 offers). x5 and f90 are our guesses between
+    /// older and younger ones offered on olx.uz.
     static readonly Dictionary<string, (string name, string make, int price)> Names = new()
     {
         ["nexia1"] = ("Legenda 1", "DEV", 32000), ["nexia2"] = ("Legenda 2", "DEV", 62900), ["nexia3"] = ("Legenda 3", "TULPOR", 106100),
@@ -35,6 +37,7 @@ public static class GameBuilder
         ["yuanup"] = ("Yulduz", "ORZU", 266700), ["chazor"] = ("Bahor", "ORZU", 255900), ["han"] = ("Xoqon", "ORZU", 388000),
         ["zeekr"] = ("Shunqor", "NUR", 508500), ["l07"] = ("To‘lqin", "MOVIY", 271000), ["l07h"] = ("To‘lqin Gibrid", "MOVIY", 271000),
         ["s07"] = ("Bo‘ron", "MOVIY", 304000), ["s07h"] = ("Bo‘ron Gibrid", "MOVIY", 304000),
+        ["l9"] = ("Saroy", "UFQ", 899000), ["gklass"] = ("Pahlavon", "QOYA", 1451000), ["e34"] = ("Akula", "QANOT", 58500), ["x5"] = ("Arslon", "QANOT", 240000), ["f90"] = ("Yo‘lbars", "QANOT", 1100000),
         ["vaz2104"] = ("To‘rtlik", "", 18000), ["bus"] = ("Avtobus", "", 350000)
     };
     /// People of the city who wear national clothes or caps. The user wants modern clothes on the streets.
@@ -185,7 +188,7 @@ public static class GameBuilder
             if (!s.prefab) Debug.Log("[Builder] no prefab yet for " + id);
             else if (s.prefab.GetComponent<CarController>().spec != s) throw new System.Exception($"[Builder] {id}: its prefab does not have its numbers, it would drive like a Nexia 2. Make the prefabs again (UZ > Cars > Build all car prefabs)");
             if (Names.TryGetValue(id, out var n)) { s.displayName = n.name; s.brand = n.make; s.price = n.price * 1000; }
-            s.manualShare = s.electric || id == "k5" ? 0f : id is "nexia1" or "tico" or "matiz" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id == "nexia2" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
+            s.manualShare = s.electric || id is "k5" or "gklass" or "x5" or "f90" ? 0f : id is "nexia1" or "tico" or "matiz" or "damas" or "labo" or "vaz2104" or "bus" ? 1f : id is "nexia2" or "e34" ? 0.85f : id is "onix" or "tracker" or "malibu1" or "malibu2" or "equinox" ? 0.15f : 0.45f;
             if (engines.All(e => e.id != s.engineSound)) Debug.LogError($"[Builder] {id} wants the engine sound {s.engineSound}, the bank does not have it");
             EditorUtility.SetDirty(s);
             list.Add(s);
@@ -239,8 +242,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.13";
-        PlayerSettings.Android.bundleVersionCode = 16;
+        PlayerSettings.bundleVersion = "0.3.14";
+        PlayerSettings.Android.bundleVersionCode = 17;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

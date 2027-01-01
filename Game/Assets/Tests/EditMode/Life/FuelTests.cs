@@ -7,7 +7,7 @@ using UnityEngine;
 public class FuelTests
 {
     static CarSpec Spec(string id) { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); return s; }
-    static readonly string[] OnlyPower = { "tesla", "yuanup", "han", "zeekr", "l07", "s07" }, Hybrids = { "chazor", "l07h", "s07h" };
+    static readonly string[] OnlyPower = { "tesla", "yuanup", "han", "zeekr", "l07", "s07" }, Hybrids = { "chazor", "l07h", "s07h", "l9" };
     static bool In(string[] l, string id) => Array.IndexOf(l, id) >= 0;
 
     [Test]
@@ -19,9 +19,9 @@ public class FuelTests
             Assert.AreEqual(!In(OnlyPower, id), s.tank > 0f, id + " has a tank"); Assert.AreEqual(In(OnlyPower, id) || In(Hybrids, id), s.battery > 0f, id + " has a battery to drive with");
             if (s.electric || id == "bus") Assert.AreEqual(0f, s.gasShare, id + " gets no gas");
         }
-        foreach (var (id, litres) in new[] { ("nexia1", 50f), ("nexia2", 50f), ("nexia3", 45f), ("cobalt", 47f), ("spark", 35f), ("tico", 30f), ("matiz", 38f), ("damas", 37f), ("lacetti", 60f), ("gentra", 60f), ("malibu1", 73f), ("equinox", 59f), ("onix", 44f), ("tracker", 44f) })
+        foreach (var (id, litres) in new[] { ("l9", 65f), ("gklass", 75f), ("e34", 80f), ("x5", 85f), ("f90", 68f), ("nexia1", 50f), ("nexia2", 50f), ("nexia3", 45f), ("cobalt", 47f), ("spark", 35f), ("tico", 30f), ("matiz", 38f), ("damas", 37f), ("lacetti", 60f), ("gentra", 60f), ("malibu1", 73f), ("equinox", 59f), ("onix", 44f), ("tracker", 44f) })
             Assert.AreEqual(litres, Spec(id).tank, 0.01f, id);
-        foreach (var (id, kwh) in new[] { ("tesla", 57.5f), ("yuanup", 45.1f), ("han", 85.4f), ("zeekr", 100f), ("l07", 56.1f), ("s07", 66.8f), ("chazor", 8.3f) }) Assert.AreEqual(kwh, Spec(id).battery, 0.06f, id);
+        foreach (var (id, kwh) in new[] { ("tesla", 57.5f), ("yuanup", 45.1f), ("han", 85.4f), ("zeekr", 100f), ("l07", 56.1f), ("s07", 66.8f), ("chazor", 8.3f), ("l9", 52.3f) }) Assert.AreEqual(kwh, Spec(id).battery, 0.06f, id);
     }
 
     [Test]

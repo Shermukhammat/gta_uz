@@ -84,12 +84,12 @@ public static class CarPieceBuilder
                 case CarPart.MirrorL: q.mesh = Cut(name, door, part); break;
                 case CarPart.WindF: q.glass = Cut(name, glass, part); break;
                 case CarPart.Boot:
-                    q.mesh = Cut(name, body, part);
+                    q.mesh = Cut(name, body, part); q.lining = Cut(name + " lining", inside, part);
                     var rear = entries.FirstOrDefault(x => x.part == (int)CarPart.WindB);
                     if (rear != null && Hatch(e, rear))                          // a tailgate: the window belongs to it, and it hangs from the roof
                     {
                         q.glass = Cut(name + " glass", glass, CarPart.WindB);
-                        q.hinge = new Vector3(0f, rear.center.y + rear.size.y * 0.5f, rear.center.z + rear.size.z * 0.5f);
+                        if (!PieceRules.Sideways(e.axis)) q.hinge = new Vector3(0f, rear.center.y + rear.size.y * 0.5f, rear.center.z + rear.size.z * 0.5f);
                     }
                     break;
                 case CarPart.WindB: case CarPart.WindL: case CarPart.WindR: case CarPart.WindDR: break;      // they burst: no part of their own

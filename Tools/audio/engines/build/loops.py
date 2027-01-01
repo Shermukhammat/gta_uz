@@ -4,8 +4,9 @@ import numpy as np, soundfile as sf
 from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import resample_poly,fftconvolve
 BIN='/tmp/uzsim/bin'; B='/tmp/eng/t/banks/'; W='/tmp/eng/loops/'; OUT=sys.argv[1]
-CARS=dict(i4_new=0,i4_old=0,i4_16v=0,i3_small=0,i3_turbo=0,i4_big=0); PETROL=[(850,0.),(1350,.25),(2100,.4),(3200,.55)]; BUS=[(600,0.),(950,.3),(1400,.6),(1900,.7)]; EV=[(1000,.5),(2600,.4),(5200,.4)]
+CARS=dict(i4_new=0,i4_old=0,i4_16v=0,i3_small=0,i3_turbo=0,i4_big=0,v8=0,i6=0); PETROL=[(850,0.),(1350,.25),(2100,.4),(3200,.55)]; BUS=[(600,0.),(950,.3),(1400,.6),(1900,.7)]; EV=[(1000,.5),(2600,.4),(5200,.4)]
 J=[(k,r,p) for k in CARS for r,p in PETROL]+[('bus',r,p) for r,p in BUS]+[('ev',r,p) for r,p in EV]
+if len(sys.argv)>2: J=[j for j in J if j[0] in sys.argv[2:]]
 def one(j):
     k,rpm,pull=j; f=f'{W}{k}_{rpm}'; subprocess.run(['dotnet','sim.dll','measure','sound','steady','ev' if k=='ev' else B+k,f,str(rpm),str(pull),'0','7'],cwd=BIN,check=True,stdout=subprocess.DEVNULL)
     x,r=sf.read(f+'.wav'); x=resample_poly(x,2,3); r=32000; cyc=int(round(120/rpm*r)) if k!='ev' else 2000; n=max(2,round(2.6*r/cyc)); L=n*cyc; m=max(cyc,1600)

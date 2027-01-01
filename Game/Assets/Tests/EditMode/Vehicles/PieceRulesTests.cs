@@ -116,6 +116,23 @@ public class PieceRulesTests
         Assert.Greater(Swing(CarPart.Boot, true, 5f, Still, 0f, 0.25f, 0.6f, -20f, 420f), 25f, "a crash throws it up");
     }
 
+    /// The Gelandewagen: its back door turns around upright hinges at the left end, and swings like a door does.
+    [Test]
+    public void ABackDoorOnUprightHingesSwingsToTheSide()
+    {
+        Assert.IsTrue(PieceRules.Sideways(Vector3.up)); Assert.IsFalse(PieceRules.Sideways(Vector3.right));
+        foreach (float side in new[] { 1f, -1f })                                        // hinges at the left end, at the right end
+        {
+            float turn = PieceRules.SideTurn(new Vector3(-0.57f * side, 1.3f, -2.07f), new Vector3(0f, 1.3f, -2.3f)); Assert.AreEqual(side, turn);
+            Vector3 handle = Quaternion.AngleAxis(60f * turn, Vector3.up) * new Vector3(side, 0f, 0f); Assert.Less(handle.z, -0.8f, "it opens away from the car");
+            Vector3 As(Vector3 felt) => PieceRules.LikeADoor(felt, turn);
+            Assert.Greater(Swing(CarPart.DoorL, true, 1f, As(Still + Vector3.back * 6f), 0f, 1.5f, 1.1f), 50f, "driving off leaves it behind");
+            Assert.Less(Swing(CarPart.DoorL, true, 20f, As(Still + Vector3.forward * 6f), 0f, 1.5f, 1.1f), 1f, "braking shuts it");
+            Assert.Greater(Swing(CarPart.DoorL, true, 30f, As(Still + Vector3.left * side * 6f), 0f, 2f, 1.1f), 60f, "thrown towards its hinges it goes on opening");
+            Assert.AreEqual(25f, Swing(CarPart.DoorL, true, 25f, As(Still), 0f, 2f, 1.1f), 0.5f, "on a level road it stands where it is");
+        }
+    }
+
     [Test]
     public void ALoosePartOnlyRattles([Values(CarPart.Hood, CarPart.Boot, CarPart.DoorL, CarPart.DoorR, CarPart.BumperF, CarPart.BumperR)] CarPart p)
     {
