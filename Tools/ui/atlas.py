@@ -362,6 +362,54 @@ def _(c,w,h): pedal(c,w,h,(.98,.30,.22),4,4)
 def _(c,w,h): rr(c,9,9,w-18,h-18,26); c.set_source_rgb(1,1,1); c.fill()
 @item('pedal_mask_brake',260,220)
 def _(c,w,h): rr(c,9,9,w-18,h-18,26); c.set_source_rgb(1,1,1); c.fill()
+# ------------------------------------------------------------------ parking brake: the key of a new car, the lever of an old one
+def psign(c,x,y,s,col):                                     # the sign on every parking brake: P in a ring between two brake shoes
+    c.save(); c.translate(x,y); c.scale(s,s); c.set_source_rgba(*col); c.set_line_width(5.2); c.set_line_cap(C.LINE_CAP_BUTT); c.new_sub_path(); c.arc(0,0,22,0,2*P); c.stroke()
+    for q in (0,P): c.new_sub_path(); c.arc(0,0,33,q-P*.27,q+P*.27); c.stroke()
+    c.select_font_face('Barlow Condensed',C.FONT_SLANT_NORMAL,C.FONT_WEIGHT_BOLD); c.set_font_size(37); e=c.text_extents('P'); c.move_to(-e[2]/2-e[0],-e[3]/2-e[1]); c.show_text('P'); c.new_path(); c.restore()
+@item('epb',200)
+def _(c,w,h):
+    rr(c,12,18,w-24,h-24,40); c.set_source_rgba(0,0,0,.38); c.fill()
+    rr(c,12,10,w-24,h-24,40); c.set_source(lin(0,10,0,h-14,(0,(.60,.62,.66)),(.12,(.20,.21,.23)),(.9,(.10,.105,.12)),(1,(.36,.37,.40)))); c.fill()
+    rr(c,18,16,w-36,h-36,35); c.set_source(lin(0,16,0,h-20,(0,(.035,.038,.045)),(.55,(.115,.12,.135)),(1,(.215,.225,.25)))); c.fill()      # hollow: dark above, light below
+    c.save(); rr(c,18,16,w-36,h-36,35); c.clip(); c.arc(w/2,-h*.30,h*.62,0,7); c.set_source(lin(0,0,0,h*.34,(0,(1,1,1,.13)),(1,(1,1,1,.02)))); c.fill(); c.restore()
+    psign(c,w/2,84,1.30,(.93,.95,.97,1)); rr(c,w/2-27,143,54,10,5); c.set_source_rgb(.02,.02,.025); c.fill(); rr(c,w/2-24,145.5,48,5,2.5); c.set_source_rgb(.20,.045,.035); c.fill()
+@item('epb_on',200)
+def _(c,w,h):
+    c.arc(w/2,84,80,0,7); c.set_source(rad(w/2,84,80,(0,(1,.16,.06,.42)),(.55,(1,.16,.06,.16)),(1,(1,.16,.06,0)))); c.fill()
+    for k in (1.0,): psign(c,w/2,84,1.30,(1,.27,.16,1))
+    c.save(); c.translate(w/2,148); c.scale(1,.42); c.arc(0,0,58,0,7); c.set_source(rad(0,0,58,(0,(1,.22,.10,.75)),(1,(1,.22,.10,0)))); c.fill(); c.restore()
+    rr(c,w/2-24,145,48,6,3); c.set_source_rgb(1,.52,.36); c.fill()
+@item('lever_grip',260,72)                                   # lies flat, the button at the left end, the hinge 22 from the right
+def _(c,w,h):
+    m=h/2
+    poly(c,(150,m-11),(w-30,m-9),(w-22,m),(w-30,m+9),(150,m+11)); c.set_source(lin(0,m-11,0,m+11,(0,(.72,.74,.78)),(.35,(.95,.96,.98)),(.6,(.45,.47,.50)),(1,(.24,.25,.27)))); c.fill()
+    rr(c,6,m-11,34,22,10); c.set_source(lin(0,m-11,0,m+11,(0,(.80,.82,.85)),(.4,(1,1,1)),(.65,(.55,.57,.60)),(1,(.30,.31,.33)))); c.fill()      # the button at the tip
+    c.move_to(30,m-17); c.curve_to(60,m-27,110,m-24,160,m-18); c.curve_to(172,m-16,174,m-8,174,m); c.curve_to(174,m+10,170,m+17,158,m+19)
+    for x in (140,112,84,56): c.curve_to(x+10,m+26,x-6+8,m+26,x-4,m+20)                     # room for four fingers
+    c.curve_to(36,m+22,26,m+14,26,m); c.curve_to(26,m-10,27,m-15,30,m-17); c.close_path()
+    c.set_source(lin(0,m-26,0,m+26,(0,(.30,.31,.34)),(.30,(.17,.175,.19)),(.75,(.075,.078,.088)),(1,(.15,.155,.17)))); c.fill_preserve(); c.set_line_width(1.6); c.set_source_rgba(0,0,0,.55); c.stroke()
+    c.set_line_width(2); c.set_source_rgba(1,1,1,.30); c.move_to(38,m-15); c.curve_to(66,m-23,112,m-20,158,m-14); c.stroke()
+    c.set_dash([4,4]); c.set_line_width(1.5); c.set_source_rgba(.85,.86,.88,.45); c.move_to(40,m+3); c.curve_to(76,m-1,120,m-1,166,m+2); c.stroke(); c.set_dash([])
+@item('lever_boot',150,110)                                  # the leather around its foot, on the console
+def _(c,w,h):
+    rr(c,6,h-22,w-12,18,8); c.set_source(lin(0,h-22,0,h-4,(0,(.34,.35,.38)),(.25,(.13,.135,.15)),(1,(.05,.052,.06)))); c.fill()
+    c.move_to(16,h-20); c.curve_to(34,h-44,46,30,62,14); c.curve_to(78,4,104,8,112,24); c.curve_to(118,46,124,h-42,w-16,h-20); c.close_path()
+    c.set_source(lin(16,0,w-16,0,(0,(.075,.078,.088)),(.35,(.20,.205,.225)),(.6,(.135,.14,.155)),(1,(.05,.052,.06)))); c.fill()
+    c.set_line_cap(C.LINE_CAP_ROUND)
+    for k,(a,b) in enumerate(((.30,.16),(.52,.10),(.74,.05))):
+        y=16+(h-40)*a; l=58-34*a; r=112+16*a; c.move_to(l,y+6); c.curve_to(l+22,y+15,r-26,y+13,r,y+2); c.set_line_width(5); c.set_source_rgba(0,0,0,.40); c.stroke()
+        c.move_to(l+3,y+1); c.curve_to(l+24,y+9,r-26,y+7,r-3,y-3); c.set_line_width(2); c.set_source_rgba(1,1,1,.13); c.stroke()
+# turn lights and hazard lights, as on a real dashboard
+def arrow(c,s):
+    c.translate(50,50); c.scale(s,1); poly(c,(-42,0),(-6,-34),(-6,-15),(40,-15),(40,15),(-6,15),(-6,34)); c.set_line_width(5); c.fill_preserve(); c.stroke()
+@icon('turn_left',96)
+def _(c): arrow(c,1)
+@icon('turn_right',96)
+def _(c): arrow(c,-1)
+@icon('hazard',96)
+def _(c):
+    poly(c,(50,14),(91,84),(9,84)); c.set_line_width(8); c.stroke(); poly(c,(50,43),(67,71),(33,71)); c.set_line_width(7); c.stroke()
 # ------------------------------------------------------------------ steering wheel
 @item('steering_wheel',512)
 def _(c,w,h):

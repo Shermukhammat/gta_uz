@@ -132,7 +132,7 @@ public class TrafficManager : MonoBehaviour
         c.go.transform.SetParent(null, true);
         SetPhysics(c, true, speed);
         if (c.rig.body) c.rig.body.localRotation = c.bodyRest;
-        c.rig.SetLamps(Lamps.None);
+        CarController.Light(c.car, Lamps.None);
         c.taken = true;
         c.ShowFullModel(true);
         cars.Remove(c);
@@ -260,7 +260,7 @@ public class TrafficManager : MonoBehaviour
     void Standing(TrafficCar c)
     {
         Sim.Remove(c.agent); c.agent = null;
-        c.use = TrafficCar.Use.Parked; c.parkedNow = true; c.car.Driver = null; c.steadyLamps = Lamps.None; c.rig.SetLamps(Lamps.None);
+        c.use = TrafficCar.Use.Parked; c.parkedNow = true; c.car.Driver = null; c.steadyLamps = Lamps.None; CarController.Light(c.car, Lamps.None);
         if (c.rig.body) c.rig.body.localRotation = c.bodyRest;
         for (int w = 0; w < 4; w++) c.rig.PoseWheel(w, 0f, 0f, c.spin);
     }
@@ -340,7 +340,7 @@ public class TrafficManager : MonoBehaviour
         if (c.rig.DoorOpen > 0f) DoorMover.Of(c.car).ShutNow();
         if (SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(c.car);
         SetPhysics(c, false, 0f);
-        c.rig.SetLamps(Lamps.None);
+        CarController.Light(c.car, Lamps.None);
         c.ShowFullModel(false);
         c.use = TrafficCar.Use.Pool;
         c.go.SetActive(false);
@@ -479,7 +479,7 @@ public class TrafficManager : MonoBehaviour
             if (Physics.Raycast(p + Vector3.up * 1.5f, Vector3.down, out var hit, 4f, Layers.GroundMask, QueryTriggerInteraction.Ignore)) p = hit.point;
             var q = Quaternion.Euler(0f, all[i].yaw + (rnd.NextDouble() < 0.3 ? 180f : 0f), 0f);
             c.go.transform.SetPositionAndRotation(p, q); c.body.position = p; c.body.rotation = q;
-            c.steadyLamps = Lamps.None; c.rig.SetLamps(Lamps.None);
+            c.steadyLamps = Lamps.None; CarController.Light(c.car, Lamps.None);
             cars.Add(c);
             return true;
         }
@@ -763,14 +763,16 @@ public class TrafficManager : MonoBehaviour
 
     void Lights(TrafficCar c)
     {
-        var on = c.steadyLamps;
+        var on = c.steadyLamps | Lamps.Day;
         if (DayClock.IsDark(DayClock.Hour, Mathf.Repeat(c.hornPitch * 31f, 1f) * 0.5f - 0.1f)) on |= Lamps.Head | Lamps.Tail;        // one driver after the other
         bool blink = Mathf.Repeat(Time.time * 1.45f + c.hornPitch * 7f, 1f) < 0.55f;
-        if (c.hazard) { if (blink) on |= Lamps.Left | Lamps.Right; }
-        else if (blink && c.agent != null && c.agent.turn != 0) on |= c.agent.turn < 0 ? Lamps.Left : Lamps.Right;
+        int side = c.agent != null ? c.agent.turn : 0;
+        if (c.hazard) on |= Lamps.SignalL | Lamps.SignalR | (blink ? Lamps.Left | Lamps.Right : Lamps.None);
+        else if (side < 0) on |= Lamps.SignalL | (blink ? Lamps.Left : Lamps.None);
+        else if (side > 0) on |= Lamps.SignalR | (blink ? Lamps.Right : Lamps.None);
         bool brakes = c.shock > 0f || c.use == TrafficCar.Use.Wreck || (c.agent != null && (c.agent.a < -0.6f || (c.agent.v < 0.3f && c.agent.wantA < 0.1f)));
         if (brakes) on |= Lamps.Brake;
-        c.rig.SetLamps(on);
+        CarController.Light(c.car, on);
     }
 
     /// A wheel is gone: no driver goes on with that.

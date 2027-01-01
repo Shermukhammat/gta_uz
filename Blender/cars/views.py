@@ -16,8 +16,10 @@ VIEWS={k:tuple(np.array(a,float) for a in v) for k,v in VIEWS.items()}; NAMES=li
 NARROW=dict(side=(.18,9),other=(.18,9),top=(.18,9),front=(.25,.3),rear=(.20,.3))    # openings narrower than this are filled, seen from there, by at most so much (metres): grilles, recesses, gaps beside a pillar, never the wheel houses
 EDGE=4                                                                               # pixels around each picture that repeat its rim
 DARK=np.array([(2*32+16)/1024,16/1024])                                              # the plain black of the pictures
+BRIGHT=14                                                                            # the highest level of light a corner can have, see lamps.py
 NUMBER=[0,1,10,1,2,3,11,12]                                                          # 01 A 123 BC: from this far nobody can read that all cars have the same
 WEIGHTS=np.array([(a+1/3,b+1/3,5-a-b+1/3) for a in range(6) for b in range(6-a)]); WEIGHTS/=WEIGHTS.sum(1,keepdims=True)       # 21 places on a triangle
+CLOSE=np.array([(a+1/3,b+1/3,10-a-b+1/3) for a in range(11) for b in range(11-a)]); CLOSE/=CLOSE.sum(1,keepdims=True)      # 66 places, for lamps
 def drawn(P): return -np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0])                           # as in levels.py
 def unit(a): return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12)
 def codes(C): return np.floor(C[:,0,2]*255/16+1e-3).astype(int),np.floor(C[:,0,3]*255/16+1e-3).astype(int)          # lamp, part
@@ -52,7 +54,7 @@ class View:
         if A is None: return
         uv=(w[...,None]*T[j]).sum(2).reshape(-1,2); o=on.reshape(-1); a=np.zeros((o.size,3)); m=np.zeros((o.size,4)); a[o]=bilinear(A,uv[o]); m[o]=bilinear(M,uv[o]); q=T[j].mean(2); number=(on&(q[...,1]>1-60/1024)&(q[...,0]<.25)).reshape(-1)
         if number.any(): a[number]=plate(A,uv[number])
-        gap=np.clip(co[...,0]/np.maximum(np.repeat(np.repeat(shade,f,0),f,1),.05),0,1.1)[...,None]; a=a.reshape(on.shape+(3,))*gap; m=m.reshape(on.shape+(4,)); m[...,3:]*=np.clip(gap*1.15,.25,1); m[...,2]=np.where(lamp>0,m[...,2],0.)               # dark gaps go into the picture, light only comes from lamps
+        gap=np.clip(co[...,0]/np.maximum(np.repeat(np.repeat(shade,f,0),f,1),.05),0,1.1)[...,None]; a=a.reshape(on.shape+(3,))*gap; m=m.reshape(on.shape+(4,)); m[...,3:]*=np.clip(gap*1.15,.25,1); m[...,2]=np.where(lamp>0,m[...,2]*np.clip(co[...,2]*255-lamp*16-1,0,BRIGHT-1)/(BRIGHT-1),0.)               # dark gaps go into the picture, light only comes from lamps; how bright each place of a lamp is (lamps.py) too, so the far triangles can all have the same level
         s.albedo,s.mask=np.clip(mean(a),0,255)[rim],np.clip(mean(m),0,255)[rim]
     def at(s,p): return (p@s.r-s.x0)*s.scale,(s.y1-p@s.u)*s.scale
     def pixel(s,p): x,y=s.at(p); return np.clip(y.astype(int),0,s.H-1),np.clip(x.astype(int),0,s.W-1)
@@ -124,18 +126,30 @@ class Near(cKDTree):
 def bends(V,F,p,w=.05):
     """normals of the near model at the points of a net, times w: the simplifier keeps more points where the surface bends"""
     n=np.zeros_like(V); f=drawn(V[F]); [np.add.at(n,F[:,j],f) for j in range(3)]; n=unit(n); d,j=p.tree.query(V,10); q=p.normal[j]; g=np.exp(-(d/.02)**2)*np.clip((q*n[:,None]).sum(2)-.3,0,1); m=(q*g[...,None]).sum(1); o=g.sum(1)<=1e-3; m[o]=n[o]; return unit(m),[w]*3
+def lamps(X,best,plain,p,size):
+    """gives every triangle the job of the lamp in its picture. One that shows lamps with different jobs is halved until each piece shows nearly only one, or is this small (metres): turn light, brake light and headlight stay apart from far away too"""
+    keep=[]; new=[]; n=0
+    for k in range(len(X[0])):
+        v=p.v[NAMES[best[k]]]; todo=[tuple(q[k] for q in X)] if not plain[k] else []
+        if todo: y,x=v.pixel(CLOSE@X[0][k])
+        if not todo or (v.lamp[y,x]>0).sum()<2: keep.append(k); continue
+        while todo:
+            t=todo.pop(); y,x=v.pixel(CLOSE@t[0]); c=np.bincount(v.lamp[y,x],minlength=16); c[0]=0; a=c.argmax(); l=np.linalg.norm(t[0]-np.roll(t[0],-1,0),axis=1)
+            if c.sum()-c[a]<=5 or l.max()<size: C=t[3].copy(); C[:,2]=(a*16+BRIGHT if c.sum()>1 else 8)/255; new.append(t[:3]+(C,)); n+=c.sum()>1; continue
+            j=l.argmax(); r=[j,(j+1)%3,(j+2)%3]; m=[(q[r[0]]+q[r[1]])/2 for q in t]; m[1]=unit(m[1]); todo+=[tuple(np.stack([q[r[0]],h,q[r[2]]]) for q,h in zip(t,m)),tuple(np.stack([h,q[r[1]],q[r[2]]]) for q,h in zip(t,m))]
+    return tuple(np.concatenate([q[keep]]+([np.stack([t[h] for t in new])] if new else [])) for h,q in enumerate(X)),n
 def dress(V,I,p,near,soft,wheels=()):
     """the shape V,I with the pictures p on it -> P,N,T,C and what happened. soft = metres over which the normals of the near model are taken together, wheels = middle and radius of each"""
-    R=V[I]; n=unit(drawn(R)); low,high=p.box[0][1],p.box[1][1]; ok=~((n[:,1]<-.93)&(R[...,1].max(1)<low+.30)); I,R,n=I[ok],R[ok],n[ok]; m=len(R); S=np.einsum('sk,tkj->tsj',WEIGHTS,R); score=np.stack([n@p.v[a].d for a in NAMES],1); hit,own=np.zeros((2,m,len(NAMES))); lamp,part=np.zeros((2,m,len(NAMES),len(WEIGHTS)),int)
+    R=V[I]; n=unit(drawn(R)); low,high=p.box[0][1],p.box[1][1]; ok=~((n[:,1]<-.93)&(R[...,1].max(1)<low+.30)); I,R,n=I[ok],R[ok],n[ok]; m=len(R); S=np.einsum('sk,tkj->tsj',WEIGHTS,R); score=np.stack([n@p.v[a].d for a in NAMES],1); hit,own=np.zeros((2,m,len(NAMES))); part=np.zeros((m,len(NAMES),len(WEIGHTS)),int)
     for k,a in enumerate(NAMES):                                                     # hit: the near model is there too (or a hole in it that got filled, its picture repeats the rim). own: this direction sees this triangle of the simple shape, and nothing that lies far from it is in the picture there
-        v=p.v[a]; y,x=v.pixel(S); d=S@v.d; f=np.flatnonzero(score[:,k]>1e-6); top=raster(np.stack([(R[f]@v.r-v.x0)*v.scale,(v.y1-R[f]@v.u)*v.scale],2),R[f]@v.d,v.W,v.H)[2]; off=v.off(y,x,d); hit[:,k]=((off<.05)&(v.skin[y,x]>-8)).mean(1); own[:,k]=((top[y,x]-d<.02+.012/np.maximum(score[:,k,None],.2))&(off<.2)).mean(1); lamp[:,k]=v.lamp[y,x]; part[:,k]=v.part[y,x]
+        v=p.v[a]; y,x=v.pixel(S); d=S@v.d; f=np.flatnonzero(score[:,k]>1e-6); top=raster(np.stack([(R[f]@v.r-v.x0)*v.scale,(v.y1-R[f]@v.u)*v.scale],2),R[f]@v.d,v.W,v.H)[2]; off=v.off(y,x,d); hit[:,k]=((off<.05)&(v.skin[y,x]>-8)).mean(1); own[:,k]=((top[y,x]-d<.02+.012/np.maximum(score[:,k,None],.2))&(off<.2)).mean(1); part[:,k]=v.part[y,x]
     value=score*np.where((np.array(NAMES)=='top')&(R[...,1].mean(1)<low+.55*(high-low))[:,None],.75,1.); flat=score<=.25; good=np.where(score<=.02,-9,np.where(hit>=.6,np.where(flat,value-.3,value),np.where(flat,-9,np.where(own>=.6,value-1.2,np.where(hit>=.25,value-1.3,-9))))); house=np.any([(np.hypot(*(R.mean(1)-c_)[:,1:].T)<r_*1.3)&(np.linalg.norm((R-c_)[...,1:],axis=2).max(1)<r_*1.6) for c_,r_ in wheels],0) if len(wheels) else np.zeros(m,bool); good[house&(abs(n[:,0])<.6)]=-9; best=good.argmax(1); none=good.max(1)<-2;                                  # the walls around the wheels are dark
     T=np.zeros((m,3,2)); C=np.zeros((m,3,4)); i=np.arange(m)
     for k,a in enumerate(NAMES):
         j=np.flatnonzero((best==k)&~none); v=p.v[a]; y,x=v.pixel(R[j]); T[j]=p.uv(a,R[j]); C[j,:,0]=v.shade[y,x]; C[j,:,1]=v.dust[y,x]
-    c=lamp[i,best]; q=part[i,best]; q=np.where(q==0,15,q); cnt=np.stack([(c==a).sum(1) for a in range(16)],1); cnt[:,0]=0; on=cnt.sum(1)>=2; C[...,2]=(np.where(on,cnt.argmax(1)*16,0)+8)[:,None]/255; C[...,3]=(np.stack([(q==a).sum(1) for a in range(16)],1).argmax(1)*16+8)[:,None]/255
+    q=part[i,best]; q=np.where(q==0,15,q); C[...,2]=8/255; C[...,3]=(np.stack([(q==a).sum(1) for a in range(16)],1).argmax(1)*16+8)[:,None]/255
     for k in np.flatnonzero(none):                                                   # nobody sees it (wheel houses, below the bumpers): one colour of what is next to it
-        b=None if house[k] else near.colour(S[k,::4],n[k]); on[k]=False
+        b=None if house[k] else near.colour(S[k,::4],n[k])
         if b is None: T[k]=DARK; C[k]=(.3,.2,8/255,248/255)
         else: x=near.X; T[k]=x[2][b].mean(0); C[k,:,0]=min(.5,x[3][b,:,0].mean()); C[k,:,1]=x[3][b,:,1].mean(); C[k,:,2]=8/255; C[k,:,3]=x[3][b,0,3]
     at=[[] for _ in V]; area=np.linalg.norm(drawn(R),axis=1); N=np.zeros((m,3,3)); idx=p.tree.query_ball_point(R.reshape(-1,3),soft*2.2)
@@ -147,7 +161,7 @@ def dress(V,I,p,near,soft,wheels=()):
             if len(e):
                 w=np.exp(-((p.tree.data[e]-R[k,j])**2).sum(1)/(2*soft*soft))*(p.normal[e]@g>.6)
                 if w.sum()>.5: N[k,j]=unit((p.normal[e]*w[:,None]).sum(0))
-    return (R,N,T,C),'pictures '+'/'.join(str(int(((best==k)&~none).sum())) for k in range(len(NAMES)))+' plain %d lamps %d'%(none.sum(),on.sum())
+    X,on=lamps((R,N,T,C),best,none,p,2.5*soft); return X,'pictures '+'/'.join(str(int(((best==k)&~none).sum())) for k in range(len(NAMES)))+' plain %d lamps %d'%(none.sum(),on)
 def make(X,used,A,M,want,wheels=()):
     """X = what is seen of the near model from outside, without its mirrors. want = {level: (triangles, soft)} -> {level: (skin, dark body inside, text)}, new pictures, their scale"""
     p=Painted(X,used,A,M); near=Near(X); f,lo,h=field(p.v.values(),p.box); V,F=nets(f,lo,h); V=smooth(V,F); D,G=nets(f+.10,lo,h); r={}; w=bends(V,F,p)

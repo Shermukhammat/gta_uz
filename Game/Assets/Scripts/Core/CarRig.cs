@@ -2,7 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [System.Flags]
-public enum Lamps { None = 0, Head = 1, High = 2, Tail = 4, Brake = 8, Reverse = 16, Left = 32, Right = 64 }
+public enum Lamps
+{
+    None = 0, Head = 1, High = 2, Tail = 4, Brake = 8, Reverse = 16,
+    Left = 32, Right = 64,              // turn lights in the bright half of their blinking
+    Day = 128,                          // daytime lights: the engine runs
+    SignalL = 256, SignalR = 512        // this side is signalling, also in the dark half: a white strip that turns orange waits
+}
 
 /// The visible parts of a car prefab, filled in by the car importer. Used by physics, traffic, lights and
 /// the player on foot. Prefab layout (car faces +Z, origin on the ground in the middle of the four wheels):
@@ -33,11 +39,12 @@ public class CarRig : MonoBehaviour
     public float doorAngle = 62f;                   // degrees when fully open, turns around its local up axis
     public Transform steeringWheel;                 // turns around its local forward axis (the column), may be null
     public Vector3[] headLamps, tailLamps;          // local, for light cones and glow
+    public Vector3[] turnLamps = new Vector3[0];    // front left, front right, rear left, rear right
     public Vector3 exhaust;
 
     static readonly int PaintId = Shader.PropertyToID("_PaintColor");
     static readonly int LampsAId = Shader.PropertyToID("_LampsA");   // head, high, tail, brake
-    static readonly int LampsBId = Shader.PropertyToID("_LampsB");   // reverse, left, right, unused
+    static readonly int LampsBId = Shader.PropertyToID("_LampsB");   // reverse, left, right, daytime
     static readonly int GlowId = Shader.PropertyToID("_Glow"), CullId = Shader.PropertyToID("_Cull"), BackId = Shader.PropertyToID("_Back");
     MaterialPropertyBlock mpb;
     Color paint = Color.white;
@@ -51,6 +58,10 @@ public class CarRig : MonoBehaviour
 
     public Color Paint => paint;
     public Lamps LampState => lamps;
+    /// Broken lamps: front left, front right, rear left, rear right (0 or 1). Set by CarDamage.
+    public Vector4 Broken { get; set; }
+    /// Does the lamp at this place still shine when it is on?
+    public bool Works(Vector3 lamp) => Broken[LampRules.Corner(lamp)] < 0.5f;
 
     void Awake() => CacheRest();
 
@@ -188,7 +199,7 @@ public class CarRig : MonoBehaviour
             r.GetPropertyBlock(mpb);
             mpb.SetColor(PaintId, paint);
             mpb.SetVector(LampsAId, new Vector4(On(Lamps.Head), On(Lamps.High), On(Lamps.Tail), On(Lamps.Brake)));
-            mpb.SetVector(LampsBId, new Vector4(On(Lamps.Reverse), On(Lamps.Left), On(Lamps.Right), 0f));
+            mpb.SetVector(LampsBId, new Vector4(On(Lamps.Reverse), Mathf.Max(On(Lamps.Left), 0.25f * On(Lamps.SignalL)), Mathf.Max(On(Lamps.Right), 0.25f * On(Lamps.SignalR)), On(Lamps.Day)));
             r.SetPropertyBlock(mpb);
         }
     }

@@ -61,6 +61,7 @@ public class CarSpec : ScriptableObject
     [Range(0.4f, 0.85f)] public float brakeFront = 0.68f;
     public float handbrakeForce = 3600f;      // N on the rear axle
     public bool abs = false;
+    public bool electricBrake;                // the parking brake is a button with a P that lets go by itself when he drives off, otherwise a hand lever
 
     [Header("Fuel")]
     public float tank = 50f;                  // l, 0 = it has none

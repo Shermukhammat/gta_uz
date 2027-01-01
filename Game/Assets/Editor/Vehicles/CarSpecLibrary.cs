@@ -80,6 +80,10 @@ public static class CarSpecLibrary
         }
     }
 
+    /// The parking brake is a button (Malibu: owner's manual 2013; Equinox: 2021; the others have no lever in any picture of their insides).
+    /// Onix, Tracker and everything older have the lever between the seats.
+    static bool ButtonBrake(string id) => id is "malibu1" or "malibu2" or "equinox" or "k5" or "tesla" or "yuanup" or "chazor" or "han" or "zeekr" or "l07" or "l07h" or "s07" or "s07h";
+
     /// Tank (l), use (l for 100 km), battery (kWh), use (kWh for 100 km), and how many of them in the city run on gas.
     /// Sources (read December 2026): auto-data.net Nexia, Damas, Tico, Matiz, Onix, Tracker, Lacetti, Gentra, Malibu 1 and 2, BYD, Zeekr, Deepal; autodata1.com Equinox;
     /// autospot.ru Cobalt, Nexia 3, Spark, use of the K5. Not found, so chosen by us: tanks of the K5, the Labo (as the Damas), the VAZ-2104 and the bus, and how many run on gas.
@@ -144,7 +148,7 @@ public static class CarSpecLibrary
 
     public static void Fill(CarSpec s, string id)
     {
-        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id); Drinks(s, id);
+        s.id = id; s.brand = ""; s.playable = true; s.abs = false; s.electric = false; s.efficiency = 0.9f; s.shiftTime = 0.30f; s.drive = DriveType.FrontWheel; s.airbags = AirbagsOf(id); s.electricBrake = ButtonBrake(id); Drinks(s, id);
         switch (id)
         {
             case "nexia1":

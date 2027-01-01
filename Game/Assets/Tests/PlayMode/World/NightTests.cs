@@ -87,6 +87,25 @@ public class NightTests
         Assert.AreEqual(Lamps.None, mine.Rig.LampState & Lamps.Head, "lamps in the morning"); Assert.AreEqual(0f, lights.Beam); Assert.Greater(Sky(), noon * 0.3f);
     }
 
+    /// A broken headlight gives no light: half of the beam is left, and with both of them the road is dark.
+    [UnityTest]
+    public IEnumerator ABrokenLampStaysDark()
+    {
+        DayClock.Set(22f); yield return Frames(20); float beam = lights.Beam; int dots = lights.Dots; Assert.Greater(beam, 0.9f);
+        mine.Rig.Broken = new Vector4(0f, 1f, 0f, 0f); yield return Frames(3); Assert.AreEqual(beam * 0.5f, lights.Beam, 0.05f); Assert.Less(lights.Dots, dots, "the broken lamp still glows");
+        mine.Rig.Broken = new Vector4(1f, 1f, 1f, 1f); yield return Frames(3); Assert.AreEqual(0f, lights.Beam, 0.001f); Assert.AreEqual(0, lights.Dots);
+    }
+
+    /// The turn light of his car: orange light at its corner in one half of the blinking, and it goes off in the other.
+    [UnityTest]
+    public IEnumerator TheTurnLightBlinks()
+    {
+        DayClock.Set(22f); yield return Frames(20); int calm = lights.Dots, bright = 0, dark = 0;
+        mine.Signal.Left();
+        for (int i = 0; i < 50; i++) { yield return null; if (lights.Dots > calm) bright++; else dark++; Assert.AreEqual(lights.Dots > calm, (mine.Rig.LampState & Lamps.Left) != 0); }
+        Assert.Greater(bright, 15); Assert.Greater(dark, 12);
+    }
+
     [UnityTest]
     public IEnumerator TheSunMovesWithTheClock()
     {

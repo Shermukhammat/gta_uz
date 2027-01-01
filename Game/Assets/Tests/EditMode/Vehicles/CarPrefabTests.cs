@@ -38,6 +38,21 @@ public class CarPrefabTests
         }
     }
 
+    /// The lamps that were measured in the models: a pair in front, a pair behind, and a turn light at each corner.
+    [Test]
+    public void HasItsLampsAtTheCorners([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        var rig = Model(id).GetComponent<CarRig>(); var box = rig.bounds;
+        void Pair(Vector3[] l, int i, float end, string what)
+        {
+            Assert.AreEqual(-l[i].x, l[i + 1].x, 0.06f, what + ": not the same on both sides"); Assert.Less(l[i].x, -box.size.x * 0.22f, what + ": too near the middle");
+            foreach (var p in new[] { l[i], l[i + 1] }) { Assert.Less(Mathf.Abs(p.z - end), 0.75f, $"{what} at {p}, the car ends at {end}"); Assert.That(p.y, Is.InRange(0.35f, 1.45f), what + ": height"); }
+        }
+        Assert.AreEqual(2, rig.headLamps.Length); Assert.AreEqual(2, rig.tailLamps.Length); Assert.AreEqual(4, rig.turnLamps.Length);
+        Pair(rig.headLamps, 0, box.max.z, "headlights"); Pair(rig.tailLamps, 0, box.min.z, "tail lamps"); Pair(rig.turnLamps, 0, box.max.z, "front turn lights"); Pair(rig.turnLamps, 2, box.min.z, "rear turn lights");
+        for (int i = 0; i < 4; i++) Assert.AreEqual(i, LampRules.Corner(rig.turnLamps[i]));
+    }
+
     /// The game makes cars from the prefab alone. One without its numbers drives, sounds and is saved like the car of the defaults, a Nexia 2:
     /// so did every new car in 0.3.4 and 0.3.5, because its prefab was made before its numbers were written.
     [Test]

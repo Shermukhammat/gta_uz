@@ -93,10 +93,10 @@ public class CarLights : MonoBehaviour
     // ------------------------------------------------------------------ the player's headlights
     void Headlights(float night)
     {
-        var c = Game.PlayerCar; var rig = c.Alive() ? c.Rig : null; var lamps = rig ? rig.headLamps : null;
-        Beam = lamps != null && lamps.Length > 1 && (rig.LampState & Lamps.Head) != 0 ? night : 0f;
+        var c = Game.PlayerCar; var rig = c.Alive() ? c.Rig : null; Vector3 a = default, b = default;
+        Beam = rig && (rig.LampState & Lamps.Head) != 0 ? night * Living(rig, out a, out b) : 0f;
         if (Beam < 0.01f) { Beam = 0f; Shader.SetGlobalVector(ColorId, Vector4.zero); return; }
-        var t = rig.transform; Vector3 a = lamps[0], b = lamps[lamps.Length - 1], f = t.forward, r = t.right; float half = Mathf.Abs(b.x - a.x) * 0.5f;
+        var t = rig.transform; Vector3 f = t.forward, r = t.right; float half = Mathf.Abs(b.x - a.x) * 0.5f;
         Vector4 With(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w);
         Shader.SetGlobalVector(AtId, With(t.TransformPoint((a + b) * 0.5f), (rig.LampState & Lamps.High) != 0 ? 1f : 0f));
         Shader.SetGlobalVector(ToId, With(f, Range)); Shader.SetGlobalVector(SideId, With(r, half)); Shader.SetGlobalVector(UpId, With(t.up, 0f));
@@ -104,32 +104,52 @@ public class CarLights : MonoBehaviour
         Shader.SetGlobalVector(ColorId, white ? new Vector4(0.93f * s, 0.95f * s, 0.98f * s, 1f) : new Vector4(s, 0.92f * s, 0.78f * s, 1f));
     }
 
+    /// The outermost headlights that still shine. Returns how much light is left: 1 with both, half with one, nothing when both are broken.
+    static float Living(CarRig rig, out Vector3 a, out Vector3 b)
+    {
+        a = b = default; int n = 0; var all = rig.headLamps;
+        if (all != null) for (int i = 0; i < all.Length; i++) if (rig.Works(all[i])) { if (n++ == 0) a = all[i]; b = all[i]; }
+        return n == 0 ? 0f : n == 1 ? 0.5f : 1f;
+    }
+
     // ------------------------------------------------------------------ every car
-    static readonly Color Head = new Color(0.30f, 0.28f, 0.24f), Tail = new Color(0.35f, 0.006f, 0.003f), Brake = new Color(1f, 0.022f, 0.010f);
+    static readonly Color Head = new Color(0.30f, 0.28f, 0.24f), Tail = new Color(0.35f, 0.006f, 0.003f), Brake = new Color(1f, 0.022f, 0.010f), Turn = new Color(0.85f, 0.235f, 0.012f);
 
     void Car(ICar c, Vector3 eye, float night)
     {
         var rig = c.Rig; if (!rig) return;
-        var l = rig.LampState; if ((l & (Lamps.Head | Lamps.Tail | Lamps.Brake)) == 0) return;
+        var l = rig.LampState; if ((l & (Lamps.Head | Lamps.Tail | Lamps.Brake | Lamps.Left | Lamps.Right)) == 0) return;
         var t = rig.transform; Vector3 p = t.position, f = t.forward, away = p - eye; float d2 = away.sqrMagnitude;
         if (d2 > DotsTo * DotsTo) return;
-        var heads = rig.headLamps; var tails = rig.tailLamps;
+        var heads = rig.headLamps; var tails = rig.tailLamps; var turns = rig.turnLamps;
         if ((l & Lamps.Head) != 0 && heads != null)
         {
             for (int i = 0; i < heads.Length; i++)
             {
+                if (!rig.Works(heads[i])) continue;
                 Vector3 at = t.TransformPoint(heads[i]); float s = Vector3.Dot(f, (eye - at).normalized);          // 1 = one looks straight into the lamp
                 if (s > 0.06f) Put(at, Head, 0.26f, Mathf.Min(1f, s * 3f) * (0.35f + 1.05f * s * s * s * s));
             }
-            if (heads.Length > 1 && d2 < PoolsTo * PoolsTo && !ReferenceEquals(c, Game.PlayerCar)) Pool(t, heads[0], heads[heads.Length - 1], p, f, night * Mathf.Clamp01((PoolsTo - Mathf.Sqrt(d2)) * 0.06f));
+            if (d2 < PoolsTo * PoolsTo && !ReferenceEquals(c, Game.PlayerCar)) { float left = Living(rig, out var a, out var b); Pool(t, a, b, p, f, left * night * Mathf.Clamp01((PoolsTo - Mathf.Sqrt(d2)) * 0.06f)); }
         }
         if ((l & (Lamps.Tail | Lamps.Brake)) != 0 && tails != null)
         {
             bool brake = (l & Lamps.Brake) != 0;
             for (int i = 0; i < tails.Length; i++)
             {
+                if (!rig.Works(tails[i])) continue;
                 Vector3 at = t.TransformPoint(tails[i]); float s = -Vector3.Dot(f, (eye - at).normalized);
                 if (s > 0.06f) Put(at, brake ? Brake : Tail, brake ? 0.19f : 0.15f, Mathf.Min(1f, s * 2.2f));
+            }
+        }
+        if ((l & (Lamps.Left | Lamps.Right)) != 0 && turns != null)
+        {
+            Vector3 r = t.right;
+            for (int i = 0; i < turns.Length; i++)
+            {
+                Vector3 lamp = turns[i]; if ((l & (lamp.x < 0f ? Lamps.Left : Lamps.Right)) == 0 || !rig.Works(lamp)) continue;
+                Vector3 at = t.TransformPoint(lamp), out_ = f * (lamp.z > 0f ? 0.85f : -0.85f) + r * (lamp.x > 0f ? 0.5f : -0.5f);      // they stand at the corners and are seen from the side too
+                float s = Vector3.Dot(out_, (eye - at).normalized); if (s > 0.06f) Put(at, Turn, 0.17f, Mathf.Min(1f, s * 2.2f));
             }
         }
     }

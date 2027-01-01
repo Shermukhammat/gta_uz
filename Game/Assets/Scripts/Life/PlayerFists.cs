@@ -112,18 +112,32 @@ public class PlayerFists : MonoBehaviour
         if (gap > 0f && t < 0.36f && TryGetComponent<CharacterController>(out var body) && body.enabled) body.Move(to.normalized * Mathf.Min(gap, 3.2f * dt));
     }
 
-    void Strike()
+    void Strike() { if (!HitsPerson()) HitsCar(); }
+
+    /// Nobody there, but perhaps a car: a kick breaks its lamp, a fist its window.
+    void HitsCar()
     {
-        if (!aimAt || !aimAt.enabled) return;
+        bool leg = now == Blow.Kick; Vector3 dir = player.visual ? player.visual.forward : transform.forward; dir.y = 0f; dir.Normalize();
+        if (!Physics.SphereCast(transform.position + Vector3.up * (leg ? 0.8f : 1.22f), 0.14f, dir, out var hit, reach, 1 << Layers.Car, QueryTriggerInteraction.Ignore)) return;
+        if (!hit.rigidbody || !hit.rigidbody.TryGetComponent<ICar>(out var car)) return;
+        CarDamage.Of(car)?.Shot(hit.point, leg ? 1.5f : 0.6f, 0.13f);
+        Sfx.Play("hit_metal", hit.point, leg ? 0.7f : 0.4f, Random.Range(0.78f, 0.92f));
+        if (player.chaseCamera) player.chaseCamera.Kick(leg ? 0.8f : 0.45f, Random.Range(-0.3f, 0.3f));
+    }
+
+    bool HitsPerson()
+    {
+        if (!aimAt || !aimAt.enabled) return false;
         var h = aimAt.GetComponentInParent<IHittable>();
         Vector3 from = transform.position + Vector3.up * 1.3f, at = aimAt.ClosestPoint(from), to = at - from; to.y = 0f;
-        if (h == null || h.IsDown || to.magnitude > reach) return;
+        if (h == null || h.IsDown || to.magnitude > reach) return false;
         bool leg = now == Blow.Kick;
         Vector3 dir = to.sqrMagnitude > 1e-4f ? to.normalized : transform.forward;
         Landed++;
         h.TakeHit(new Shot { from = from, point = at, normal = -dir, dir = dir, damage = leg ? kick : punch, push = leg ? 60f : 30f, shooter = gameObject, byPlayer = true, byHand = true });
         Sfx.Play("punch", at, leg ? 0.95f : 0.8f, Random.Range(0.93f, 1.07f));
         if (player.chaseCamera) player.chaseCamera.Kick(leg ? 0.8f : 0.45f, Random.Range(-0.3f, 0.3f));
+        return true;
     }
 
     // ======================================================================== the bones

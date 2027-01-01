@@ -131,8 +131,18 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     /// Degrees every wheel leans, to be saved.
     public float[] Leaning { get => (float[])bent.Clone(); set { for (int i = 0; i < 4 && value != null && i < value.Length; i++) if ((WheelsOff & 1 << i) == 0) { bent[i] = Mathf.Clamp(value[i], 0f, 9f); machine.wheels[i].whole = Mathf.Lerp(1f, 0.85f, bent[i] / 6f); } } }
 
-    /// Lamps switched on from outside (indicators). Head, tail, brake and reverse lamps are added by the car.
+    /// Lamps switched on from outside. The car itself adds daytime, brake and reverse lamps, and its turn lights.
     public Lamps ExtraLamps { get; set; }
+
+    /// Turn lights and hazard lights. They blink by themselves while the car is a real one; a car on rails gets its lamps from TrafficManager.
+    public TurnSignal Signal { get; } = new TurnSignal();
+
+    /// Switches lamps on from outside, whoever moves the car: a real one sets its lamps itself in every picture.
+    public static void Light(ICar car, Lamps on)
+    {
+        if (car is CarController own) { own.ExtraLamps = on; if (own.simulated) return; }
+        if (car.Rig) car.Rig.SetLamps(on);
+    }
 
     /// null = nobody inside: engine off, parking brake on.
     public ICarDriver Driver
@@ -257,7 +267,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         box.center += new Vector3(0f, lift * 0.5f / m.m11, 0f);
     }
 
-    void OnEnable() { CarRegistry.Add(this); fresh = true; }        // fresh: also when a pooled car is switched on again
+    void OnEnable() { CarRegistry.Add(this); fresh = true; ExtraLamps = Lamps.None; Signal.Off(); }        // fresh: also when a pooled car is switched on again
     void OnDisable() => CarRegistry.Remove(this);
 
     void Start()
@@ -590,11 +600,15 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         if (dark != evening) { evening = dark; headLamps = dark; }               // in the evening the lamps go on by themselves, in the morning off
         if (GameInput.LightsDown) headLamps = !headLamps;
         if (GameInput.EngineDown) Ignition = !Ignition;
+        if (GameInput.SignalLeftDown) Signal.Left();
+        if (GameInput.SignalRightDown) Signal.Right();
+        if (GameInput.HazardDown) Signal.Warn(!Signal.Hazard);
     }
 
     void LateUpdate()
     {
         if (!simulated) return;
+        if (Signal.On) Signal.Step(Time.deltaTime, Vector3.Dot(rb.angularVelocity, transform.up) * Mathf.Rad2Deg, Mathf.Abs(ForwardSpeed));
         float step = Time.fixedDeltaTime;
         Show(step > 0f ? Mathf.Clamp01((Time.time - Time.fixedTime) / step) : 1f, Time.deltaTime);
     }
@@ -633,7 +647,10 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
             if (headLamps) l |= Lamps.Head | Lamps.Tail;
             if (controls.brake > 0.02f || machine.MotorBrakes) l |= Lamps.Brake;
             if (machine.Box.Gear < 0) l |= Lamps.Reverse;
+            if (EngineOn) l |= Lamps.Day;
+            l |= Signal.Lamps;
         }
+        else if (Signal.Hazard) l = Signal.Lamps;                       // he left the car at the roadside with its hazard lights on
         rig.SetLamps(l);
     }
 

@@ -179,7 +179,7 @@ public class PoliceForce : MonoBehaviour
         c.enabled = true;
         c.Begin(routes, siren);
         c.car.Driver = c;
-        c.car.Rig.SetLamps(Lamps.Head | Lamps.Tail);
+        CarController.Light(c.car, Lamps.Head | Lamps.Tail);
         cars.Add(c);
         if (TrafficManager.Instance) TrafficManager.Instance.others.Add(c.car);
         return true;

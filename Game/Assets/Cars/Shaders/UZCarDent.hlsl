@@ -68,6 +68,21 @@ half CarDeadLamp(float3 p)
     return half(dot(corner, _Dead)) * half(step(0.25, abs(p.x)));             // the third brake light in the middle stays
 }
 
+// Broken glass of a lamp. x = a crack, y = this piece fell out. at = place on the car.
+half2 CarShatter(float3 at)
+{
+    float2 q = float2(at.x + at.z, at.y) * 27.0; q += 0.3 * sin(q.yx * 2.1);
+    float2 cell = floor(q), f = q - cell; float near1 = 9.0, near2 = 9.0, piece = 0.0;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            float2 o = float2(x, y), h = cell + o; h = frac(sin(float2(dot(h, float2(127.1, 311.7)), dot(h, float2(269.5, 183.3)))) * 437.5453);
+            float d = length(o + h - f);
+            if (d < near1) { near2 = near1; near1 = d; piece = h.x; } else near2 = min(near2, d);
+        }
+    return half2(1.0 - smoothstep(0.03, 0.10, near2 - near1), step(0.5, piece));
+}
+
 // Paint that is scratched off, 0..1: patches of thin lines along the car. at = place on the car, call it where derivatives are allowed.
 half CarScratch(float3 at, half hurt)
 {

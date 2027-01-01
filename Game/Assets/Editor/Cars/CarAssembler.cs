@@ -28,7 +28,7 @@ public static class CarAssembler
         public Vector3 wheelHub; public float wheelTilt;        // steering wheel centre and column angle, 0 = none
         public bool oldInside;                                  // <id>_cabin.fbx is the inside of the model with screens and hands added, not a new one
         public Hand[] needles = new Hand[0];                    // needles of the instruments, when the car has its own cabin (<id>_cabin.fbx)
-        public Vector3[] headLamps, tailLamps;
+        public Vector3[] headLamps, tailLamps, turnLamps = new Vector3[0];
         public Box[] colliders;
         public Vector2 plateStep; public int plateCols = 1, plateRows = 1;
         public CarPieceBuilder.Entry[] parts;                   // what can come off in a crash (Blender/cars/parts.py)
@@ -243,7 +243,7 @@ public static class CarAssembler
             rig.wheelRadius = info.wheelRadius;
             rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = info.driverEye; rig.exhaust = info.exhaust;
             rig.door = door; rig.steeringWheel = steering;
-            rig.headLamps = info.headLamps; rig.tailLamps = info.tailLamps;
+            rig.headLamps = info.headLamps; rig.tailLamps = info.tailLamps; rig.turnLamps = info.turnLamps;
 
             var spec = AssetDatabase.LoadAssetAtPath<CarSpec>($"{Specs}/{id}.asset");
             var rb = root.AddComponent<Rigidbody>();

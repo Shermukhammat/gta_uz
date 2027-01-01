@@ -116,12 +116,14 @@ public static class ScreenPages
         bool Is(string s) => w.Skip(1).Contains(s);
         Screen.width = Is("narrow") ? 1920 : 2436;
         Ui.Skin = Skin(); var net = Roads(); DayClock.Load(); DayClock.Set(w.Skip(1).Where(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)).Select(F).DefaultIfEmpty(17.5f).First());
+        Settings.Steer = Is("wheel") ? SteerMode.Wheel : Is("tilt") ? SteerMode.Tilt : SteerMode.Buttons;
         var shop = Cars(); MyCars.Load(shop); Wallet.Pay(Wallet.Money, "-"); Wallet.Add(Is("poor") ? 60000 : 486350000, "Sovg‘a");
         new GameObject("Roads").AddComponent<GameRoot>().roads = net; Game.Roads = net;
 
         // where he is: in his car on a street, or on his feet on a pavement
         Vector3 at = new Vector3(-690f, 0f, 250f); var lane = net.lanes[net.NearestLane(at, 200f, out float s0)]; lane.Sample(s0, out at, out var dir);
-        var car = CarFactory.Build(shop.Find("cobalt")); car.transform.name = "cobalt"; car.Teleport(at, Quaternion.LookRotation(dir)); CarPapers.Of(car).mine = true; CarLook.Of(car).Set("01A777AA");
+        string which = w.Skip(1).Where(x => x.StartsWith("in_")).Select(x => x.Substring(3)).FirstOrDefault() ?? "cobalt";
+        var car = CarFactory.Build(shop.Find(which)); car.transform.name = which; car.Teleport(at, Quaternion.LookRotation(dir)); CarPapers.Of(car).mine = true; CarLook.Of(car).Set("01A777AA");
         var ground = new GameObject("Ground") { layer = 6 }; var box = ground.AddComponent<BoxCollider>(); box.size = new Vector3(4000f, 2f, 4000f); ground.transform.position = new Vector3(0f, at.y - 1f, 0f);
         var cam = new GameObject("Camera").AddComponent<Camera>(); Camera.main = cam; var chase = cam.gameObject.AddComponent<ChaseCamera>();
         var hero = new GameObject("Hero").transform; hero.position = at + Quaternion.LookRotation(dir) * new Vector3(6f, 0f, 2f); hero.rotation = Quaternion.LookRotation(dir);
@@ -141,7 +143,7 @@ public static class ScreenPages
         bool walks = Is("walk");
         ui.AddComponent<Ears>();
         if (w[0] == "home" || w[0] == "cars" || w[0] == "shop" || w[0] == "hero") Game.ShowMenu(car.transform);
-        else if (walks) Game.Walk(hero); else { car.Ignition = true; Game.Drive(car); }
+        else if (walks) Game.Walk(hero); else { car.Driver = new PlayerDriver(); car.Ignition = true; Game.Drive(car); }
         Frames(3);
         if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
         if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
@@ -165,8 +167,15 @@ public static class ScreenPages
         if (Is("end")) { foreach (var l in UnityEngine.Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.verticalNormalizedPosition = 0f; Frames(3); }
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
+        // what the driver has switched on
+        if (Is("left")) GameInput.Touch.signalLeft = true; if (Is("right")) GameInput.Touch.signalRight = true; if (Is("hazard")) GameInput.Touch.hazard = true;
+        if (Is("parked")) { Hand(true, 6); Hand(false, 30); } if (Is("fights")) { Hand(true, 6); Hand(false, 30); GameInput.Scripted = () => GameInput.Touch.throttle = 0.8f; Frames(60); GameInput.Scripted = null; }
+        if (Is("left") || Is("right") || Is("hazard")) for (int i = 0; i < 60 && !(i > 2 && car.Signal.Bright); i++) Frames(1);
         if (Is("job")) { hud.ShowJob("Mijoz kutmoqda", "Chorsu bozori, 340 m"); Frames(5); }
     }
+
+    /// The thumb on the parking brake. PedalControl writes that every picture, so this comes after it.
+    static void Hand(bool on, int frames) { for (int i = 0; i < frames; i++) { GameInput.Scripted = () => GameInput.Touch.handbrake = on; Frames(1); } GameInput.Scripted = null; }
 
     // ---------------------------------------------------------------- a street race
     static StreetRace Racers(CarCatalog shop, PlayerDriver hands) { var r = new GameObject("StreetRace").AddComponent<StreetRace>(); r.catalog = shop; r.hands = hands ?? new PlayerDriver(); return r; }

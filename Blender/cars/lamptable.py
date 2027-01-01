@@ -1,0 +1,67 @@
+# The lamps of each car as in photos of the real one. Read by lamps.py, which explains the words. Metres in the straight view; later lines win.
+CARS['zeekr']=dict(
+ front=[L(FLASH,box(.60,.95,.78,1.05),12,only=(11,)),L(HEAD,only=(9,),level=14)],
+ rear=[L(RED,level=9,only=(3,)),L(RED,box(-.1,.70,1.07,1.13),12),L(CORNER,box(.745,.95,.93,1.13),11),L(BACK,level=14,only=(6,))])
+CARS['yuanup']=dict(
+ front=[L(HEAD,only=(9,),level=14),L(FLASH,box(.30,.92,.74,.97),12,only=(7,8))],
+ rear=[L(RED,only=(3,),level=13),L(CORNER,box(.70,.90,.96,1.14),12,only=(3,)),L(NO,only=(4,)),L(BACK,only=(6,),level=13),L(NO,box(-.1,1,.70,2),only=(6,))])
+CARS['chazor']=dict(
+ front=[L(HEAD,only=(9,),level=14),L(FLASH,only=(11,),level=11),L(TURN,only=(7,8),level=14)],
+ rear=[L(RED,only=(3,),level=12),L(RED,box(.40,.85,.84,.935),10,only=(5,)),L(TURN,only=(7,8),level=13),L(BACK,only=(6,),level=12)])
+CARS['han']=dict(
+ front=[L(HEAD,only=(9,),level=14),L(FLASH,only=(11,),level=12)],
+ rear=[L(RED,only=(3,),level=12),L(TURN,only=(7,8),level=13),L(BACK,only=(6,),level=12)])
+CARS['tesla']=dict(
+ front=[L(HEAD,only=(9,),level=1,spots=[((.665,.71),.035,13),((.725,.75),.035,13)]),L(FLASH,only=(11,),level=11),L(NO,box(.40,.95,.38,.52),only=(11,))],
+ rear=[L(RED,only=(3,),level=11),L(NO,box(.35,.70,.34,.46),only=(5,))])
+CARS['k5']=dict(
+ front=[L(HEAD,only=(9,),level=14),L(DAY,only=(11,),level=10),L(FLASH,box(.79,.95,.56,.82),12,only=(11,))],
+ rear=[L(RED,only=(3,),level=12),L(NO,box(.20,.80,.48,.56),only=(5,)),L(TURN,only=(7,8),level=12)])
+CARS['nexia1']=dict(
+ front=[L(HEAD,only=(9,),level=3,spots=[((.495,.60),(.06,.05),10)]),L(TURN,only=(7,8),level=4,spots=[((.70,.612),.04,9)])],
+ rear=[L(RED,only=(3,),level=10),L(TURN,only=(7,8),level=5,spots=[((.695,.822),.045,9)]),L(BACK,only=(6,),level=5,spots=[((.515,.822),.045,9)])])
+CARS['nexia2']=dict(
+ front=[L(LOW,only=(1,),level=14),L(HIGH,only=(2,),level=4,spots=[((.405,.618),.05,9)]),L(TURN,only=(7,8),level=5,spots=[((.70,.625),.045,8)])],
+ rear=[L(RED,only=(3,),level=10)])
+CARS['nexia3']=dict(
+ front=[L(HEAD,only=(1,),level=2,spots=[((.553,.72),.055,12)]),L(TURN,ball(.715,.755,.052),4,[((.715,.755),.03,10)]),L(NO,box(0,1,.2,.55),only=(1,))],
+ rear=[])
+CARS['malibu2']=dict(
+ front=[L(LOW,only=(1,),level=1),L(HEAD,ball(.755,.69,.05),3,[((.755,.69),.035,11)]),L(HIGH,box(.55,.635,.62,.75),3,[((.595,.685),.04,10)]),L(LOW,box(.635,.706,.62,.75),2,[((.67,.69),.04,6)]),L(TURN,only=(7,8),level=12),L(DAY,box(.55,.95,.36,.52),4,only=(1,))],
+ rear=[L(RED,only=(3,),level=10),L(BACK,only=(6,),level=11,look='white'),L(TURN,only=(7,8),level=12,look='white'),L(NO,box(.45,.85,.36,.46))])
+CARS['cobalt']=dict(
+ front=[L(HEAD,only=(9,),level=2,spots=[((.675,.675),.06,12)]),L(TURN,ball(.785,.71,.047),3,[((.785,.71),.03,10)]),L(NO,box(0,1,.2,.52),only=(1,9))],
+ rear=[L(RED,only=(3,),level=10),L(RED,box(.742,.82,.735,.937),6,look='red',only=(3,)),L(RED,box(.57,.742,.783,.93),6,look='red',only=(3,))])
+for _ in('gentra','lacetti'): CARS[_]=dict(
+ front=[L(HEAD,only=(9,),level=2,spots=[((.55,.675),(.05,.042),12)]),L(HIGH,ball(.69,.69,.062),3,[((.69,.69),.035,10)]),L(TURN,ball(.435,.635,.035),4,[((.435,.635),.022,10)]),L(NO,box(0,1,.2,.54),only=(1,9))],
+ rear=[L(RED,only=(3,),level=10)])
+CARS['spark']=dict(
+ front=[L(HEAD,only=(9,),level=2,spots=[((.60,.735),(.05,.06),12)]),L(HIGH,ball(.655,.81,.036,.06),3,[((.655,.81),(.02,.035),10)]),L(TURN,[(.635,.905),(.667,.915),(.700,.81),(.674,.80)],11),L(NO,box(0,1,.2,.56),only=(1,9))],
+ rear=[L(RED,only=(3,),level=10),L(NO,box(.2,.7,.38,.52))])
+CARS['onix']=dict(
+ front=[L(LOW,only=(1,),level=1),L(FLASH,[(.49,.745),(.51,.775),(.74,.835),(.77,.825),(.72,.785)],11),L(HEAD,ball(.665,.745,.042),5,[((.665,.745),.028,9)]),L(HIGH,box(.49,.60,.695,.752),3,[((.55,.735),.03,8)]),L(TURN,box(.735,.79,.68,.80),12)],
+ rear=[L(RED,only=(3,),level=11),L(NO,box(.40,.85,.50,.60))])
+CARS['damas']=dict(
+ front=[L(HEAD,box(.30,.608,.78,.99),3,[((.48,.885),(.065,.05),11)]),L(LOW,box(.608,.72,.78,.99),3),L(TURN,only=(7,8),level=6,spots=[((.55,.562),.045,7)])],
+ rear=[L(NO,only=(3,)),L(RED,box(.590,.690,.905,1.035),6,[((.64,.97),.04,8)]),L(TURN,box(.590,.690,.822,.895),9,look='white',only='any'),L(BACK,box(.590,.690,.750,.822),9,look='white',only='any')])
+CARS['tracker']=dict(
+ front=[L(LOW,only=(1,),level=1),L(LOW,[(.49,.84),(.49,.865),(.83,.90),(.83,.868)],4),L(LOW,[(.56,.74),(.56,.775),(.77,.795),(.80,.82),(.82,.79),(.78,.74)],4),L(HEAD,ball(.725,.82,.034),6,[((.725,.82),.025,8)]),L(HIGH,box(.50,.60,.81,.853),8),L(FLASH,box(.60,.90,.40,.72),10,only=(7,8))],
+ rear=[L(RED,only=(3,),level=4,spots=[([(.43,1.115),(.50,1.135),(.60,1.14)],.011,10),([(.625,1.135),(.69,1.145),(.77,1.088)],.011,10),([(.50,1.085),(.60,1.09)],.009,8),([(.635,1.09),(.70,1.095)],.009,8)]),L(BACK,box(.47,.628,1.033,1.068),12,look='white',only='any'),L(TURN,box(.64,.79,1.033,1.068),12,look='white',only='any'),L(NO,box(-.1,.90,.2,.75))])
+CARS['equinox']=dict(
+ front=[L(DAY,only=(1,),level=9),L(HEAD,ball(.70,.90,.048),5,[((.70,.90),.03,9)]),L(TURN,only=(7,8),level=12),L(NO,box(.60,.95,.44,.70))],
+ rear=[L(RED,only=(3,),level=4,spots=[([(.40,1.01),(.52,.995),(.63,1.02)],.012,10),([(.66,1.03),(.76,1.02),(.785,1.10)],.012,10)]),L(BACK,[(.39,1.018),(.41,1.075),(.60,1.112),(.625,1.10),(.545,1.045),(.50,1.02)],11,look='white'),L(TURN,[(.648,1.045),(.675,1.118),(.75,1.13),(.775,1.10),(.735,1.05)],11,look='white'),L(NO,box(.45,.95,.54,.62))])
+CARS['tico']=dict(
+ front=[L(HEAD,box(.34,.584,.52,.72),3,[((.465,.612),(.065,.045),11)]),L(LOW,box(.584,.67,.52,.72),3),L(TURN,only=(7,8),level=11)],
+ rear=[L(RED,only=(3,),level=5,spots=[((.61,.625),.045,8)]),L(TURN,only=(7,8),level=6,spots=[((.615,.525),.04,7)])])
+CARS['matiz']=dict(
+ front=[L(HEAD,only=(9,),level=3,spots=[((.50,.715),(.055,.042),11)]),L(TURN,only=(7,8),level=7,spots=[((.413,.607),.03,6)]),L(NO,only=(3,4,5))],
+ rear=[L(RED,only=(3,),level=7),L(RED,box(.62,.72,.80,.91),13,only=(5,))])
+CARS['l07']=dict(
+ front=[L(FLASH,only=(11,),level=12),L(HEAD,[(.822,.785),(.822,.835),(.91,.835),(.91,.742),(.838,.742),(.838,.785)],14,only='any'),L(NO,box(.70,.95,.45,.65))],
+ rear=[L(RED,only=(3,),level=13),L(CORNER,box(.648,.78,.998,1.11),14,only=(3,4,5)),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=14),L(NO,box(-.1,.95,.40,.60))])
+CARS['s07']=dict(
+ front=[L(FLASH,only=(11,),level=12),L(TURN,only=(7,8),level=14),L(HEAD,box(.738,.875,.915,.963),14,only=(0,2)),L(NO,box(.70,.95,.60,.82))],
+ rear=[L(RED,only=(3,),level=13),L(RED,only=(4,5),level=10),L(RED,box(.68,.735,1.06,1.16),13,only=(3,4,5)),L(CORNER,box(.735,.83,1.058,1.17),13,only=(3,4,5)),L(BACK,only=(6,),level=14),L(TURN,only=(7,8),level=14),L(NO,box(-.1,.95,.40,.70))])
+CARS['malibu1']=dict(
+ front=[L(HEAD,ball(.68,.758,.043),5,[((.68,.758),.028,9)],look='glass',only='any'),L(HIGH,box(.47,.59,.70,.79),9,only=(7,8)),L(TURN,box(.46,.605,.64,.70),11,only=(7,8)),L(LOW,only=(2,),level=4),L(NO,only=(11,))],
+ rear=[L(RED,only=(3,),level=9),L(TAIL,only=(4,),level=7),L(STOP,only=(5,),level=12),L(BACK,only=(6,),level=12),L(TURN,only=(7,8),level=13),L(NO,box(.45,.85,.50,.65))])

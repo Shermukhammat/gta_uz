@@ -133,7 +133,7 @@ public class CarDamage : MonoBehaviour
         {
             var edge = EdgeOf(hit.other, other, at, into);
             AddDent(at, into, was, lost, edge);
-            Break(at, into, was, lost);
+            Break(at, into, was, lost, edge);
             Inflate(CrashHarm.Opens(car.Spec ? car.Spec.airbags : 0, bags, into, lost, edge == PieceRules.Edge.Pole));
         }
         CrashEffects.Crash(hit.point, hit.normal, lost);
@@ -147,6 +147,7 @@ public class CarDamage : MonoBehaviour
     {
         if (which == Bags.None) return;
         bags |= which; fresh |= which;
+        if (car.Driver != null) car.Signal.Warn(true);                                            // a real car does that too
         if (ReferenceEquals(Game.PlayerCar, car) || !Game.Focus || (Game.Focus.position - transform.position).sqrMagnitude < 3600f) Airbags.Open(car, which);
     }
 
@@ -182,12 +183,11 @@ public class CarDamage : MonoBehaviour
     }
 
     /// Everything one hit does besides the dent. was, lost: hardest hit of this crash before and with this one.
-    void Break(Vector3 at, Vector3 into, float was, float lost)
+    void Break(Vector3 at, Vector3 into, float was, float lost, PieceRules.Edge edge)
     {
         var rig = car.Rig;
         if (!rig) return;
-        if (rig.headLamps != null) foreach (var l in rig.headLamps) Lamp(l, at, lost);
-        if (rig.tailLamps != null) foreach (var l in rig.tailLamps) Lamp(l, at, lost);
+        BreakLamps(l => LampRules.Breaks(l, at, lost, edge));
         if (into.z < -0.6f)
         {
             if (lost > SteamFrom && was <= SteamFrom) Steam = Mathf.Max(Steam, SteamFor);
@@ -220,11 +220,29 @@ public class CarDamage : MonoBehaviour
         if (ReferenceEquals(Game.PlayerCar, car) && !Exploded) Toast.Say("G‘ildirak chiqib ketdi! Mashinani ta’mirlash kerak");
     }
 
-    void Lamp(Vector3 lamp, Vector3 at, float lost)
+    /// Every lamp this happens to goes dark for good, with a crack and some shards. The turn light of a corner sits in the same glass.
+    bool BreakLamps(System.Predicate<Vector3> hit)
     {
-        if (lost * Mathf.Clamp01(1f - Vector2.Distance(new Vector2(lamp.x, lamp.z), new Vector2(at.x, at.z)) / 1.3f) < 4f) return;
-        int i = (lamp.z > 0f ? 0 : 2) + (lamp.x > 0f ? 1 : 0);
-        dead[i] = 1f;
+        var rig = car.Rig; if (!rig) return false;
+        bool broke = Broke(rig.headLamps, hit) | Broke(rig.tailLamps, hit) | Broke(rig.turnLamps, hit);
+        if (broke) Show();
+        return broke;
+    }
+
+    bool Broke(Vector3[] lamps, System.Predicate<Vector3> hit)
+    {
+        bool broke = false;
+        for (int i = 0; lamps != null && i < lamps.Length; i++)
+        {
+            int corner = LampRules.Corner(lamps[i]);
+            if (dead[corner] > 0f || !hit(lamps[i])) continue;
+            dead[corner] = 1f; broke = true;
+            if (!Application.isPlaying) continue;
+            Vector3 at = transform.TransformPoint(lamps[i]), speed = car.Simulated ? car.Body.linearVelocity : transform.forward * car.ForwardSpeed;
+            CrashEffects.Glass(at, transform.rotation, new Vector3(0.34f, 0.15f, 0.08f), speed, transform.forward * (lamps[i].z > 0f ? 1f : -1f));
+            Sfx.Play("glass", at, 0.4f, Random.Range(1.2f, 1.4f));
+        }
+        return broke;
     }
 
     /// A bullet or a blow: health of the car, and of the engine when it is hit there.
@@ -243,11 +261,13 @@ public class CarDamage : MonoBehaviour
         Changed();
     }
 
-    /// A bullet hit the car here (world space).
-    public void Shot(Vector3 at, float amount)
+    /// A bullet hit the car here (world space), or a foot: that is wider than a bullet, m.
+    public void Shot(Vector3 at, float amount, float wide = 0f)
     {
-        if (Pieces && Pieces.Shoot(transform.InverseTransformPoint(at))) amount *= 0.3f;             // it only broke a window
-        Damage(amount, transform.InverseTransformPoint(at).z > Box.max.z - 1.3f ? amount * 1.4f : amount * 0.3f);
+        Vector3 p = transform.InverseTransformPoint(at);
+        if (!Exploded && BreakLamps(l => LampRules.Struck(l, p, wide))) amount *= 0.3f;              // it only broke a lamp
+        else if (Pieces && Pieces.Shoot(p)) amount *= 0.3f;                                          // ... or a window
+        Damage(amount, p.z > Box.max.z - 1.3f ? amount * 1.4f : amount * 0.3f);
     }
 
     /// Goes up with everything that happens to the car: tells the garage that there is something new to save.
@@ -341,6 +361,7 @@ public class CarDamage : MonoBehaviour
     internal void Show()
     {
         bool clean = used == 0 && char_ == 0f && dead == Vector4.zero && !(Pieces && Pieces.Any);
+        if (car.Rig) car.Rig.Broken = dead;                                                        // the glow at night and the light on the road go out with the lamp
         if (skins == null || clean && !shown) return;
         shown = !clean;
         if (mpb == null) mpb = new MaterialPropertyBlock();
@@ -417,7 +438,7 @@ public class CarDamage : MonoBehaviour
         AddLocal(new Vector3(0.25f, b.max.y, b.center.z - 0.2f), new Vector3(0.1f, -1f, 0f), 0.9f, 0.16f);
         if (!car.Simulated) car.Simulated = true;
         car.Driver = null; car.Wrecked = true;
-        if (car.Rig) car.Rig.SetLamps(Lamps.None);
+        car.Signal.Off(); CarController.Light(car, Lamps.None);
         if (Pieces) Pieces.Blow();
         if (Application.isPlaying) for (int i = Random.Range(0, 4), n = Random.Range(0, 3); n > 0; n--, i = (i + 1) % 4) LoseWheel(i, 4f);        // none, one or two wheels fly off
         Airbags.Fold(car);
@@ -453,7 +474,7 @@ public class CarDamage : MonoBehaviour
             if (d)
             {
                 Vector3 at = c.transform.InverseTransformPoint(c.Body.worldCenterOfMass - to.normalized * 1.2f), into = c.transform.InverseTransformDirection(to.normalized);
-                d.AddDent(at, into, 0f, 9f * k, PieceRules.Edge.Wide); d.Break(at, into, 0f, 14f * k); d.Damage(85f * k);
+                d.AddDent(at, into, 0f, 9f * k, PieceRules.Edge.Wide); d.Break(at, into, 0f, 14f * k, PieceRules.Edge.Wide); d.Damage(85f * k);
             }
             if (ReferenceEquals(c, Game.PlayerCar)) global::Health.Hurt(45f * k);
         }

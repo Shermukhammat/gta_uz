@@ -96,10 +96,10 @@ def shades(X,V,I,S):
                 if d<1e-16: continue
                 b=(d11*d20-d01*d21)/d; c=(d00*d21-d01*d20)/d; v=C[h[2],0,0]*(1-b-c)+C[h[2],1,0]*b+C[h[2],2,0]*c; i=I[k,j]; sum_[i]+=a[k]*v; w[i]+=a[k]
     return np.where(w>0,sum_/np.maximum(w,1e-12),S)
-def thin(X,want,normal=.10,shade=.02,error=.06,options=mo.PRUNE|mo.PERMISSIVE):
+def thin(X,want,normal=.10,shade=.02,glow=.05,error=.06,options=mo.PRUNE|mo.PERMISSIVE):
     """about want triangles that look like X, each with the colour it had"""
     if len(X[0])<=want: return X,0.
-    M=weld(X); A=np.concatenate([M['N'],M['S'][:,:1],M['T']],1); I,e=mo.simplify(M['P'],M['F'],want,A,[normal]*3+[shade]+[.8,.8],lock=M['L'],error=error,options=options); S=M['S'].copy(); S[:,0]=shades(X,M['P'],I,S[:,0]); C=np.concatenate([S,M['B']],1); return tidy(M['P'][I],M['N'][I],M['T'][I],C[I]),e
+    M=weld(X); b=M['B'][:,:1]*255; A=np.concatenate([M['N'],M['S'][:,:1],M['T'],np.where(b>=16,b%16/15,0.)],1); I,e=mo.simplify(M['P'],M['F'],want,A,[normal]*3+[shade]+[.8,.8,glow],lock=M['L'],error=error,options=options); S=M['S'].copy(); S[:,0]=shades(X,M['P'],I,S[:,0]); C=np.concatenate([S,M['B']],1); return tidy(M['P'][I],M['N'][I],M['T'][I],C[I]),e
 def coarse(X,want,look,grain=.014,normal=.05,colour=.10,error=.25,reach=.09):
     """much simpler: gaps between the panels close, the shape becomes one piece, then every triangle asks the near model for its colour. look = colour of each near triangle"""
     P,N,T,C=X; p=np.round(P.reshape(-1,3)/grain).astype(np.int64); _,g=np.unique(p,axis=0,return_inverse=True); g=g.reshape(-1); n=g.max()+1; cnt=np.bincount(g,minlength=n)[:,None]; mean=np.stack([np.bincount(g,P.reshape(-1,3)[:,j],n) for j in range(3)],1)/cnt; F=g.reshape(-1,3); ok=(F!=np.roll(F,1,1)).all(1); F,N1,look1=F[ok],N[ok],look[ok]

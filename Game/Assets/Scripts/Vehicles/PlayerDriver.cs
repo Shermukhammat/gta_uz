@@ -17,17 +17,18 @@ public class PlayerDriver : ICarDriver
     public ICarDriver auto;
 
     public readonly SteeringHelp steering = new SteeringHelp();
+    public readonly ParkingBrake parking = new ParkingBrake();
     readonly PedalFoot foot = new PedalFoot();
 
     /// Hands and feet off everything, before he takes the wheel of another car.
-    public void Rest() { steering.Reset(); foot.Reset(); hold = false; auto = null; }
+    public void Rest() { steering.Reset(); foot.Reset(); parking.Off(); hold = false; auto = null; }
 
     public CarInput Read(ICar car, float dt)
     {
-        if (auto != null) { steering.Reset(); foot.Reset(); return auto.Read(car, dt); }
+        if (auto != null) { steering.Reset(); foot.Reset(); parking.Off(); return auto.Read(car, dt); }
         var spec = car.Spec;
         var lever = new CarInput { manual = manual, gear = manual ? Mathf.Clamp(GameInput.Gear, -1, spec.gears.Length) : 0, clutchPedal = manual && clutchPedal, clutch = GameInput.Clutch };
-        if (Game.Paused || Game.Mode != PlayerMode.Driving) { steering.Reset(); foot.Reset(); lever.clutch = 1f; return lever; }
+        if (Game.Paused || Game.Mode != PlayerMode.Driving) { steering.Reset(); foot.Reset(); lever.clutch = 1f; lever.handbrake = parking.On; return lever; }
 
         if (hold) { steering.Reset(); foot.Step(car.Spec.electric ? 0f : GameInput.Throttle, 0f, 0f, 0f, dt); return new CarInput { manual = true, gear = 0, throttle = foot.Gas, brake = 1f, handbrake = true, horn = GameInput.Horn }; }
 
@@ -45,18 +46,19 @@ public class PlayerDriver : ICarDriver
         float side = Vector3.Dot(car.Body.linearVelocity, r * Vector3.right), turn = Vector3.Dot(car.Body.angularVelocity, r * Vector3.up);
         float toRear = spec.wheelbase * spec.frontWeight, toFront = spec.wheelbase - toRear;
         float speed = car.ForwardSpeed, pace = Mathf.Max(1.5f, Mathf.Abs(speed));
+        parking.Step(spec.electricBrake, GameInput.Handbrake, GameInput.Throttle, speed, dt);
         var view = new SteerView
         {
             speed = speed,
             frontDrift = Mathf.Atan2(side + turn * toFront, pace) * Mathf.Rad2Deg, rearDrift = Mathf.Atan2(side - turn * toRear, pace) * Mathf.Rad2Deg,
             wheelbase = spec.wheelbase, maxSteer = spec.maxSteer, grip = spec.grip * CarDynamics.HelpFor(spec), bestSlip = CarDynamics.FrontBestSlip,
-            handbrake = GameInput.Handbrake, loose = loose
+            handbrake = parking.Pulls, loose = loose
         };
         steering.sensitivity = sensitivity;
         float angle = steering.Step(GameInput.Steer, GameInput.SteerIsAnalog, view, dt);
         foot.Step(GameInput.Throttle, GameInput.Brake, speed, loose ? driveSlip * 0.55f : driveSlip, dt);
         lever.throttle = foot.Gas; lever.brake = foot.Brake; lever.steer = angle / spec.maxSteer;
-        lever.handbrake = GameInput.Handbrake; lever.horn = GameInput.Horn;
+        lever.handbrake = parking.Pulls; lever.horn = GameInput.Horn;
         return lever;
     }
 }

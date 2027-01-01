@@ -1,9 +1,9 @@
 // Everything on a car except the near glass, in one material and one forward pass.
 //   _BaseMap  RGB colour, the paint area is white
 //   _MaskMap  R paint, G metal, B lamp glow, A smoothness
-//   vertex colour  R ambient occlusion, G road dust, B lamp code (code * 16 + 8, see carlib.LAMP), A number of the part (UZCarDent.hlsl)
+//   vertex colour  R ambient occlusion, G road dust, B lamp: job * 16 + level 1..14 (Blender/cars/lamps.py), A number of the part (UZCarDent.hlsl)
 //   _Number   what stands on the number plate (set by CarLook)
-//   _LampsA   head, high, tail, brake     _LampsB  reverse, left, right, daytime      (set by CarRig)
+//   _LampsA   head, high, tail, brake     _LampsB  reverse, left, right, daytime      (set by CarRig). Left and right: 1 lit, 0.25 the dark half of the blinking
 Shader "UZ/CarPaint"
 {
     Properties
@@ -130,16 +130,18 @@ Shader "UZ/CarPaint"
                 o.normalWS = half4(n, v.color.r * (1.0h - 0.35h * hurt));
                 o.ambient = half4(SampleSH(n) * _Fill + CarNight(p, n, half(step(1.5h, _Fill))), v.color.g);
 
-                half code = floor(v.color.b * 255.0h / 16.0h);          // 0 none, 1 head, 2 high, 3 tail + brake ...
+                float stored = floor(v.color.b * 255.0 + 0.5);          // job and level of the lamp: 0 none, 1 low beam, 2 high beam, 3 tail + brake, 4 tail, 5 brake, 6 reverse, 7 left, 8 right, 9 both beams, 11 daytime, 12 daytime + turn, 13 tail + brake + turn
+                half code = half(floor(stored / 16.0)), gain = half(max(stored - 16.0 * floor(stored / 16.0) - 1.0, 0.0) / 7.0);
+                half turn = v.positionOS.x < 0.0 ? _LampsB.y : _LampsB.z, lit = saturate(turn * 2.0h - 1.0h), calm = 1.0h - step(0.1h, turn);      // the turn light of this side; the white or red light of the same lamp waits until it is done
                 half white = max(Is(code, 1.0h) * max(_LampsA.x, _LampsA.y * 0.8h), Is(code, 2.0h) * max(_LampsA.y, _LampsA.x * 0.10h));
                 white = max(white, Is(code, 9.0h) * max(_LampsA.x * 0.8h, _LampsA.y));
-                white = max(white, max(Is(code, 6.0h) * _LampsB.x * 0.8h, Is(code, 11.0h) * _LampsB.w * 0.7h));
-                half red = Is(code, 3.0h) * max(_LampsA.z * 0.09h, _LampsA.w * 0.32h);
+                white = max(white, max(Is(code, 6.0h) * _LampsB.x * 0.8h, (Is(code, 11.0h) + Is(code, 12.0h) * calm) * _LampsB.w * (0.7h - 0.35h * _LampsA.x)));
+                half red = (Is(code, 3.0h) + Is(code, 13.0h) * calm) * max(_LampsA.z * 0.11h, _LampsA.w * 0.32h);
                 red = max(red, max(Is(code, 4.0h) * _LampsA.z * 0.10h, Is(code, 5.0h) * _LampsA.w * 0.32h));
-                half amber = max(Is(code, 7.0h) * _LampsB.y, Is(code, 8.0h) * _LampsB.z) * 0.55h;
-                o.lamp = half4((white * half3(1.0h, 0.93h, 0.80h) + red * half3(1.0h, 0.008h, 0.004h) + amber * half3(1.0h, 0.30h, 0.01h)) * _LampPower, CarSunlit(p));
+                half amber = (Is(code, 7.0h) + Is(code, 8.0h) + Is(code, 12.0h) + Is(code, 13.0h)) * lit * 0.55h;
+                o.lamp = half4((white * half3(1.0h, 0.93h, 0.80h) + red * half3(1.0h, 0.008h, 0.004h) + amber * half3(1.0h, 0.30h, 0.01h)) * (_LampPower * gain), CarSunlit(p));
                 half dead = step(0.5h, code) * (1.0h - Is(code, 10.0h)) * CarDeadLamp(v.positionOS.xyz);
-                o.lamp.rgb *= 1.0h - dead; o.normalWS.w *= 1.0h - 0.6h * dead;
+                o.lamp.rgb *= 1.0h - dead; o.ambient.w += 2.0h * dead;
 
                 o.uv = v.uv + float2(CarPlateMark(v.uv), 0.0);
                 if (CarGone(part)) o.positionCS = CarNowhere();
@@ -158,6 +160,12 @@ Shader "UZ/CarPaint"
                 half4 mask = SAMPLE_TEXTURE2D(_MaskMap, sampler_BaseMap, uv);
                 if (plate) albedo = CarPlate(uv, dx, dy);
                 half ao = i.normalWS.w, paint = mask.r, metal = mask.g;
+                if (i.ambient.w > 1.5h)                                                       // a lamp that was hit: cracks, and some of its glass is gone
+                {
+                    i.ambient.w -= 2.0h; half2 glass = CarShatter(i.place.xyz);
+                    albedo = lerp(lerp(albedo * 0.75h, half3(0.010h, 0.010h, 0.011h), glass.y), half3(0.42h, 0.44h, 0.46h), glass.x * 0.8h);
+                    metal *= 0.3h; mask.a *= 1.0h - 0.8h * glass.y; mask.b = 0.0h;
+                }
 
                 // burnt out: black, dull, no lamps
                 albedo = lerp(albedo, half3(0.030h, 0.026h, 0.024h) + albedo * 0.05h, _Char);

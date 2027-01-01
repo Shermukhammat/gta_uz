@@ -99,7 +99,7 @@ public class StreetRace : MonoBehaviour
         Light(r); go.SetActive(true); r.car.Simulated = true;
         Stand(r.car, place, out float metres);
         r.driver = new RaceDriver(name, Run.course, spec, Plan.skill, metres); r.racer = Run.Add(name, spec, metres); r.car.Driver = r.driver;
-        r.car.Rig.SetLamps(Lamps.Head | Lamps.Tail);
+        CarController.Light(r.car, Lamps.Head | Lamps.Tail);
         if (TrafficManager.Instance) TrafficManager.Instance.others.Add(r.car);
         return r;
     }
@@ -190,7 +190,7 @@ public class StreetRace : MonoBehaviour
         else if (r.flat > 14f) GiveUp(r);
     }
 
-    static void GiveUp(Rival r) { r.racer.gone = true; r.driver.go = false; if (r.car.Rig) r.car.Rig.SetLamps(Lamps.Left | Lamps.Right | Lamps.Tail); }
+    static void GiveUp(Rival r) { r.racer.gone = true; r.driver.go = false; if (r.car is CarController c) c.Signal.Warn(true); }
 
     static bool Seen(Vector3 p) => TrafficManager.Instance && TrafficManager.Instance.Seen(p);
     static bool Free(Vector3 p, ICar but) { foreach (var c in CarRegistry.All) if (c != but && c.Alive() && (c.transform.position - p).sqrMagnitude < 49f) return false; return true; }

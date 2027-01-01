@@ -160,6 +160,7 @@ public class Hud : MonoBehaviour
         var t = drive.transform;
         SteerControl.Create(t);
         PedalControl.Create(t);
+        SignalKeys.Create(t);
         shifter = ShifterControl.Create(t).gameObject;
         clutch = ClutchControl.Create(t).gameObject;
         Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);

@@ -73,6 +73,8 @@ Game/Assets/Audio/Sfx/canopy.wav -filter -diff -merge -text
 Game/Assets/Planes/Models/*.kmesh -diff -merge -text
 Game/Assets/Audio/Sfx/end_*.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/race_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/lever_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/epb_*.wav -filter -diff -merge -text
 Game/Assets/UI/End/*.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_hangar.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_sale.png -filter -diff -merge -text

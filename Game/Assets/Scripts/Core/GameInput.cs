@@ -35,6 +35,9 @@ public static class GameInput
     public static bool ReloadDown { get; private set; }
     public static bool NextWeaponDown { get; private set; }
     public static bool KickDown { get; private set; }
+    public static bool SignalLeftDown { get; private set; }
+    public static bool SignalRightDown { get; private set; }
+    public static bool HazardDown { get; private set; }
 
     /// Written by the on-screen controls. The "press" flags are cleared by Poll().
     public static class Touch
@@ -47,6 +50,7 @@ public static class GameInput
         public static float clutch;
         public static bool gearUp, gearDown;
         public static bool aim, fire, reload, nextWeapon, kick;
+        public static bool signalLeft, signalRight, hazard;
 
         public static void Release()
         {
@@ -71,6 +75,7 @@ public static class GameInput
         Steer = Throttle = Brake = 0f; Move = Vector2.zero;
         SteerIsAnalog = Handbrake = Horn = Run = false;
         EnterExitDown = JumpDown = CameraDown = LightsDown = EngineDown = ResetDown = PauseDown = false;
+        SignalLeftDown = SignalRightDown = HazardDown = false;
     }
 
     public static void Poll()
@@ -84,6 +89,7 @@ public static class GameInput
         bool up = Touch.gearUp, down = Touch.gearDown; float clutch = Touch.clutch;
         bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon; KickDown = Touch.kick;
         Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = Touch.kick = false;
+        bool left = Touch.signalLeft, right = Touch.signalRight, warn = Touch.hazard; Touch.signalLeft = Touch.signalRight = Touch.hazard = false;
         Touch.enterExit = Touch.jump = Touch.camera = Touch.lights = Touch.engine = Touch.reset = Touch.pause = false;
 
 #if ENABLE_INPUT_SYSTEM
@@ -106,6 +112,7 @@ public static class GameInput
             up |= k.eKey.wasPressedThisFrame; down |= k.qKey.wasPressedThisFrame;
             if (k.leftCtrlKey.isPressed) clutch = 1f;
             load |= k.rKey.wasPressedThisFrame; next |= k.tabKey.wasPressedThisFrame;
+            left |= k.zKey.wasPressedThisFrame; right |= k.xKey.wasPressedThisFrame; warn |= k.vKey.wasPressedThisFrame;
         }
         var m = Mouse.current;
         if (m != null && Application.isEditor) { aim |= m.rightButton.isPressed; fire |= m.rightButton.isPressed && m.leftButton.isPressed; }
@@ -130,5 +137,6 @@ public static class GameInput
         if (down) SetGear(Gear - 1);
         Move = Vector2.ClampMagnitude(move, 1f);
         EnterExitDown = enter; JumpDown = jump; CameraDown = cam; LightsDown = lights; EngineDown = engine; ResetDown = reset; PauseDown = pause;
+        SignalLeftDown = left; SignalRightDown = right; HazardDown = warn;
     }
 }

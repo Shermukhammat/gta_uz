@@ -41,6 +41,40 @@ public class CarDamageTests
         }
     }
 
+    /// Four lamps at the corners of a car made of boxes.
+    static void Lamps4(DriveBench b)
+    {
+        float x = b.spec.size.x * 0.38f, z = b.spec.size.z * 0.48f; var r = b.car.Rig;
+        r.headLamps = new[] { new Vector3(-x, 0.65f, z), new Vector3(x, 0.65f, z) }; r.tailLamps = new[] { new Vector3(-x, 0.8f, -z), new Vector3(x, 0.8f, -z) };
+        r.turnLamps = new[] { r.headLamps[0], r.headLamps[1], r.tailLamps[0], r.tailLamps[1] };
+    }
+
+    /// "When I hit lights it still working": the lamp that is hit goes out, the others shine on.
+    [Test]
+    public void ACrashAtACornerBreaksThatLampAlone()
+    {
+        using (var b = new DriveBench("nexia3"))
+        {
+            Lamps4(b); var d = On(b); b.Place(Vector3.zero); b.Run(0.3f); var rig = b.car.Rig;
+            d.Hit(new CarImpact { point = new Vector3(b.spec.size.x * 0.42f, 0.6f, b.spec.size.z * 0.5f), normal = Vector3.back, impulse = b.car.Body.mass * 7f, speed = 8f });
+            Assert.AreEqual(new Vector4(0f, 1f, 0f, 0f), rig.Broken, "front right");
+            Assert.IsTrue(rig.Works(rig.headLamps[0])); Assert.IsFalse(rig.Works(rig.headLamps[1])); Assert.IsTrue(rig.Works(rig.tailLamps[1]));
+            d.Repair(); Assert.AreEqual(Vector4.zero, rig.Broken, "the workshop puts a new one in");
+        }
+    }
+
+    [Test]
+    public void ABulletBreaksTheLampItMeets()
+    {
+        using (var b = new DriveBench("nexia3"))
+        {
+            Lamps4(b); var d = On(b); b.Place(Vector3.zero); b.Run(0.3f); var rig = b.car.Rig;
+            d.Shot(b.car.transform.TransformPoint(rig.tailLamps[0] + new Vector3(0.05f, 0f, -0.05f)), 1f);
+            Assert.AreEqual(new Vector4(0f, 0f, 1f, 0f), rig.Broken);
+            d.Shot(b.car.transform.TransformPoint(new Vector3(0f, 0.6f, b.spec.size.z * 0.5f)), 1f); Assert.AreEqual(new Vector4(0f, 0f, 1f, 0f), rig.Broken, "the middle of the nose has no lamp");
+        }
+    }
+
     [Test]
     public void ManyContactsOfOneCrashCountOnce()
     {

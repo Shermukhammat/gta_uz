@@ -143,13 +143,15 @@ public class SteerControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
     }
 }
 
-/// Right thumb: gas, brake and handbrake. The thumb can slide between them.
+/// Right thumb: gas, brake and the parking brake. The thumb can slide between them.
 public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
 {
     class Pedal { public RectTransform rt; public Image glow; public float grow; public bool held; public float push; }
     RectTransform area;
     Pedal gas, brake, hand;
+    BrakeHandle handle;
     readonly Dictionary<int, Vector2> fingers = new Dictionary<int, Vector2>();
+    readonly HashSet<int> pulling = new HashSet<int>();                    // fingers that came down on the parking brake
 
     public static PedalControl Create(Transform parent)
     {
@@ -159,7 +161,7 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         p.area = rt;
         p.gas = p.Make("pedal_gas", "pedal_mask_gas", new Vector2(-150, 218), new Vector2(200, 330), new Color(0.3f, 0.95f, 0.5f), 34);
         p.brake = p.Make("pedal_brake", "pedal_mask_brake", new Vector2(-405, 163), new Vector2(260, 220), new Color(1f, 0.35f, 0.28f), 24);
-        p.hand = p.MakeRound("handbrake", new Vector2(-405, 372), 140, Ui.Warm);
+        p.handle = BrakeHandle.Create(rt, new Vector2(-405, 370)); p.hand = new Pedal { rt = p.handle.Box };
         return p;
     }
 
@@ -170,23 +172,14 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         return new Pedal { rt = rt, glow = Ui.Pic(Ui.Fill(rt, "Glow"), mask, new Color(glow.r, glow.g, glow.b, 0)), grow = grow };
     }
 
-    Pedal MakeRound(string icon, Vector2 pos, float size, Color glow)
-    {
-        var rt = Ui.Box(transform, icon, Ui.BottomRight, pos, new Vector2(size, size));
-        Ui.Pic(rt, "glass", Color.white);
-        var g = Ui.Pic(Ui.Fill(rt, "Glow"), "disc", new Color(glow.r, glow.g, glow.b, 0));
-        Ui.Icon(rt, icon, Vector2.zero, size * 0.62f, new Color(1f, 0.86f, 0.62f));
-        return new Pedal { rt = rt, glow = g, grow = 14 };
-    }
-
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
-    public void OnPointerDown(PointerEventData e) => fingers[e.pointerId] = e.position;
+    public void OnPointerDown(PointerEventData e) { fingers[e.pointerId] = e.position; if (Distance(hand, e.position) < Mathf.Min(Distance(gas, e.position), Distance(brake, e.position))) pulling.Add(e.pointerId); }
     public void OnDrag(PointerEventData e) => fingers[e.pointerId] = e.position;
-    public void OnPointerUp(PointerEventData e) => fingers.Remove(e.pointerId);
+    public void OnPointerUp(PointerEventData e) { fingers.Remove(e.pointerId); pulling.Remove(e.pointerId); }
 
     void OnDisable()
     {
-        fingers.Clear();
+        fingers.Clear(); pulling.Clear();
         GameInput.Touch.throttle = GameInput.Touch.brake = 0f; GameInput.Touch.handbrake = false;
     }
 
@@ -200,16 +193,20 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
     void Update()
     {
         gas.held = brake.held = hand.held = false; gas.push = brake.push = 0f;
-        foreach (var f in fingers.Values)
+        foreach (var one in fingers)
         {
+            Vector2 f = one.Value;
             float g = Distance(gas, f), b = Distance(brake, f), h = Distance(hand, f);
+            if (h > 0f && !pulling.Contains(one.Key)) h = 1000f;                // a thumb that slides up from the brake has to be right on it: it stays on
             var best = g <= b && g <= h ? gas : b <= h ? brake : hand;
             if (Mathf.Min(g, Mathf.Min(b, h)) < 90f) { best.held = true; best.push = Mathf.Max(best.push, Push(best, f)); }
         }
         GameInput.Touch.throttle = gas.push;
         GameInput.Touch.brake = brake.push;
         GameInput.Touch.handbrake = hand.held;
-        Animate(gas, true); Animate(brake, true); Animate(hand, false);
+        Animate(gas); Animate(brake);
+        var car = Game.PlayerCar; var parking = (car?.Driver as PlayerDriver)?.parking;
+        handle.Show(car != null && car.Spec && car.Spec.electricBrake, parking != null ? parking.Pulls : hand.held, hand.held, parking != null ? parking.Fights : 0f);
     }
 
     /// Finger on the lower edge = light foot, from the middle upwards = pedal to the floor.
@@ -219,12 +216,12 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
         return Mathf.Lerp(0.3f, 1f, Mathf.InverseLerp(-0.52f, -0.02f, l.y / p.rt.sizeDelta.y));
     }
 
-    static void Animate(Pedal p, bool tip)
+    static void Animate(Pedal p)
     {
         float k = 1f - Mathf.Exp(-22f * Time.unscaledDeltaTime);
         var c = p.glow.color; c.a = Mathf.Lerp(c.a, p.held ? 0.28f : 0f, k); p.glow.color = c;
         float s = Mathf.Lerp(p.rt.localScale.y, p.held ? 0.94f : 1f, k);
-        p.rt.localScale = new Vector3(tip ? Mathf.Lerp(1f, s, 0.4f) : s, s, 1f);      // looks like the pedal tips away
+        p.rt.localScale = new Vector3(Mathf.Lerp(1f, s, 0.4f), s, 1f);      // looks like the pedal tips away
     }
 }
 
