@@ -26,7 +26,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     ICarDriver driver;
     CarInput input;
     CarControls controls;
-    bool ready, simulated = true, fresh = true, headLamps, key;
+    bool ready, simulated = true, fresh = true, headLamps, evening, key;
     float steer, hands, handSpeed, flipped, still, bumpWait, kerbWait, scrapeWait, grindWait, safeTimer, gasHeld;
     Vector3 safePos; Quaternion safeRot = Quaternion.identity; bool hasSafe;
     // for the picture: state before the last physics step, and how far the visible ground is from the one the springs feel
@@ -586,6 +586,8 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     void Update()
     {
         if (!ReferenceEquals(Game.PlayerCar, this)) return;
+        bool dark = DayClock.Dark;
+        if (dark != evening) { evening = dark; headLamps = dark; }               // in the evening the lamps go on by themselves, in the morning off
         if (GameInput.LightsDown) headLamps = !headLamps;
         if (GameInput.EngineDown) Ignition = !Ignition;
     }

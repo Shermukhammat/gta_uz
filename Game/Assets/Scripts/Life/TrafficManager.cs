@@ -52,7 +52,7 @@ public class TrafficManager : MonoBehaviour
     /// The same traffic every time, for tests.
     public int Seed { set => rnd = new System.Random(value); }
 
-    int WantedCars => count >= 0 ? count : Quality.Now.trafficCars;
+    int WantedCars => count >= 0 ? count : Mathf.Max(3, Mathf.RoundToInt(Quality.Now.trafficCars * DayClock.Cars));       // late at night the streets are empty
     int WantedParked => parked >= 0 ? parked : Quality.Now.trafficCars / 2;
 
     void Awake()
@@ -737,13 +737,14 @@ public class TrafficManager : MonoBehaviour
     {
         float dt = Time.deltaTime;
         Vector3 eye = cam ? cam.transform.position : focus, look = cam ? cam.transform.forward : Vector3.forward;
+        float lampsTo = DayClock.Dark ? 320f : 160f;                                 // at night one sees them from far away
         for (int i = 0; i < cars.Count; i++)
         {
             var c = cars[i];
             if (c.use == TrafficCar.Use.Left || c.use == TrafficCar.Use.Parked) continue;
             Vector3 r = c.Position - eye;
             float d2 = r.sqrMagnitude;
-            if (d2 > 160f * 160f) continue;
+            if (d2 > lampsTo * lampsTo) continue;
             Lights(c);
             if (c.use == TrafficCar.Use.Wreck) c.lost += dt;
             if (c.use != TrafficCar.Use.Lane || d2 > 75f * 75f || (Vector3.Dot(r, look) < 0f && d2 > 60f)) continue;
@@ -763,6 +764,7 @@ public class TrafficManager : MonoBehaviour
     void Lights(TrafficCar c)
     {
         var on = c.steadyLamps;
+        if (DayClock.IsDark(DayClock.Hour, Mathf.Repeat(c.hornPitch * 31f, 1f) * 0.5f - 0.1f)) on |= Lamps.Head | Lamps.Tail;        // one driver after the other
         bool blink = Mathf.Repeat(Time.time * 1.45f + c.hornPitch * 7f, 1f) < 0.55f;
         if (c.hazard) { if (blink) on |= Lamps.Left | Lamps.Right; }
         else if (blink && c.agent != null && c.agent.turn != 0) on |= c.agent.turn < 0 ? Lamps.Left : Lamps.Right;

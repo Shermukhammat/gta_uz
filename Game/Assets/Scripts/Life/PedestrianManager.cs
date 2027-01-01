@@ -44,7 +44,7 @@ public class PedestrianManager : MonoBehaviour
     int frame;
     System.Random rnd;
 
-    int Wanted => count >= 0 ? count : Quality.Now.people;
+    int Wanted => count >= 0 ? count : Mathf.Max(1, Mathf.RoundToInt(Quality.Now.people * DayClock.People));
 
     void Awake()
     {

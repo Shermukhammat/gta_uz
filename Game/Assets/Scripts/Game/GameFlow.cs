@@ -57,7 +57,7 @@ public class GameFlow : MonoBehaviour
             doors.Pumps = s => menus.ShowPump(s, Game.PlayerCar);
         }
         if (downfall) downfall.Before = () => { taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
-        home.Rested = () => { Health.Restore(); hud.Blink(); Toast.Say("Dam oldingiz. O‘yin saqlandi"); };
+        home.Rested = () => { Health.Restore(); DayClock.Skip(DayClock.Sleep(DayClock.Hour)); hud.Blink(); Toast.Say($"Uxladingiz, soat {DayClock.Text}. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;
         Settings.Changed += ApplySettings;
@@ -292,7 +292,7 @@ public class GameFlow : MonoBehaviour
     {
         // Phones cover a game for a blink while somebody plays: the two finger tool of Infinix, a panel, a dialog. Then the game just
         // goes on. The pause menu only waits for a player who has really been away.
-        if (away) { leftAt = System.DateTime.UtcNow; PlayerPrefs.Save(); return; }
+        if (away) { leftAt = System.DateTime.UtcNow; DayClock.Save(); PlayerPrefs.Save(); return; }
         if (leftAt == default) return;
         double seconds = (System.DateTime.UtcNow - leftAt).TotalSeconds;
         leftAt = default;

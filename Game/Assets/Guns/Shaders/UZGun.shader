@@ -27,6 +27,7 @@ Shader "UZ/Gun"
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/World/Shaders/UZLight.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_ShapeMap);
@@ -55,6 +56,7 @@ Shader "UZ/Gun"
                 o.normal = half4(n, ComputeFogFactor(o.clip.z));
                 o.tangent = half4(half3(TransformObjectToWorldDir(v.tangent.xyz)), v.tangent.w * GetOddNegativeScale());
                 o.ambient = half3(SampleSH(n));
+                if (_UzNight.x > 0.0) o.ambient += UzLamps(o.world, n);
                 return o;
             }
 
@@ -90,7 +92,9 @@ Shader "UZ/Gun"
                 half3 f0 = lerp(half3(0.04h, 0.04h, 0.04h), c.rgb, metal);
                 half f = 1.0h - saturate(dot(n, v)); f = f * f * f * f * f;
                 half3 fres = f0 + (max(c.aaa, f0) - f0) * f;
-                color += Street(reflect(-v, n), rough, i.world, i.clip) * fres * (ao * _Reflect);
+                half3 m = reflect(-v, n), env = UzMirror(Street(m, rough, i.world, i.clip));
+                if (_UzNight.y > 0.0) env += UzLampMirror(i.world, m, rough);
+                color += env * fres * (ao * _Reflect);
 
                 float3 h = SafeNormalize(float3(sun.direction) + float3(v));
                 float nh = saturate(dot(float3(n), h)); half lh = half(saturate(dot(float3(sun.direction), h)));

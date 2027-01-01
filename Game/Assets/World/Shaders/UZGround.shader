@@ -60,6 +60,7 @@ Shader "UZ/Ground"
                 float4 positionWSAndFog : TEXCOORD4;
                 half3 normalWS : TEXCOORD5;
                 half4 ambient : TEXCOORD6;                  // rgb, a = decal opacity
+                float3 sunAt : TEXCOORD8;                   // place on the sun map
             #if defined(UZ_VERTEX_SHADOW)
                 float4 shadowCoord : TEXCOORD7;
             #endif
@@ -101,6 +102,7 @@ Shader "UZ/Ground"
                 if (!decal && info.w == 1.0) { p -= o.normalWS * (0.018 * saturate((dist - 40.0) / 50.0)); o.positionCS = TransformWorldToHClip(p); }
                 o.ambient.rgb = max(0.0h, SampleSH(o.normalWS));
                 o.positionWSAndFog = float4(p, ComputeFogFactor(o.positionCS.z));
+                o.sunAt = UzSunAt(p);
             #if defined(UZ_VERTEX_SHADOW)
                 o.shadowCoord = TransformWorldToShadowCoord(p);
             #endif
@@ -142,13 +144,29 @@ Shader "UZ/Ground"
             #else
                 half s = UzShadow(float4(0, 0, 0, 0), p, fade);
             #endif
-                s = min(lerp(s, w.g, fade), w.r);
+                UNITY_BRANCH
+                if (_UzSunInfo.x > 0.5)
+                {
+                    half trees = 1.0h;
+                    UNITY_BRANCH
+                    if (fade > 0.01h) trees = UzTrees(i.sunAt);
+                    s = min(lerp(s, trees, fade), UzHouses(i.sunAt));
+                }
+                else s = min(lerp(s, w.g, fade), w.r);        // the afternoon that the map was made for
 
                 half3 n = normalize(i.normalWS);
                 half3 l = half3(_MainLightPosition.xyz);
                 half3 sun = _MainLightColor.rgb * s;
                 half nl = saturate(dot(n, l));
-                half3 color = albedo * (sun * nl + i.ambient.rgb * ao);
+                half3 light = sun * nl + i.ambient.rgb * ao;
+                UNITY_BRANCH
+                if (_UzNight.x > 0.0)
+                {
+                    light += UzLamps(p, n);
+                    UNITY_BRANCH
+                    if (_UzBeamColor.a > 0.0h) light += UzBeam(p, n);
+                }
+                half3 color = albedo * light;
 
                 // Low sun on asphalt: a soft streak towards the sun, and the sky at flat angles.
                 float3 v = normalize(_WorldSpaceCameraPos - p);

@@ -34,9 +34,11 @@ Material:
     m_Ints: []
     m_Floats:
     - _Bright: 1
+    - _Far: 0
     - _NormalScale: 1
     - _Reflect: 1.4
     - _Relief: 1
+    - _Windows: 1
     m_Colors:
     - _ReliefTexels: {r: 0.03125, g: 0.03125, b: 0, a: 0}
   m_BuildTextureStacks: []

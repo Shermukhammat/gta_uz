@@ -93,7 +93,7 @@ Shader "UZ/CarGlass"
                 o.positionCS = TransformWorldToHClip(p);
                 o.positionWS = float4(p, ComputeFogFactor(o.positionCS.z));
                 o.normalWS = half3(TransformObjectToWorldNormal(v.normalOS));
-                o.ambient = SampleSH(o.normalWS);
+                o.ambient = SampleSH(o.normalWS) + CarNight(p, o.normalWS, 0.0h);
                 if (CarGone(part)) o.positionCS = CarNowhere();
                 return o;
             }
@@ -107,7 +107,8 @@ Shader "UZ/CarGlass"
                 half nv = saturate(dot(n, v)), f = 1.0h - nv; f = f * f * f * f * f;
                 half fres = 0.045h + 0.955h * f;
                 Light sun = GetMainLight();
-                half3 env = CarEnvironment(reflect(-v, n), 1.0h - _Smoothness, i.positionWS.xyz, i.positionCS);
+                half3 r = reflect(-v, n), env = UzMirror(CarEnvironment(r, 1.0h - _Smoothness, i.positionWS.xyz, i.positionCS));
+                if (_UzNight.y > 0.0) env += UzLampMirror(i.positionWS.xyz, r, 0.0h);
                 half3 shine = env * (fres * _Reflect) + sun.color * (CarSpecular(n, sun.direction, v, 0.10h) * fres * saturate(dot(n, sun.direction)));
                 half a = saturate(_Tint.a + (1.0h - _Tint.a) * fres);
                 half3 color = _Tint.rgb * _Tint.a * (i.ambient + sun.color * 0.3h) + shine;

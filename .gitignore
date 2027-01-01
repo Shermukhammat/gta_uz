@@ -65,3 +65,11 @@ Tools/audio/out/
 # made with the game scene (StationBuilder)
 Game/Assets/World/Meshes/Stations.asset
 Game/Assets/World/Meshes/Stations.asset.meta
+
+# made with the game scene (NightBuilder)
+Game/Assets/World/Meshes/Night.asset
+Game/Assets/World/Meshes/Night.asset.meta
+Game/Assets/World/Textures/LampMap.png
+Game/Assets/World/Textures/LampMap.png.meta
+Game/Assets/World/Textures/LampNear.png
+Game/Assets/World/Textures/LampNear.png.meta

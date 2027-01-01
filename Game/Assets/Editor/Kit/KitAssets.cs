@@ -41,6 +41,9 @@ public static class KitAssets
             var n = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/Kit_{name}_N.png");
             if (a && m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", a);
             if (n && m.HasProperty("_DetailMap")) m.SetTexture("_DetailMap", n);
+            // numbers of windows and signs, see Blender/kit/windows.py
+            if (m.HasProperty("_Windows")) m.SetFloat("_Windows", 1f);
+            if (name == "far") { m.SetFloat("_Far", 1f); m.EnableKeyword("_KIT_FAR"); m.SetTexture("_KitIds", AssetDatabase.LoadAssetAtPath<Texture2D>($"{Root}/Textures/Kit_far_I.png")); }
             if (a && m.HasProperty("_ReliefTexels")) m.SetVector("_ReliefTexels", new Vector4(64f / SourceSize(a).x, 64f / SourceSize(a).y, 0f, 0f));
             EditorUtility.SetDirty(m);
             map[name] = m;
@@ -56,31 +59,31 @@ public static class KitAssets
         return new Vector2Int(w, h);
     }
 
-    /// Kit_x_A.png = colour + mask (sRGB), Kit_x_N.png = packed normal, smoothness, height (linear).
+    /// Kit_x_A.png = colour + mask (sRGB), Kit_x_N.png = packed normal, smoothness, height (linear), Kit_far_I.png = numbers of windows (never averaged).
     static void Import(string path)
     {
         if (AssetImporter.GetAtPath(path) is not TextureImporter ti) { AssetDatabase.ImportAsset(path); ti = (TextureImporter)AssetImporter.GetAtPath(path); }
-        bool data = path.EndsWith("_N.png"), leaves = path.Contains("_green_");
+        bool data = path.EndsWith("_N.png"), leaves = path.Contains("_green_"), numbers = path.EndsWith("_I.png");
         ti.GetSourceTextureWidthAndHeight(out int w, out int h);
         int max = Mathf.Max(w, h);
         ti.textureType = TextureImporterType.Default;
-        ti.sRGBTexture = !data;
+        ti.sRGBTexture = !data && !numbers;
         ti.alphaSource = TextureImporterAlphaSource.FromInput;
         ti.alphaIsTransparency = false;
-        ti.mipmapEnabled = true;
+        ti.mipmapEnabled = !numbers;
         ti.mipmapFilter = TextureImporterMipFilter.KaiserFilter;
         ti.mipMapsPreserveCoverage = leaves && !data;
         ti.alphaTestReferenceValue = 0.42f;
         ti.isReadable = false;
         ti.wrapMode = TextureWrapMode.Clamp;
-        ti.filterMode = FilterMode.Trilinear;
-        ti.anisoLevel = leaves ? 1 : 3;
+        ti.filterMode = numbers ? FilterMode.Point : FilterMode.Trilinear;
+        ti.anisoLevel = leaves || numbers ? 1 : 3;
         ti.npotScale = TextureImporterNPOTScale.None;
         ti.maxTextureSize = max;
-        ti.textureCompression = TextureImporterCompression.CompressedHQ;
+        ti.textureCompression = numbers ? TextureImporterCompression.Uncompressed : TextureImporterCompression.CompressedHQ;
         var s = ti.GetPlatformTextureSettings("Android");
         s.overridden = true; s.maxTextureSize = max; s.compressionQuality = 50;
-        s.format = data && !path.Contains("_far_") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+        s.format = numbers ? TextureImporterFormat.RGBA32 : data && !path.Contains("_far_") ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
         ti.SetPlatformTextureSettings(s);
         ti.SaveAndReimport();
     }

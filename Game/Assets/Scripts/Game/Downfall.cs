@@ -37,6 +37,7 @@ public class Downfall : MonoBehaviour
         Wallet.Pay(Math.Min(cost, Wallet.Money));
         if (caught) Arsenal.Confiscate();
         Wanted.Set(0); Health.Restore(); Arrest.Set(0f);
+        DayClock.Skip(caught ? 8f : 6f);                                    // hours on the ward, or with the police
         // The building first, with its sign, then around the player to the place behind him.
         var turn = Quaternion.Euler(0f, yaw, 0f);
         Vector3 eye = place + Vector3.up * 1.6f, from = eye + turn * new Vector3(3.4f, 1.9f, 8.5f);

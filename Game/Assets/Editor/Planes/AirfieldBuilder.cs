@@ -49,7 +49,7 @@ public static partial class CityBuilder
         var port = new Field { name = "Toshkent aeroporti", middle = new Vector2(200f, -1250f), u = Vector2.right, w = Vector2.up };
         var fort = new Field { name = "Harbiy baza", middle = new Vector2(1350f, 160f), u = Vector2.up, w = Vector2.left, sign = "sign_base", arch = Olive };
         var own = OwnField();
-        var all = new[] { port, fort, own };
+        var all = new[] { port, fort, own }; fields.Clear(); fields.AddRange(all);              // their lamps come later (NightBuilder.cs)
         foreach (var f in all)
         {
             f.root = Child(root, f.name).transform; f.mesh = new GroundBuilder { single = new GroundChunk() };

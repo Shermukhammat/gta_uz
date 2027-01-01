@@ -424,8 +424,9 @@ public class HomeGarage : MonoBehaviour
         if (Game.Mode != PlayerMode.OnFoot || d > 2.6f) { atDoor = false; return; }
         if (atDoor || d > 1.1f) return;
         atDoor = true;
-        NoteAll(); PlayerPrefs.Save();
+        NoteAll();
         Sfx.Play("door_close", door.position, 0.8f, 0.85f);
         Rested?.Invoke();
+        DayClock.Save(); PlayerPrefs.Save();
     }
 }

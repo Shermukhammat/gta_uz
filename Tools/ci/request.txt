@@ -1,2 +1,2 @@
-cars scene | hangar test play
-The player's own hangar for the first time in the finished scene: film and tests, no app yet
+cars scene day apk | play test hangar
+0.3.9 first round: day and night for the first time in real Unity: sun map, street lamps, windows, lamps of the cars, clock; film from morning to night

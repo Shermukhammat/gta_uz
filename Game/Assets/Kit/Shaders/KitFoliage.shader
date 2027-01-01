@@ -79,6 +79,16 @@ Shader "UZ/KitFoliage"
                 half back = saturate(-dot(view, l) * 0.6h + 0.4h);
                 o.sun.y = _Through * back * back * saturate(0.55h - nl * 0.45h) * v.color.a;
                 o.sun.z = v.color.a;
+                UNITY_BRANCH
+                if (_UzSunInfo.x > 0.5) o.sun.xy *= UzHouses(UzSunAt(p));
+                UNITY_BRANCH
+                if (_UzNight.x > 0.0)
+                {
+                    half3 up = half3(n.x * 0.5h, saturate(n.y * 0.4h + 0.5h), n.z * 0.5h);
+                    o.ambient += UzLamps(p, up) * (0.9h * v.color.a);
+                    UNITY_BRANCH
+                    if (_UzBeamColor.a > 0.0h) o.ambient += UzBeam(p, n) * v.color.a;
+                }
                 o.positionWSAndFog = float4(p, ComputeFogFactor(o.positionCS.z));
             #if defined(KIT_VERTEX_SHADOW)
                 o.shadowCoord = TransformWorldToShadowCoord(p);

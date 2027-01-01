@@ -25,7 +25,8 @@ public class Hud : MonoBehaviour
     bool manual;
     GameObject jobBox;
     Text jobTitle, jobDetail;
-    Text speedText, gearText, streetText, toastText, fpsText, gpsText;
+    Text speedText, gearText, streetText, toastText, fpsText, gpsText, clockText, dayText;
+    Image clockPic; string shownTime; int shownDay; bool moonUp;
     RectTransform rpmFill;
     Image rpmPic;
     CanvasGroup streetGroup, toastGroup;
@@ -125,7 +126,11 @@ public class Hud : MonoBehaviour
         rpmPic = Ui.Pic(rpmFill, "white", Ui.White);
         gauge = FuelGauge.Create(box);
 
-        var s = Ui.Box(t, "Street", Ui.TopLeft, new Vector2(330, -52), new Vector2(700, 56), new Vector2(0, 0.5f));
+        // the time of day, always there; under it the name of the street when it changes
+        clockPic = Ui.Icon(t, "sun", new Vector2(348, -46), 34, Ui.Warm); var spot = (RectTransform)clockPic.transform; spot.anchorMin = spot.anchorMax = Ui.TopLeft; spot.anchoredPosition = new Vector2(348, -46);
+        clockText = Ui.Label(Ui.Box(t, "Clock", Ui.TopLeft, new Vector2(376, -46), new Vector2(110, 50), new Vector2(0, 0.5f)), "", 42, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
+        dayText = Ui.Label(Ui.Box(t, "Day", Ui.TopLeft, new Vector2(478, -44), new Vector2(200, 40), new Vector2(0, 0.5f)), "", 28, Ui.Dim, TextAnchor.MiddleLeft);
+        var s = Ui.Box(t, "Street", Ui.TopLeft, new Vector2(330, -98), new Vector2(700, 56), new Vector2(0, 0.5f));
         streetGroup = s.gameObject.AddComponent<CanvasGroup>(); streetGroup.alpha = 0;
         streetText = Ui.Label(Ui.Fill(s, "Text"), "", 42, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title);
         gpsText = Ui.Label(Ui.Box(t, "GpsText", Ui.TopLeft, new Vector2(172, -368), new Vector2(200, 34)), "", 28, Ui.Warm);
@@ -244,9 +249,22 @@ public class Hud : MonoBehaviour
             if (seatButton.gameObject.activeSelf != seat) seatButton.gameObject.SetActive(seat);
         }
         Street(dt);
+        Clock();
         int g = Radar.Gps.Active ? Mathf.RoundToInt(Radar.Gps.Remaining / 10f) : -1;
         if (g != lastGps) { lastGps = g; gpsText.text = g <= 0 ? "" : g >= 100 ? (g / 100f).ToString("0.0") + " km" : g * 10 + " m"; }
     }
+
+    void Clock()
+    {
+        string now = DayClock.Text;
+        if (ReferenceEquals(now, shownTime)) return;                    // a new text every two seconds, in between nothing happens
+        shownTime = now; clockText.text = now;
+        if (DayClock.Day != shownDay) { shownDay = DayClock.Day; dayText.text = DayClock.Weekday; }
+        bool night = DayClock.Hour >= DayLook.Fall || DayClock.Hour < DayLook.Rise;
+        if (night == moonUp) return;
+        moonUp = night; clockPic.sprite = Ui.Skin.Get(night ? "moon" : "sun"); clockPic.color = night ? Moon : Ui.Warm;
+    }
+    static readonly Color Moon = new Color(0.78f, 0.87f, 1f);
 
     void Speed(ICar car)
     {

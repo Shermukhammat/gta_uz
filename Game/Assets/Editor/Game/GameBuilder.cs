@@ -128,6 +128,7 @@ public static class GameBuilder
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
         home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
         CityBuilder.AddStations(game, roads);
+        CityBuilder.AddDay(game, scene, roads, cam);                                                                                    // after everything that has a lamp or throws a shadow
         New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -237,8 +238,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.8";
-        PlayerSettings.Android.bundleVersionCode = 11;
+        PlayerSettings.bundleVersion = "0.3.9";
+        PlayerSettings.Android.bundleVersionCode = 12;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

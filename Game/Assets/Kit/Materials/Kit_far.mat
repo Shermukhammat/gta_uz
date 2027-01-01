@@ -11,7 +11,8 @@ Material:
   m_Shader: {fileID: 4800000, guid: 6a194dec2a371dd489b228a7d0b9514c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
-  m_ValidKeywords: []
+  m_ValidKeywords:
+  - _KIT_FAR
   m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
@@ -31,12 +32,18 @@ Material:
         m_Texture: {fileID: 2800000, guid: 6c9b4bac5d373d945b08820c899313d7, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _KitIds:
+        m_Texture: {fileID: 2800000, guid: d6348dfffe2149e5961976fbdfbe9fe6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _Bright: 1
+    - _Far: 1
     - _NormalScale: 1
     - _Reflect: 1.4
     - _Relief: 1
+    - _Windows: 1
     m_Colors:
     - _ReliefTexels: {r: 0.015625, g: 0.03125, b: 0, a: 0}
   m_BuildTextureStacks: []

@@ -242,6 +242,10 @@ public class PlayCapture : MonoBehaviour
                     else { var hf = JetPilot.Instance.Now.Flight; hf.Place(hat, hyaw); JetPilot.Instance.Now.transform.SetPositionAndRotation(hf.position, hf.Rotation); }
                     break;
                 case "buyhangar": Menu.SendMessage("BuyHangar"); break;
+                case string s when s.StartsWith("hour_"): DayClock.Set(float.Parse(s.Substring(5), System.Globalization.CultureInfo.InvariantCulture)); break;
+                case string s when s.StartsWith("eyecity_"):       // a still camera in the city, x_y_z that looks at x_y_z
+                    var ep = s.Split('_'); float E(int i) => float.Parse(ep[i], System.Globalization.CultureInfo.InvariantCulture);
+                    Eye.enabled = false; Camera.main.transform.position = new Vector3(E(1), E(2), E(3)); Camera.main.transform.LookAt(new Vector3(E(4), E(5), E(6))); break;
                 case string s when s.StartsWith("buyjet_"): Menu.SendMessage("BuyJet", s.Substring(7)); break;
                 case "selljet": Menu.SendMessage("AskToSellJet", 1); break;
                 case "leavehangar": Menu.SendMessage("LeaveHangar"); break;

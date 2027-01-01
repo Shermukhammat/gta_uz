@@ -149,6 +149,12 @@ def _(c): rr(c,26,12,48,58,12); c.fill(); cut(c); rr(c,33,24,34,20,4); c.fill();
 def _(c): c.set_line_width(13); c.move_to(30,72); c.line_to(58,44); c.stroke(); c.arc(66,34,20,0,7); c.fill(); cut(c); poly(c,(66,34),(74,8),(96,26)); c.fill(); over(c)
 @icon('poi_charge',96)            # charging station: a post with a bolt and its cable
 def _(c): rr(c,20,14,40,72,8); c.fill(); cut(c); poly(c,(45,24),(29,51),(39,51),(35,74),(53,45),(43,45)); c.fill(); over(c); c.set_line_width(6); c.move_to(60,44); c.curve_to(73,44,64,74,73,76); c.curve_to(82,76,80,60,80,48); c.stroke(); rr(c,72,34,16,17,3); c.fill(); c.set_line_width(4.5); [(c.move_to(x,34),c.line_to(x,24),c.stroke()) for x in (76.5,83.5)]
+@icon('sun',96)                   # beside the clock
+def _(c):
+    c.arc(50,50,18.5,0,7); c.fill(); c.set_line_width(8)
+    for i in range(8): a=i*P/4; c.move_to(50+30*math.cos(a),50+30*math.sin(a)); c.line_to(50+41*math.cos(a),50+41*math.sin(a)); c.stroke()
+@icon('moon',96)
+def _(c): c.arc(50,50,37,0,7); c.fill(); cut(c); c.arc(66,38,32,0,7); c.fill(); over(c)
 @icon('bolt',96)
 def _(c): poly(c,(59,9),(25,55),(47,55),(40,91),(75,43),(53,43)); c.fill_preserve(); c.set_line_width(6); c.stroke()
 @icon('gas_bottle',96)            # propane, methane

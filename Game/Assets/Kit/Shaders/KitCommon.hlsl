@@ -3,6 +3,7 @@
 #define UZ_KIT_COMMON
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/World/Shaders/UZLight.hlsl"
 
 /// Shadow map position: per vertex with one cascade, per pixel with more.
 #if defined(_MAIN_LIGHT_SHADOWS) && !defined(_MAIN_LIGHT_SHADOWS_CASCADE)
@@ -26,7 +27,7 @@ half KitSunShadow(float4 shadowCoord, float3 positionWS)
 half3 KitSky(half3 r, float3 positionWS, half lod, half3 ambient)
 {
     half4 e = SAMPLE_TEXTURECUBE_LOD(unity_SpecCube0, samplerunity_SpecCube0, r, lod);
-    half3 sky = DecodeHDREnvironment(e, unity_SpecCube0_HDR);
+    half3 sky = UzMirror(DecodeHDREnvironment(e, unity_SpecCube0_HDR));
     half open = saturate(((half)positionWS.y + r.y * 34.0h - 5.0h) * 0.09h);
     return lerp(ambient * 0.42h, sky, open);
 }

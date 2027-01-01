@@ -3,6 +3,7 @@
 #define UZ_WORLD_INCLUDED
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Assets/World/Shaders/UZLight.hlsl"
 
 /// One cascade: shadow position per vertex, more: per pixel.
 #if defined(_MAIN_LIGHT_SHADOWS) && !defined(_MAIN_LIGHT_SHADOWS_CASCADE)

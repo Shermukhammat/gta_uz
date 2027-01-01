@@ -45,13 +45,14 @@ Shader "UZ/Person"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Assets/World/Shaders/UZLight.hlsl"
 
             struct Attributes { float4 position : POSITION; half3 normal : NORMAL; float2 uv : TEXCOORD0; half4 mask : COLOR; };
             struct Varyings
             {
                 float4 clip : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                half3 tint : TEXCOORD1;
+                half4 tint : TEXCOORD1;         // w = sun between the houses, beyond the sharp shadows near the player
                 half3 normal : TEXCOORD2;
                 float3 world : TEXCOORD3;
                 half4 ambientFog : TEXCOORD4;
@@ -64,8 +65,18 @@ Shader "UZ/Person"
                 o.clip = TransformWorldToHClip(o.world);
                 o.normal = TransformObjectToWorldNormal(i.normal);
                 o.uv = i.uv;
-                o.tint = lerp(1, _Tint0.rgb, i.mask.r) * lerp(1, _Tint1.rgb, i.mask.g) * lerp(1, _Tint2.rgb, i.mask.b);
+                o.tint.rgb = lerp(1, _Tint0.rgb, i.mask.r) * lerp(1, _Tint1.rgb, i.mask.g) * lerp(1, _Tint2.rgb, i.mask.b);
+            #if defined(_MAIN_LIGHT_SHADOWS) || defined(_MAIN_LIGHT_SHADOWS_CASCADE)
+                o.tint.w = UzSunlit(o.world, GetMainLightShadowFade(o.world));
+            #else
+                o.tint.w = UzSunlit(o.world, 1);
+            #endif
                 o.ambientFog = half4(SampleSH(o.normal), ComputeFogFactor(o.clip.z));
+                if (_UzNight.x > 0)
+                {
+                    o.ambientFog.rgb += UzLamps(o.world, o.normal);
+                    if (_UzBeamColor.a > 0) o.ambientFog.rgb += UzBeam(o.world, o.normal);
+                }
                 return o;
             }
 
@@ -75,10 +86,11 @@ Shader "UZ/Person"
             #ifdef _CUTOUT
                 clip(t.a - 0.42);
             #endif
-                half3 albedo = t.rgb * i.tint;
+                half3 albedo = t.rgb * i.tint.rgb;
                 half3 n = normalize(i.normal) * (front ? 1 : -1);
                 half3 v = SafeNormalize(GetWorldSpaceViewDir(i.world));
                 Light l = GetMainLight(TransformWorldToShadowCoord(i.world));
+                l.shadowAttenuation *= i.tint.w;
                 half d = saturate((dot(n, l.direction) + 0.18) * 0.848);        // slightly wrapped: skin and cloth are never hard
                 half3 light = l.color * (d * l.shadowAttenuation);
                 half rim = 1 - saturate(dot(n, v));

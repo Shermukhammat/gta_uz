@@ -110,7 +110,7 @@ Shader "UZ/CarPaint"
                 float4 positionWS : TEXCOORD1;     // w = fog
                 half4  normalWS   : TEXCOORD2;     // w = ambient occlusion
                 half4  ambient    : TEXCOORD3;     // w = dust
-                half3  lamp       : TEXCOORD4;     // light sent out by the lamp this surface belongs to
+                half4  lamp       : TEXCOORD4;     // light sent out by the lamp this surface belongs to, w = sun between the houses
                 float4 place      : TEXCOORD5;     // where on the car, w = how damaged
             };
 
@@ -128,7 +128,7 @@ Shader "UZ/CarPaint"
                 o.positionWS = float4(p, ComputeFogFactor(o.positionCS.z));
                 o.place = float4(v.positionOS.xyz, hurt);
                 o.normalWS = half4(n, v.color.r * (1.0h - 0.35h * hurt));
-                o.ambient = half4(SampleSH(n) * _Fill, v.color.g);
+                o.ambient = half4(SampleSH(n) * _Fill + CarNight(p, n, half(step(1.5h, _Fill))), v.color.g);
 
                 half code = floor(v.color.b * 255.0h / 16.0h);          // 0 none, 1 head, 2 high, 3 tail + brake ...
                 half white = max(Is(code, 1.0h) * max(_LampsA.x, _LampsA.y * 0.8h), Is(code, 2.0h) * max(_LampsA.y, _LampsA.x * 0.10h));
@@ -137,9 +137,9 @@ Shader "UZ/CarPaint"
                 half red = Is(code, 3.0h) * max(_LampsA.z * 0.09h, _LampsA.w * 0.32h);
                 red = max(red, max(Is(code, 4.0h) * _LampsA.z * 0.10h, Is(code, 5.0h) * _LampsA.w * 0.32h));
                 half amber = max(Is(code, 7.0h) * _LampsB.y, Is(code, 8.0h) * _LampsB.z) * 0.55h;
-                o.lamp = (white * half3(1.0h, 0.93h, 0.80h) + red * half3(1.0h, 0.008h, 0.004h) + amber * half3(1.0h, 0.30h, 0.01h)) * _LampPower;
+                o.lamp = half4((white * half3(1.0h, 0.93h, 0.80h) + red * half3(1.0h, 0.008h, 0.004h) + amber * half3(1.0h, 0.30h, 0.01h)) * _LampPower, CarSunlit(p));
                 half dead = step(0.5h, code) * (1.0h - Is(code, 10.0h)) * CarDeadLamp(v.positionOS.xyz);
-                o.lamp *= 1.0h - dead; o.normalWS.w *= 1.0h - 0.6h * dead;
+                o.lamp.rgb *= 1.0h - dead; o.normalWS.w *= 1.0h - 0.6h * dead;
 
                 o.uv = v.uv + float2(CarPlateMark(v.uv), 0.0);
                 if (CarGone(part)) o.positionCS = CarNowhere();
@@ -199,7 +199,7 @@ Shader "UZ/CarPaint"
 
                 Light sun = GetMainLight(CarShadowCoord(i.positionWS.xyz), i.positionWS.xyz, half4(1, 1, 1, 1));
                 half nl = saturate(dot(n, sun.direction));
-                half3 light = sun.color * (sun.shadowAttenuation * saturate(ao * 2.4h));     // no sun deep inside the gaps
+                half3 light = sun.color * (sun.shadowAttenuation * i.lamp.w * saturate(ao * 2.4h));     // no sun deep inside the gaps
                 half edge = saturate(ao * 2.6h - 0.9h);                                       // thin edges of the gaps must not sparkle
 
                 // body colour
@@ -211,16 +211,17 @@ Shader "UZ/CarPaint"
                 half3 f0 = lerp(half3(0.04h, 0.04h, 0.04h), albedo, metal);
                 half3 fres = f0 + (max(smooth.xxx, f0) - f0) * f;
                 half3 r = reflect(-v, n);
-                half3 env = CarEnvironment(r, rough, i.positionWS.xyz, i.positionCS);
+                half3 env = UzMirror(CarEnvironment(r, rough, i.positionWS.xyz, i.positionCS));
                 env *= 1.0h + _Horizon * paint * saturate(1.0h - abs(r.y - 0.08h) * 5.0h);
                 half occ = saturate(ao * 1.25h + r.y * 0.25h) * lerp(ao, 1.0h, 0.35h);
+                if (_UzNight.y > 0.0) env += UzLampMirror(i.positionWS.xyz, r, rough);
                 color += env * fres * (occ * lerp(1.0h, _Reflect, paint));
 
                 half spec = CarSpecular(n, sun.direction, v, max(rough, 0.09h));
                 half broad = flake * CarSpecular(n, sun.direction, v, 0.42h) * 1.6h;
                 color += light * nl * (edge * (spec * fres + broad * _PaintColor.rgb));
 
-                color += (i.lamp + albedo * _Glow) * mask.b;
+                color += (i.lamp.rgb + albedo * _Glow) * mask.b;
                 color = MixFog(color, i.positionWS.w);
                 return half4(color, 1.0h);
             }

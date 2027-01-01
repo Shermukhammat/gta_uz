@@ -78,6 +78,8 @@ namespace UnityEngine
     public struct Vector4
     {
         public float x, y, z, w; public Vector4(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
+        public Vector4(float x, float y, float z) : this(x, y, z, 0f) { }
+        public Vector4(float x, float y) : this(x, y, 0f, 0f) { }
         public float this[int i] { get => i == 0 ? x : i == 1 ? y : i == 2 ? z : w; set { if (i == 0) x = value; else if (i == 1) y = value; else if (i == 2) z = value; else w = value; } }
         public static Vector4 zero => default; public static Vector4 one => new Vector4(1, 1, 1, 1); public static implicit operator Vector4(Vector3 v) => new Vector4(v.x, v.y, v.z, 0); public static implicit operator Vector3(Vector4 v) => new Vector3(v.x, v.y, v.z);
     }

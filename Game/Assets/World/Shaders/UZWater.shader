@@ -47,7 +47,8 @@ Shader "UZ/Water"
                 half3 n = normalize(half3(w.x, 1.0h / max(_Strength * saturate(1.4h - half(dist) * 0.008h), 0.02h), w.y));
                 half nv = saturate(dot(n, v)), fr = 1.0h - nv; half f2 = fr * fr; half f = 0.03h + 0.85h * f2 * f2 * fr;
                 half3 r = reflect(-v, n); r.y = abs(r.y);
-                half3 sky = DecodeHDREnvironment(SAMPLE_TEXTURECUBE_LOD(unity_SpecCube0, samplerunity_SpecCube0, r, 1.5h), unity_SpecCube0_HDR);
+                half3 sky = UzMirror(DecodeHDREnvironment(SAMPLE_TEXTURECUBE_LOD(unity_SpecCube0, samplerunity_SpecCube0, r, 1.5h), unity_SpecCube0_HDR));
+                if (_UzNight.y > 0.0) sky += UzLampMirror(p, r, 0.16h);
                 half3 l = half3(_MainLightPosition.xyz); half fade;
                 half s = UzShadow(float4(0, 0, 0, 0), p, fade); s = lerp(s, 1.0h, fade);
                 half3 body = lerp(_Deep.rgb, _Shore.rgb, nv * nv) * (_MainLightColor.rgb * (0.55h * s) + max(0.0h, SampleSH(half3(0, 1, 0))));
