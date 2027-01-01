@@ -8,6 +8,8 @@ using System.Linq;
 namespace UnityEngine
 {
     [Flags] public enum HideFlags { None = 0, HideAndDontSave = 61, DontSave = 52 }
+    /// What Unity's editor says to code that still uses something that is gone.
+    public class MissingReferenceException : Exception { public MissingReferenceException(string s) : base(s) { } }
     public class Object
     {
         static int next = 1; readonly int id = next++; internal bool dead; public virtual string name { get; set; } = ""; public HideFlags hideFlags;
@@ -74,7 +76,7 @@ namespace UnityEngine
 
     public class Component : Object
     {
-        public GameObject gameObject { get; internal set; } public Transform transform => gameObject.transform; public string tag { get => gameObject.tag; set => gameObject.tag = value; } public override string name { get => gameObject is null ? "" : gameObject.name; set { if (gameObject is object) gameObject.name = value; } }
+        public GameObject gameObject { get; internal set; } public Transform transform { get { if (dead) throw new MissingReferenceException($"The object of type '{GetType().Name}' has been destroyed but you are still trying to access it."); return gameObject.transform; } } public string tag { get => gameObject.tag; set => gameObject.tag = value; } public override string name { get => gameObject is null ? "" : gameObject.name; set { if (gameObject is object) gameObject.name = value; } }
         public T GetComponent<T>() => gameObject.GetComponent<T>(); public bool TryGetComponent<T>(out T c) => gameObject.TryGetComponent(out c); public T GetComponentInParent<T>() => gameObject.GetComponentInParent<T>();
         public void GetComponentsInChildren<T>(bool i, List<T> into) { into.Clear(); into.AddRange(gameObject.GetComponentsInChildren<T>(i)); }
         public T GetComponentInChildren<T>(bool i = false) => gameObject.GetComponentInChildren<T>(i); public T[] GetComponentsInChildren<T>(bool i = false) => gameObject.GetComponentsInChildren<T>(i);
@@ -205,7 +207,7 @@ namespace UnityEngine
 
     public class HeaderAttribute : Attribute { public HeaderAttribute(string s) { } } public class TooltipAttribute : Attribute { public TooltipAttribute(string s) { } } public class RangeAttribute : Attribute { public RangeAttribute(float a, float b) { } } public class SerializeField : Attribute { } public class TextAreaAttribute : Attribute { public TextAreaAttribute(int least = 3, int most = 3) { } } public class MinAttribute : Attribute { public MinAttribute(float f) { } } public class HideInInspector : Attribute { }
     public class RequireComponent : Attribute { public RequireComponent(Type t) { } } public class DisallowMultipleComponent : Attribute { } public class DefaultExecutionOrder : Attribute { public readonly int order; public DefaultExecutionOrder(int i) { order = i; } } public class CreateAssetMenuAttribute : Attribute { public string menuName, fileName; } public class AddComponentMenu : Attribute { public AddComponentMenu(string s) { } } public class ExecuteAlways : Attribute { } public class PreferBinarySerialization : Attribute { }
-    public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration } public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t = 0) { } }
+    public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad, AfterAssembliesLoaded, BeforeSplashScreen, SubsystemRegistration } public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public readonly RuntimeInitializeLoadType when; public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t = 0) => when = t; }
 }
 namespace UnityEngine.SceneManagement { public struct Scene { public UnityEngine.GameObject[] GetRootGameObjects() => UnityEngine.World.objects.Where(g => g.transform.parent is null).ToArray(); } public static class SceneManager { public static Scene GetActiveScene() => default; } }
 namespace UnityEngine.Rendering { public enum ShadowCastingMode { Off, On } public enum LightProbeUsage { Off } public enum ReflectionProbeUsage { Off } public enum IndexFormat { UInt16, UInt32 } }

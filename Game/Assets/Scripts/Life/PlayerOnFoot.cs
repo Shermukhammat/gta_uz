@@ -388,8 +388,8 @@ public class PlayerOnFoot : MonoBehaviour
         Vector3 me = transform.position;
         for (int i = 0; i < all.Count; i++)
         {
-            var c = all[i]; var t = c.transform;
-            if (!t || !c.Rig || (t.position - me).sqrMagnitude > 64f) continue;
+            var c = all[i]; if (!c.Alive() || !c.Rig) continue;
+            var t = c.transform; if ((t.position - me).sqrMagnitude > 64f) continue;
             var agent = TrafficManager.Instance ? TrafficManager.Instance.Find(c)?.agent : null;
             Vector3 v = agent != null && !agent.physical ? agent.dir * agent.v : c.Body ? c.Body.linearVelocity : Vector3.zero;
             Vector3 l = t.InverseTransformPoint(me + Vector3.up * 0.5f);

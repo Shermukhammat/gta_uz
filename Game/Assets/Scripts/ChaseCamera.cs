@@ -635,8 +635,8 @@ public class ChaseCamera : MonoBehaviour
         float most = 0f; var all = CarRegistry.All;
         for (int i = 0; i < all.Count; i++)
         {
-            var c = all[i]; var t = c.transform;
-            if (!t || !c.Rig || (t.position - at).sqrMagnitude > 49f || Mathf.Abs(c.ForwardSpeed) > 2f) continue;
+            var c = all[i]; if (!c.Alive() || !c.Rig) continue;
+            var t = c.transform; if ((t.position - at).sqrMagnitude > 49f || Mathf.Abs(c.ForwardSpeed) > 2f) continue;
             var b = c.Rig.bounds; Vector3 l = t.InverseTransformPoint(at) - b.center; float need = b.extents.y + Above - l.y;
             if (b.max.y > 2.5f || need <= 0f || l.y < -b.extents.y - 0.5f) continue;
             Vector2 off = new Vector2(Mathf.Max(0f, Mathf.Abs(l.x) - b.extents.x - Around), Mathf.Max(0f, Mathf.Abs(l.z) - b.extents.z - Around));

@@ -93,7 +93,11 @@ namespace UnityEngine
             if (Broken != null) throw Broken;
         }
 
-        public static void Enter() { Leave(); on = true; Broken = null; clock = Time.time = Time.fixedTime = 0f; Time.deltaTime = 0f; Time.timeScale = 1f; Time.captureDeltaTime = 0f; Contacts.Clear(); }
+        public static void Enter() { Leave(); on = true; Broken = null; clock = Time.time = Time.fixedTime = 0f; Time.deltaTime = 0f; Time.timeScale = 1f; Time.captureDeltaTime = 0f; Contacts.Clear(); foreach (var m in Clears) m.Invoke(null, null); }
+
+        /// What the game forgets when play mode starts.
+        static readonly System.Reflection.MethodInfo[] Clears = typeof(Play).Assembly.GetTypes().SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly))
+            .Where(m => m.GetCustomAttributes(typeof(RuntimeInitializeOnLoadMethodAttribute), false).Cast<RuntimeInitializeOnLoadMethodAttribute>().Any(a => a.when == RuntimeInitializeLoadType.SubsystemRegistration)).ToArray();
 
         public static void Leave()
         {

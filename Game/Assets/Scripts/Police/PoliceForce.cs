@@ -188,7 +188,7 @@ public class PoliceForce : MonoBehaviour
 
     static bool Clear(Vector3 p)
     {
-        foreach (var c in CarRegistry.All) if (c.transform && (c.transform.position - p).sqrMagnitude < 100f) return false;
+        foreach (var c in CarRegistry.All) if (c.Alive() && (c.transform.position - p).sqrMagnitude < 100f) return false;
         return true;
     }
 

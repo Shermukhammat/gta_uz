@@ -17,6 +17,19 @@ public class UiSkinTests
         StringAssert.Contains("UZ DRIVE", s.credits, "the page Mualliflar");
     }
 
+    /// The places of the small pictures are counted in pixels of the sheet, so Unity must not have made it smaller.
+    [Test]
+    public void EverySmallPictureCanBeCutOut()
+    {
+        var s = Object.Instantiate(Skin); ((TextureImporter)AssetImporter.GetAtPath("Assets/UI/ui_atlas.png")).GetSourceTextureWidthAndHeight(out int w, out int h);
+        try
+        {
+            Assert.AreEqual(w, s.atlas.width, "width of the sheet"); Assert.AreEqual(h, s.atlas.height, "height of the sheet");
+            foreach (var line in s.rects.text.Split('\n')) { var p = line.Trim().Split(' '); if (p.Length >= 6) Assert.IsTrue(s.Get(p[0]), p[0]); }
+        }
+        finally { Object.DestroyImmediate(s); }
+    }
+
     /// The words at the end of a life or of a chase are drawn from the four channels of their picture, so its numbers must stay as they are.
     [Test]
     public void BigWordsKeepTheirNumbers()
