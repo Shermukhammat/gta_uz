@@ -1,7 +1,7 @@
 {
     "name": "UZ.Tests.EditMode",
     "rootNamespace": "",
-    "references": ["UZ.Game", "UZ.Editor", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["UZ.Game", "UZ.Editor", "Unity.RenderPipelines.Core.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
