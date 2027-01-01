@@ -21,3 +21,12 @@ a single point without a direction in the far model of the airliners (version 0.
   `../sim/sim.sh look <hours>` for the numbers of `DayLook` and draws with `city.js`: sun map, sky, street, glow, tone mapping like the game.
 
 After the kit or the city was built again in Unity, `Blender/kit/windows.py <Assets folder>` has to number the windows again, otherwise they stay dark at night.
+
+## What the driver sees
+
+`drive.py` puts a car on a street of the whole city, looks at it with the game's own camera (ChaseCamera runs in `Tools/sim`, `sim.sh measure view`)
+and lays the real screen with its buttons over it. About twelve seconds for two pictures:
+
+    python3 drive.py <out folder> pack=<pack of city.py> meshes=<folder of mesh.py> [at=x,z] [hour=15] [size=1218x540] [hud=drive/gps|no] [set=distance:6,height:2.3] nexia2:Near:50 damas:Far:50
+
+One word per picture: car, view (Near, Far, Inside, Bonnet), km/h. `set=` tries other camera numbers without touching the game.

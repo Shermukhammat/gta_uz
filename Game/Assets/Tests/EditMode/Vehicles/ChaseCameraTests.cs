@@ -106,14 +106,71 @@ public class ChaseCameraTests
         }
     }
 
-    /// The player turns the view to the front of the car: it stays there while he drives and steers. A double tap brings it back
+    /// The main view stands so high that the whole car and the road in front of it are seen: from behind a low camera the roof hides his own lane.
+    [Test]
+    public void TheMainViewShowsTheWholeCarAndTheRoad([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        using (var b = new DriveBench(id))
+        {
+            b.Place(Vector3.zero); cam.SetView(CameraView.Near); cam.Follow(b.car.transform, false); Transform car = b.car.transform, t = cam.transform; var size = b.spec.size;
+            foreach (float kmh in new[] { 0f, 60f })
+            {
+                if (kmh > 0f) b.SetSpeed(kmh); Film(b, 1.5f);
+                float half = Mathf.Tan(cam.GetComponent<Camera>().fieldOfView * 0.5f * Mathf.Deg2Rad), low = 9f, top = -9f;
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector3 p = t.InverseTransformPoint(car.position + car.rotation * new Vector3((i & 1) == 0 ? -size.x / 2f : size.x / 2f, (i & 2) == 0 ? 0f : size.y, (i & 4) == 0 ? -size.z / 2f : size.z / 2f));
+                    low = Mathf.Min(low, p.y / p.z / half); top = Mathf.Max(top, p.y / p.z / half);
+                }
+                string say = $"{id} at {kmh}: from {F(50f + 50f * low)} to {F(50f + 50f * top)} % of the picture";
+                Assert.Greater(low, -0.9f, say + ": the tyres are seen"); Assert.Less(top, 0.2f, say + ": it does not fill the picture"); Assert.Greater(top - low, 0.45f, say + ": and is not small");
+                Vector3 eye = car.InverseTransformPoint(t.position); float free = eye.y / (eye.y - size.y) * (-eye.z) + eye.z;
+                Assert.Less(free, size.y > 2.4f ? 25f : 14f, $"{id} at {kmh}: over its roof the road is seen from {F(free)} m on");
+                Assert.That(Down(t), Is.InRange(5f, 12f), "a calm view ahead");
+            }
+        }
+    }
+
+    /// Turned with the finger the view stays as long as the finger is there and a moment longer. Then it goes back by itself, never in a jump, and only while
+    /// the car moves.
+    [TestCase(CameraView.Near, 170f)] [TestCase(CameraView.Far, -120f)] [TestCase(CameraView.Bonnet, 60f)] [TestCase(CameraView.Driver, 80f)]
+    public void TheViewGoesBackByItself(CameraView view, float side)
+    {
+        using (var b = new DriveBench("cobalt"))
+        {
+            b.Place(Vector3.zero); cam.SetView(view); cam.Follow(b.car.transform, false); Film(b, 0.4f); Transform car = b.car.transform, t = cam.transform;
+            float Around() => Mathf.Abs(Yaw(t, car)); float turned = Mathf.Abs(side);
+            Swipe(side, 0f); Film(b, 6f); Assert.AreEqual(turned, Around(), 3f, "standing still he looks around as long as he likes"); Assert.IsTrue(cam.Turned);
+            b.hands.gas = 0.6f; while (b.Kmh < 15f && b.time < 30f) Film(b, 0.1f); Film(b, 3.5f); Assert.Less(Around(), 4f, "he drives off, the view comes back"); Assert.IsFalse(cam.Turned);
+
+            cam.BeginOrbit(); cam.Orbit(new Vector2(side * Screen.height / cam.degreesPerScreenHeight, 0f)); Film(b, 2f); Assert.AreEqual(turned, Around(), 4f, "the finger is still on the screen");
+            cam.EndOrbit(); Film(b, LookBack.Hold - 0.1f); Assert.AreEqual(turned, Around(), 4f, "a moment longer");
+            float last = Yaw(t, car), fastest = 0f; Film(b, 3f, () => { float y = Yaw(t, car); fastest = Mathf.Max(fastest, Mathf.Abs(Mathf.DeltaAngle(last, y)) / DriveBench.Dt); last = y; });
+            Assert.Less(Around(), 4f, "back again"); Assert.Less(fastest, 1.5f * turned + 20f, "degrees per second: no jump");
+        }
+    }
+
+    /// Backwards he needs to see what is behind the car.
+    [Test]
+    public void ReversingMovesTheViewBackAndUp()
+    {
+        using (var b = new DriveBench("nexia2"))
+        {
+            b.Place(Vector3.zero); cam.SetView(CameraView.Near); cam.Follow(b.car.transform, false); Film(b, 1f); Transform car = b.car.transform, t = cam.transform;
+            Vector3 stands = car.InverseTransformPoint(t.position); b.hands.brake = 1f; Film(b, 3f); Assert.Less(b.Forward, -1f, "it reverses");
+            Vector3 eye = car.InverseTransformPoint(t.position); Assert.Less(eye.z, stands.z - 0.8f, "further back"); Assert.Greater(eye.y, stands.y + 0.4f, "and higher"); Assert.Less(Mathf.Abs(Yaw(t, car)), 2f);
+            b.hands.brake = 0f; b.hands.gas = 0.6f; Film(b, 4f); Assert.Greater(b.Forward, 3f); eye = car.InverseTransformPoint(t.position); Assert.AreEqual(stands.y, eye.y, 0.15f);
+        }
+    }
+
+    /// The free view (a setting): the player turns it to the front of the car and it stays there while he drives and steers. A double tap brings it back
     /// behind the car. The camera button changes the view with every press, the new one starts in its normal place.
     [Test]
     public void TheFreeViewStaysWhereItIsPut([Values(CameraView.Near, CameraView.Far)] CameraView view)
     {
         using (var b = new DriveBench("nexia2"))
         {
-            b.Place(Vector3.zero); cam.SetView(view); cam.Follow(b.car.transform, false); Film(b, 0.3f);
+            cam.free = true; b.Place(Vector3.zero); cam.SetView(view); cam.Follow(b.car.transform, false); Film(b, 0.3f);
             Transform car = b.car.transform, t = cam.transform;
             float Around() => Mathf.Abs(Yaw(t, car));
             Assert.Less(Around(), 2f); Assert.IsFalse(cam.Turned);
@@ -128,8 +185,6 @@ public class ChaseCameraTests
             cam.SetView(view); Film(b, 0.5f);
             Swipe(90f, 0f); Film(b, 0.1f); Assert.Greater(Around(), 80f); cam.Behind(); Film(b, 1.2f); Assert.Less(Around(), 4f, "double tap");
             Swipe(5f, 0f); Film(b, 4f); Assert.Less(Around(), 2f, "a thumb that slipped glides back");
-
-            cam.SetView(view); cam.free = false; Film(b, 0.6f); Swipe(180f, 0f); Film(b, 5f); Assert.Less(Around(), 6f, "without the free view it goes back by itself");
         }
     }
 
@@ -138,7 +193,7 @@ public class ChaseCameraTests
     {
         using (var b = new DriveBench("nexia2"))
         {
-            b.Place(Vector3.zero); cam.SetView(CameraView.Driver); cam.Follow(b.car.transform, false); Film(b, 0.3f);
+            cam.free = true; b.Place(Vector3.zero); cam.SetView(CameraView.Driver); cam.Follow(b.car.transform, false); Film(b, 0.3f);
             Transform car = b.car.transform, t = cam.transform;
             Swipe(-300f, 0f); Film(b, 0.1f); Assert.AreEqual(-100f, Yaw(t, car), 1.5f, "left window");
             Film(b, 4f); Assert.AreEqual(-100f, Yaw(t, car), 1.5f, "stays there while parked");

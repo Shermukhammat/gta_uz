@@ -154,6 +154,25 @@ public class FlyingTests
         GameInput.Touch.move = Vector2.zero; pilot.Land(); yield return null; Assert.IsNotNull(pilot.Auto); pilot.Land(); Assert.IsNull(pilot.Auto, "pressed again, the button lets go");
     }
 
+    /// The same rule as in the cars: turned with the finger the view stays a moment and then comes back behind the plane by itself, standing still it stays.
+    [UnityTest, Timeout(120000)]
+    public IEnumerator TheViewComesBackBehindThePlane([Values("su57", "b787")] string id)
+    {
+        bool mine = Settings.FreeCamera; Settings.FreeCamera = false;
+        try
+        {
+            Make(); var j = Plane(id, A, 90f); yield return null; yield return GetIn(j); var eye = cam.GetComponent<JetCamera>(); float k = Screen.height / 200f;
+            float Side() => Mathf.Abs(Mathf.DeltaAngle(j.transform.eulerAngles.y, cam.transform.eulerAngles.y));
+            eye.Orbit(new Vector2(150f * k, 0f)); yield return Wait(5f); Assert.AreEqual(150f, Side(), 4f, "on the ground he looks at his plane as long as he likes"); eye.Behind(); yield return Wait(1.5f); Assert.Less(Side(), 4f, "a double tap");
+            Fly(j, new Vector3(0f, 300f, 0f), 0f); yield return Wait(2f); Assert.Less(Side(), 4f);
+            Vector3 seen = cam.WorldToViewportPoint(j.transform.position); Assert.That(seen.y, Is.InRange(0.2f, 0.45f), "the plane stands low in the picture, the way ahead is seen"); Assert.That(seen.x, Is.InRange(0.45f, 0.55f));
+            Assert.Greater(cam.transform.position.y - j.transform.position.y, j.length * 0.28f, "seen from above, not from behind its tail");
+            eye.Finger = true; eye.Orbit(new Vector2(120f * k, 0f)); yield return Wait(3f); Assert.AreEqual(120f, Side(), 5f, "the finger is still on the screen");
+            eye.Finger = false; yield return Wait(LookBack.Hold - 0.2f); Assert.AreEqual(120f, Side(), 5f, "a moment longer"); yield return Wait(3f); Assert.Less(Side(), 4f, "back again"); Assert.IsFalse(j.Broken);
+        }
+        finally { Settings.FreeCamera = mine; }
+    }
+
     [UnityTest, Timeout(120000)]
     public IEnumerator HisOwnWheelsButton()
     {

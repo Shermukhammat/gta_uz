@@ -84,10 +84,10 @@ public class Hud : MonoBehaviour
         manual = false;                       // every car is an automatic
         shifter.SetActive(manual);
         clutch.SetActive(false);
-        // On a short screen the speed makes room for the gear lever, in the driver's view for the dashboard, and always for the phone.
+        // The speed stands between the car and the brake pedal, so that the whole car is seen. In the driver's view it makes room for the dashboard, always for the phone.
         float width = ((RectTransform)canvas.transform).rect.width;
         bool tight = manual && width < 2150f, inside = chaseCamera && chaseCamera.FirstPerson;
-        float size = phoneOut && width < 2150f ? 0.88f : tight || inside ? 1f : 1.22f, x = inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : -73f;
+        float size = phoneOut && width < 2150f ? 0.88f : tight || inside ? 1f : 1.22f, x = inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : Mathf.Min(width * 0.5f - 553f - 258f * size, 360f);
         if (phoneOut) x = Mathf.Min(x, HeroPhone.Left(width) - 16f - 258f * size - width * 0.5f);          // 258: half of the speed and the fuel to its right
         speedBox.transform.localScale = Vector3.one * size;
         ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(x, 26f);
@@ -297,7 +297,7 @@ public class Hud : MonoBehaviour
         if (keyWas && !key && car.Driver != null && canvas.enabled) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
         keyWas = key; engineButton.on = car.EngineOn;
         gauge.Show(car);
-        if (chaseCamera && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }
+        if (chaseCamera && chaseCamera.free && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }
     }
 
     /// Street name appears for a moment when it changes, like in the big open world games.

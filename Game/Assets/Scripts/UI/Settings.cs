@@ -24,10 +24,10 @@ public static class Settings
         get => PlayerPrefs.GetInt("show_fps", 0) == 1;
         set { PlayerPrefs.SetInt("show_fps", value ? 1 : 0); Changed?.Invoke(); }
     }
-    /// The camera stays where the player turns it. Off: it goes back behind the car by itself.
+    /// The camera stays where the player turns it. Off: a moment later it goes back behind the car or the plane by itself.
     public static bool FreeCamera
     {
-        get => PlayerPrefs.GetInt("camera_free", 1) == 1;
+        get => PlayerPrefs.GetInt("camera_free", 0) == 1;
         set { PlayerPrefs.SetInt("camera_free", value ? 1 : 0); Changed?.Invoke(); }
     }
     public static string CarId

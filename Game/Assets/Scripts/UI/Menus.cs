@@ -178,7 +178,7 @@ public partial class Menus : MonoBehaviour
         Choice(p, ref y, "Grafika", new[] { "Avto", "Past", "O‘rta", "Yuqori" },
             () => Quality.IsAutomatic ? 0 : (int)Quality.Tier + 1, i => Quality.Choose(i == 0 ? (QualityTier?)null : (QualityTier)(i - 1)));
         Choice(p, ref y, "Boshqaruv", new[] { "Tugmalar", "Rul", "Qiyalik" }, () => (int)Settings.Steer, i => Settings.Steer = (SteerMode)i);
-        Choice(p, ref y, "Kamera", new[] { "Erkin", "O‘zi qaytadi" }, () => Settings.FreeCamera ? 0 : 1, i => Settings.FreeCamera = i == 0);
+        Choice(p, ref y, "Kamera", new[] { "O‘zi qaytadi", "Erkin" }, () => Settings.FreeCamera ? 1 : 0, i => Settings.FreeCamera = i == 1);
         Range(p, ref y, "Rul sezgirligi", 0.6f, 1.6f, () => Settings.SteerSensitivity, v => Settings.SteerSensitivity = v);
         Range(p, ref y, "Ovoz", 0f, 1f, () => AudioDirector.Master, v => AudioDirector.Master = v);
         Range(p, ref y, "Musiqa", 0f, 1f, () => AudioDirector.Music, v => AudioDirector.Music = v);

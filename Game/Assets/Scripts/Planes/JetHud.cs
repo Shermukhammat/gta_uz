@@ -11,6 +11,8 @@ public class JetHud : MonoBehaviour
     public bool Burner { get; private set; }
     public bool Brake { get; private set; }
     public Action<Vector2> Swiped;
+    /// A finger has come to or left the free part of the screen.
+    public Action<bool> Touched;
     public Action TappedTwice;
 
     JetPilot pilot;
@@ -34,7 +36,7 @@ public class JetHud : MonoBehaviour
     void Build(Transform t)
     {
         var pad = Ui.Fill(t, "LookPad"); Ui.Pic(pad, "white", Color.clear, true);
-        var look = pad.gameObject.AddComponent<JetLookPad>(); look.Moved = d => Swiped?.Invoke(d); look.Twice = () => TappedTwice?.Invoke();
+        var look = pad.gameObject.AddComponent<JetLookPad>(); look.Moved = d => Swiped?.Invoke(d); look.Twice = () => TappedTwice?.Invoke(); look.Held = on => Touched?.Invoke(on);
 
         stick = JetStick.Create(t);
         throttle = JetThrottle.Create(t);
@@ -149,10 +151,13 @@ public class JetLookPad : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
 {
     public Action<Vector2> Moved;
     public Action Twice;
-    float downAt, tapAt = -9f, moved;
-    public void OnPointerDown(PointerEventData e) { downAt = Time.unscaledTime; moved = 0f; }
+    public Action<bool> Held;
+    float downAt, tapAt = -9f, moved; int fingers;
+    void OnDisable() { if (fingers > 0) Held?.Invoke(false); fingers = 0; }
+    public void OnPointerDown(PointerEventData e) { downAt = Time.unscaledTime; moved = 0f; if (fingers++ == 0) Held?.Invoke(true); }
     public void OnPointerUp(PointerEventData e)
     {
+        if (fingers > 0 && --fingers == 0) Held?.Invoke(false);
         bool tap = moved < Screen.height * 0.02f && Time.unscaledTime - downAt < 0.25f;
         if (tap && downAt - tapAt < 0.3f) { Twice?.Invoke(); tap = false; }
         tapAt = tap ? Time.unscaledTime : -9f;

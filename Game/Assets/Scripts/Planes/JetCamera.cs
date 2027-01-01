@@ -1,7 +1,8 @@
 using UnityEngine;
 
-/// The view while flying: close behind, further behind, or from the pilot's seat. Swipe to look around: the view stays there
-/// (Settings.FreeCamera), a double tap brings it back. The camera button changes the view at once and says its name.
+/// The view while flying: the main one behind and above the plane, one further away, and one from the pilot's seat. Swipe to look around: the view stays
+/// there for a moment and swings back by itself (LookBack, the same rule as in the cars), a double tap brings it back at once. The camera button changes
+/// the view at once and says its name.
 [DefaultExecutionOrder(200)]
 public class JetCamera : MonoBehaviour
 {
@@ -11,32 +12,35 @@ public class JetCamera : MonoBehaviour
 
     Camera cam;
     Quaternion turn;
-    Vector2 orbit; float touched; bool homing;
+    Vector2 orbit; readonly LookBack looked = new LookBack();
     float fov = 60f, back, shake;
     Vector3 watch; bool watching;
     float nearClip;
 
+    /// A finger is on the free part of the screen (JetHud).
+    public bool Finger;
+
     void Awake() { cam = GetComponent<Camera>(); nearClip = cam.nearClipPlane; }
-    void OnDisable() { if (cam) cam.nearClipPlane = nearClip; watching = false; }
+    void OnDisable() { if (cam) cam.nearClipPlane = nearClip; watching = Finger = false; }
 
     public void Settle()
     {
-        watching = homing = false; orbit = Vector2.zero; back = 0f;
+        watching = false; looked.Reset(); orbit = Vector2.zero; back = 0f;
         turn = pilot.Now.transform.rotation;
         LateUpdate();
     }
 
-    static readonly string[] Names = { "yaqindan", "uzoqdan", "kabina ichidan" };
+    static readonly string[] Names = { "asosiy", "uzoqdan", "kabina ichidan" };
 
     /// The camera button.
     public void Next()
     {
-        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero; homing = false;
+        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero; looked.Reset();
         Toast.Say("Kamera: " + Names[(int)view]);
     }
 
     /// Back to the normal place of this view.
-    public void Behind() => homing = true;
+    public void Behind() => looked.Home();
 
     /// Finger movement in pixels.
     public void Orbit(Vector2 d)
@@ -44,7 +48,7 @@ public class JetCamera : MonoBehaviour
         float k = 200f / Mathf.Max(1f, Screen.height);
         orbit.x = Mathf.Repeat(orbit.x + d.x * k + 180f, 360f) - 180f; orbit.y = Mathf.Clamp(orbit.y - d.y * k, -50f, 75f);
         if (view == View.Seat) orbit.x = Mathf.Clamp(orbit.x, -140f, 140f);
-        touched = Time.time; homing = false;
+        looked.Touch();
     }
 
     /// The jet is gone: stay and look at the fire.
@@ -61,9 +65,7 @@ public class JetCamera : MonoBehaviour
         }
         var j = pilot.Now; if (!j) return;
         var f = j.Flight; var t = j.transform;
-        bool slipped = orbit.magnitude < 6f && Time.time - touched > 1f;
-        if (homing || slipped || !Settings.FreeCamera && Time.time - touched > 1.4f) orbit = Vector2.Lerp(orbit, Vector2.zero, 1f - Mathf.Exp(-(homing ? 7f : 3f) * dt));
-        if (homing && orbit.magnitude < 0.5f) homing = false;
+        orbit = looked.Step(orbit, Finger, f.Speed * 3.6f, Settings.FreeCamera, dt);
         Quaternion look = Quaternion.Euler(orbit.y, orbit.x, 0f);
         float burn = pilot.Input.burner ? 1f : 0f;
         back = Mathf.Lerp(back, burn, 1f - Mathf.Exp(-2.2f * dt));
@@ -82,7 +84,7 @@ public class JetCamera : MonoBehaviour
             // Follows the nose with a little delay and leans only partly with the wings, so the turn is seen. In a loop it goes all the way round.
             Quaternion want = pilot.Stunt ? t.rotation : Quaternion.Euler(-f.pitch * 0.85f, f.heading, -f.bank * 0.35f);
             turn = Quaternion.Slerp(turn, want, 1f - Mathf.Exp(-(pilot.Stunt ? 4.5f : 5.5f) * dt));
-            float away = j.length * (view == View.Near ? 1.05f : 1.75f) + 3.5f * back, up = j.length * (view == View.Near ? 0.2f : 0.34f);
+            float away = j.length * (view == View.Near ? 1.12f : 1.9f) + 3.5f * back, up = j.length * (view == View.Near ? 0.27f : 0.5f);
             Quaternion q = turn * look;
             Vector3 middle = t.position + turn * Vector3.up * (j.length * 0.07f);
             Vector3 at = middle + q * new Vector3(0f, up, -away) + turn * jolt * 0.35f;
