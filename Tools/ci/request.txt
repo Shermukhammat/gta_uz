@@ -1,2 +1,2 @@
-cars scene day apk | play test hangar shots fuel garage sound ends town
-0.3.9 second round: the test assembly knows the picture effects (build 25 stopped there)
+cars scene apk | test play
+0.3.9 third round: the app tries again when Gradle cannot fetch its tools (build 26 stopped there), walls no longer share a corner number with half a window

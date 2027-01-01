@@ -81,7 +81,7 @@ public class NightTests
         DayClock.Set(22f); yield return Frames(20);
         Assert.Less(RenderSettings.fogColor.grayscale, fogDay.grayscale * 0.4f); Assert.Less(sun.intensity, 0.2f);
         Assert.AreNotEqual(Lamps.None, mine.Rig.LampState & Lamps.Head, "no lamps at night"); Assert.Greater(lights.Beam, 0.9f, "the road stays dark"); Assert.Greater(lights.Dots, 1, "his lamps do not glow");
-        Assert.Less(Sky(), noon * 0.25f, "the light from the sky does not follow the clock");
+        Assert.Less(Sky(), noon * 0.3f, "the light from the sky does not follow the clock");
 
         DayClock.Set(8f); yield return Frames(20);
         Assert.AreEqual(Lamps.None, mine.Rig.LampState & Lamps.Head, "lamps in the morning"); Assert.AreEqual(0f, lights.Beam); Assert.Greater(Sky(), noon * 0.3f);

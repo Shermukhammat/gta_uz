@@ -72,6 +72,28 @@ run() {                                                           # run <most mi
   return $code
 }
 
+# The app. Its last step, Gradle, fetches its tools from Google and others, and sometimes one of them does not answer for a moment (build 26). Then it is
+# tried again; Unity's own part is finished by then and takes only a minute. What was fetched stays in the Library folder, which is kept from run to run.
+ask() { python3 -c '
+import sys, time, urllib.request
+for u in sys.argv[1:]:
+    t = time.time()
+    try: r = urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "gradle"}), timeout=20).status
+    except Exception as e: r = e
+    print("  %s: %s (%.1f s)" % (u.split("/")[2], r, time.time() - t))' "$@"; }
+app() {
+  export GRADLE_USER_HOME=$P/Library/GradleHome; mkdir -p $GRADLE_USER_HOME
+  local i plugin=com/android/application/com.android.application.gradle.plugin/9.1.1/com.android.application.gradle.plugin-9.1.1.pom
+  for i in 1 2 3 4; do
+    run 60 apk -quit -executeMethod GameBuilder.BuildApk && return 0
+    grep -qE 'could not resolve plugin artifact|Could not (GET|HEAD|resolve|download)|Temporary failure in name resolution|Connection (reset|refused|timed out)|Read timed out' $P/Logs/apk.log || return 1
+    cp $OUT/apk.log $OUT/apk_try$i.log
+    { echo "apk: Gradle could not fetch its tools (try $i)"; ask https://dl.google.com/dl/android/maven2/$plugin https://plugins.gradle.org/m2/$plugin https://repo.maven.apache.org/maven2/; } 2>&1 | tee -a $OUT/status.txt
+    sleep $((i * 30))
+  done
+  return 1
+}
+
 bad=0
 for job in "$@"; do
   case $job in
@@ -91,7 +113,7 @@ for job in "$@"; do
     garage) run 25 garage -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/garage.json || bad=1 ;;
     hangar) run 25 hangar -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hangar.json || bad=1 ;;
     day)   run 25 day -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/day.json || bad=1 ;;
-    apk)   run 60 apk -quit -executeMethod GameBuilder.BuildApk && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
+    apk)   app && cp $P/Builds/UZDrive.apk $OUT/ && sign $OUT/UZDrive.apk || bad=1 ;;
     *)     echo "unknown job $job" ;;
   esac
 done

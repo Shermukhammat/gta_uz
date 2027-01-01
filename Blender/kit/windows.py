@@ -102,6 +102,15 @@ def main(A):
                         best=min(((np.linalg.norm(q['c']-c),q['num']) for q in first if q['k']==k),default=(9,0))
                         if best[0]<2: num=best[1]
                     quads.append(dict(k=k,num=num,c=c,n=n,v=v,T=T,sheet=s,P=m.p[F[T]],uv=uv[T])); code_(m,v,k,num); count[k]+=1
+                # wall that hangs on the corners of one window belongs to it, otherwise the edge of the pane would fade out
+                lit=(m.c[:,2]&7)>0; left=np.nonzero(kind==0)[0]
+                while len(left):
+                    near=[t for t in left if 0<lit[F[t]].sum()<3]; grown=0
+                    for t in near:
+                        on=[i for i in F[t] if m.c[i,2]&7]; who={(int(m.c[i,2]&7),int(m.c[i,0]&7)+(int(m.c[i,1]&7)<<3)) for i in on}
+                        if len(who)==1: (k,num),=who; code_(m,np.array([i for i in F[t] if not m.c[i,2]&7],int),k,num) if len(on)<3 else None; grown+=1
+                    lit=(m.c[:,2]&7)>0; left=np.array([t for t in left if not lit[F[t]].all()],int)
+                    if not grown: break
             if not l: first=quads
             changed+=m.save(); levels.append((m,sheets))
         models[name]=(levels,first)
