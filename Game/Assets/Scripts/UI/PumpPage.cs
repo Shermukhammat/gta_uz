@@ -3,11 +3,13 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// The page at the pumps. Its display is that of a real one: the sum and the litres count up while it runs. He chooses what and how much, and pays
-/// what went in. The city goes on meanwhile.
+/// what went in. The city goes on meanwhile: beside the page one sees how the nozzle is brought (Fuelling), and it runs as soon as it sits in the car.
 public class PumpPage : MonoBehaviour
 {
     /// He is done here.
     public Action Leave;
+    /// Of the picture it covers so much on the right, in the units of the interface.
+    public const float Wide = 810f;
 
     static readonly Color Crystal = new Color(0.66f, 0.74f, 0.62f), Ink = new Color(0.06f, 0.09f, 0.05f, 0.94f), Print = new Color(0.06f, 0.09f, 0.05f, 0.72f);
     const int Kinds = 3, Amounts = 4;                     // Amounts: three steps and "full"
@@ -55,7 +57,7 @@ public class PumpPage : MonoBehaviour
     AudioSource hum;
 
     Stations.Station at; ICar car; CarFuel tank; Pouring pour; Hose hose;
-    Fuel fuel; int step; bool filled;
+    Fuel fuel; int step; bool filled, waits;             // waits = the tool is on its way to the car
     Vector3 stood;
 
     public bool Runs => pour != null && !pour.Over;
@@ -86,13 +88,13 @@ public class PumpPage : MonoBehaviour
             int k = i; var c = kinds[i] = new Kind();
             c.tap = Chip(p, out c.name, 38, 10); c.go = c.tap.gameObject;
             c.inside = Ui.Label(Ui.Fill(c.tap.transform, "Inside", 0, 0, 0, 46), "", 26, Ui.Dim, TextAnchor.MiddleCenter, Ui.Skin.text, false);
-            c.tap.Tapped = () => { if (Runs || !c.go.activeSelf) return; fuel = kinds[k].fuel; filled = false; Mark(); };
+            c.tap.Tapped = () => { if (Runs || waits || !c.go.activeSelf) return; fuel = kinds[k].fuel; filled = false; Mark(); };
         }
         for (int i = 0; i < Amounts; i++)
         {
             int k = i; amounts[i] = Chip(p, out _, 40, 0);
             Place(amounts[i].transform, i, Amounts, -654f, 88f);
-            amounts[i].Tapped = () => { if (Runs || !May(k)) return; step = k; filled = false; Mark(); };
+            amounts[i].Tapped = () => { if (Runs || waits || !May(k)) return; step = k; filled = false; Mark(); };
         }
         main = Ui.Slant(p, "QUYISH", Ui.Bottom, new Vector2(0, 104), new Vector2(676, 124), Press, true, "poi_fuel", 50);
         hum = AudioDirector.NewSource(transform, "PumpHum", 0f, 1f, 10f); hum.loop = true; hum.volume = 0f;
@@ -119,7 +121,7 @@ public class PumpPage : MonoBehaviour
     // ------------------------------------------------------------------ opening and closing
     public void Open(Stations.Station s, ICar c)
     {
-        at = s; car = c; tank = CarFuel.Of(c); pour = null; filled = false; step = Amounts - 1; stood = c.transform.position;
+        at = s; car = c; tank = CarFuel.Of(c); pour = null; filled = waits = false; Fuelling.Paged = true; step = Amounts - 1; stood = c.transform.position;
         title.text = s.Title;
         int n = 0; fuel = Fuel.None;
         for (var f = Fuel.Petrol; f <= Fuel.Methane; f++)
@@ -131,7 +133,6 @@ public class PumpPage : MonoBehaviour
         }
         for (int i = 0; i < Kinds; i++) { kinds[i].go.SetActive(i < n); if (i < n) Place(kinds[i].tap.transform, i, n, -540f, 112f); }
         if (car.Driver != null) car.Ignition = false;                      // nobody fills a running car
-        hose = Hose.Pump(s, c);
         Mark();
     }
 
@@ -140,7 +141,8 @@ public class PumpPage : MonoBehaviour
     {
         End();
         if (hose) Destroy(hose.gameObject);
-        if (car.Alive() && car.Driver != null) car.Ignition = true;
+        hose = null; waits = false; Fuelling.Back();
+        if (car.Alive() && car.Driver != null && !Fuelling.Playing) car.Ignition = true;
         car = null;
     }
 
@@ -160,7 +162,7 @@ public class PumpPage : MonoBehaviour
         for (int i = 0; i < Kinds; i++) kinds[i].tap.on = kinds[i].fuel == fuel;
         for (int i = 0; i < Amounts; i++)
         {
-            bool may = May(i) && !Runs;
+            bool may = May(i) && !Runs && !waits;
             amounts[i].on = i == step && May(i); amounts[i].label.color = may ? Color.white : new Color(1f, 1f, 1f, 0.30f);
             amounts[i].label.text = i == Amounts - 1 ? Can < Room ? "PULGA" : "TO‘LA" : Step(i, Fuels.Full(s, tank.sheet, fuel)) + " " + u;
         }
@@ -168,6 +170,7 @@ public class PumpPage : MonoBehaviour
         price.Show(Fuels.Price(s, fuel));
         money.text = Wallet.Som(Wallet.Money);
         if (Runs) Button("TO‘XTATISH", "close");
+        else if (waits) Button("TEZROQ", "next");
         else if (filled) Button("KETDIK", "play");
         else if (May(step)) Button("QUYISH: " + Wallet.Som(Fuels.Cost(s, fuel, Wanted(step))), "poi_fuel");
         else Button(Room <= 0.05f ? "BAK TO‘LA, KETDIK" : "PUL YETMAYDI", Room <= 0.05f ? "play" : "lock");
@@ -193,8 +196,19 @@ public class PumpPage : MonoBehaviour
     void Press()
     {
         if (Runs) { End(); Mark(); return; }
+        if (waits) { Fuelling.Hurry(); return; }
         if (filled || Room <= 0.05f) { Leave?.Invoke(); return; }
         if (!May(step)) { Sfx.Play2D("ui_back"); return; }
+        if (!hose && !Fuelling.In(fuel))
+        {
+            filled = false; if (Fuelling.Bring(at, car, fuel)) { waits = true; Mark(); return; }
+            hose = Hose.Pump(at, car);
+        }
+        Pour();
+    }
+
+    void Pour()
+    {
         pour = Pouring.Pump(car.Spec, tank.sheet, fuel, Wanted(step));
         filled = false;
         Sfx.Play2D("pump_click", 0.8f);
@@ -213,7 +227,7 @@ public class PumpPage : MonoBehaviour
         if (pour.Done <= 0f) return;
         Wallet.Pay(Math.Min(pour.Cost, Wallet.Money), "Yoqilg‘i");
         filled = true;
-        Sfx.Play2D("pump_end", 0.8f); Sfx.Play2D("cash", 0.8f);
+        Sfx.Play2D(Fuelling.In(fuel) ? "pump_stop" : "pump_end", 0.8f); Sfx.Play2D("cash", 0.8f);      // in "pump_end" one hears the nozzle going back too
     }
     Pouring paid;
 
@@ -221,6 +235,11 @@ public class PumpPage : MonoBehaviour
     {
         if (car == null) return;
         if (!car.Alive() || car != Game.PlayerCar || Health.Down || (car.transform.position - stood).sqrMagnitude > Leash * Leash) { Leave?.Invoke(); return; }
+        if (waits && (Fuelling.In(fuel) || !Fuelling.Comes(fuel)))
+        {
+            waits = false; if (!Fuelling.In(fuel)) hose = Hose.Pump(at, car);           // something came between: then it goes by itself
+            Pour();
+        }
         if (!Runs) return;
         bool over = pour.Step(Time.deltaTime); tank.Look();
         if (over) { End(); Mark(); } else Count();

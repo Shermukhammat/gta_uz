@@ -5,9 +5,9 @@ using UnityEngine;
 /// out again. Tells everybody else through Game.Drive and Game.Walk.
 [RequireComponent(typeof(CharacterController))]
 [DefaultExecutionOrder(-50)]
-public class PlayerOnFoot : MonoBehaviour
+public partial class PlayerOnFoot : MonoBehaviour
 {
-    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting }
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene }
 
     public static PlayerOnFoot Instance { get; private set; }
     public static readonly string[] HeroNames = { "Bolta", "Aziza" };
@@ -88,7 +88,7 @@ public class PlayerOnFoot : MonoBehaviour
         if (heroes.Length == 0) return;
         i = Mathf.Clamp(i, 0, heroes.Length - 1);
         if (i == Hero && person == heroes[i]) return;
-        if (entry.Busy) { wantedHero = i; return; }             // not halfway through a car door
+        if (entry.Busy || Now == State.Scene) { wantedHero = i; return; }             // not halfway through a car door
         Dress(i);
         if (Now == State.Driving || Now == State.Stopping) Sit();
         else if (person) person.Do(PersonAction.Idle, 0f);
@@ -169,7 +169,7 @@ public class PlayerOnFoot : MonoBehaviour
 
     void LeaveSeat()
     {
-        if (entry.Busy) { var d = entry.Door; entry.Abort(); if (d) d.ShutNow(); }
+        scene = null; part = 0; StopEntry();
         if (hands) hands.LetAll(0f);
         LeaveShell(); mustFly = flying = false; roll = dip = spin = 0f;
         leaver = null; leaverLook = -1;
@@ -236,6 +236,7 @@ public class PlayerOnFoot : MonoBehaviour
             case State.Stopping: StopFirst(dt); break;
             case State.GettingOut: GetOut(dt); break;
             case State.Down: LieDown(dt); break;
+            case State.Scene: PlayScene(dt); break;
             case State.Sitting: if (GameInput.Move.magnitude > 0.35f || GameInput.JumpDown || GameInput.EnterExitDown) StandUp(); break;
         }
         if (visual && (Now == State.Walking || Now == State.Air || Now == State.ToDoor))

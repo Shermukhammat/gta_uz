@@ -5,7 +5,7 @@ using UnityEngine;
 public class GunBody
 {
     // Right hand in the rest pose: to the knuckles, out of the palm. The left hand is the mirror picture.
-    static readonly Vector3 Along = new Vector3(0.453f, -0.531f, 0.716f), Palm = new Vector3(-0.760f, -0.651f, -0.002f);
+    static readonly Vector3 Along = new Vector3(0.453f, -0.531f, 0.716f), PalmOut = new Vector3(-0.760f, -0.651f, -0.002f);
     const float ToPalm = 0.074f, PalmDeep = 0.015f;         // from the wrist to the middle of the palm: along the hand, out of the palm
 
     readonly Transform root, hips, spine, chest, neck, head, handR, handL, fingersR, fingersL, upperR;
@@ -33,17 +33,20 @@ public class GunBody
         upperR = right[0]; handR = right[2]; handL = left[2];
         fingersR = handR.childCount > 0 ? handR.GetChild(0) : null; fingersL = handL.childCount > 0 ? handL.GetChild(0) : null;
         armR = new Limb(right[0], right[1], right[2]); armL = new Limb(left[0], left[1], left[2]); legs = new GunLegs(root, hips, size);
-        Vector3 a = Along.normalized, p = Palm.normalized, al = new Vector3(-a.x, a.y, a.z), pl = new Vector3(-p.x, p.y, p.z);
+        Vector3 a = Along.normalized, p = PalmOut.normalized, al = new Vector3(-a.x, a.y, a.z), pl = new Vector3(-p.x, p.y, p.z);
         palmR = Quaternion.LookRotation(a, p); palmL = Quaternion.LookRotation(al, pl);
         inPalmR = a * ToPalm + p * PalmDeep; inPalmL = al * ToPalm + pl * PalmDeep;
         curlR = Vector3.Cross(a, p); curlL = Vector3.Cross(al, pl);
     }
 
+    /// The right hand for others who hold something: the turn of the palm (+Z to the knuckles, +Y out of it) in the space of the hand bone, its middle, the axis the fingers curl round.
+    public static void Palm(out Quaternion turn, out Vector3 middle, out Vector3 curl) { Vector3 a = Along.normalized, p = PalmOut.normalized; turn = Quaternion.LookRotation(a, p); middle = a * ToPalm + p * PalmDeep; curl = Vector3.Cross(a, p); }
+
     /// Middle of a palm in the world, to check how well a hand holds something.
-    public static Vector3 RightPalm(Person p) => p.armR[2].position + p.armR[2].rotation * (Along.normalized * ToPalm + Palm.normalized * PalmDeep) * p.scale;
+    public static Vector3 RightPalm(Person p) => p.armR[2].position + p.armR[2].rotation * (Along.normalized * ToPalm + PalmOut.normalized * PalmDeep) * p.scale;
     public static Vector3 LeftPalm(Person p)
     {
-        Vector3 a = Along.normalized * ToPalm + Palm.normalized * PalmDeep;
+        Vector3 a = Along.normalized * ToPalm + PalmOut.normalized * PalmDeep;
         return p.armL[2].position + p.armL[2].rotation * new Vector3(-a.x, a.y, a.z) * p.scale;
     }
 

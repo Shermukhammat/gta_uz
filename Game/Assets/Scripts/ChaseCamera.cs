@@ -136,7 +136,7 @@ public class ChaseCamera : MonoBehaviour
     public bool Turned => Following && !onFoot && !climbs && !looked.Homing && (Mathf.Abs(orbitYaw) > 12f || Mathf.Abs(orbitPitch) > 10f);
     /// He is getting into a car or out of it.
     public bool Climbing => Following && climbs;
-    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver && !presents && !climbs);
+    bool InHead => Following && !watches && (onFoot ? walkInHead : view == CameraView.Driver && !presents && !climbs);
 
     void Awake()
     {
@@ -216,6 +216,25 @@ public class ChaseCamera : MonoBehaviour
         bool outside = !onFoot; climbs = false; climber = null; vehicle = null; level = onFoot;
         if (outside && (view == CameraView.Near || view == CameraView.Far)) { StartBlend(view == CameraView.Far ? 1.1f : 0.7f, false); if (dragging == 0) looked.Home(true); }
         else if (outside) { blend = 1f; zoom = 0f; Settle(); }
+        Announce();
+    }
+
+    bool watches; Vector3 watchAt; Quaternion watchTurn; float watchFov;
+
+    /// A play is shown from a place beside it. To be called in every picture, before the camera moves. Nobody looks through his own eyes meanwhile.
+    public void Watch(Vector3 pos, Quaternion rot, float fov)
+    {
+        watchAt = pos; watchTurn = rot; watchFov = fov;
+        if (watches) return;
+        watches = true; Announce();
+    }
+
+    /// Back to the player. glide: seconds for the way there, 0 = the picture cuts.
+    public void Unwatch(float glide = 0f)
+    {
+        if (!watches) return;
+        watches = false;
+        if (Following) { zoom = 0f; Settle(); if (glide > 0f && !InHead) StartBlend(glide, true); else blend = 1f; }
         Announce();
     }
 
@@ -353,6 +372,12 @@ public class ChaseCamera : MonoBehaviour
     /// One picture. Tests call it themselves.
     public void Step(float dt)
     {
+        if (watches)
+        {
+            transform.SetPositionAndRotation(watchAt, watchTurn); cam.fieldOfView = watchFov; lastTarget = target ? target.position : lastTarget;
+            if (cam.nearClipPlane != nearClip) cam.nearClipPlane = nearClip;
+            See(null); return;
+        }
         if (!following) { See(null); return; }
         if (!target) { following = false; See(null); Announce(); return; }
         MouseWheel();

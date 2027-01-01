@@ -86,9 +86,49 @@ public class FillingPartsTests
     }
 
     [Test]
+    public void ItLiesOnTheKerbOfThePumps()
+    {
+        // the kerb is 0.75 m wide before the box and 17 cm high, the car stands on the road
+        var r = new Rope(20) { length = 2.9f, floor = 1f, step = new WalkWay.Block(Vector3.zero, 30f, 0.75f, 4.2f), stepTop = 1.17f }; var q = Quaternion.Euler(0f, 30f, 0f);
+        Vector3 a = q * new Vector3(0.29f, 1.6f, 0f), b = q * new Vector3(1.55f, 1.8f, 0.5f), out_ = q * Vector3.right; r.Lay(a, out_, b, Vector3.down); for (int i = 0; i < 400; i++) r.Step(a, out_, b, Vector3.down, 1f / 60f);
+        int on = 0, off = 0; for (int i = 2; i < r.at.Length - 2; i++) { var p = r.at[i]; if (r.step.Away(new Vector2(p.x, p.z)) < -0.01f) { Assert.GreaterOrEqual(p.y, 1.17f + r.radius - 0.004f, "not inside the kerb"); if (p.y < 1.2f) on++; } else if (p.y < 1.03f) off++; }
+        Assert.Greater(on, 1, "it lies on the kerb"); Assert.Greater(off, 1, "and on the road"); Assert.IsTrue(r.Calm);
+    }
+
+    /// The cable of a charging post has no kerb, and much of the city lies lower than 0.
+    [Test]
+    public void WithoutAKerbItLiesOnTheGroundHoweverLowThatIs([Values(-3f, 0f, 2.5f)] float ground)
+    {
+        var r = new Rope(20) { length = 4f, floor = ground }; Vector3 a = new Vector3(0f, ground + 1.42f, 0f), b = new Vector3(1.9f, ground + 0.85f, 0.8f); r.Lay(a, Vector3.left, b, Vector3.down);
+        for (int i = 0; i < 400; i++) r.Step(a, Vector3.left, b, Vector3.down, 1f / 60f);
+        float low = float.MaxValue, high = float.MinValue; foreach (var p in r.at) { low = Mathf.Min(low, p.y); high = Mathf.Max(high, p.y); }
+        Assert.AreEqual(ground + r.radius, low, 0.004f, "it lies on the ground"); Assert.LessOrEqual(high, a.y + 0.06f, "nothing of it is above the post's end");
+    }
+
+    [Test]
     public void ARestingHoseCostsNothing()
     {
         var r = new Rope(24) { length = 2.2f }; Vector3 a = new Vector3(0f, 0.6f, 0f), b = new Vector3(0.9f, 0.85f, 0.7f); r.Lay(a, Vector3.right, b, Vector3.down); for (int i = 0; i < 600; i++) r.Step(a, Vector3.right, b, Vector3.down, 1f / 60f);
         Assert.IsTrue(r.Calm); var was = r.at[9]; r.Step(a, Vector3.right, b, Vector3.down, 1f / 60f); Assert.AreEqual(was, r.at[9]); r.Step(a, Vector3.right, b + Vector3.up * 0.1f, Vector3.down, 1f / 60f); Assert.IsFalse(r.Calm, "the hand moves");
+    }
+
+    // ------------------------------------------------------------------ the tools in his hand
+    [Test]
+    public void ToolsAreSolidThings([Values(0, 1, 2, 3, 4)] int tool)
+    {
+        var m = ToolMesh.Of(tool); var v = m.vertices; var n = m.normals; var t = m.triangles; Assert.AreEqual(v.Length, n.Length); Assert.AreEqual(v.Length, m.colors32.Length); Assert.That(t.Length / 3, Is.InRange(250, 900));
+        Vector3 lo = v[0], hi = v[0]; foreach (var p in v) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+        for (int i = 0; i < t.Length; i += 3)
+        {
+            Vector3 face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]); if (face.sqrMagnitude < 1e-14f) continue;
+            Assert.Greater(Vector3.Dot(face.normalized, (n[t[i]] + n[t[i + 1]] + n[t[i + 2]]).normalized), 0.5f, "triangle " + i / 3 + " looks inwards");
+        }
+        Assert.That(hi.z, Is.InRange(0.21f, 0.26f), "reaches into the hole"); Assert.That(lo.y, Is.InRange(-0.15f, -0.07f)); Assert.Less(Mathf.Max(hi.x, -lo.x), 0.05f); Assert.AreSame(m, ToolMesh.Of(tool), "made once");
+    }
+
+    [Test]
+    public void TheHoseLeavesTheHandleWhereThePlanSays([Values(0, 3, 4)] int tool)
+    {
+        float near = 1f; foreach (var p in ToolMesh.Of(tool).vertices) near = Mathf.Min(near, (p - (FuelPlan.Tail + FuelPlan.TailOut * 0.045f)).magnitude); Assert.Less(near, 0.02f);
     }
 }

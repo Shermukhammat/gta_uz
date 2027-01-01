@@ -25,8 +25,8 @@ public class ShopDoors : MonoBehaviour
         public Marker mark;
     }
     readonly List<Door> doors = new List<Door>();
-    readonly Door tow = new Door { poi = new RoadNetwork.Poi { name = "Evakuator" } };
-    Hose cable; ICar cabled;
+    readonly Door tow = new Door { poi = new RoadNetwork.Poi { name = "Evakuator" } }, plug = new Door { poi = new RoadNetwork.Poi { name = "Kabel" } };
+    static ICar plugged;                       // the car whose cable he can pull, when he stands beside it
     RoadNetwork from;
     Door here;
     TownHelp.What does;
@@ -37,7 +37,7 @@ public class ShopDoors : MonoBehaviour
 
     public static Vector3 Place(RoadNetwork.Poi p) => TownPlaces.Spot(p);
 
-    string IconOf(Door d) => d == tow ? "tow" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
+    string IconOf(Door d) => d == tow ? "tow" : d == plug ? "poi_charge" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
                            : TownPlaces.Icon(d.poi);
 
     static Color ColourOf(RoadNetwork.Poi p) => p.type == PoiType.Hospital || p.name == "Dorixona" ? new Color(0.30f, 0.95f, 0.55f, 0.75f)
@@ -97,7 +97,7 @@ public class ShopDoors : MonoBehaviour
         var f = CarFuel.Of(c);
         if (!Stations.Fits(s, c.Spec, f.sheet)) return TownHelp.What.None;
         if (!s.charges) return TownHelp.What.Pump;
-        return Chargers.Fills(c) ? TownHelp.What.Unplug : Fuels.Share(c.Spec, f.sheet, Fuel.Power) > 0.985f ? TownHelp.What.Charged : TownHelp.What.Plug;
+        return Chargers.Holds(c) ? TownHelp.What.Unplug : Fuels.Share(c.Spec, f.sheet, Fuel.Power) > 0.985f ? TownHelp.What.Charged : TownHelp.What.Plug;
     }
 
     /// What it costs. For a car at the plug how full it is: the words on the button follow it.
@@ -108,7 +108,7 @@ public class ShopDoors : MonoBehaviour
             case TownHelp.What.Lot: return d.lot.price;
             case TownHelp.What.Hangar: return MyJets.Open ? 0 : d.lot.price;       // so the words change as soon as it is his
             case TownHelp.What.Plug: return Chargers.Price(Game.PlayerCar, out _);
-            case TownHelp.What.Unplug: return Chargers.Percent(Game.PlayerCar);
+            case TownHelp.What.Unplug: return Chargers.Percent(plugged ?? Game.PlayerCar);
             case TownHelp.What.Tow: return Evacuator.Cost;
             default: return TownHelp.Cost(w);
         }
@@ -125,7 +125,7 @@ public class ShopDoors : MonoBehaviour
             case TownHelp.What.Race: return "Poyga: " + d.poi.name;
             case TownHelp.What.Pump: return "Yoqilg‘i quyish";
             case TownHelp.What.Plug: long som = Chargers.Price(Game.PlayerCar, out int minutes); return som == 0 ? "Zaryadga pul yetmaydi" : $"Zaryadlash: {Wallet.Som(som)}, {minutes} daqiqa";
-            case TownHelp.What.Unplug: return $"Zaryad {Price(d, w)}%. To‘xtatish";
+            case TownHelp.What.Unplug: return Chargers.Fills(plugged ?? Game.PlayerCar) ? $"Zaryad {Price(d, w)}%. To‘xtatish" : "Kabelni uzish";
             case TownHelp.What.Charged: return "Batareya to‘la";
             case TownHelp.What.Tow: return "Evakuator: " + (Evacuator.Cost > 0 ? Wallet.Som(Evacuator.Cost) : "bepul");
             case TownHelp.What.Lot: return $"Garaj olish: {Wallet.Short(d.lot.price)} ({d.lot.places} joy)";
@@ -164,7 +164,7 @@ public class ShopDoors : MonoBehaviour
         foreach (var d in doors)
         {
             float away = Game.Focus ? (Game.Focus.position - d.at).sqrMagnitude : 1e9f;
-            bool near = Game.Mode != PlayerMode.Menu && !StreetRace.Busy && away < (d.poi.type == PoiType.Race ? 22500f : 4900f);
+            bool near = Game.Mode != PlayerMode.Menu && !StreetRace.Busy && !Fuelling.Playing && away < (d.poi.type == PoiType.Race ? 22500f : 4900f);
             var w = near ? Offer(d) : TownHelp.What.None;
             if (w != TownHelp.What.None && d.station != null)
             {
@@ -174,30 +174,26 @@ public class ShopDoors : MonoBehaviour
             bool on = w != TownHelp.What.None && At(d, away);
             Show(d, w != TownHelp.What.None && !(on && d.station != null));
             if (on) { now = d; what = w; }
+            if (on && w == TownHelp.What.Pump) Fuelling.Expect(d.station, Game.PlayerCar);
         }
+        plugged = now == null && Game.Mode == PlayerMode.OnFoot && !Fuelling.Playing && !EndScene.Playing && Wanted.Stars == 0 ? Beside() : null;
+        if (plugged != null) { now = plug; what = TownHelp.What.Unplug; }
         if (now == null && Game.Mode == PlayerMode.Driving && !EndScene.Playing && Evacuator.Needed(Game.PlayerCar)) { now = tow; what = TownHelp.What.Tow; }
-        Cable();
         long price = now == null ? 0 : Price(now, what);
         if (now == here && what == does && price == cost) return;
         here = now; does = what; cost = price;
         if (now == null) hud.ShowDoor(null, null); else hud.ShowDoor(IconOf(now), Words(now, what));
     }
 
-    /// The cable of the charging car that is nearest to him.
-    void Cable()
+    /// The charging car at whose plug he stands.
+    ICar Beside()
     {
-        ICar best = null; float d = 60f * 60f; Vector3 place = default;
         if (chargers && Game.Focus) foreach (var k in chargers.All)
         {
-            if (!k.car.Alive()) continue;
-            float away = (k.car.transform.position - Game.Focus.position).sqrMagnitude;
-            if (away < d) { d = away; best = k.car; place = k.place; }
+            if (!k.car.Alive() || !Fuelling.Socket(k.car, out var at)) continue;
+            Vector3 off = at - Game.Focus.position; off.y *= 0.5f; if (off.sqrMagnitude < 1.5f * 1.5f) return k.car;
         }
-        if (best == cabled && (best == null || cable)) return;
-        if (cable) Destroy(cable.gameObject);
-        cabled = best; cable = null;
-        if (best == null) return;
-        foreach (var x in doors) if (x.station != null && x.station.charges) foreach (var b in x.bays) if ((b.pos - place).sqrMagnitude < 6f) { cable = Hose.Plug(b, best); return; }
+        return null;
     }
 
     void Press()
@@ -207,14 +203,18 @@ public class ShopDoors : MonoBehaviour
         next = 0f;
         var car = Game.PlayerCar;
         if (does == TownHelp.What.Tow) { if (Evacuator.Needed(car)) Tow(car); return; }
+        if (does == TownHelp.What.Unplug)
+        {
+            var c = plugged ?? car; if (c.Alive() && Chargers.Holds(c) && !Fuelling.Unplug(c)) chargers.Stop(c);
+            return;
+        }
         var what = Offer(here);                                             // stars, health or fuel may have changed since the button came
         long price = Price(here, what);
         if (what != does || what == TownHelp.What.None) return;
         switch (what)
         {
             case TownHelp.What.Pump: Pumps?.Invoke(here.station); return;
-            case TownHelp.What.Plug: if (!chargers.Begin(car)) { Sfx.Play2D("ui_back"); Toast.Say("Zaryadlash uchun pul yetmaydi"); } else Toast.Say("Zaryadlash boshlandi. Kutib turish shart emas, to‘lganda xabar keladi"); return;
-            case TownHelp.What.Unplug: chargers.Stop(car); return;
+            case TownHelp.What.Plug: if (!Chargers.Can(car)) Chargers.Say(false); else if (!Fuelling.Plug(car)) Chargers.Say(chargers.Begin(car)); return;
             case TownHelp.What.Charged: Toast.Say("Batareya to‘la, ketavering"); return;
         }
         bool done = what == TownHelp.What.Lot ? MyCars.BuyLot(here.lot) : TownHelp.Take(what);

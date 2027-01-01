@@ -244,6 +244,10 @@ public class PlayCapture : MonoBehaviour
                     var tank = CarFuel.Of(Game.PlayerCar); var cs2 = Game.PlayerCar.Spec; float rest2 = now.press == "fuelout" ? 0f : now.press == "fuelfull" ? 1f : 0.12f;
                     for (var fk = Fuel.Petrol; fk <= Fuel.Methane; fk++) { Fuels.Fill(cs2, tank.sheet, fk, 1e9f); Fuels.Spill(cs2, tank.sheet, fk, 1f - rest2); }
                     tank.Look(); break;
+                case "kit_propane": case "kit_methane":     // his car gets a gas bottle that is almost empty, and its tank is full
+                    var gk = CarFuel.Of(Game.PlayerCar); gk.sheet.kit = (int)(now.press == "kit_propane" ? Fuel.Propane : Fuel.Methane);
+                    for (var gf = Fuel.Petrol; gf <= Fuel.Methane; gf++) Fuels.Fill(Game.PlayerCar.Spec, gk.sheet, gf, 1e9f);
+                    Fuels.Spill(Game.PlayerCar.Spec, gk.sheet, (Fuel)gk.sheet.kit, 0.88f); gk.Look(); break;
                 case "pour": FindAnyObjectByType<PumpPage>().SendMessage("Press"); break;      // the main button of the page at the pump
                 case "mendhere": Menu.SendMessage("MendHere"); break;
                 case "methane": Menu.SendMessage("FitGas", Fuel.Methane); break;

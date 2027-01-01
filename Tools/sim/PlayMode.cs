@@ -76,7 +76,7 @@ namespace UnityEngine
                 Each("FixedUpdate"); Contacts.Simulate(step);
             }
             Time.time = clock; Time.deltaTime = dt;
-            StartNew(); Each("Update");
+            Graphics.drawn.Clear(); StartNew(); Each("Update");
             foreach (var r in routines.ToArray()) if (!r.Step()) routines.Remove(r);
             Each("LateUpdate");
             foreach (var o in dying.ToArray()) Object.DestroyImmediate(o); dying.Clear();
@@ -142,10 +142,23 @@ namespace UnityEngine
             string id = System.IO.Path.GetFileNameWithoutExtension(path);
             if (made.TryGetValue(path, out var o) && o) return o;
             if (path.Contains("/Data/Cars/") && type == typeof(CarSpec)) { var s = ScriptableObject.CreateInstance<CarSpec>(); CarSpecLibrary.Fill(s, id); s.name = id; return made[path] = s; }
-            if (path.Contains("/Prefabs/Cars/") && type == typeof(GameObject)) { var s = (CarSpec)Load($"Assets/Data/Cars/{id}.asset", typeof(CarSpec)); return made[path] = new GameObject(id, true) { clone = () => CarFactory.Build(s).gameObject }; }
+            if (path.Contains("/Prefabs/Cars/") && type == typeof(GameObject)) { var s = (CarSpec)Load($"Assets/Data/Cars/{id}.asset", typeof(CarSpec)); return made[path] = new GameObject(id, true) { clone = () => Dress(CarFactory.Build(s), id) }; }
+            if (path.Contains("/People/Prefabs/") && type == typeof(GameObject)) { var g = new GameObject(id, true) { clone = () => Bones.Make(id).gameObject }; g.AddComponent<Person>(); return made[path] = g; }
             if (path.EndsWith("/UiSkin.asset")) return made[path] = ScreenPages.Skin();
             if (path.Contains("/Planes/Prefabs/") && type == typeof(GameObject)) { var g = new GameObject(id, true) { clone = () => { var c = new GameObject(id); c.SetActive(false); Plane(c, id); return c; } }; Plane(g, id); return made[path] = g; }
             return null;
+        }
+
+        [Serializable] class Numbers { public Vector3 boundsMin, boundsMax, driverSeat, fill, fillOut, plug, plugOut, valve; public Piece[] parts; } [Serializable] class Piece { public int part; }
+
+        /// What CarAssembler gives the real car out of its file: how big it is, where its driver sits, where it is filled, which parts can come off.
+        static GameObject Dress(CarController c, string id)
+        {
+            string file = Application.dataPath + $"/Cars/Models/{CarSpecLibrary.ModelOf(id)}.json"; if (!System.IO.File.Exists(file)) return c.gameObject;
+            var n = JsonUtility.FromJson<Numbers>(System.IO.File.ReadAllText(file)); var r = c.Rig; var was = r.bounds; r.bounds = new Bounds((n.boundsMin + n.boundsMax) * 0.5f, n.boundsMax - n.boundsMin);
+            foreach (var b in c.GetComponentsInChildren<BoxCollider>(true)) { b.center = new Vector3(b.center.x, b.center.y, r.bounds.center.z + b.center.z * (r.bounds.size.z / was.size.z)); b.size = new Vector3(b.size.x * (r.bounds.size.x / was.size.x), b.size.y, b.size.z * (r.bounds.size.z / was.size.z)); }      // what it runs into ends where the car ends
+            r.driverSeat = n.driverSeat;
+            r.fill = n.fill; r.fillOut = n.fillOut; r.plug = n.plug; r.plugOut = n.plugOut; r.valve = n.valve; if (n.parts != null) r.pieces = n.parts.Select(p => new CarPiece { part = (CarPart)p.part }).ToArray(); return c.gameObject;
         }
 
         /// A plane with its numbers, its feelers and its folding wheels, without its picture: what PlaneBuilder makes of the same files.

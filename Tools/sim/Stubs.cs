@@ -10,8 +10,18 @@ public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
 public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
 public static class SmoothKeeper { public static float Scale = 0.82f; } public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
 public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
-public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } } public class PedestrianManager : MonoBehaviour { public static PedestrianManager Instance; public void Report(TrafficSim s) { } }
-public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } } 
+public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } }
+/// The people of the street: only those who work at a place.
+public class PedestrianManager : MonoBehaviour
+{
+    public class Body { public Person person; public Transform t; public bool held; }
+    public static PedestrianManager Instance; public Person[] prefabs = new Person[0]; public bool Shy; void Awake() => Instance = this; void OnDestroy() { if (Instance == this) Instance = null; }
+    public void Report(TrafficSim s) { }
+    public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir) { if (Shy) return null; var p = Bones.Make(kind.name); p.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up)); return new Body { person = p, t = p.transform, held = true }; }
+    public void Release(Body b) => b.held = false;
+    public void Vanish(Body b) { b.held = false; if (b.person) Object.Destroy(b.person.gameObject); b.person = null; }
+}
+public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } public float EdgeZ; } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
 /// The damage of a car without its pictures: only what is saved.
 public class CarDamage : MonoBehaviour
@@ -26,18 +36,44 @@ public class CarDamage : MonoBehaviour
     public void Explode() { Exploded = true; Changes++; if (!TryGetComponent<CarController>(out var car)) return; car.Driver = null; car.Wrecked = true; if (Play.on && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car); }
     public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
 }
-/// The hero without his body: where he is and what he does, as far as others ask.
-public class PlayerOnFoot : MonoBehaviour
+/// The hero: where he is and what he does, as far as others ask. A play (Fuelling) moves him like the real one, only the door is a wait.
+public class PlayerOnFoot : MonoBehaviour, IFiller
 {
-    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting }
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene }
     public static PlayerOnFoot Instance { get; private set; } public static readonly string[] HeroNames = { "Bolta", "Aziza" };
     public State Now { get; private set; } = State.Hidden; public bool CanEnter; void Awake() => Instance = this;
     public Person person; public ICar Car; public static ICar Last; void OnDestroy() { if (Instance == this) { Instance = null; Last = null; } }
-    public void BeginOnFoot(Vector3 at, float yaw) { transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Game.Walk(transform); }
-    public void Hide() { Now = State.Hidden; CanEnter = false; }
+    public void BeginOnFoot(Vector3 at, float yaw) { Leave(); transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Car = null; Game.Walk(transform); }
+    public void Hide() { Leave(); Now = State.Hidden; CanEnter = false; }
+
+    public System.Func<ICarDriver> MakeDriver = () => new PlayerDriver();
+    public void BeginInCar(ICar c) { Leave(); Car = c; Sit(); Now = State.Driving; c.Driver = MakeDriver(); c.Ignition = true; Game.Drive(c); }
+    System.Func<float, bool> scene; bool fromSeat; float door;
+    void Leave() { scene = null; if (transform.parent) transform.SetParent(null, true); }
+    void Sit() { transform.SetParent(Car.Rig.body, false); transform.localPosition = Car.Rig.driverSeat - Vector3.up * (person ? person.seatHip * person.scale : 0.46f); transform.localRotation = Quaternion.identity; if (person) person.Do(PersonAction.Sit); }
+    public bool Plays(System.Func<float, bool> act) => Now == State.Scene && scene == act;
+    public bool Play(System.Func<float, bool> act)
+    {
+        if (Now == State.Driving && Car.Alive()) { Car.Driver = null; fromSeat = true; } else if (Now == State.Walking) fromSeat = false; else return false;
+        scene = act; door = 0f; Now = State.Scene; return true;
+    }
+    void Update() { if (Game.Paused || Now != State.Scene) return; var act = scene; if (act(Mathf.Min(Time.deltaTime, 0.05f))) return; if (Now == State.Scene && scene == act) Over(); }
+    public void Break() { if (Now == State.Scene) Over(); }
+    void Over()
+    {
+        scene = null;
+        if (transform.parent && Car.Alive()) { Now = State.Driving; Car.Driver = MakeDriver(); Car.Ignition = true; }
+        else { if (fromSeat && Car.Alive()) Car.Driver = null; Car = null; Now = State.Walking; Game.Walk(transform); }
+    }
+    public Vector3 At => transform.position; public float Yaw => transform.eulerAngles.y; public float Size => person ? person.scale : 1f;
+    public bool Out(float dt)
+    {
+        if ((door += dt) < 2.2f && dt < 1f) return false; door = 0f; transform.SetParent(null, true); var r = Car.Rig; if (person) person.Do(PersonAction.Idle);
+        transform.SetPositionAndRotation(Car.transform.TransformPoint(new Vector3(r.bounds.min.x - 0.44f, 0f, r.driverSeat.z - 0.54f)), Car.transform.rotation * Quaternion.Euler(0f, 14f, 0f)); return true;
+    }
+    public bool In(float dt) { if ((door += dt) < 2.4f && dt < 1f) return false; door = 0f; Sit(); return true; }
+    public void Stand(Vector3 at, float yaw, float v, float dt) { transform.SetPositionAndRotation(StationMan.OnGround(at, transform.position.y, dt, out _), Quaternion.Euler(0f, yaw, 0f)); if (person) person.Walk(v, dt); }
 }
-/// A person without a body.
-public class Person : MonoBehaviour { public Transform head; }
 /// The number plate of a car without its picture.
 public class CarLook : MonoBehaviour
 {
@@ -47,8 +83,6 @@ public class CarLook : MonoBehaviour
     public void Renew() { Plates.Free(Number); Number = null; Set(Plates.New()); }
 }
 public class EndScene { public static bool Playing; }
-/// The hose of a pump without its tube.
-public class Hose : MonoBehaviour { public static Hose Pump(Stations.Station s, ICar c) => new GameObject("Hose").AddComponent<Hose>(); public static Hose Plug(Stations.Bay b, ICar c) => new GameObject("Cable").AddComponent<Hose>(); }
 public class SoundBank : ScriptableObject { public AudioClip Pick(string id) => null; }
 /// The loose parts of a car without the parts.
 public class CarPieces : MonoBehaviour
@@ -59,7 +93,7 @@ public class CarPieces : MonoBehaviour
     public PieceState State(CarPart p) => states.TryGetValue(p, out var s) ? s : PieceState.Fixed; public bool CanOpen(CarPart p) => State(p) == PieceState.Fixed; public bool Opened(CarPart p) => Of(p).Goal; public float HowFar(CarPart p) => Of(p).Open;
     public void OpenByHand(CarPart p, bool on) { if (CanOpen(p)) Of(p).Move(on, 0.6f); }
     /// For tests and pictures: this part is broken, or so much time goes by.
-    public void Break(CarPart p, PieceState s) { states[p] = s; Of(p).Drop(); Broken = s != PieceState.Fixed; } public void Step(float dt) { foreach (var l in lids.Values) l.Step(dt); }
+    public void Break(CarPart p, PieceState s) { states[p] = s; Of(p).Drop(); Broken = s != PieceState.Fixed; } public void Step(float dt) { foreach (var l in lids.Values) l.Step(dt); } void Update() => Step(Time.deltaTime);
 }
 /// Loads the signs of the city in the editor.
 public static class PoliceBuilder { public static Texture Picture(string path) => null; }

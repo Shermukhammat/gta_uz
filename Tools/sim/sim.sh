@@ -4,13 +4,14 @@
 # sim.sh look 17 22 the colours of these hours for Tools/shade/city.js
 # sim.sh ui <folder> home phone.bank/stars2 drive/21/narrow   screens of the game with these options (ScreenPages.cs), then: python3 Tools/ui/look.py <folder>
 # sim.sh film Tools/ci/planes.json [all]   what the planes do at each picture of this film (Film.cs); all = every second. The path counts from the repository.
+# sim.sh fill <folder> who=aziza car=nexia2 fuel=petrol|propane|plug   one filling as a film for Tools/pose/fill.py (FillFilm.cs)
 here=$(cd "$(dirname "$0")" && pwd); export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # Into a file: the compiler servers stay alive and would keep a pipe open.
 dotnet build "$here/sim.csproj" -c Release -nologo -v q -clp:NoSummary > /tmp/uzsim_build.log 2>&1 < /dev/null
 if grep -q 'error' /tmp/uzsim_build.log; then grep 'error' /tmp/uzsim_build.log | sed 's/\[.*//' | sort -u | head -40; exit 2; fi
 cd /tmp/uzsim/bin || exit 2
 [ "$1" = film ] && set -- film "$here/../../$2" "${@:3}"
-case "$1" in measure|look|lamps|windows|ui|film) exec dotnet sim.dll "$@";; esac
+case "$1" in measure|look|lamps|windows|ui|film|fill) exec dotnet sim.dll "$@";; esac
 n=$(nproc); for i in $(seq 0 $((n - 1))); do dotnet sim.dll "$@" -part $i/$n > /tmp/uzsim/out_$i.txt 2>&1 & done; wait
 for i in $(seq 0 $((n - 1))); do grep -v '^tests ' /tmp/uzsim/out_$i.txt; done
 awk '/^tests /{gsub(/[:,]/,""); p+=$4; f+=$6; s+=$8} END{print "passed " p ", failed " f ", skipped " s; exit f>0}' /tmp/uzsim/out_*.txt

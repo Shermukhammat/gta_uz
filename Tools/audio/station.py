@@ -38,3 +38,20 @@ put('plug', calm(cut(347542, 12.72, 14.55, .01, .3, 120), -46), .6)             
 put('unplug', calm(cut(347542, 7.12, 7.75, .01, .3, 120), -46), .6)
 ratchet = calm(cut(591524, .72, 1.12), -40)
 put('wrench', mix((0, calm(cut(397932, 3.28, 4.3, .01, .25, 140), -30)), (1.0, calm(cut(397932, 5.6, 6.75, .01, .3, 140), -30)), (2.12, ratchet * .8), (2.5, calm(cut(591524, 1.52, 1.9), -40) * .8)), .6)
+
+# The nozzle in his hand, out of the same recording of filling up: out of its holder, into the car, out of it, back into the holder; and the click when it shuts off.
+put('tool_off', calm(cut(466886, 1.74, 2.34, .01, .15), -44), .42)
+put('tool_in', calm(cut(466886, 3.50, 4.24, .01, .12), -42), .42)
+put('tool_out', calm(cut(466886, 18.25, 18.62, .006, .12, 140), -32), .36)
+put('tool_on', mix((0, calm(cut(466886, 18.87, 19.13, .01, .03, 140), -32)), (.215, calm(cut(466886, 19.575, 19.9, .006, .18, 140), -32))), .5)       # two knocks, and it sits
+put('pump_stop', calm(cut(466886, 17.79, 18.08, .006, .1, 140), -30), .42)
+
+# The gas connector: brass on brass and a lever. 561333 pneumatic valve (RamonFranch), 581300 striking a propane cylinder (nuncaconoci), 416080 air release
+# (davidlay1), 477846 gas leak (Astounded); all CC0.
+def faster(x, k): return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+def fall(x, half, hold=0): t = np.maximum(0, np.arange(len(x)) / R - hold); return x * .5 ** (t / half)
+ring = faster(fall(cut(581300, .31, .75, .001, .1, 700), .05), 1.35); clack = cut(561333, .815, 1.0, .002, .05, 160); lever = cut(561333, 1.185, 1.36, .002, .05, 160); thud = cut(561333, 2.585, 2.8, .002, .1, 120)
+hiss = cut(416080, .02, 1.5, .003, .1, 1500); hard = cut(477846, .69, 1.6, .006, .2, 1400)
+for a in (ring, clack, lever, thud, hiss, hard): a /= np.abs(a).max()
+put('gas_on', mix((0, ring * .35), (.004, clack * .8), (.20, fall(hiss, .07) * .32), (.34, lever * .9), (.345, ring * .18))[:int(.66 * R)], .62)
+put('gas_off', mix((0, lever * .7), (.07, fall(hard, .16, .12) * .55), (.07, fall(hiss, .2, .1) * .5), (.07, thud * .35), (.78, clack * .6), (.785, ring * .3))[:int(1.12 * R)], .72)

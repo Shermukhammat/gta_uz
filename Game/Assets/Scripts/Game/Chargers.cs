@@ -47,16 +47,25 @@ public class Chargers : MonoBehaviour
     static Pouring Plug(ICar c, CarFuel f) => Pouring.Plug(c.Spec, f.sheet, Wallet.Money);
 
     /// false = it is full, or he cannot pay for it.
+    public static bool Can(ICar c) => Fills(c) || Wallet.Money >= Least && !Plug(c, CarFuel.Of(c)).Over;
+
     public bool Begin(ICar c)
     {
         if (Fills(c)) return true;
+        if (!Can(c)) return false;
         var f = CarFuel.Of(c); var p = Plug(c, f);
-        if (p.Over || Wallet.Money < Least) return false;
         all.Remove(Of(c));
         var home = HomeGarage.Instance;
         all.Add(new Charge { car = c, own = home ? home.Own(c) : null, fuel = f, pour = p, place = c.transform.position });
         Sfx.Play("plug", c.transform.position);
         return true;
+    }
+
+    /// What he hears about it.
+    public static void Say(bool begun)
+    {
+        if (!begun) Sfx.Play2D("ui_back");
+        Toast.Say(begun ? "Zaryadlash boshlandi. Kutib turish shart emas, to‘lganda xabar keladi" : "Zaryadlash uchun pul yetmaydi");
     }
 
     /// He pulls the plug.
@@ -76,7 +85,8 @@ public class Chargers : MonoBehaviour
             if (k.over)
             {
                 k.since += dt;
-                if (left || k.since > Waits || k.car == Game.PlayerCar) all.RemoveAt(i);
+                if (left) Sfx.Play("unplug", k.place);
+                if (left || k.since > Waits && k.car != Game.PlayerCar) all.RemoveAt(i);                 // the cable stays in it until somebody pulls it
                 continue;
             }
             if (left) { End(k, "Zaryadlash to‘xtadi"); continue; }
@@ -103,6 +113,6 @@ public class Chargers : MonoBehaviour
     {
         Pay(k); k.pour.Stop(); all.Remove(k);
         Sfx.Play("unplug", k.car.transform.position);
-        if (Game.Mode != PlayerMode.Menu) Toast.Say($"{why}: {Percent(k.car)}%");
+        if (Game.Mode != PlayerMode.Menu && !k.over) Toast.Say($"{why}: {Percent(k.car)}%");
     }
 }

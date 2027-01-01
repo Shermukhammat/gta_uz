@@ -7,11 +7,11 @@ using UnityEngine;
 /// The filling of every car at every pump, driven in both ways and not quite straight: everybody walks round things, reaches what he takes, and no hose is too long.
 public class FuelPlanTests
 {
-    [Serializable] class Info { public string id = ""; public Vector3 boundsMin, boundsMax, driverDoor, doorHinge, driverSeat, fill, fillOut, plug, plugOut, valve; public PartInfo[] parts; }
-    [Serializable] class PartInfo { public int part; public Vector3 center, size; }
+    [Serializable] internal class Info { public string id = ""; public Vector3 boundsMin, boundsMax, driverDoor, doorHinge, driverSeat, fill, fillOut, plug, plugOut, valve; public PartInfo[] parts; }
+    [Serializable] internal class PartInfo { public int part; public Vector3 center, size; }
 
     static List<Info> cars;
-    static List<Info> Cars
+    internal static List<Info> Cars
     {
         get
         {
@@ -22,18 +22,18 @@ public class FuelPlanTests
         }
     }
 
-    static FuelPlan.Shape Shape(Info i, Vector3 at, float yaw)
+    /// As in the game: the door's edge is where its mesh ends (DoorMover).
+    internal static FuelPlan.Shape Shape(Info i, Vector3 at, float yaw)
     {
-        float half = Mathf.Max(Mathf.Abs(i.fill.x), Mathf.Abs(i.plug.x));
-        var s = new FuelPlan.Shape { at = at, turn = Quaternion.Euler(0f, yaw, 0f), half = half, front = i.boundsMax.z, back = i.boundsMin.z, fill = i.fill, fillOut = i.fillOut, plug = i.plug, plugOut = i.plugOut, valve = i.valve, bonnet = i.valve != Vector3.zero, door = new Vector3(-half - 0.44f, 0f, i.driverSeat.z - 0.5f) };
-        s.Guess(i.boundsMax - i.boundsMin); return s;
+        float edge = i.driverSeat.z - 0.32f; if (i.parts != null) foreach (var x in i.parts) if (x.part == (int)CarPart.DoorL) edge = x.center.z - x.size.z * 0.5f;
+        return FuelPlan.Shape.Of(at, Quaternion.Euler(0f, yaw, 0f), i.boundsMin, i.boundsMax, i.fill, i.fillOut, i.plug, i.plugOut, i.valve, edge);
     }
 
     static readonly float[] Lanes = { -4.7f, 4.7f, -8.9f, 8.9f };
-    static Stations.Station Station => new Stations.Station { name = "Sinov", at = new Vector3(100f, 2f, -50f), yaw = 37f, gas = Fuel.Propane, more = Fuel.Methane };
+    internal static Stations.Station Station => new Stations.Station { name = "Sinov", at = new Vector3(100f, 2f, -50f), yaw = 37f, gas = Fuel.Propane, more = Fuel.Methane };
 
     /// A car in a lane of the yard, a little off its middle.
-    static FuelPlan.Shape InLane(Info i, Stations.Station s, int lane, bool turned, float along, float aside, float crooked)
+    internal static FuelPlan.Shape InLane(Info i, Stations.Station s, int lane, bool turned, float along, float aside, float crooked)
     {
         var q = Quaternion.Euler(0f, s.yaw, 0f); float mid = (i.boundsMax.z + i.boundsMin.z) * 0.5f * (turned ? -1f : 1f);
         return Shape(i, s.at + q * new Vector3(Lanes[lane] + aside, 0.02f, Stations.PumpZ + along - mid), s.yaw + (turned ? 180f : 0f) + crooked);

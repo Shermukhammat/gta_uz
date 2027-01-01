@@ -126,6 +126,8 @@ public static class GameBuilder
         flow.guns = Guns.Select(g => AssetDatabase.LoadAssetAtPath<WeaponSpec>($"Assets/Data/Weapons/{g}.asset")).Where(g => g).ToArray();
         flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
         flow.doors.chargers = New<Chargers>(game, "Chargers"); flow.doors.hoseMaterial = HoseMaterial();
+        var filling = New<Fuelling>(game, "Fuelling"); filling.toolMaterial = ToolMaterial(); filling.hero = flow.player; filling.chase = chase; filling.chargers = flow.doors.chargers;      // without it no cable is seen at a charging car
+        filling.gameObject.AddComponent<PumpTools>().toolMaterial = filling.toolMaterial;
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         flow.race = New<StreetRace>(game, "StreetRace"); flow.race.catalog = catalog; flow.race.glow = glow;
         PoliceBuilder.Add(game);
@@ -170,7 +172,18 @@ public static class GameBuilder
         const string path = "Assets/UI/Hose.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (!m) { m = new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m, path); }
-        m.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.04f));
+        m.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.04f)); m.enableInstancing = true;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Nozzles, plugs and gas connectors: the shader of the buildings without a picture, the colours are in their corners (ToolMesh).
+    static Material ToolMaterial()
+    {
+        const string path = "Assets/UI/Tool.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m) { m = new Material(Shader.Find("UZ/KitBuilding")); AssetDatabase.CreateAsset(m, path); }
+        m.SetFloat("_Relief", 0f); m.SetFloat("_Reflect", 0.5f); m.enableInstancing = true;
         EditorUtility.SetDirty(m);
         return m;
     }

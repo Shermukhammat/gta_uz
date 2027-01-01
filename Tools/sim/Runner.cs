@@ -14,6 +14,7 @@ static class Runner
         if (a.Length > 0 && a[0] == "look") return Look.Run(a.Skip(1).ToArray());
         if (a.Length > 0 && a[0] == "lamps") return Look.Lamps(a[1]);
         if (a.Length > 1 && a[0] == "film") return Film.Run(a.Skip(1).ToArray());
+        if (a.Length > 1 && a[0] == "fill") return FillFilm.Run(a.Skip(1).ToArray());
         if (a.Length > 2 && a[0] == "ui") return ScreenPages.Run(a.Skip(1).ToArray());
         int part = 0, parts = 1; bool loud = false; var filter = new List<string>();
         for (int i = 0; i < a.Length; i++) if (a[i] == "-part") { var p = a[++i].Split('/'); part = int.Parse(p[0]); parts = int.Parse(p[1]); } else if (a[i] == "-v") loud = true; else filter.Add(a[i]);

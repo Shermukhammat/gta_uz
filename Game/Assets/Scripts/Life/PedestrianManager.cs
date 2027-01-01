@@ -28,6 +28,8 @@ public class PedestrianManager : MonoBehaviour
         public Person kind;                  // the prefab it was made from
         public int look;
         public CarEntry entry;               // busy with a car door: DoorLife moves it
+        public bool held;                    // works at a place (Hire) and is moved by it; false again as soon as something drives him away
+        internal bool Led => entry != null || held;
         public float health = 100f;
         internal bool flinch;                // already shows the blow it got
         internal float downAt;               // Time.time when he was shot down
@@ -140,20 +142,33 @@ public class PedestrianManager : MonoBehaviour
         return best;
     }
 
+    /// Somebody who works at a place. The caller moves him until he lets him go (Release, Vanish) or until a shot, a blow or a car drives him away: then held is false.
+    /// null = he would appear before the eyes of the player.
+    public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir)
+    {
+        if (!kind || !Prepare() || !MayAppear(pos, Time.time < fillUntil)) return null;
+        var b = Take(kind, look); if (b == null) return null;
+        b.w = Sim.AddAt(pos, dir, b.person.pace, 0f);
+        if (b.w == null) { Recycle(b); return null; }
+        b.w.state = WalkerState.Errand; b.w.arrived = true; Show(b, true); b.held = true;
+        return b;
+    }
+
     /// Back to normal life on the pavement.
     public void Release(Body b)
     {
-        b.entry = null;
+        b.entry = null; b.held = false;
         if (b.w != null && b.w.active) { Sim.Release(b.w); b.shown = (WalkerState)255; }
     }
 
     /// Gone from the street, for example into a car.
-    public void Vanish(Body b) { b.entry = null; if (bodies.Contains(b)) Recycle(b); }
+    public void Vanish(Body b) { b.entry = null; b.held = false; if (bodies.Contains(b)) Recycle(b); }
 
     /// Everybody close by runs away.
     public void Frighten(Vector3 pos, float radius)
     {
         if (Sim == null) return;
+        for (int i = 0; i < bodies.Count; i++) if (bodies[i].held && (bodies[i].w.pos - pos).sqrMagnitude < radius * radius) Release(bodies[i]);
         foreach (var w in Sim.people)
             if (w.active && w.state <= WalkerState.Stand && (w.pos - pos).sqrMagnitude < radius * radius) Sim.Flee(w, pos, 3f + (float)rnd.NextDouble() * 4f);
     }
@@ -173,6 +188,7 @@ public class PedestrianManager : MonoBehaviour
     public void Hit(Body b, in Shot shot)
     {
         if (Sim == null || b.w == null || b.w.down || b.entry != null) return;
+        if (b.held) Release(b);
         if (!shot.byPlayer) { Sim.Flee(b.w, shot.from, 6f); return; }
         bool first = b.health >= 100f;
         b.health -= shot.damage;
@@ -226,7 +242,7 @@ public class PedestrianManager : MonoBehaviour
             b = new Body { person = p, t = p.transform, kind = kind };
             p.gameObject.AddComponent<CityPerson>().body = b;
         }
-        b.look = look; b.entry = null; b.health = 100f;
+        b.look = look; b.entry = null; b.held = false; b.health = 100f;
         b.person.gameObject.SetActive(true);
         b.person.SetLook(look);
         b.person.SetVisible(true);
@@ -277,7 +293,7 @@ public class PedestrianManager : MonoBehaviour
         {
             var b = bodies[i];
             if (!b.person) { if (b.w != null) Sim.Remove(b.w); bodies.RemoveAt(i); continue; }
-            if (b.entry != null) continue;
+            if (b.Led) continue;
             float d = Flat(b.w.pos - focus);
             if (b.w.down && (Time.time - b.downAt > 60f || Time.time - b.downAt > 15f && !Seen(b.w.pos, d))) { Recycle(b); continue; }
             bool fast = Game.FocusVelocity.sqrMagnitude > 64f && Vector3.Dot(b.w.pos - focus, Game.FocusVelocity) < 0f;
@@ -395,7 +411,8 @@ public class PedestrianManager : MonoBehaviour
         {
             var b = bodies[i];
             if (b.w == null || !b.person) continue;
-            if (b.entry != null) { b.w.pos = b.t.position; b.w.dir = b.t.forward; b.w.speed = 0f; b.w.carry = 0f; b.ground = b.w.pos.y; continue; }
+            if (b.held && Runs(b.w.pos)) Release(b);
+            if (b.Led) { b.w.pos = b.t.position; b.w.dir = b.t.forward; b.w.speed = 0f; b.w.carry = 0f; b.ground = b.w.pos.y; continue; }
             Vector3 r = b.w.pos - eye;
             float d2 = r.sqrMagnitude;
             bool behind = Vector3.Dot(r, look) < -1f;
@@ -408,6 +425,18 @@ public class PedestrianManager : MonoBehaviour
         }
         foreach (var h in Sim.hits) Struck(h);
         Sim.hits.Clear();
+    }
+
+    /// Does a car come at this place? From here on he looks after himself like everybody on the street.
+    bool Runs(Vector3 p)
+    {
+        for (int i = 0; i < Sim.threats.Count; i++)
+        {
+            var c = Sim.threats[i]; float v = c.vel.magnitude; if (v < 2.2f) continue;
+            Vector3 to = p - c.pos, way = c.vel / v; float ahead = Vector3.Dot(to, way), aside = Mathf.Abs(Vector3.Dot(to, Vector3.Cross(Vector3.up, way)));
+            if (ahead > 0f && ahead < c.halfLength + 0.6f + v * 0.7f && aside < c.halfWidth + 0.25f) return true;
+        }
+        return false;
     }
 
     void Show(Body b, bool now, float dt = 0f, float d2 = 0f)

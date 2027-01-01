@@ -10,6 +10,8 @@ public class Rope
     public float radius = 0.014f, floor;
     /// Something it must not go through, up to this height.
     public WalkWay.Block block; public float blockTop;
+    /// A kerb it may lie on (none when it has no width), and the height of its top.
+    public WalkWay.Block step; public float stepTop;
     /// Nothing moves: no need to draw it anew.
     public bool Calm { get; private set; }
 
@@ -21,6 +23,8 @@ public class Rope
     public Rope(int points) { at = new Vector3[points]; was = new Vector3[points]; }
 
     float Link => length / (at.Length - 1);
+    /// The lowest its middle can be here.
+    float Low(Vector3 p) => radius + (step.wide > 0f && stepTop > floor && step.Away(new Vector2(p.x, p.z)) < radius ? stepTop : floor);
 
     /// Puts it there at once: along the corners of a way, hanging in between.
     public void Lay(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB)
@@ -31,7 +35,7 @@ public class Rope
         {
             float t = i / (float)n, u = 1f - t;
             at[i] = u * u * u * a + 3f * u * u * t * a1 + 3f * u * t * t * b1 + t * t * t * b;
-            at[i].y = Mathf.Max(at[i].y, floor + radius); was[i] = at[i];
+            at[i].y = Mathf.Max(at[i].y, Low(at[i])); was[i] = at[i];
         }
         endA = a; endB = b; Wake();
         for (int i = 0; i < 90; i++) Beats(a, outA, b, outB);
@@ -54,11 +58,11 @@ public class Rope
 
     void Beats(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB)
     {
-        int n = at.Length - 1; float link = Link, low = floor + radius, fast = 0f;
+        int n = at.Length - 1; float link = Link, fast = 0f;
         for (int i = 1; i < n; i++)
         {
             Vector3 go = (at[i] - was[i]) * 0.965f;
-            if (at[i].y <= low + 0.002f) { go.x *= 0.55f; go.z *= 0.55f; }          // it drags over the ground
+            if (at[i].y <= Low(at[i]) + 0.002f) { go.x *= 0.55f; go.z *= 0.55f; }          // it drags over the ground
             was[i] = at[i];
             at[i] += Vector3.ClampMagnitude(go + Vector3.down * (9.8f * Beat * Beat), 0.25f);
         }
@@ -68,7 +72,7 @@ public class Rope
             for (int i = 1; i < n - 1; i++) Hold(i, i + 1, link, i == 1, i + 1 == n - 1, false);
             for (int i = 1; i < n - 2; i++) Hold(i, i + 2, link * Stiff, i == 1, i + 2 == n - 1, true);
             for (int i = n - 2; i > 0; i--) Hold(i, i + 1, link, i == 1, i + 1 == n - 1, false);
-            for (int i = 2; i < n - 1; i++) { if (at[i].y < low) at[i].y = low; if (blockTop > 0f) Out(ref at[i]); }
+            for (int i = 2; i < n - 1; i++) { float low = Low(at[i]); if (at[i].y < low) at[i].y = low; if (blockTop > 0f) Out(ref at[i]); }
         }
         for (int i = 2; i < n - 1; i++) fast = Mathf.Max(fast, (at[i] - was[i]).sqrMagnitude);
         rest = fast < 0.0008f * 0.0008f ? rest + Beat : 0f;

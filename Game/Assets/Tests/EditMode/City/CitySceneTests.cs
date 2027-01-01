@@ -36,6 +36,9 @@ public class CitySceneTests
         Assert.IsNotNull(world); Assert.IsNotNull(world.data); Assert.AreEqual(world.data.chunks.Length, world.lights.Length);
         int broken = 0; foreach (var g in Object.FindObjectsByType<GameObject>(FindObjectsInactive.Include, FindObjectsSortMode.None)) broken += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(g);
         Assert.AreEqual(0, broken, "missing scripts");
+        var f = Object.FindFirstObjectByType<Fuelling>(); Assert.IsNotNull(f, "without it no cable is seen at a charging car");
+        Assert.IsTrue(f.hero && f.hero.person && f.chase && f.chargers && f.toolMaterial); Assert.IsTrue(f.toolMaterial.enableInstancing); Assert.IsTrue(f.GetComponent<PumpTools>().toolMaterial);
+        Assert.IsTrue(Object.FindFirstObjectByType<ShopDoors>().hoseMaterial.enableInstancing, "the resting hoses are drawn many at once");
     }
 
     [Test]

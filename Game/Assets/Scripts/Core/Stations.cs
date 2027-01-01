@@ -44,7 +44,8 @@ public static class Stations
 
     /// Beside the pumps: x of the lanes in the yard, and z of their middle (the model fuel_station).
     static readonly float[] Lanes = { -4.7f, 4.7f, -8.9f, 8.9f };
-    const float LaneZ = 3.6f, Yard = 0.02f;
+    const float LaneZ = 3.6f;
+    public const float Yard = 0.02f;                   // the ground under the pumps lies so much higher than the place of the station
     public const float PumpX = 6.8f, PumpZ = LaneZ, PumpApart = 1.5f;             // two islands with two pumps each
     public const float PostX = 0.62f, PostZ = 2.95f;                              // the charging post, seen from the middle of its parking place
     public const float PlugHeight = 0.76f, PlugOut = 0.20f;                       // where its cable leaves it: above the ground, and in front of its middle

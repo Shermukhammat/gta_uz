@@ -36,15 +36,7 @@ public class ChargerShape
         }
         Box(-0.285f, Hi, -0.175f, 0.285f, Hi + 0.025f, 0.175f, Light);
         Box(-0.30f, Hi + 0.025f, -0.20f, 0.30f, Hi + 0.075f, 0.20f, Dark);
-        Box(-0.055f, Plug - 0.09f, D, 0.055f, Plug + 0.09f, D + 0.07f, Iron);                    // the plug in its holder
-        // its cable: from the holder down and up again to the corner
-        var line = new List<Vector3>();
-        for (int i = 0; i <= 14; i++)
-        {
-            float t = i / 14f, k = 1f - t;
-            line.Add(k * k * k * new Vector3(0f, Plug - 0.08f, D + 0.05f) + 3f * k * k * t * new Vector3(0f, 0.02f, D + 0.16f) + 3f * k * t * t * new Vector3(0.42f, 0.05f, D + 0.06f) + t * t * t * new Vector3(W + 0.01f, 1.42f, 0.05f));
-        }
-        Tube(line, 0.016f, Iron);
+        Box(-0.060f, Plug - 0.075f, D, 0.060f, Plug + 0.085f, D + 0.022f, Iron);                   // the holder; the plug and its cable hang there as long as they are not in a car (PumpTools)
     }
 
     public void Totem(Vector3 foot, Quaternion q)
@@ -77,22 +69,5 @@ public class ChargerShape
         foreach (var p in new[] { a, b, c, d }) { v.Add(at + look * p); n.Add(look * out_); }
         uv.Add(ua); uv.Add(ub); uv.Add(uc); uv.Add(ud);
         tri.AddRange(right ? new[] { i, i + 1, i + 2, i, i + 2, i + 3 } : new[] { i, i + 2, i + 1, i, i + 3, i + 2 });
-    }
-
-    void Tube(List<Vector3> line, float r, Rect c)
-    {
-        const int Round = 5; int first = v.Count;
-        for (int i = 0; i < line.Count; i++)
-        {
-            Vector3 dir = (line[Mathf.Min(i + 1, line.Count - 1)] - line[Mathf.Max(i - 1, 0)]).normalized, x = Vector3.Cross(dir, Mathf.Abs(dir.z) > 0.9f ? Vector3.right : Vector3.forward).normalized, y = Vector3.Cross(x, dir);
-            for (int k = 0; k < Round; k++)
-            {
-                float w = k * Mathf.PI * 2f / Round; var o = x * Mathf.Cos(w) + y * Mathf.Sin(w);
-                v.Add(at + look * (line[i] + o * r)); n.Add(look * o); uv.Add(c.center);
-                if (i + 1 == line.Count) continue;
-                int p0 = first + i * Round + k, p1 = first + i * Round + (k + 1) % Round, p2 = p0 + Round, p3 = p1 + Round;
-                tri.AddRange(new[] { p0, p2, p1, p1, p2, p3 });
-            }
-        }
     }
 }

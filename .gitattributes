@@ -64,6 +64,9 @@ Game/Assets/Audio/Sfx/pump_click.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/pump_end.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/plug.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/unplug.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/tool_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/gas_*.wav -filter -diff -merge -text
+Game/Assets/Audio/Sfx/pump_stop.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/wrench.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/hangar_door.wav -filter -diff -merge -text
 Game/Assets/Audio/Sfx/legs*.wav -filter -diff -merge -text
