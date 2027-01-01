@@ -1,2 +1,2 @@
-cars scene apk | newcars test | play
-0.3.14: Li L9, G-Class, E34, X5, M5 and new bodies of Spark, Cobalt, Yuan Up; V8 and straight six recorded
+cars scene | fuel newcars test | play
+0.3.15, first look: fuelling one can see, five new bodies
