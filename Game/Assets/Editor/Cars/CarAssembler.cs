@@ -241,7 +241,7 @@ public static class CarAssembler
             rig.pieces = CarPieceBuilder.Make(id, info.parts, info.doorPivot, parts);
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);
             rig.wheelRadius = info.wheelRadius;
-            rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = info.driverEye; rig.exhaust = info.exhaust;
+            rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = CarRig.EyeFor(info.driverSeat, info.driverEye); rig.exhaust = info.exhaust;
             rig.door = door; rig.steeringWheel = steering;
             rig.headLamps = info.headLamps; rig.tailLamps = info.tailLamps; rig.turnLamps = info.turnLamps;
 

@@ -164,6 +164,13 @@ public class PlayCapture : MonoBehaviour
                 case "watchin":                          // the same from behind, into the open door
                     var wi = Game.PlayerCar.transform; Eye.enabled = false;
                     Camera.main.transform.position = wi.TransformPoint(new Vector3(-3.1f, 1.5f, -2.4f)); Camera.main.transform.LookAt(wi.TransformPoint(new Vector3(-0.7f, 0.85f, 0.25f))); break;
+                case string s when s.StartsWith("eyecar_"):      // a still camera in the axes of his car, or of the one he got out of: x_y_z that looks at x_y_z
+                    var kp = s.Split('_'); float K(int i) => float.Parse(kp[i], System.Globalization.CultureInfo.InvariantCulture); var kt = (Game.PlayerCar ?? PlayerOnFoot.Last).transform;
+                    Eye.enabled = false; Camera.main.transform.position = kt.TransformPoint(new Vector3(K(1), K(2), K(3))); Camera.main.transform.LookAt(kt.TransformPoint(new Vector3(K(4), K(5), K(6)))); break;
+                case "partspanel": FindAnyObjectByType<PartsPanel>().SendMessage("Toggle"); break;
+                case string s when s.StartsWith("part_"):        // opens or shuts Hood, Boot, DoorL, DoorR or all of them
+                    var lc = Game.PlayerCar ?? PlayerOnFoot.Last; if (s == "part_all") { CarDoors.SetAll(lc, !CarDoors.Any(lc)); break; }
+                    var lid = System.Enum.Parse<CarPart>(s.Substring(5)); Debug.Log($"[PLAY] {lid} {(CarDoors.Set(lc, lid, !CarDoors.Opened(lc, lid)) ? "moves" : "does not move")}"); break;
                 case "unwatch": if (beside == null) Eye.enabled = true; beside = null; break;
                 case "probe": render = Probe; break;     // how long does each part of the picture take on this computer?
                 case "showroom":

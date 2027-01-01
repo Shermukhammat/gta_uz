@@ -62,6 +62,8 @@ public static class PieceRules
     // ------------------------------------------------------------------ how it swings
     /// Most degrees it opens. A bumper ends where its low corner touches the road.
     public static float Widest(CarPart p) => p == CarPart.Hood ? 78f : p == CarPart.Boot ? 80f : p == CarPart.DoorL || p == CarPart.DoorR ? 68f : 9f;
+    /// Degrees it is opened by hand: a bonnet stands on its rod, a boot and a door go as far as they can.
+    public static float ByHand(CarPart p, float widest) => p == CarPart.Hood ? Mathf.Min(52f, widest) : widest;
     /// Degrees it stands open when the lock is bent but still holds.
     public static float Ajar(CarPart p) => p == CarPart.Hood ? 3.2f : p == CarPart.Boot ? 4f : p == CarPart.DoorL || p == CarPart.DoorR ? 2.2f : 2.6f;
 

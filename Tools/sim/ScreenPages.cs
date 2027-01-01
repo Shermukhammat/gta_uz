@@ -154,6 +154,7 @@ public static class ScreenPages
         if (w[0] == "home" || w[0] == "cars" || w[0] == "shop" || w[0] == "hero") Game.ShowMenu(car.transform);
         else if (walks) Game.Walk(hero); else { car.Driver = new PlayerDriver(); car.Ignition = true; Game.Drive(car); }
         Frames(3);
+        if (Is("parts")) { car.Rig.pieces = new[] { CarPart.Hood, CarPart.Boot, CarPart.DoorR }.Select(x => new CarPiece { part = x }).ToArray(); car.Rig.door = new GameObject("Door").transform; car.Rig.door.SetParent(car.transform, false); if (walks) hero.position = car.transform.TransformPoint(new Vector3(-1.5f, 0f, 1f)); Frames(30); }
         if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
         if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
 
@@ -174,6 +175,8 @@ public static class ScreenPages
         if (page.StartsWith("race")) hud.Visible = false;                          // GameFlow does that behind every page
         Frames(40);
         if (Is("end")) { foreach (var l in UnityEngine.Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.verticalNormalizedPosition = 0f; Frames(3); }
+        if (Is("parts") && !Is("shut")) { typeof(PartsPanel).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(UnityEngine.Object.FindAnyObjectByType<PartsPanel>(), null); Frames(3); }
+        foreach (var x in w) if (x.StartsWith("open_") || x.StartsWith("bent_") || x.StartsWith("gone_")) { var p = Enum.Parse<CarPart>(x.Substring(5)); if (x[0] == 'o') CarDoors.Set(car, p, true); else CarDamage.Of(car).Pieces.Break(p, x[0] == 'b' ? PieceState.Hanging : PieceState.Off); for (int i = 0; i < 40; i++) { CarDamage.Of(car).Pieces.Step(0.033f); Frames(1); } }
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
         // what the driver has switched on

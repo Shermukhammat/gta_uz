@@ -11,7 +11,9 @@ public enum CameraView { Near, Far, Driver, Bonnet }
 /// - Driver: through the driver's eyes. The head leans in bends, nods under braking and over bumps, and looks a little into the bend.
 /// - Bonnet: fixed to the car, so you feel roll and dive.
 /// - On foot: free orbit around the person, or through the person's eyes. With a raised gun (Aiming) close over the right
-///   shoulder, the crosshair is the middle of the picture. Kick() is the recoil, Turn() the help for the thumb.
+///   shoulder, the crosshair is the middle of the picture. Kick() is the recoil, Turn() the help for the thumb. It rises over the roofs of parked cars.
+/// - Getting into a car and out of it (Climb): from outside, where the door is seen. Only who looks through his own eyes on foot and at the wheel stays in
+///   the head all the way.
 /// - Swipe on empty screen (CameraOrbitPad) looks around, pinch or mouse wheel zooms, a sphere cast keeps it out of walls.
 ///   The view turns all the way round and from the ground to almost straight above. It stays as long as the finger is there and a moment longer, then it
 ///   swings back by itself while the car moves (LookBack). With the free view (a setting) it stays until a double tap (Behind). The camera button changes
@@ -98,6 +100,8 @@ public class ChaseCamera : MonoBehaviour
     bool homing; float homeYaw;                            // on foot: on the way back behind the person
     float backwards;                                       // 0..1 while the car reverses
     bool presents; float aside;                            // shows the car from outside whatever view he drives with, this far beside the middle, m
+    bool climbs, into, level; float swing, lift;           // gets into the car or out of it; the eyes go back to the horizon; over the roof of a parked car, m
+    Transform climber; ICar vehicle;
     float aim; Vector2 kick, kickGoal;                     // 0..1 over the shoulder; recoil up and right, degrees
     float nearClip = 0.2f;
     Vector3 slowSpeed, head;                               // driver: pull on the head in car axes, m/s2. On foot: eyes from the feet, m
@@ -129,8 +133,10 @@ public class ChaseCamera : MonoBehaviour
     /// A finger turns the view right now.
     public bool Dragging => dragging > 0;
     /// In the car: the player has turned the view away from its normal place.
-    public bool Turned => Following && !onFoot && !looked.Homing && (Mathf.Abs(orbitYaw) > 12f || Mathf.Abs(orbitPitch) > 10f);
-    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver && !presents);
+    public bool Turned => Following && !onFoot && !climbs && !looked.Homing && (Mathf.Abs(orbitYaw) > 12f || Mathf.Abs(orbitPitch) > 10f);
+    /// He is getting into a car or out of it.
+    public bool Climbing => Following && climbs;
+    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver && !presents && !climbs);
 
     void Awake()
     {
@@ -154,12 +160,24 @@ public class ChaseCamera : MonoBehaviour
     /// Follow a car (onFoot false) or a person (true). Glides from where the camera is now.
     public void Follow(Transform newTarget, bool walking)
     {
-        if (!newTarget || (following && target == newTarget && onFoot == walking)) return;
+        if (!newTarget) return;
+        if (following && target == newTarget && onFoot == walking) { if (climbs) Climbed(); return; }
         Awake();
-        bool wasFree = !following, wasInHead = InHead, near = (transform.position - newTarget.position).sqrMagnitude < 200f * 200f;
-        if (ride != null) ride.Impact -= Hit;
+        bool wasFree = !following, wasInHead = InHead, near = (transform.position - newTarget.position).sqrMagnitude < 200f * 200f, outOfCar = climbs;
+        climbs = false; climber = null; vehicle = null;
+        Take(newTarget, walking);
+        walkYaw = placed && !(outOfCar && InHead && !wasInHead) ? transform.eulerAngles.y : newTarget.eulerAngles.y; walkPitch = walkInHead ? eyeTilt : 12f;
+        Settle();
+        // Into or out of a head the picture cuts: a glide would fly through the roof of the car or through a face.
+        if (placed && near && InHead == wasInHead) StartBlend(arrive > 0f ? arrive : wasFree ? 1f : 0.65f, true); else blend = 1f;
+        placed = true; arrive = 0f;
+        Announce();
+    }
 
-        target = newTarget; onFoot = walking; following = true; presents = false; aside = 0f;
+    void Take(Transform newTarget, bool walking)
+    {
+        if (ride != null) ride.Impact -= Hit;
+        target = newTarget; onFoot = walking; following = true; presents = false; aside = 0f; lift = 0f; level = false;
         if (!walking) { Aiming = false; aim = 0f; kick = kickGoal = Vector2.zero; }
         ride = walking ? null : newTarget.GetComponent<ICar>();
         if (ride != null)
@@ -170,11 +188,34 @@ public class ChaseCamera : MonoBehaviour
             carHeight = rig && rig.bounds.size.y > 0.5f ? rig.bounds.size.y : spec ? spec.size.y : 1.39f;
             frontAxle = spec ? spec.wheelbase * 0.5f : 1.2f;
         }
-        walkYaw = placed ? transform.eulerAngles.y : newTarget.eulerAngles.y; walkPitch = walkInHead ? eyeTilt : 12f;
-        Settle();
-        // Into or out of a head the picture cuts: a glide would fly through the roof of the car or through a face.
-        if (placed && near && InHead == wasInHead) StartBlend(arrive > 0f ? arrive : wasFree ? 1f : 0.65f, true); else blend = 1f;
-        placed = true; arrive = 0f;
+    }
+
+    const float DoorFrom = 16f, DoorTo = 75f, DoorCut = 32f;       // degrees the camera stands to the left of the line behind the car: the driver's door is seen
+
+    /// The player gets into this car or out of it; who = the object that carries his body. Who looks through his own eyes on foot and at the wheel keeps
+    /// them all the way. In every other case the car is shown from outside, starting on the side where the camera is: so he is seen climbing, and the camera
+    /// is never in the middle of the car. The next Follow() ends it.
+    public void Climb(Transform who, ICar car, bool getsIn)
+    {
+        if (!who || !car.Alive()) return;
+        Awake();
+        bool was = FirstPerson, close = was || following && !onFoot && !climbs && view == CameraView.Bonnet, head = walkInHead && view == CameraView.Driver;
+        float yaw = transform.eulerAngles.y, down = Mathf.DeltaAngle(0f, transform.eulerAngles.x); Transform to = head ? who : car.transform;
+        climber = who; vehicle = car; into = getsIn; climbs = true;
+        if (!following || target != to || onFoot != head) { Take(to, head); Settle(); }
+        presents = false; aside = 0f; zoom = 0f; releaseTimer = 9f; homing = false; level = false; swing = 0f;
+        if (head) { walkYaw = yaw; walkPitch = down; } else { orbitYaw = close || !placed ? DoorCut : Mathf.DeltaAngle(car.transform.eulerAngles.y, yaw); orbitPitch = 0f; }
+        if (placed && head == close) StartBlend(head ? 0.35f : 0.8f, true); else blend = 1f;
+        placed = true;
+        Announce();
+    }
+
+    /// He sits, or he stands beside the car, and the camera is already with him.
+    void Climbed()
+    {
+        bool outside = !onFoot; climbs = false; climber = null; vehicle = null; level = onFoot;
+        if (outside && (view == CameraView.Near || view == CameraView.Far)) { StartBlend(view == CameraView.Far ? 1.1f : 0.7f, false); if (dragging == 0) looked.Home(true); }
+        else if (outside) { blend = 1f; zoom = 0f; Settle(); }
         Announce();
     }
 
@@ -195,7 +236,7 @@ public class ChaseCamera : MonoBehaviour
         if (v == view) return;
         bool wasInHead = InHead;
         view = v; Keep(CarKey, (int)v);
-        if (Following && !onFoot) Switch(wasInHead);
+        if (Climbing) Climb(climber, vehicle, into); else if (Following && !onFoot) Switch(wasInHead);
     }
 
     /// The view on foot: true = through the person's eyes.
@@ -204,6 +245,7 @@ public class ChaseCamera : MonoBehaviour
         if (inHead == walkInHead) return;
         bool wasInHead = InHead;
         walkInHead = inHead; Keep(WalkKey, inHead ? 1 : 0);
+        if (Climbing) { Climb(climber, vehicle, into); return; }
         if (!Following || !onFoot) return;
         walkPitch = inHead ? eyeTilt : 12f;
         Switch(wasInHead);
@@ -212,7 +254,7 @@ public class ChaseCamera : MonoBehaviour
     /// The car from this side, 180 = from the front, while a page lies over the left half of the picture. beside: metres, for a screen of 2.25 to 1. Behind() ends it.
     public void Present(float yaw, float pitch, float beside)
     {
-        if (!Following || onFoot) return;
+        if (!Following || onFoot || climbs) return;
         bool was = InHead; presents = true; if (InHead == was) StartBlend(1.3f, false); else blend = 1f;
         zoom = 0f; Settle(); Announce(); aside = beside * Mathf.Clamp(cam.aspect / 2.25f, 0.7f, 1.1f); orbitYaw = yaw; orbitPitch = pitch;
     }
@@ -220,7 +262,7 @@ public class ChaseCamera : MonoBehaviour
     /// Turns the view back: behind the car, ahead from the driver's seat, behind the person.
     public void Behind()
     {
-        if (!Following || dragging > 0) return;
+        if (!Following || climbs || dragging > 0) return;
         if (presents) { presents = false; aside = 0f; Switch(false); return; }
         if (!onFoot) { looked.Home(); return; }
         homing = true; homeYaw = target.eulerAngles.y;
@@ -232,12 +274,15 @@ public class ChaseCamera : MonoBehaviour
     public void Button()
     {
         NextView();
-        Toast.Say("Kamera: " + (onFoot ? walkInHead ? "ko‘z bilan" : "orqadan" : Names[(int)view]));
+        Toast.Say("Kamera: " + (Walks ? walkInHead ? "ko‘z bilan" : "orqadan" : Names[(int)view]));
     }
+
+    /// Whose view the button changes: while he climbs it is the one that comes next.
+    bool Walks => Climbing ? !into : onFoot;
 
     public void NextView()
     {
-        if (onFoot) SetWalkView(!walkInHead);
+        if (Walks) SetWalkView(!walkInHead);
         else SetView((CameraView)(((int)view + 1) % 4));
     }
 
@@ -291,7 +336,7 @@ public class ChaseCamera : MonoBehaviour
             return;
         }
         orbitYaw += screenDelta.x * k; orbitPitch -= screenDelta.y * k;
-        if (view == CameraView.Driver) LimitHead(); else orbitYaw = Mathf.Repeat(orbitYaw + 180f, 360f) - 180f;
+        if (InHead) LimitHead(); else orbitYaw = Mathf.Repeat(orbitYaw + 180f, 360f) - 180f;
     }
 
     void LimitHead()
@@ -318,13 +363,13 @@ public class ChaseCamera : MonoBehaviour
 
         aim = Mathf.MoveTowards(aim, onFoot && Aiming ? 1f : 0f, dt / Mathf.Max(0.02f, aimTime));
         kickGoal *= Mathf.Exp(-kickBack * dt); kick = Vector2.Lerp(kick, kickGoal, Ease(30f, dt));
-        Pose p = onFoot ? (walkInHead ? WalkEyes(dt) : Walk(dt)) : presents ? Chase(dt) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
+        Pose p = onFoot ? (walkInHead ? climbs ? ClimbEyes(dt) : WalkEyes(dt) : Walk(dt)) : presents || climbs ? Chase(dt) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
         if (blend < 1f) p = Glide(p, dt);
         transform.SetPositionAndRotation(p.pos, p.rot);
         cam.fieldOfView = p.fov;
-        float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && !presents && view == CameraView.Bonnet ? BonnetClip : nearClip);
+        float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && !presents && !climbs && view == CameraView.Bonnet ? BonnetClip : nearClip);
         if (cam.nearClipPlane != clip) cam.nearClipPlane = clip;
-        See(!onFoot && !presents && view == CameraView.Driver && ride != null ? ride.Rig : null);
+        See(!InHead ? null : climbs ? vehicle.Alive() ? vehicle.Rig : null : ride != null ? ride.Rig : null);
     }
 
     /// The car that is seen from inside.
@@ -383,8 +428,18 @@ public class ChaseCamera : MonoBehaviour
     void ReturnOrbit(float dt)
     {
         if (presents) return;
+        if (climbs) { ToTheDoor(dt); return; }
         Vector2 now = looked.Step(new Vector2(orbitYaw, orbitPitch), dragging > 0, ride != null ? ride.SpeedKmh : 0f, free, dt);
         orbitYaw = now.x; orbitPitch = now.y;
+    }
+
+    /// He climbs in or out: the camera comes round to the back left of the car, from where the driver's door and the road ahead are seen.
+    void ToTheDoor(float dt)
+    {
+        orbitYaw = Mathf.Repeat(orbitYaw + 180f, 360f) - 180f;
+        if (dragging > 0 || releaseTimer < 0.8f || orbitYaw >= DoorFrom && orbitYaw <= DoorTo) { swing = 0f; return; }
+        float from = Mathf.DeltaAngle(DoorFrom, orbitYaw), to = Mathf.DeltaAngle(DoorTo, orbitYaw), goal = Mathf.Abs(from) < Mathf.Abs(to) ? DoorFrom : DoorTo;
+        orbitYaw = goal + LookBack.Swing(Mathf.DeltaAngle(goal, orbitYaw), ref swing, 3.1f, dt);
     }
 
     Pose Chase(float dt)
@@ -419,9 +474,9 @@ public class ChaseCamera : MonoBehaviour
         float y = target.position.y;
         pivotY = Mathf.Clamp(Mathf.Lerp(pivotY, y, Ease(13f, dt)), y - 0.3f, y + 0.3f);
 
-        bool far = view == CameraView.Far;
+        bool far = view == CameraView.Far && !climbs;
         float longer = (carLength - 4.5f) * 0.5f, taller = carHeight - 1.39f, huge = Mathf.Max(0f, taller - 0.6f);      // huge: a bus, look over its roof
-        float back = (far ? farDistance : distance) + longer + taller * 0.9f + huge * 2.4f + zoom + extraDistanceAtTop * speedK + backwardsDistance * backwards + pull;
+        float back = (far ? farDistance : climbs ? distance * 0.84f : distance) + longer + taller * 0.9f + huge * 2.4f + zoom + extraDistanceAtTop * speedK + backwardsDistance * backwards + pull;
         float up = (far ? farHeight : height) + taller * 0.8f + huge * 1.1f + zoom * 0.25f + backwardsHeight * backwards, eye = lookHeight + taller * 0.7f;
         back = Mathf.Max(back, carLength * 0.5f + 1f);
 
@@ -505,8 +560,41 @@ public class ChaseCamera : MonoBehaviour
         return new Vector3(side.x, d.y, side.y);
     }
 
+    /// The eyes exactly where his head is while he climbs in or out. Under the edge of the roof he ducks, or they would go through the metal. He looks where his
+    /// body turns: down at the door from outside, ahead from the seat. A finger on the screen turns the head as always.
+    Pose ClimbEyes(float dt)
+    {
+        Vector3 at = eye ? eye.position : target.position + Vector3.up * eyeHeight; float inside = 0f;
+        if (dragging == 0 && releaseTimer > 0.8f) walkYaw = Mathf.LerpAngle(walkYaw, target.eulerAngles.y, Ease(8f, dt));
+        Quaternion yaw = Quaternion.Euler(0f, walkYaw, 0f);
+        if (vehicle.Alive() && vehicle.Rig)
+        {
+            var rig = vehicle.Rig; Vector3 l = vehicle.transform.InverseTransformPoint(at + yaw * Vector3.forward * NeckToEye);
+            inside = Mathf.InverseLerp(rig.driverSeat.x - 0.60f, rig.driverSeat.x - 0.22f, l.x);
+            at.y -= Mathf.Max(0f, l.y - Mathf.Lerp(Mathf.Max(1.72f, rig.bounds.max.y + 0.1f), rig.bounds.max.y - 0.18f, inside));
+        }
+        if (dragging == 0 && releaseTimer > 0.8f) walkPitch = Mathf.Lerp(walkPitch, Mathf.Lerp(26f, eyeTilt, inside), Ease(6f, dt));
+        head = at - target.position;
+        return new Pose { pos = at + yaw * Vector3.forward * NeckToEye, rot = yaw * Quaternion.Euler(walkPitch, 0f, 0f), fov = Mathf.Lerp(eyeWalkFov, eyeFov, inside) };
+    }
+
+    /// On foot with his own eyes: he looks over to this place as long as no finger turns the view. For the way to the door of a car.
+    public void LookAt(Vector3 place, float dt)
+    {
+        if (!Following || !onFoot || !walkInHead || climbs || dragging > 0 || releaseTimer < 0.8f) return;
+        Vector3 d = place - transform.position; float flat = new Vector2(d.x, d.z).magnitude;
+        if (flat < 0.2f) return;
+        walkYaw = Mathf.LerpAngle(walkYaw, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, Ease(5f, dt));
+        walkPitch = Mathf.Lerp(walkPitch, Mathf.Clamp(Mathf.Atan2(-d.y, flat) * Mathf.Rad2Deg, -15f, 28f), Ease(4f, dt));
+    }
+
     Pose WalkEyes(float dt)
     {
+        if (level)
+        {
+            walkPitch = Mathf.Lerp(walkPitch, eyeTilt, Ease(4f, dt));
+            level = dragging == 0 && Mathf.Abs(walkPitch - eyeTilt) > 0.5f;
+        }
         head = Vector3.Lerp(head, EyesFromFeet(), Ease(10f, dt));      // the steps of the walk, softened
         Quaternion yaw = Quaternion.Euler(0f, walkYaw, 0f);
         return new Pose { pos = target.position + head + yaw * Vector3.forward * NeckToEye, rot = yaw * Quaternion.Euler(walkPitch - kick.x, kick.y, 0f), fov = Mathf.Lerp(eyeWalkFov, eyeAimFov, Smooth(aim)) };
@@ -531,8 +619,30 @@ public class ChaseCamera : MonoBehaviour
         Vector3 pivot = new Vector3(target.position.x, pivotY + high, target.position.z);
         pivot += rot * Vector3.right * (near > 0f ? SideClear(pivot, rot * Vector3.right, Mathf.Lerp(0.22f, aimSide, near)) : 0.22f);
         float want = Mathf.Max(1.2f, walkDistance + zoom * 0.6f) * (walkPitch < 0f ? Mathf.Lerp(1f, 0.55f, walkPitch / walkMinPitch) : 1f);
-        float radius = KeepClear(pivot, rot * Vector3.back, Mathf.Lerp(want, aimDistance, near), dt);
-        return new Pose { pos = pivot + rot * Vector3.back * radius, rot = rot, fov = Mathf.Lerp(walkFov, aimFov, near) };
+        want = Mathf.Lerp(want, aimDistance, near);
+        Vector3 arm = rot * Vector3.back * want;
+        lift = Mathf.Lerp(lift, near > 0f ? 0f : OverTheRoof(pivot + arm), Ease(9f, dt));
+        if (lift > 0.005f) { arm += Vector3.up * lift; want = arm.magnitude; rot = Quaternion.LookRotation(-arm, Vector3.up); }
+        float radius = KeepClear(pivot, arm / want, want, dt);
+        return new Pose { pos = pivot + arm / want * radius, rot = rot, fov = Mathf.Lerp(walkFov, aimFov, near) };
+    }
+
+    /// Cars are no walls for the camera, and it must not go into them either: it rises over the roof of a car that stands or only rolls. Returns how far, m.
+    /// It begins to rise a step before the car, so that nothing jumps. A bus is too high for that, and a car that drives past is gone in a moment (CameraClear).
+    static float OverTheRoof(Vector3 at)
+    {
+        const float Around = 0.2f, Before = 0.8f, Above = 0.35f;
+        float most = 0f; var all = CarRegistry.All;
+        for (int i = 0; i < all.Count; i++)
+        {
+            var c = all[i]; var t = c.transform;
+            if (!t || !c.Rig || (t.position - at).sqrMagnitude > 49f || Mathf.Abs(c.ForwardSpeed) > 2f) continue;
+            var b = c.Rig.bounds; Vector3 l = t.InverseTransformPoint(at) - b.center; float need = b.extents.y + Above - l.y;
+            if (b.max.y > 2.5f || need <= 0f || l.y < -b.extents.y - 0.5f) continue;
+            Vector2 off = new Vector2(Mathf.Max(0f, Mathf.Abs(l.x) - b.extents.x - Around), Mathf.Max(0f, Mathf.Abs(l.z) - b.extents.z - Around));
+            most = Mathf.Max(most, need * Smooth(Mathf.Clamp01(1f - off.magnitude / Before)));
+        }
+        return most;
     }
 
     /// How far the camera may go over the shoulder when there is a wall on that side.

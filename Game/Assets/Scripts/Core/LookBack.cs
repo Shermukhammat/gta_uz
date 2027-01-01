@@ -12,12 +12,13 @@ public class LookBack
     public const float Slip = 7f;                // degrees
     const float Calm = 3.1f, Quick = 6.5f;       // stiffness of the swing, 1/s
 
-    float waited; Vector2 speed;
+    float waited; Vector2 speed; bool calmly;
     public bool Homing { get; private set; }
 
     /// The player turns the view right now.
     public void Touch() { waited = 0f; speed = Vector2.zero; Homing = false; }
-    public void Home() => Homing = true;
+    /// Goes back now. calm: as gently as after driving off.
+    public void Home(bool calm = false) { Homing = true; calmly = calm; }
     public void Reset() { Touch(); waited = Hold; }
 
     /// turned: degrees to the side and up or down, away from the normal place of the view. Returns where the view is now.
@@ -27,14 +28,14 @@ public class LookBack
         bool moves = kmh > Moves; waited = moves ? waited + dt : Mathf.Min(waited + dt, Hold - DrivesOff);
         bool slip = free && !Homing, back = Homing || moves && waited > Hold && (!free || Mathf.Abs(turned.x) < Slip);
         if (!back || dt <= 0f) { if (!back) speed = Vector2.zero; return turned; }
-        float w = Homing ? Quick : Calm;
+        float w = Homing && !calmly ? Quick : Calm;
         turned.x = Swing(turned.x, ref speed.x, w, dt); if (!slip) turned.y = Swing(turned.y, ref speed.y, w, dt);
         if (Mathf.Abs(turned.x) + (slip ? 0f : Mathf.Abs(turned.y)) > 0.15f || speed.magnitude > 1f) return turned;
         Homing = false; speed = Vector2.zero; return slip ? new Vector2(0f, turned.y) : Vector2.zero;
     }
 
     /// A spring that never swings past its rest: exact for any length of a picture.
-    static float Swing(float x, ref float v, float w, float dt)
+    public static float Swing(float x, ref float v, float w, float dt)
     {
         float j = v + w * x, e = Mathf.Exp(-w * dt);
         v = (v - w * j * dt) * e; return (x + j * dt) * e;

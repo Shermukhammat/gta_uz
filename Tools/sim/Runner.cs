@@ -53,7 +53,7 @@ static class Runner
         foreach (var p in m.GetParameters())
         {
             object[] v; var s = p.GetCustomAttribute<ValueSourceAttribute>();
-            if (s != null) { var from = s.type ?? t; var f = from.GetField(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic); v = ((System.Collections.IEnumerable)(f != null ? f.GetValue(null) : from.GetProperty(s.name, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).GetValue(null))).Cast<object>().ToArray(); }
+            if (s != null) { var from = s.type ?? t; const BindingFlags any = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic; var f = from.GetField(s.name, any); var q = from.GetProperty(s.name, any); v = ((System.Collections.IEnumerable)(f != null ? f.GetValue(null) : q != null ? q.GetValue(null) : from.GetMethod(s.name, any).Invoke(null, null))).Cast<object>().ToArray(); }
             else v = p.GetCustomAttribute<ValuesAttribute>()?.values ?? new object[] { p.ParameterType == typeof(bool) ? false : (object)null };
             if (v.Length == 0) v = p.ParameterType.IsEnum ? Enum.GetValues(p.ParameterType).Cast<object>().ToArray() : new object[] { false, true };      // [Values] alone: every value there is
             all = all.SelectMany(x => v.Select(y => x.Append(y is IConvertible && !p.ParameterType.IsEnum ? Convert.ChangeType(y, p.ParameterType) : y).ToArray())).ToArray();

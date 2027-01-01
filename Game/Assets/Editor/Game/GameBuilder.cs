@@ -239,8 +239,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.12";
-        PlayerSettings.Android.bundleVersionCode = 15;
+        PlayerSettings.bundleVersion = "0.3.13";
+        PlayerSettings.Android.bundleVersionCode = 16;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

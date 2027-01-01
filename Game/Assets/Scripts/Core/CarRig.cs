@@ -35,6 +35,8 @@ public class CarRig : MonoBehaviour
     public Vector3 driverSeat = new Vector3(-0.36f, 0.45f, 0.1f);   // hip point, local
     public Vector3 driverDoor = new Vector3(-1.35f, 0f, 0.25f);     // where a person stands to get in, local
     public Vector3 driverEye = new Vector3(-0.36f, 1.12f, 0.02f);   // camera of the first person view, local
+    /// It belongs in front of the face of whoever sits there: a few centimetres beside or behind it, and the picture looks out of an empty collar.
+    public static Vector3 EyeFor(Vector3 seat, Vector3 eye) => new Vector3(seat.x, Mathf.Clamp(eye.y, seat.y + 0.61f, seat.y + 0.67f), Mathf.Clamp(eye.z, seat.z, seat.z + 0.12f));
     public Transform door;                          // driver's door with glass and mirror, pivot on the hinge, null = does not open
     public float doorAngle = 62f;                   // degrees when fully open, turns around its local up axis
     public Transform steeringWheel;                 // turns around its local forward axis (the column), may be null
@@ -57,6 +59,8 @@ public class CarRig : MonoBehaviour
     Quaternion doorRest, steerRest;
 
     public Color Paint => paint;
+    /// Somebody looks out of it: the backs of the panels are drawn and the needles move.
+    public bool SeenFromInside => inside;
     public Lamps LampState => lamps;
     /// Broken lamps: front left, front right, rear left, rear right (0 or 1). Set by CarDamage.
     public Vector4 Broken { get; set; }

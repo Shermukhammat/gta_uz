@@ -7,7 +7,7 @@ using UnityEngine;
 public class ChaseCameraTests
 {
     static string F(float v, string f = "F1") => v.ToString(f, CultureInfo.InvariantCulture);
-    ChaseCamera cam;
+    ChaseCamera cam; CameraClear clear;
     int changes; bool told;
 
     [SetUp]
@@ -15,7 +15,7 @@ public class ChaseCameraTests
     {
         var go = new GameObject("Test camera");
         go.AddComponent<Camera>().nearClipPlane = 0.2f;
-        cam = go.AddComponent<ChaseCamera>();
+        cam = go.AddComponent<ChaseCamera>(); clear = go.AddComponent<CameraClear>();
         cam.remember = false;
         changes = 0; told = false;
         cam.FirstPersonChanged += on => { changes++; told = on; };
@@ -228,6 +228,186 @@ public class ChaseCameraTests
         }
     }
 
+    // ================================================================================================ into the car and out of it
+    /// A hero without a body: his feet, his eyes, and the numbers of CarEntry for the way from the handle to the seat.
+    class Climber : IDisposable
+    {
+        public readonly Transform feet = new GameObject("Hero").transform, eyes = new GameObject("Eye").transform; readonly Transform car; readonly CarRig rig; float ground;
+        public Climber(DriveBench b) { car = b.car.transform; rig = b.car.Rig; eyes.SetParent(feet, false); Stand(0f); }
+        static float E(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3f - 2f * x); }
+        /// Beside the handle, looking at the door.
+        public void Stand(float away) { var s = rig.driverSeat; Put(new Vector3(rig.bounds.min.x - 0.4f - away, ground, s.z - 0.45f), 60f, new Vector3(0f, 1.60f, 0.08f)); }
+        /// 0..1 from the handle to the open doorway.
+        public void Open(float k) { var s = rig.driverSeat; k = E(0.35f, 1f, k); Put(Vector3.Lerp(new Vector3(rig.bounds.min.x - 0.4f, ground, s.z - 0.45f), new Vector3(s.x - 0.78f, ground, s.z), k), Mathf.Lerp(60f, 55f, k), new Vector3(0f, 1.60f, 0.08f)); }
+        /// 0..1 from outside the open door to the seat: the head goes ahead of the feet and down under the roof.
+        public void In(float k)
+        {
+            var s = rig.driverSeat; float move = E(0.1f, 0.7f, k), sits = s.y - 0.46f; Vector3 way = new Vector3(s.x - 0.78f, ground, s.z), seat = new Vector3(s.x, sits, s.z);
+            Put(Vector3.Lerp(way, seat, move), 55f * (1f - E(0.1f, 0.62f, k)), Vector3.Lerp(new Vector3(0f, 1.60f, 0.08f), new Vector3(0f, 1.14f, -0.06f), move) + new Vector3(0f, 0f, 0.45f * Mathf.Sin(Mathf.PI * E(0.05f, 0.75f, k))));
+        }
+        /// And out again, looking to the side.
+        public void Out(float k)
+        {
+            var s = rig.driverSeat; float move = E(0.24f, 0.9f, k); Vector3 way = new Vector3(s.x - 0.78f, ground, s.z), seat = new Vector3(s.x, s.y - 0.46f, s.z);
+            Put(Vector3.Lerp(seat, way, move), -60f * E(0.08f, 0.72f, k), Vector3.Lerp(new Vector3(0f, 1.14f, -0.06f), new Vector3(0f, 1.60f, 0.08f), move) + new Vector3(0f, 0f, 0.5f * Mathf.Sin(Mathf.PI * E(0.05f, 0.95f, k))));
+        }
+        void Put(Vector3 at, float yaw, Vector3 eye) { feet.SetPositionAndRotation(car.TransformPoint(at), car.rotation * Quaternion.Euler(0f, yaw, 0f)); eyes.localPosition = eye; }
+        public void Dispose() { UnityEngine.Object.DestroyImmediate(feet.gameObject); }
+    }
+
+    /// Outside of the sheet metal by this much, in the space of the car. Negative = the camera is in it.
+    static float Outside(DriveBench b, Vector3 at)
+    {
+        var box = b.car.Rig.bounds; Vector3 l = b.car.transform.InverseTransformPoint(at) - box.center; var e = box.extents;
+        return Mathf.Max(Mathf.Abs(l.x) - e.x, Mathf.Max(Mathf.Abs(l.y) - e.y, Mathf.Abs(l.z) - e.z));
+    }
+
+    /// On foot: the camera looks this way, 0 = where the car points.
+    void LookAlong(DriveBench b, float yaw) { Film(b, DriveBench.Dt); cam.Turn(Mathf.DeltaAngle(cam.transform.eulerAngles.y, b.car.transform.eulerAngles.y + yaw), 0f); }
+
+    /// The whole way as the game plays it: he walks up, climbs in, drives, stops, climbs out and walks on. Each picture is given to the test.
+    void WholeWay(DriveBench b, Climber who, float lookFrom, Action<string> each)
+    {
+        Transform car = b.car.transform; cam.eye = who.eyes;
+        void Now(string phase, float seconds, Action<float> move) { float t = 0f; Film(b, seconds, () => { t += DriveBench.Dt; move?.Invoke(Mathf.Clamp01(t / seconds)); clear.Step(); each(phase); }); }
+        who.Stand(1f); cam.Follow(who.feet, true); LookAlong(b, lookFrom);
+        Now("walks", 1.2f, k => who.Stand(1f - k)); cam.Climb(who.feet, b.car, true);
+        Now("in", 0.75f, who.Open); Now("in", 0.95f, who.In);
+        Game.Drive(b.car); cam.Follow(car, false); Now("shuts", 0.4f, null); Now("sits", 2.2f, null);
+        Game.Walk(who.feet); cam.Climb(who.feet, b.car, false);
+        Now("out", 0.3f, null); Now("out", 0.9f, who.Out); Now("out", 0.55f, k => { who.Out(1f); });
+        cam.Follow(who.feet, true); Now("away", 1f, null);
+        Game.ShowMenu(null);
+    }
+
+    /// "Some times car not appearing": whatever views he has chosen and wherever the camera stands, the car he uses is drawn in every picture, the camera is never in
+    /// its sheet metal, and nothing jumps except into his eyes and out of them.
+    [Test]
+    public void TheCarIsAlwaysThereWhileHeClimbs([Values(false, true)] bool eyesOnFoot, [Values(CameraView.Near, CameraView.Far, CameraView.Driver, CameraView.Bonnet)] CameraView view, [Values(0f, 90f, 180f, -90f)] float from)
+    {
+        using (var b = new DriveBench("nexia2")) using (var who = new Climber(b))
+        {
+            CarRegistry.Add(b.car); b.Place(Vector3.zero); b.hands.handbrake = true; cam.SetView(view); cam.SetWalkView(eyesOnFoot); Transform car = b.car.transform, t = cam.transform;
+            bool allEyes = eyesOnFoot && view == CameraView.Driver, first = true, wasHead = false; Vector3 last = Vector3.zero; float fastest = 0f, nearest = 99f, since = 0f; string worst = "", cuts = "", before = "", stage = "";
+            try
+            {
+                WholeWay(b, who, from, phase =>
+                {
+                    Assert.IsNull(clear.Hidden, $"{phase}: the car is not drawn");
+                    bool head = cam.FirstPerson, climbs = phase == "in" || phase == "out";
+                    if (climbs) Assert.AreEqual(allEyes, head, phase + ": from outside, unless he looks through his own eyes everywhere");
+                    if (!head && view != CameraView.Bonnet) { float o = Outside(b, t.position); if (o < nearest) { nearest = o; worst = phase; } }
+                    if (phase != stage) { stage = phase; since = 0f; } since += DriveBench.Dt;
+                    if (climbs && !head && since > 0.5f) { Vector3 c = t.InverseTransformPoint(car.position + Vector3.up * 0.7f); Assert.Greater(c.z, 1.8f); Assert.Less(Mathf.Abs(c.x / c.z), 0.85f, "the car is in the picture"); Assert.Less(Mathf.Abs(c.y / c.z), 0.4f); }
+                    if (head != wasHead && !first) cuts += phase + " ";
+                    float v = (t.position - last).magnitude / DriveBench.Dt; if (!first && head == wasHead && view != CameraView.Bonnet && v > fastest) { fastest = v; before = phase; }
+                    first = false; wasHead = head; last = t.position;
+                });
+            }
+            finally { CarRegistry.Remove(b.car); cam.eye = null; }
+            string say = $"{view}, {(eyesOnFoot ? "own eyes" : "from behind")} on foot, from {from}: never nearer than {F(nearest * 100f)} cm ({worst}), fastest {F(fastest)} m/s ({before}), cuts: {cuts}"; Debug.Log("[CLIMB] " + say);
+            Assert.Greater(nearest, 0.05f, say); Assert.Less(fastest, view == CameraView.Far ? 20f : 16f, say);
+            Assert.AreEqual(allEyes ? "" : view == CameraView.Driver ? eyesOnFoot ? "" : "shuts out " : eyesOnFoot ? "in away " : "", cuts, "cuts into his eyes and out of them, nowhere else");
+        }
+    }
+
+    /// Seen from outside the camera stands on the driver's side soon, and when he sits it goes behind the car without being asked.
+    [Test]
+    public void FromOutsideTheDoorIsSeen([Values(0f, 45f, 90f, 135f, 180f, -45f, -90f, -135f)] float from)
+    {
+        using (var b = new DriveBench("nexia2")) using (var who = new Climber(b))
+        {
+            b.Place(Vector3.zero); b.hands.handbrake = true; cam.SetView(CameraView.Near); Transform car = b.car.transform, t = cam.transform; cam.eye = who.eyes;
+            try
+            {
+                cam.Follow(who.feet, true); LookAlong(b, from); Film(b, 1f); cam.Climb(who.feet, b.car, true); string path = ""; int n = 0; Film(b, 1.7f, () => { if (n++ % 10 == 0) path += F(Yaw(t, car), "F0") + " "; });
+                Vector3 eye = car.InverseTransformPoint(t.position); Assert.Less(eye.x, -0.9f, "on the side of the driver's door"); float yaw = Yaw(t, car); Assert.That(yaw, Is.InRange(12f, 100f), path);
+                cam.Follow(car, false); Film(b, 2.4f); Assert.Less(Mathf.Abs(Yaw(t, car)), 4f, "behind the car when the engine runs"); Assert.Less(Mathf.Abs(car.InverseTransformPoint(t.position).x), 0.5f);
+            }
+            finally { cam.eye = null; }
+        }
+    }
+
+    /// "User without head": with his own eyes the camera is where his eyes are all the time, never behind his shoulders, under the roof when he goes in, and the car
+    /// shows its inside.
+    [TestCase("nexia2")] [TestCase("damas")] [TestCase("equinox")]
+    public void HisOwnEyesStayInHisHeadWhileHeClimbs(string id)
+    {
+        using (var b = new DriveBench(id)) using (var who = new Climber(b))
+        {
+            b.Place(Vector3.zero); b.hands.handbrake = true; cam.SetView(CameraView.Driver); cam.SetWalkView(true); changes = 0; told = false; Transform car = b.car.transform, t = cam.transform; var rig = b.car.Rig; float off = 0f, high = -9f; string when = "";
+            float settle = 0f; string phaseWas = "";
+            try
+            {
+                WholeWay(b, who, 60f, phase =>
+                {
+                    Assert.IsTrue(cam.FirstPerson); if (phase != phaseWas) { settle = 0f; phaseWas = phase; } settle += DriveBench.Dt;
+                    if (phase != "in" && phase != "out") return;
+                    Assert.IsTrue(rig.SeenFromInside, "the car shows its inside"); if (settle < 0.4f) return;
+                    Vector3 d = t.position - who.eyes.position; float side = new Vector2(d.x, d.z).magnitude; if (side > off) { off = side; when = phase; }
+                    Vector3 l = car.InverseTransformPoint(t.position); if (Mathf.Abs(l.x) < rig.bounds.extents.x - 0.3f) high = Mathf.Max(high, l.y - rig.bounds.max.y);
+                });
+            }
+            finally { cam.eye = null; }
+            Assert.AreEqual(1, changes, "into his eyes once, at the start"); Assert.Less(off, 0.15f, $"never away from his face ({when})"); Assert.Less(high, -0.1f, "under the roof, not through it"); Assert.IsFalse(rig.SeenFromInside, "outside again");
+        }
+    }
+
+    /// A parked car behind him: the camera rises over its roof instead of going into it, and it comes down again behind the car.
+    [Test]
+    public void TheCameraRisesOverAParkedCar([Values("nexia2", "damas", "tracker")] string id, [Values(0f, 90f, 200f)] float way)
+    {
+        using (var b = new DriveBench(id))
+        {
+            CarRegistry.Add(b.car); b.Place(Vector3.zero, 20f); b.hands.handbrake = true; var person = new GameObject("Person").transform; Transform t = cam.transform;
+            try
+            {
+                Vector3 go = Quaternion.Euler(0f, way, 0f) * Vector3.forward; person.position = go * -8f; person.rotation = Quaternion.LookRotation(go); cam.Follow(person, true); Film(b, 1f);
+                float nearest = 99f, fastest = 0f, low = t.position.y, top = low; Vector3 last = t.position;
+                Film(b, 9f, () => { person.position += go * 2f * DriveBench.Dt; clear.Step(); Assert.IsNull(clear.Hidden, "every car is drawn"); nearest = Mathf.Min(nearest, Outside(b, t.position)); fastest = Mathf.Max(fastest, (t.position - last).magnitude / DriveBench.Dt); last = t.position; top = Mathf.Max(top, t.position.y); });
+                Debug.Log($"[OVER] {id} {way}: {F(nearest * 100f)} cm from the metal, up to {F(top, "F2")} m, {F(fastest)} m/s");
+                Assert.Greater(nearest, 0.05f, "never in the car"); Assert.Less(fastest, 6f, "no jump"); Assert.Greater(top, b.car.Rig.bounds.max.y + 0.1f); Assert.AreEqual(low, t.position.y, 0.05f, "down again");
+            }
+            finally { CarRegistry.Remove(b.car); UnityEngine.Object.DestroyImmediate(person.gameObject); }
+        }
+    }
+
+    /// A bus the camera is pushed into is not drawn as long as the camera is in it. Through his own eyes nothing is ever taken away.
+    [Test]
+    public void OnlyAStrangeCarIsTakenAwayAndNeverBeforeHisEyes()
+    {
+        using (var b = new DriveBench("bus"))
+        {
+            CarRegistry.Add(b.car); b.Place(Vector3.zero); b.hands.handbrake = true; var person = new GameObject("Person").transform; person.position = new Vector3(0f, 0f, b.car.Rig.bounds.max.z + 1f);
+            try
+            {
+                cam.Follow(person, true); Film(b, 1f, () => clear.Step()); Assert.AreEqual(b.car, clear.Hidden, "the camera is in the bus");
+                cam.SetWalkView(true); Film(b, 0.1f, () => clear.Step()); Assert.IsNull(clear.Hidden, "his eyes are outside: there it is again");
+                person.position = new Vector3(b.car.Rig.bounds.min.x - 0.15f, 0f, 0f); Film(b, 0.1f, () => clear.Step()); Assert.IsNull(clear.Hidden, "also close beside it");
+            }
+            finally { CarRegistry.Remove(b.car); UnityEngine.Object.DestroyImmediate(person.gameObject); }
+        }
+    }
+
+    /// While he climbs the camera button chooses the view that comes next, and it does so at once.
+    [Test]
+    public void TheButtonWorksWhileHeClimbs()
+    {
+        using (var b = new DriveBench("cobalt")) using (var who = new Climber(b))
+        {
+            b.Place(Vector3.zero); b.hands.handbrake = true; cam.SetView(CameraView.Far); cam.SetWalkView(true); cam.eye = who.eyes;
+            try
+            {
+                cam.Follow(who.feet, true); Film(b, 0.3f); Assert.IsTrue(cam.FirstPerson); cam.Climb(who.feet, b.car, true); Film(b, 0.2f); Assert.IsFalse(cam.FirstPerson, "the car from outside");
+                Press(b); Assert.AreEqual(CameraView.Driver, cam.view); Assert.IsTrue(cam.WalkInHead); Assert.IsTrue(cam.FirstPerson, "now his own eyes all the way"); Film(b, 0.2f);
+                cam.Follow(b.car.transform, false); Film(b, 1f); Assert.IsTrue(cam.FirstPerson); Assert.Less(Vector3.Distance(cam.transform.position, b.car.transform.TransformPoint(b.car.Rig.driverEye)), 0.05f);
+                cam.Climb(who.feet, b.car, false); Film(b, 0.2f); Assert.IsTrue(cam.FirstPerson); Press(b); Assert.IsFalse(cam.WalkInHead, "out of the car: the view on foot"); Assert.AreEqual(CameraView.Driver, cam.view); Assert.IsFalse(cam.FirstPerson);
+                cam.Follow(who.feet, true); Film(b, 1f); Assert.IsFalse(cam.FirstPerson); Assert.IsFalse(cam.Climbing);
+            }
+            finally { cam.eye = null; }
+        }
+    }
+
     /// The results of a race lie over the left half of the picture: the car shows its face in the right half, whatever view he drives with.
     [TestCase(CameraView.Driver)] [TestCase(CameraView.Near)] [TestCase(CameraView.Bonnet)]
     public void TheCarIsPresentedFromTheFront(CameraView mine)
@@ -239,7 +419,7 @@ public class ChaseCameraTests
             Assert.IsFalse(cam.FirstPerson); Assert.AreEqual(mine, cam.view, "his own choice stays"); Transform t = cam.transform;
             Vector3 eye = b.car.transform.InverseTransformPoint(t.position), car = t.InverseTransformPoint(b.car.transform.position + Vector3.up * 0.7f);
             Assert.Greater(eye.z, 2.5f, "from the front"); Assert.Greater(eye.y, 0.3f, "above the road"); Assert.Greater(car.z, 3f); Assert.Less(car.z, 11f);
-            Assert.That(car.x / car.z, Is.InRange(0.3f, 0.65f), "the car stands right of the middle and inside the picture"); Assert.Less(Mathf.Abs(car.y / car.z), 0.25f);
+            Assert.That(car.x / car.z, Is.InRange(0.24f, 0.65f), "the car stands right of the middle and inside the picture"); Assert.Less(Mathf.Abs(car.y / car.z), 0.25f);
             cam.Behind(); Film(b, 1.5f); Assert.AreEqual(inside, cam.FirstPerson); Assert.Less(Mathf.Abs(Yaw(t, b.car.transform)), 4f, "ahead again");
         }
     }

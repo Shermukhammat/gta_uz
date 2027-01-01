@@ -360,7 +360,7 @@ public class CarDamage : MonoBehaviour
     /// Hands everything to the shaders.
     internal void Show()
     {
-        bool clean = used == 0 && char_ == 0f && dead == Vector4.zero && !(Pieces && Pieces.Any);
+        bool clean = used == 0 && char_ == 0f && dead == Vector4.zero && !(Pieces && (Pieces.Any || Pieces.Open));
         if (car.Rig) car.Rig.Broken = dead;                                                        // the glow at night and the light on the road go out with the lamp
         if (skins == null || clean && !shown) return;
         shown = !clean;

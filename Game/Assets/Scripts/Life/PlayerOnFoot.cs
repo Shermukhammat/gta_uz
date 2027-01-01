@@ -32,7 +32,9 @@ public class PlayerOnFoot : MonoBehaviour
     public float exitLimitKmh = 25f;
 
     public State Now { get; private set; } = State.Hidden;
-    public ICar Car { get; private set; }            // the car the player is in or getting into
+    public ICar Car { get; private set; }            // the car the player is in, getting into or out of
+    /// The car he has driven last. It may be gone.
+    public static ICar Last { get; private set; }
     /// A car is within reach right now.
     public bool CanEnter { get; private set; }
     public float Speed => speed;
@@ -75,7 +77,7 @@ public class PlayerOnFoot : MonoBehaviour
 
     void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; Last = null; }
         if (heard) heard.FirstPersonChanged -= LookThroughEyes;
     }
 
@@ -203,9 +205,14 @@ public class PlayerOnFoot : MonoBehaviour
 
     void FollowMe()
     {
-        if (Game.Focus != transform || Game.Mode != PlayerMode.OnFoot) Game.Walk(transform);
+        IAmOnFoot();
         if (chaseCamera) chaseCamera.Follow(visual ? visual : transform, true);
     }
+
+    void IAmOnFoot() { if (Game.Focus != transform || Game.Mode != PlayerMode.OnFoot) Game.Walk(transform); }
+
+    /// Into the car or out of it: the camera decides from where that is seen.
+    void ShowClimbing(ICar car, bool getsIn) { if (chaseCamera) chaseCamera.Climb(visual ? visual : transform, car, getsIn); }
 
     // ======================================================================== every frame
     void Update()
@@ -560,6 +567,7 @@ public class PlayerOnFoot : MonoBehaviour
             return;
         }
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(to, Vector3.up), 720f * dt);
+        if (chaseCamera) chaseCamera.LookAt(Car.transform.TransformPoint(Car.Rig.driverSeat), dt);
         float quick = GameInput.Run ? sprintSpeed * 0.8f : jogSpeed;
         speed = Mathf.MoveTowards(speed, last ? Mathf.Clamp(d * 4f, 0.9f, quick) : quick, 14f * dt);
         body.Move((Vector3.ClampMagnitude(to / d * (speed * dt), d)) + Vector3.down * (3f * dt));
@@ -602,6 +610,7 @@ public class PlayerOnFoot : MonoBehaviour
         leaverLook = TakeOver();
         entry.StartIn(person, transform, Car, GameInput.Run ? 1.5f : 1f);
         entry.SeatTaken = leaverLook >= 0;
+        ShowClimbing(Car, true);
     }
 
     void GetIn(float dt)
@@ -660,7 +669,7 @@ public class PlayerOnFoot : MonoBehaviour
 
     void TakeWheel()
     {
-        driving = true; CanEnter = false;
+        driving = true; CanEnter = false; Last = Car;
         Car.Driver = MakeDriver != null ? MakeDriver() : new SimpleDriver();
         Game.Drive(Car);
         if (chaseCamera) chaseCamera.Follow(Car.transform, false);
@@ -688,7 +697,7 @@ public class PlayerOnFoot : MonoBehaviour
             transform.SetParent(null, true);
             Now = State.GettingOut; body.enabled = false;
             entry.StartOut(person, transform, old, GameInput.Run ? 1.5f : 1.1f);
-            FollowMe();
+            IAmOnFoot(); ShowClimbing(old, false);
             return;
         }
         // Wall next to the door, a bus, or the car lies on its side: a short fade and he stands beside it.

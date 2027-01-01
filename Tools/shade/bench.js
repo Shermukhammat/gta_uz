@@ -3,6 +3,7 @@
 // A job: { name, car, eye:[x,y,z], at:[x,y,z], fov, size:[w,h], paint:[r,g,b], values:{ _Dent0:[..] }, glass:{..},
 //          pieces:[ { part:3, matrix:[16 numbers, row by row], values:{} } ], hide:['Interior'] }          Unity's axes, metres.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
+//          also:[ { car:'hero', show:['Body'] } ] draws meshes of another file with it, in the space of the car
 //          level:1 draws the car as it is further away, report:8 counts the pixels brighter than 8 and those that are no number
 // HALF=1 calculates with 16 bits like a phone does, SHADERS=<folder> takes other shader files.
 const [jobsFile, meshes, out] = process.argv.slice(2), here = __dirname, S = (process.env.SHADERS || here + '/../../Game/Assets/Cars/Shaders') + '/';
@@ -39,7 +40,7 @@ const jobs = JSON.parse(read(jobsFile));
     P.post = { p: prog('#version 300 es\nout vec2 u;void main(){vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);u=q;gl_Position=vec4(q*2.-1.,0,1);}', '#version 300 es\nprecision highp float;uniform sampler2D t;in vec2 u;out vec4 o;void main(){vec3 c=texture(t,u).rgb;c=max(c,0.);vec3 k=c*1.0;k=k/(1.+max(k-.76,0.)*.75);o=vec4(pow(clamp(k,0.,1.),vec3(1./2.2)),1);}') };
     window.B = {}; window.T = {};
   }, { sh });
-  const cars = new Set(jobs.map(j => j.car));
+  const cars = new Set(jobs.flatMap(j => [j.car, ...(j.also || []).map(x => x.car)]));
   for (const c of cars) {
     const d = { bin: read(`${meshes}/${c}.bin`).toString('base64'), info: JSON.parse(read(`${meshes}/${c}.json`)), tex: {} };
     for (const t of ['albedo', 'mask']) { d.tex[c + '_' + t] = read(`${meshes}/${c}_${t}.png`).toString('base64'); d.tex['cabin_' + t] = read(`${meshes}/cabin_${t}.png`).toString('base64'); if (fs.existsSync(`${meshes}/${c}_cabin_${t}.png`)) d.tex[c + '_cabin_' + t] = read(`${meshes}/${c}_cabin_${t}.png`).toString('base64'); }
@@ -59,10 +60,10 @@ const jobs = JSON.parse(read(jobsFile));
       const S = { _VP: VP.flat(), _Eye: [...j.eye, 1], _Sun: [...nor(j.sun || [.45, .75, .5]), 0], _SunColor: [...(j.sunColor || [1.9, 1.75, 1.5]), 1], _Sky: [...(j.skyLight || [.55, .66, .85]), 1], _Below: [...(j.ground || [.24, .22, .20]), 1], unity_FogColor: [.7, .8, .9, 1], _TimeOfStub: [0, 0, 0, 0] };
       const car = B[j.car], st = 36;
       const empty = P.empty || (P.empty = gl.createTexture()); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, empty); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      const draw = (name, shader, tex, model, vals, cull) => {
-        const m = car.info.meshes.findLast(x => x.name == name), q = P[shader]; if (!m) return; gl.useProgram(q.p);
+      const draw = (name, shader, tex, model, vals, cull, who = car) => {
+        const m = who.info.meshes.findLast(x => x.name == name), q = P[shader]; if (!m) return; gl.useProgram(q.p);
         for (const [ub, vs] of [['Shade', { ...S, _M: model }], ['UnityPerMaterial', { ...base[shader], ...vals }]]) { const d = q.info.ubo[ub]; if (!d) continue; const loc = gl.getUniformLocation(q.p, ub + '[0]') || gl.getUniformLocation(q.p, ub); const size = Math.max(...Object.values(d).map(x => x.offset + (x.type == 'mat4' ? 64 : 16))), a = new Float32Array(Math.ceil(size / 16) * 4); for (const n in d) { const v = vs[n]; if (v === undefined) continue; let e = Array.isArray(v) ? v : [v]; if (e.length == 16) e = e.map((_, i) => e[(i % 4) * 4 + (i >> 2)]); a.set(e.slice(0, d[n].type == 'float' ? 1 : d[n].type == 'vec3' ? 3 : 16), d[n].offset / 4); } if (loc) { const n = gl.getActiveUniform(q.p, [...Array(gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS)).keys()].find(i => gl.getActiveUniform(q.p, i).name.startsWith(ub + '['))).size; gl.uniform4fv(loc, a.subarray(0, n * 4)); } }
-        gl.bindBuffer(gl.ARRAY_BUFFER, car.v); for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); const at = { positionOS: [3, gl.FLOAT, 0, false], normalOS: [3, gl.FLOAT, 12, false], uv: [2, gl.FLOAT, 24, false], color: [4, gl.UNSIGNED_BYTE, 32, true] };
+        gl.bindBuffer(gl.ARRAY_BUFFER, who.v); for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); const at = { positionOS: [3, gl.FLOAT, 0, false], normalOS: [3, gl.FLOAT, 12, false], uv: [2, gl.FLOAT, 24, false], color: [4, gl.UNSIGNED_BYTE, 32, true] };
         for (const n in q.info.attributes) { const l = q.info.attributes[n], a = at[n.replace('v.', '')]; gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, a[0], a[1], a[3], st, a[2]); }
         // every other picture that the shader knows (lamp map, sun maps) gets a place of its own with nothing in it: the car stands alone in the old light
         if (!q.rest) { q.rest = []; for (let i = 0, u = 2; i < gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS); i++) { const x = gl.getActiveUniform(q.p, i); if (x.name.startsWith('SPIRV_Cross_Combined') && !/_(Base|Mask)Map/.test(x.name)) q.rest.push([gl.getUniformLocation(q.p, x.name), u++, x.type]); } }
@@ -75,6 +76,7 @@ const jobs = JSON.parse(read(jobsFile));
       gl.disable(gl.BLEND);
       const cab = { _Fill: 2.6, _Dirt: 0, _Glow: 1.2, ...j.cabin };
       for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n) || n.startsWith('Airbag'), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? (T[j.car + '_cabin_albedo'] && !n.startsWith('Airbag') ? j.car + '_cabin' : 'cabin') : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
+      for (const q of j.also || []) for (const n of q.show) draw(n, 'paint', q.car, q.matrix || I, { ...pl, _Fill: 1.3, _Dirt: 0, ...q.values }, q.cull ?? 2, B[q.car]);       // a person, made by ../pose/incar.py
       for (const q of j.pieces || []) for (const n of ['Body_LOD0', 'Door_LOD0']) if (all.includes(n) || q.always) draw(n, 'paint', j.car, q.matrix, { ...val, _Cull: 0, _Back: 1, ...q.values, _Gone: 65535 - (q.parts || [q.part]).reduce((s, p) => s + 2 ** p, 0) }, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       for (const n of ['Glass', 'DoorGlass']) if (all.includes(n)) draw(n, 'glass', null, (j.move || {})[n] || I, { ...j.values, ...j.glass, ...(n == 'DoorGlass' ? j.doorGlass : {}) }, (j.glass || {})._Cull);

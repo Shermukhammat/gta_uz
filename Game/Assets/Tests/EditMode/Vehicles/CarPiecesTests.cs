@@ -187,6 +187,57 @@ public class CarPiecesTests
         }
     }
 
+    // ------------------------------------------------------------------ opened by hand
+    static void Hands(CarDamage d, float seconds) { for (float t = 0f; t < seconds; t += 0.02f) d.Pieces.Step(0.02f); }
+    static readonly CarPart[] Lids = { CarPart.Hood, CarPart.Boot, CarPart.DoorR };
+
+    [Test]
+    public void HisHandOpensBonnetBootAndDoor([ValueSource(typeof(CarSpecLibrary), nameof(CarSpecLibrary.Ids))] string id)
+    {
+        using (var b = Bench(id))
+        {
+            var d = On(b); var x = d.Pieces; var rig = b.car.Rig; float size = rig.lod.size, health = d.Health; int mask = x.BodyMask, opened = 0;
+            foreach (var part in Lids)
+            {
+                if (!x.CanOpen(part)) { Assert.IsFalse(rig.pieces.Any(p => p.part == part && p.mesh), part + " is there, so it opens"); continue; }
+                opened++; Assert.IsFalse(x.Opened(part)); x.OpenByHand(part, true); Assert.IsTrue(x.Opened(part), part + " is on its way"); Hands(d, 1.2f);
+                Assert.AreEqual(1f, x.HowFar(part), 1e-3f); Assert.That(Mathf.Abs(x.Angle(part)), Is.InRange(part == CarPart.Hood ? 40f : 50f, 82f), part + " stands wide open, degrees");
+                Assert.AreNotEqual(0, x.BodyMask & 1 << (int)part, part + " is not drawn twice");
+            }
+            Assert.Greater(opened, 1, "a car without a bonnet still has a boot and a door"); Assert.IsTrue(x.Open);
+            Assert.IsFalse(x.Any, "nothing is broken"); Assert.AreEqual(health, d.Health); Assert.AreEqual(0, CarDebris.Count);
+            Assert.IsTrue(d.Save().Clean, "an open bonnet is not saved as damage");
+            foreach (var part in Lids) x.OpenByHand(part, false);
+            Hands(d, 0.8f);
+            foreach (var part in Lids) { Assert.AreEqual(0f, x.HowFar(part)); Assert.IsFalse(x.Opened(part)); }
+            Assert.IsFalse(x.Open); Assert.AreEqual(mask, x.BodyMask, "as before"); Assert.AreEqual(size, rig.lod.size, 1e-3f);
+        }
+    }
+
+    [Test]
+    public void DrivingOffShutsEverything()
+    {
+        using (var b = Bench("nexia2"))
+        {
+            var d = On(b); d.Pieces.OpenByHand(CarPart.Boot, true); d.Pieces.OpenByHand(CarPart.Hood, true); Hands(d, 1.2f); Assert.AreEqual(1f, d.Pieces.HowFar(CarPart.Boot), 1e-3f);
+            b.SetSpeed(5f); Hands(d, 0.5f); Assert.IsTrue(d.Pieces.Opened(CarPart.Boot), "it may roll out of a garage with an open boot");
+            b.SetSpeed(20f); Hands(d, 0.8f); Assert.IsFalse(d.Pieces.Open);
+        }
+    }
+
+    [Test]
+    public void ACrashWithAnOpenBonnetBreaksItLikeAShutOne()
+    {
+        using (var b = Bench("nexia2"))
+        {
+            var d = On(b); CarDebris.Sweep(); d.Pieces.OpenByHand(CarPart.Hood, true); d.Pieces.OpenByHand(CarPart.Boot, true); Hands(d, 1.2f);
+            Wall(b, d, 95f); var hood = d.Pieces.State(CarPart.Hood); Assert.AreNotEqual(PieceState.Fixed, hood); Assert.AreEqual(0f, d.Pieces.HowFar(CarPart.Hood), "nobody holds it any more");
+            Assert.IsFalse(d.Pieces.CanOpen(CarPart.Hood), "only a workshop helps now"); d.Pieces.OpenByHand(CarPart.Hood, true); Assert.IsFalse(d.Pieces.Opened(CarPart.Hood));
+            Hands(d, 3f); d.Repair(); Assert.IsFalse(d.Pieces.Any || d.Pieces.Open); Assert.IsTrue(d.Pieces.CanOpen(CarPart.Hood)); Assert.AreEqual(0f, d.Pieces.HowFar(CarPart.Boot));
+            CarDebris.Sweep();
+        }
+    }
+
     [Test]
     public void ASavedCarHasItsDamageAgain()
     {

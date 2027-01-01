@@ -109,6 +109,7 @@ static class Measure
         if (a.Length > 0 && a[0] == "push") return Push.Run(a.Skip(1).ToArray());
         if (a.Length > 0 && a[0] == "walls") return Walls.Run(a.Skip(1).ToArray());
         if (a.Length > 3 && a[0] == "view") return View.Run(a.Skip(1).ToArray());
+        if (a.Length > 6 && a[0] == "climb") return Climb.Run(a.Skip(1).ToArray());
         if (a.Length > 0 && a[0] == "ride") return Ride(a.Length > 1 ? a.Skip(1).ToArray() : new[] { "nexia2", "tracker", "damas" });
         string[] cars = a.Length > 0 ? a : new[] { "nexia2", "spark", "damas", "malibu2", "equinox" };
         foreach (bool wheel in new[] { false, true })

@@ -192,6 +192,7 @@ namespace UnityEngine
 
     public struct Bounds
     {
+        public void Expand(float by) => size = size + Vector3.one * by;
         public Vector3 center, extents; public Bounds(Vector3 c, Vector3 size) { center = c; extents = size * 0.5f; }
         public Vector3 size { get => extents * 2f; set => extents = value * 0.5f; } public Vector3 min => center - extents; public Vector3 max => center + extents;
         public void Encapsulate(Vector3 p) { Vector3 a = Vector3.Min(min, p), b = Vector3.Max(max, p); center = (a + b) * 0.5f; extents = (b - a) * 0.5f; }

@@ -1,2 +1,2 @@
-cars scene apk | drive shots test | play
-0.3.12: new map, lamps, turn signals, parking brake, one main camera, new bodies of the Malibu 1, the S07 and the back of the Nexia 1
+cars scene apk | inside drive test | play
+0.3.13: driving from inside (car and head always there), buttons for doors, hood and boot

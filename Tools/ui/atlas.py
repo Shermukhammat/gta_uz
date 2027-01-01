@@ -420,6 +420,56 @@ def _(c): arrow(c,-1)
 @icon('hazard',96)
 def _(c):
     poly(c,(50,14),(91,84),(9,84)); c.set_line_width(8); c.stroke(); poly(c,(50,43),(67,71),(33,71)); c.set_line_width(7); c.stroke()
+# ------------------------------------------------------------------ the car from above: doors, bonnet and boot to open
+def shape(c):                                                   # outline of the body, front up, 200 x 400
+    c.move_to(58,10); c.curve_to(80,4,120,4,142,10); c.curve_to(170,17,181,34,183,66); c.curve_to(184,92,180,118,180,150); c.line_to(180,268)
+    c.curve_to(181,300,184,324,182,348); c.curve_to(180,374,168,388,142,392); c.curve_to(118,396,82,396,58,392); c.curve_to(32,388,20,374,18,348)
+    c.curve_to(16,324,19,300,20,268); c.line_to(20,150); c.curve_to(20,118,16,92,17,66); c.curve_to(19,34,30,17,58,10); c.close_path()
+def bonnet(c): c.move_to(42,40); c.curve_to(70,30,130,30,158,40); c.curve_to(166,62,166,92,160,122); c.curve_to(130,112,70,112,40,122); c.curve_to(34,92,34,62,42,40); c.close_path()
+def lid(c): c.move_to(42,322); c.curve_to(70,330,130,330,158,322); c.curve_to(166,340,166,362,156,380); c.curve_to(128,387,72,387,44,380); c.curve_to(34,362,34,340,42,322); c.close_path()
+SHEET=lambda x0,x1: lin(x0,0,x1,0,(0,(.62,.65,.69)),(.14,(.86,.88,.91)),(.5,(.97,.98,.99)),(.86,(.86,.88,.91)),(1,(.62,.65,.69)))
+GLASS=lambda y0,y1: lin(0,y0,0,y1,(0,(.10,.14,.19)),(1,(.20,.27,.34)))
+@item('top_car',200,400)
+def _(c,w,h):
+    shape(c); c.set_source(SHEET(16,184)); c.fill_preserve(); c.set_line_width(3); c.set_source_rgba(.05,.07,.10,.85); c.stroke()
+    for m in (1,-1):                                            # lamps
+        c.save(); c.translate(100,0); c.scale(m,1)
+        c.move_to(44,17); c.curve_to(66,22,76,36,78,56); c.curve_to(66,48,52,36,40,26); c.close_path(); c.set_source_rgb(1,.97,.84); c.fill()
+        c.move_to(50,388); c.curve_to(68,384,78,372,80,352); c.curve_to(70,362,58,372,44,378); c.close_path(); c.set_source_rgb(.86,.13,.12); c.fill()
+        c.restore()
+    bonnet(c); c.set_source_rgb(.055,.065,.085); c.fill()                                   # the engine under the bonnet
+    rr(c,66,52,54,44,6); c.set_source(lin(0,52,0,96,(0,(.50,.53,.57)),(1,(.28,.30,.34)))); c.fill()
+    for k in range(4): rr(c,71+k*12,58,8,32,3); c.set_source_rgb(.15,.17,.20); c.fill()
+    rr(c,128,56,24,22,3); c.set_source_rgb(.20,.22,.26); c.fill(); c.set_source_rgb(.90,.25,.18); c.arc(133,61,3.4,0,7); c.fill(); c.set_source_rgb(.75,.78,.82); c.arc(147,61,3.4,0,7); c.fill()
+    c.set_line_width(5); c.set_source_rgb(.30,.33,.38); c.move_to(50,54); c.curve_to(46,76,54,92,64,90); c.stroke(); c.arc(50,98,7,0,7); c.set_source_rgb(.20,.46,.72); c.fill()
+    c.move_to(38,130); c.curve_to(70,120,130,120,162,130); c.line_to(150,170); c.curve_to(128,164,72,164,50,170); c.close_path(); c.set_source(GLASS(124,170)); c.fill()      # windows
+    c.move_to(52,280); c.curve_to(74,286,126,286,148,280); c.line_to(158,314); c.curve_to(128,322,72,322,42,314); c.close_path(); c.set_source(GLASS(314,280)); c.fill()
+    for m in (1,-1):
+        c.save(); c.translate(100,0); c.scale(m,1)
+        c.move_to(-66,140); c.line_to(-54,174); c.curve_to(-56,206,-56,246,-55,276); c.line_to(-66,306); c.curve_to(-69,250,-69,190,-66,140); c.close_path(); c.set_source(GLASS(140,300)); c.fill()
+        rr(c,-81,146,13,92,4); c.set_source_rgb(.055,.065,.085); c.fill(); rr(c,-78,176,10,48,4); c.set_source_rgb(.36,.25,.17); c.fill()                                       # the gap the door leaves, and the seat
+        c.move_to(-80,241); c.line_to(-68,241); c.move_to(-80,302); c.line_to(-67,296); c.set_line_width(2); c.set_source_rgba(.05,.07,.10,.55); c.stroke()
+        c.restore()
+    lid(c); c.set_source_rgb(.055,.065,.085); c.fill(); rr(c,52,334,96,40,7); c.set_source_rgb(.16,.18,.21); c.fill(); rr(c,104,341,34,24,4); c.set_source_rgb(.62,.20,.14); c.fill()
+def plate(c,draw,dx,dy):                                        # one part that closes its opening
+    c.translate(-dx,-dy); draw(c); c.set_source(SHEET(30,170)); c.fill_preserve(); c.set_line_width(2.6); c.set_source_rgba(.05,.07,.10,.75); c.stroke()
+    c.set_source_rgba(.05,.07,.10,.22)
+@item('top_hood',140,96)                                        # its hinge is the lower edge
+def _(c,w,h): plate(c,bonnet,30,29); c.set_line_width(3); [(c.move_to(100+m*34,42),c.curve_to(100+m*40,66,100+m*42,92,100+m*38,110),c.stroke()) for m in (1,-1)]
+@item('top_boot',140,74)                                        # its hinge is the upper edge
+def _(c,w,h): plate(c,lid,30,317); c.set_line_width(3); c.move_to(54,362); c.curve_to(76,367,124,367,146,362); c.stroke()
+@item('top_door',44,106)                                        # the left one, its hinge is the upper end, at 31 from the left
+def _(c,w,h):
+    c.move_to(26,4); c.line_to(38,4); c.curve_to(40,36,40,72,38,102); c.line_to(26,102); c.curve_to(23,70,23,34,26,4); c.close_path()
+    c.set_source(lin(22,0,40,0,(0,(.64,.67,.71)),(.5,(.95,.96,.98)),(1,(.60,.63,.67)))); c.fill_preserve(); c.set_line_width(2.4); c.set_source_rgba(.05,.07,.10,.80); c.stroke()
+    rr(c,5,10,20,11,5); c.set_source_rgb(.90,.92,.94); c.fill_preserve(); c.set_line_width(2); c.set_source_rgba(.05,.07,.10,.80); c.stroke()
+    rr(c,27,82,4,12,2); c.set_source_rgba(.05,.07,.10,.55); c.fill()
+@icon('doors',128)                                              # a car with its doors open
+def _(c):
+    c.move_to(36,26); c.curve_to(38,12,62,12,64,26); c.line_to(66,76); c.curve_to(64,90,36,90,34,76); c.close_path(); c.fill()
+    c.set_line_width(7)
+    for m in (1,-1): c.move_to(50+m*19,40); c.line_to(50+m*38,54); c.stroke()
+    cut(c); poly(c,(40,37),(60,37),(57,45),(43,45)); c.fill(); poly(c,(42,68),(58,68),(60,74),(40,74)); c.fill(); c.rectangle(39,28,22,2.6); c.fill(); over(c)
 # ------------------------------------------------------------------ steering wheel
 @item('steering_wheel',512)
 def _(c,w,h):

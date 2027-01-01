@@ -18,6 +18,8 @@ public class DoorMover : MonoBehaviour
     public Transform Door => rig ? rig.door : null;
     public bool Busy => t < 1f;
     public float Open => rig ? rig.DoorOpen : 0f;
+    /// It is open or on its way there.
+    public bool Opens => t < 1f ? to > 0f : Open > 0.02f;
 
     public static DoorMover Of(ICar car)
     {

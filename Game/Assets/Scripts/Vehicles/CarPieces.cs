@@ -14,6 +14,7 @@ public class CarPieces : MonoBehaviour
         public float stress, angle, speed, widest, length, lay, drags;
         public float had, now;                        // stress before this crash, and what this crash alone has done until now
         public float turn = 1f;                       // sign of the angle around the axis
+        public readonly Lid lid = new Lid();          // opened by hand, only as long as nothing is broken
         public Vector3 hinge, axis;
         public CarPart Name => of.part;
         public bool Swings => state == PieceState.Loose || state == PieceState.Hanging;
@@ -30,6 +31,7 @@ public class CarPieces : MonoBehaviour
     DoorMover mover;
     int glass;                                        // windows that burst, bits of CarPart, bit 5 = the driver's
     int swinging;
+    bool doorByHand;                                  // he opened the driver's door with the button
     Vector3 last, felt, noisy;
     bool known;
     float bang, scrape;
@@ -45,6 +47,8 @@ public class CarPieces : MonoBehaviour
     /// Is a part off or loose?
     public bool Broken { get; private set; }
     public bool Any => Broken || glass != 0;
+    /// Is a bonnet, a boot or the right door open, and nothing wrong with it?
+    public bool Open { get; private set; }
     public PieceState State(CarPart p) { var x = Find(p); return x == null ? PieceState.Fixed : x.state; }
     public float Stress(CarPart p) { var x = Find(p); return x == null ? 0f : x.stress; }
     public float Angle(CarPart p) { var x = Find(p); return x == null ? 0f : x.angle; }
@@ -89,6 +93,54 @@ public class CarPieces : MonoBehaviour
     static bool IsWindow(CarPart p) => p >= CarPart.WindB && p <= CarPart.WindDR;
     static bool IsMirror(CarPart p) => p == CarPart.MirrorL || p == CarPart.MirrorR;
 
+    // ------------------------------------------------------------------ opened by hand
+    const float DriveOff = 2.5f;                      // m/s: now everything falls shut
+
+    /// A broken or missing part cannot be opened, and a bus has no door of its own.
+    public bool CanOpen(CarPart p)
+    {
+        if (p == CarPart.DoorL) return door && rig.door && State(p) == PieceState.Fixed;
+        var x = Find(p); return x != null && x.state == PieceState.Fixed && x.of.mesh;
+    }
+
+    /// Open, or on its way there.
+    public bool Opened(CarPart p) { if (p == CarPart.DoorL) return door && rig.door && DoorMover.Of(car).Opens; var x = Find(p); return x != null && x.lid.Goal; }
+    /// 0 = shut, 1 = as far as it goes.
+    public float HowFar(CarPart p) { if (p == CarPart.DoorL) return door && rig.door ? rig.DoorOpen : 0f; var x = Find(p); return x == null ? 0f : x.lid.Open; }
+
+    public void OpenByHand(CarPart p, bool on)
+    {
+        if (!CanOpen(p) || Opened(p) == on) return;
+        if (p == CarPart.DoorL) { doorByHand = on; DoorMover.Of(car).Move(on ? 1f : 0f, on ? 0.55f : 0.36f); if (on) Wake(); return; }
+        var x = Find(p); x.lid.Move(on, !on ? 0.45f : p == CarPart.DoorR ? 0.55f : 0.95f);
+        if (on)
+        {
+            Sfx.Play(p == CarPart.DoorR ? "door_open" : p == CarPart.Hood ? "hood_open" : "boot_open", transform.TransformPoint(x.of.center), 0.9f);
+            if (x.look == null) { x.look = CarDebris.Look(); x.look.Wear(x.of, rig, Missing(x)); x.look.t.SetParent(rig.body ? rig.body : transform, false); if (!HasGlass(x)) x.look.NoGlass(); }
+            x.angle = x.speed = 0f; Pose(x);
+        }
+        Refresh(); Wake();
+    }
+
+    /// Moves what he opened or shut, and shuts all of it when the car drives off.
+    void Hands(float dt)
+    {
+        bool drives = Mathf.Abs(car.ForwardSpeed) > DriveOff, shut = false;
+        if (doorByHand && !Opened(CarPart.DoorL)) doorByHand = false;
+        if (doorByHand && drives) OpenByHand(CarPart.DoorL, false);
+        foreach (var p in parts)
+        {
+            if (!p.lid.Moves && p.lid.Open <= 0f) continue;
+            if (drives && p.lid.Goal) p.lid.Move(false, 0.45f);
+            bool clap = p.lid.Step(dt); p.angle = p.lid.Open * PieceRules.ByHand(p.Name, p.widest); Pose(p);
+            if (!clap) continue;
+            Sfx.Play(p.Name == CarPart.DoorR ? "door_close" : p.Name == CarPart.Hood ? "hood_close" : "boot_close", transform.TransformPoint(p.of.center), 0.95f);
+            if (p.look != null) { CarDebris.Back(p.look); p.look = null; }
+            p.angle = p.speed = 0f; shut = true;
+        }
+        if (shut) Refresh();
+    }
+
     // ------------------------------------------------------------------ hits
     /// at, into: place and direction of the push in the space of the car. before, lost: see PieceRules.Stress.
     public void Hit(Vector3 at, Vector3 into, float before, float lost)
@@ -129,7 +181,7 @@ public class CarPieces : MonoBehaviour
         if (want <= p.state) return false;
         if (p.Name == CarPart.DoorL && Held(p)) return false;                                             // never out of the hand of somebody who gets in
         if (p.state == PieceState.Fixed) Hinge(p, at);
-        p.state = want;
+        p.state = want; p.lid.Drop();                                              // it was open: from where it is it swings on by itself
         if (want == PieceState.Off) { Fall(p, into, Mathf.Clamp(lost * 0.16f, 1.5f, 3.5f)); return true; }
         if (IsDoor(p.Name) && want == PieceState.Hanging) DropMirror(p, into);
         Loosen(p);
@@ -286,7 +338,7 @@ public class CarPieces : MonoBehaviour
         {
             if (IsWindow(p.Name) || IsMirror(p.Name) || p.state == PieceState.Off) continue;
             if (p.Name == CarPart.DoorL && Held(p)) continue;
-            p.state = PieceState.Off; p.stress = Mathf.Max(p.stress, PieceRules.Of(p.Name).off);
+            p.state = PieceState.Off; p.stress = Mathf.Max(p.stress, PieceRules.Of(p.Name).off); p.lid.Drop();
             Fall(p, Vector3.zero, p.Name == CarPart.Hood ? 8f : Random.Range(4f, 7f));
         }
         Refresh();
@@ -295,11 +347,12 @@ public class CarPieces : MonoBehaviour
     // ------------------------------------------------------------------ the picture
     void Refresh()
     {
-        int gone = 0; swinging = 0; Broken = false;
+        int gone = 0; swinging = 0; Broken = Open = false;
         foreach (var p in parts)
         {
-            if (p.state == PieceState.Fixed) continue;
-            Broken = true;
+            bool byHand = p.state == PieceState.Fixed && (p.lid.Moves || p.lid.Open > 0f);
+            if (p.state == PieceState.Fixed && !byHand) continue;
+            if (byHand) Open = true; else Broken = true;
             if (p.Swings) swinging++;
             if (p.Name == CarPart.DoorL && p.Swings && door) continue;                    // still drawn by the door itself
             gone |= 1 << (int)p.Name;
@@ -308,12 +361,12 @@ public class CarPieces : MonoBehaviour
             if (p.Name == CarPart.Boot && p.of.glass) gone |= 1 << (int)CarPart.WindB;
         }
         int body = gone | glass & ~DriverDoor;
-        BodyMask = Broken ? body | Covers : body | Hidden;
+        BodyMask = Broken || Open ? body | Covers : body | Hidden;
         GlassMask = body | Hidden;
         CabinMask = Hidden | ((gone & 1 << (int)CarPart.DoorR) != 0 ? 1 << (int)CarPart.DoorR : 0);
-        rig.SetTorn(Broken);
+        rig.SetTorn(Broken || Open);
         damage.Show();
-        if (swinging == 0) enabled = false;
+        if (swinging == 0 && !Open && !doorByHand) enabled = false;
     }
 
     /// The dents or the soot changed: loose parts have them too.
@@ -326,14 +379,14 @@ public class CarPieces : MonoBehaviour
         foreach (var p in parts)
         {
             if (p.look != null) { CarDebris.Back(p.look); p.look = null; }
-            p.state = PieceState.Fixed; p.stress = p.angle = p.speed = p.drags = 0f;
+            p.state = PieceState.Fixed; p.stress = p.angle = p.speed = p.drags = 0f; p.lid.Drop();
         }
         if (door)
         {
             if (!rig.door || rig.DoorOpen > 0f && !Busy) { rig.door = door; rig.SetDoor(0f); }
             foreach (var r in doorSkins) if (r) r.forceRenderingOff = false;
         }
-        glass = 0; swinging = 0; Broken = false; enabled = false;
+        glass = 0; swinging = 0; Broken = Open = doorByHand = false; enabled = false;
         BodyMask = CabinMask = GlassMask = Hidden;
         if (rig) rig.SetTorn(false);
     }
@@ -386,6 +439,8 @@ public class CarPieces : MonoBehaviour
     public void Step(float dt)
     {
         if (dt <= 0f || !car) return;
+        if (Open || doorByHand) Hands(dt); else if (swinging == 0) { enabled = false; return; }
+        if (swinging == 0) return;
         if (felt == Vector3.zero) felt = transform.InverseTransformDirection(Physics.gravity);
         float speed = car.ForwardSpeed, time = Time.time; bool changed = false;
         bang -= dt; scrape -= dt;

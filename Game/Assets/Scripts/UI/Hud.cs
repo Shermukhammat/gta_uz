@@ -18,6 +18,7 @@ public class Hud : MonoBehaviour
     GameObject drive, walk, info, speedBox;
     TapButton enterButton, lightsButton, engineButton, phoneButton, jumpButton, doorButton, driveDoor, seatButton;
     CombatHud combat;
+    PartsPanel parts;
     FuelGauge gauge;
     Curtain curtain;
     Text doorText;
@@ -57,6 +58,7 @@ public class Hud : MonoBehaviour
         BuildInfo(); BuildDrive(); BuildWalk();
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
         combat.Armed = MakeRoom; MakeRoom(true);
+        parts = PartsPanel.Create(info.transform);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);
         curtain = global::Curtain.Create(transform);
         Toast.Show = ShowToast;
@@ -216,7 +218,7 @@ public class Hud : MonoBehaviour
     }
 
     /// The phone is out of the pocket: its button is lit, the speed moves aside.
-    public void PhoneOn(bool on) { phoneOut = phoneButton.on = on; if (on) { PlayerPrefs.SetInt("tip_phone", 1); tipAt = 0f; } ApplySettings(); }
+    public void PhoneOn(bool on) { phoneOut = phoneButton.on = parts.Blocked = on; if (on) { PlayerPrefs.SetInt("tip_phone", 1); tipAt = 0f; } ApplySettings(); }
 
     /// Off while a menu covers the screen.
     public bool Visible
