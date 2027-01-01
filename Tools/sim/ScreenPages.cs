@@ -15,6 +15,10 @@ public static class ScreenPages
     static string Data(string path) => File.ReadAllText(Application.dataPath + "/" + path);
     static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
 
+    /// One screen for a test. Close() afterwards.
+    public static void Open(string word) { Debug.lines.Clear(); Play.Enter(); Make(word.Split('/')); if (Play.Broken != null) throw new Exception($"{word}: {Play.Broken}"); }
+    public static void Close() { Play.Leave(); Forget(); Screen.width = 2436; Screen.notchLeft = Screen.notchRight = 0; }
+
     public static int Run(string[] a)
     {
         Directory.CreateDirectory(a[0]); int bad = 0;
@@ -123,7 +127,8 @@ public static class ScreenPages
     {
         Forget(); PlayerPrefs.SetInt("tip_phone", 1); PlayerPrefs.SetInt("tip_view", 1);
         bool Is(string s) => w.Skip(1).Contains(s);
-        Screen.width = Is("narrow") ? 1920 : 2436;
+        Screen.width = Is("narrow") ? 1920 : w.Skip(1).Where(x => x.StartsWith("wide_")).Select(x => int.Parse(x.Substring(5))).DefaultIfEmpty(2436).First();
+        Screen.notchLeft = Is("notch") ? 98 : 0; Screen.notchRight = Is("notchright") ? 98 : 0;               // the user's phone keeps 98 points free beside its camera
         Ui.Skin = Skin(); var net = Town(); DayClock.Load(); DayClock.Set(w.Skip(1).Where(x => float.TryParse(x, NumberStyles.Float, CultureInfo.InvariantCulture, out _)).Select(F).DefaultIfEmpty(17.5f).First());
         Settings.Steer = Is("wheel") ? SteerMode.Wheel : Is("tilt") ? SteerMode.Tilt : SteerMode.Buttons;
         var shop = Cars(); MyCars.Load(shop); Wallet.Pay(Wallet.Money, "-"); Wallet.Add(Is("poor") ? 60000 : 486350000, "Sovg‘a");
@@ -155,6 +160,8 @@ public static class ScreenPages
         else if (walks) Game.Walk(hero); else { car.Driver = new PlayerDriver(); car.Ignition = true; Game.Drive(car); }
         Frames(3);
         if (Is("parts")) { car.Rig.pieces = new[] { CarPart.Hood, CarPart.Boot, CarPart.DoorR }.Select(x => new CarPiece { part = x }).ToArray(); car.Rig.door = new GameObject("Door").transform; car.Rig.door.SetParent(car.transform, false); if (walks) hero.position = car.transform.TransformPoint(new Vector3(-1.5f, 0f, 1f)); Frames(30); }
+        if (Is("eyes")) { chase.remember = false; chase.SetView(CameraView.Driver); chase.Follow(car.transform, false); Frames(40); if (!chase.FirstPerson) throw new Exception("not in the driver's view"); }
+        if (Is("propane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Propane; if (Is("methane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Methane;
         if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
         if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
 

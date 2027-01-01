@@ -29,7 +29,7 @@ using UnityEngine.Rendering.Universal;
 public class PlayCapture : MonoBehaviour
 {
     [Serializable] public class Key { public float t; public float throttle, brake, steer; public bool analog, handbrake, horn, run; public float moveX, moveY; public string press = ""; public float[] to; public int gear = -9; public float clutch; public bool aim, fire; public float[] look; }
-    [Serializable] public class Job { public string scene = ""; public string @out = "Shots"; public int width = 1600, height = 720; public bool ui = true, wav = false, real = false; public string car = ""; public float seconds = 10f; public float step = 1f / 30f; public Key[] keys = new Key[0]; public float[] shots = new float[0]; }
+    [Serializable] public class Job { public string scene = ""; public string @out = "Shots"; public int width = 1600, height = 720; public bool ui = true, wav = false, real = false; public float hole = 98f / 2436f; public string car = ""; public float seconds = 10f; public float step = 1f / 30f; public Key[] keys = new Key[0]; public float[] shots = new float[0]; }
 
     Job job;
     float t, nextLog;
@@ -59,7 +59,8 @@ public class PlayCapture : MonoBehaviour
         if (f == null || !Application.isBatchMode) return;
         var c = new GameObject("PlayCapture").AddComponent<PlayCapture>();
         DontDestroyOnLoad(c.gameObject);
-        c.job = JsonUtility.FromJson<Job>(File.ReadAllText(f));
+        c.job = new Job(); JsonUtility.FromJsonOverwrite(File.ReadAllText(f), c.job);
+        Ui.Hole = c.job.hole;                                                     // the screen of the user's phone, with its camera hole
         Directory.CreateDirectory(c.job.@out);
         if (c.job.car != "") MyCars.Wish = c.job.car;
         Time.captureDeltaTime = c.job.step; EndScene.FilmStep = c.job.step;

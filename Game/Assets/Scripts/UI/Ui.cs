@@ -129,6 +129,19 @@ public static class Ui
         Pic(rt, "fade_v", new Color(0.01f, 0.02f, 0.03f, alpha));
     }
 
+    /// Which part of the screen's width is free of the camera hole, from 0 to 1. Only the sides count: the game is held lengthwise.
+    public static Vector2 Free
+    {
+        get
+        {
+            if (Hole > 0f) return new Vector2(Hole, 1f);
+            var a = Screen.safeArea; float w = Mathf.Max(1, Screen.width);
+            return new Vector2(Mathf.Clamp01(a.xMin / w), Mathf.Clamp01(a.xMax / w));
+        }
+    }
+    /// Films pretend a phone with a hole at the left: how much of the width it takes.
+    public static float Hole;
+
     public static Canvas Layer(Transform parent, string name, bool touch)
     {
         var rt = Fill(parent, name);

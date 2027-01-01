@@ -1,0 +1,42 @@
+// What stands where on the real screens of the game: nothing may lie on something else. Only here, because Unity's tests have no screen of a phone.
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+/// On 2027-01-01 the user's phone showed "Propar" and "11": the brake pedal lay on the fuel. The speed was placed by the width of the whole screen,
+/// the pedals hang in the part without the camera hole. Every screen is therefore looked at with the hole at the left, at the right and without one.
+public class ScreenTests
+{
+    [TearDown] public void Close() => ScreenPages.Close();
+
+    /// The place of a thing that can be seen, counted from the lower left corner of the screen in points of a screen 1080 high.
+    static Rect Place(RectTransform r)
+    {
+        var m = Screens.World(r); var q = r.rect; Vector2 a = m.Times(q.xMin, q.yMin), b = m.Times(q.xMax, q.yMax);
+        return Rect.MinMaxRect(Mathf.Min(a.x, b.x), Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x), Mathf.Max(a.y, b.y));
+    }
+    static IEnumerable<RectTransform> All(string name) => Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Where(r => r.gameObject.name == name && r.gameObject.activeInHierarchy);
+    static Rect The(string name) { var all = All(name).Where(r => name != "left" && name != "right" || r.rect.width > 200f).ToArray(); Assert.AreEqual(1, all.Length, "how many " + name); return Place(all[0]); }
+
+    static string Say(Rect r) => $"{r.xMin:0}..{r.xMax:0} x {r.yMin:0}..{r.yMax:0}";
+    static float Gap(Rect a, Rect b) => Mathf.Max(Mathf.Max(a.xMin - b.xMax, b.xMin - a.xMax), Mathf.Max(a.yMin - b.yMax, b.yMin - a.yMax));
+
+    [Test]
+    public void NothingLiesOnTheSpeedAndTheFuel([Values(1920, 2160, 2340, 2436, 2560)] int width, [Values("whole", "notch", "notchright")] string hole, [Values("drive", "drive/eyes", "drive/wheel", "drive/tilt", "phone", "phone/eyes")] string page)
+    {
+        if (width == 1920 && hole != "whole") Assert.Ignore("phones with a camera hole are longer");
+        ScreenPages.Open($"{page}/propane/wide_{width}/{hole}");
+        var mine = new[] { "Speed", "Fuel", "Change" }.Select(n => new { n, at = The(n) }).ToArray();
+        var others = new List<string> { "pedal_gas", "pedal_brake", "ParkingBrake" };
+        if (page.Contains("wheel")) others.Add("Wheel"); else if (page.Contains("tilt")) others.Add("Bar"); else { others.Add("left"); others.Add("right"); }
+        if (page.StartsWith("phone")) others.Add("Phone");
+        foreach (var o in others)
+        {
+            var at = The(o);
+            foreach (var m in mine) Assert.GreaterOrEqual(Gap(m.at, at), 14f, $"{m.n} {Say(m.at)} and {o} {Say(at)}");
+        }
+        foreach (var m in mine.Skip(1)) Assert.GreaterOrEqual(Gap(m.at, The("Pedals")), -0.5f, "a tap on " + m.n + " brakes");
+        foreach (var m in mine) Assert.IsTrue(m.at.xMin >= 0f && m.at.xMax <= width && m.at.yMin >= 0f, m.n + " is on the screen: " + Say(m.at));
+    }
+}

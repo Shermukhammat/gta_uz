@@ -35,7 +35,7 @@ public class Hud : MonoBehaviour
     bool keyWas;
     string street = "";
     float streetTime, toastTime, nextStreet, fpsAcc; int fpsFrames;
-    Rect lastSafe;
+    Vector2 free = new Vector2(-1f, -1f);
     readonly string[] numbers = new string[400];
 
     void Awake()
@@ -66,7 +66,7 @@ public class Hud : MonoBehaviour
         Game.ModeChanged += OnMode;
         Game.PlayerCarChanged += OnCar;
         if (chaseCamera) chaseCamera.FirstPersonChanged += OnView;
-        ApplySettings();
+        ApplySafeArea(); ApplySettings();
         OnMode(Game.Mode);
     }
 
@@ -86,11 +86,8 @@ public class Hud : MonoBehaviour
         manual = false;                       // every car is an automatic
         shifter.SetActive(manual);
         clutch.SetActive(false);
-        // The speed stands between the car and the brake pedal, so that the whole car is seen. In the driver's view it makes room for the dashboard, always for the phone.
-        float width = ((RectTransform)canvas.transform).rect.width;
-        bool tight = manual && width < 2150f, inside = chaseCamera && chaseCamera.FirstPerson;
-        float size = phoneOut && width < 2150f ? 0.88f : tight || inside ? 1f : 1.22f, x = inside ? Mathf.Min(-320f, 640f - width * 0.5f) : tight ? -50f : Mathf.Min(width * 0.5f - 553f - 258f * size, 360f);
-        if (phoneOut) x = Mathf.Min(x, HeroPhone.Left(width) - 16f - 258f * size - width * 0.5f);          // 258: half of the speed and the fuel to its right
+        float wide = safe.rect.width;                                            // not the whole screen: the pedals make room for the camera hole too
+        SpeedPlace.Find(wide, chaseCamera && chaseCamera.FirstPerson, phoneOut ? HeroPhone.Left(wide) : 0f, out float x, out float size);
         speedBox.transform.localScale = Vector3.one * size;
         ((RectTransform)speedBox.transform).anchoredPosition = new Vector2(x, 26f);
     }
@@ -318,11 +315,11 @@ public class Hud : MonoBehaviour
 
     void ApplySafeArea()
     {
-        var a = Screen.safeArea;
-        if (a == lastSafe || Screen.width < 10) return;
-        lastSafe = a;
-        safe.anchorMin = new Vector2(a.xMin / Screen.width, 0f);                 // only the sides: notches are there in landscape
-        safe.anchorMax = new Vector2(a.xMax / Screen.width, 1f);
+        var now = Ui.Free;
+        if (now == free || Screen.width < 10) return;
+        free = now;                                                              // also when the phone is turned round: then the hole is on the other side
+        safe.anchorMin = new Vector2(now.x, 0f); safe.anchorMax = new Vector2(now.y, 1f);
         safe.offsetMin = safe.offsetMax = Vector2.zero;
+        ApplySettings();
     }
 }

@@ -155,7 +155,7 @@ public class PedalControl : MonoBehaviour, IPointerDownHandler, IPointerUpHandle
 
     public static PedalControl Create(Transform parent)
     {
-        var rt = Ui.Box(parent, "Pedals", Ui.BottomRight, Vector2.zero, new Vector2(620, 560), new Vector2(1, 0));
+        var rt = Ui.Box(parent, "Pedals", Ui.BottomRight, Vector2.zero, new Vector2(SpeedPlace.Pedals, 560), new Vector2(1, 0));
         Ui.Pic(rt, "white", Color.clear, true);
         var p = rt.gameObject.AddComponent<PedalControl>();
         p.area = rt;

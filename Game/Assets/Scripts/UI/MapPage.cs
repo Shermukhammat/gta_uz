@@ -36,7 +36,7 @@ public class MapPage : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ID
     /// The page is made once, on the empty page t of the menu.
     public static MapPage Create(RectTransform t, Action back, Action go)
     {
-        float inset = Mathf.Max(0f, Screen.safeArea.xMin * 1080f / Mathf.Max(1, Screen.height));
+        float inset = Ui.Free.x * t.rect.width;
         var view = Ui.Fill(t, "View", Panel + inset);
         Ui.Pic(view, "white", new Color(0.80f, 0.79f, 0.73f), true);
         view.gameObject.AddComponent<RectMask2D>();
@@ -74,7 +74,7 @@ public class MapPage : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ID
         }
 
         // closer, farther, back to him
-        float right = -84f - Mathf.Max(0f, (Screen.width - Screen.safeArea.xMax) * 1080f / Mathf.Max(1, Screen.height));
+        float right = -84f - (1f - Ui.Free.y) * t.rect.width;
         Key("plus", 150f, () => Fly(middle, zoom * 1.6f)); Key("minus", 26f, () => Fly(middle, zoom / 1.6f)); Key("arrow_me", -122f, () => { if (Game.Focus) Fly(Flat(Game.Focus.position), Mathf.Max(zoom, 0.9f)); });
         void Key(string icon, float y, Action tap)
         {

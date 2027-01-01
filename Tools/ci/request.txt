@@ -1,2 +1,2 @@
-cars scene apk | inside drive test | play
-0.3.13 again: the sheet of interface pictures keeps its full size (build 32 had an empty interface)
+cars scene apk | drive test | play
+0.3.13: speed and fuel no longer under the brake pedal on phones with a camera hole

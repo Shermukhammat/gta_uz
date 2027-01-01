@@ -47,7 +47,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
 
         var tex = Ui.Skin ? caught ? Ui.Skin.endCaught : Ui.Skin.endDown : null;
         float shape = tex ? (float)tex.width / tex.height : 4f, wide = Mathf.Max(1920f, 1080f * Screen.width / Mathf.Max(1, Screen.height));
-        float w = Mathf.Min(caught ? 1500f : 1860f, wide - 240f), edge = 120f + Screen.safeArea.xMin * 1080f / Mathf.Max(1, Screen.height);
+        float w = Mathf.Min(caught ? 1500f : 1860f, wide - 240f), edge = 120f + Ui.Free.x * wide;
         rest = new Vector2(edge, 158f);
         word = Ui.Box(root, "Word", Ui.BottomLeft, rest, new Vector2(w, w / shape), Ui.BottomLeft);
         // grows from its middle

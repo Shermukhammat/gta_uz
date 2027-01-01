@@ -88,16 +88,16 @@ public partial class HeroPhone : MonoBehaviour
 
     void OnMode(PlayerMode m) { if (m != PlayerMode.Driving && m != PlayerMode.OnFoot) Close(true); else if (open) { Place(); Redraw(); } }
 
-    static float Size(float screen) => screen < 2150f ? 0.84f : 1f;
-    /// Where the phone begins while he drives, from the left edge of the screen: the speed stands beside it (Hud.cs).
-    public static float Left(float screen) => screen - PedalsEnd - (Width + 2f * Bezel) * Size(screen);
+    static float Size(float wide) => wide < 2150f ? 0.84f : 1f;
+    /// Where the phone begins while he drives, in the part of the screen without the camera hole: the speed stands beside it (SpeedPlace.cs).
+    public static float Left(float wide) => wide - PedalsEnd - (Width + 2f * Bezel) * Size(wide);
 
     void Place()
     {
-        float all = ((RectTransform)canvas.transform).rect.width; bool drives = Game.Mode == PlayerMode.Driving;
-        float k = drives ? Size(all) : 1f, half = (Width * 0.5f + Bezel) * k, out_ = 1f - slide * (2f - slide);
+        float all = ((RectTransform)canvas.transform).rect.width; var free = Ui.Free; bool drives = Game.Mode == PlayerMode.Driving;
+        float k = drives ? Size(all * (free.y - free.x)) : 1f, hole = all * (1f - free.y), half = (Width * 0.5f + Bezel) * k, out_ = 1f - slide * (2f - slide);
         body.localScale = Vector3.one * k;
-        body.anchoredPosition = new Vector2(-half - (drives ? PedalsEnd : 36f), -out_ * (Height + 90f));
+        body.anchoredPosition = new Vector2(-half - hole - (drives ? PedalsEnd : 36f), -out_ * (Height + 90f));
     }
 
     void Update()
