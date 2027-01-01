@@ -71,3 +71,5 @@ Game/Assets/UI/End/*.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_hangar.png -filter -diff -merge -text
 Game/Assets/Planes/Signs/sign_sale.png -filter -diff -merge -text
 Game/Assets/Planes/Hangar/*.bytes -filter -diff -merge -text
+Game/Assets/Kit/Textures/Kit_far_I.png -filter -diff -merge -text
+Game/Assets/World/Meshes/Far.asset -filter -diff -merge -text

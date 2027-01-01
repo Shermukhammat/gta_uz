@@ -48,7 +48,7 @@ public static partial class CityBuilder
             for (int i = 0; i < src.v.Length; i++)
             {
                 Vector3 p = m.MultiplyPoint3x4(src.v[i]), nr = m.MultiplyVector(src.n[i]).normalized;
-                a.v.Add(new FarVertex { p = p, nx = N8(nr.x), ny = N8(nr.y), nz = N8(nr.z), c = src.c[i], u = Mathf.FloatToHalf(src.uv[i].x), v = Mathf.FloatToHalf(src.uv[i].y) });
+                a.v.Add(new FarVertex { p = p, nx = N8(nr.x), ny = N8(nr.y), nz = N8(nr.z), c = NightCode.House(src.c[i], q.p), u = Mathf.FloatToHalf(src.uv[i].x), v = Mathf.FloatToHalf(src.uv[i].y) });
             }
             for (int i = 0; i < src.t.Length; i += 3) { a.t.Add(n + src.t[i]); a.t.Add(n + src.t[q.flip ? i + 2 : i + 1]); a.t.Add(n + src.t[q.flip ? i + 1 : i + 2]); }
         }
