@@ -23,7 +23,7 @@ public class JetPilot : MonoBehaviour
     /// He looks out of the cockpit, or of the cabin of an airliner.
     public bool Seated => eye && eye.enabled && eye.view == JetCamera.View.Seat;
 
-    JetHud screen; JetCamera eye; JetSound sound;
+    JetHud screen; JetCamera eye; JetSound sound; JetEntry entry;
     Jet near;
     bool towing;
     int boarded;
@@ -40,6 +40,7 @@ public class JetPilot : MonoBehaviour
         eye = cam.gameObject.AddComponent<JetCamera>(); eye.pilot = this; eye.enabled = false;
         screen.Swiped = eye.Orbit; screen.TappedTwice = eye.Behind; screen.Touched = on => eye.Finger = on;
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
+        entry = gameObject.AddComponent<JetEntry>(); entry.pilot = this;
         Game.ModeChanged += OnMode;
     }
 
@@ -71,6 +72,7 @@ public class JetPilot : MonoBehaviour
     public void Board(Jet j)
     {
         near = null;
+        if (entry.In(j)) return;                                                   // he climbs in first
         if (!j.towed || !j.AtHome) { Sit(j); return; }
         towing = true; Sfx.Play("door_close", j.transform.position, 0.9f);
         hud.Curtain("poi_jet", "Samolyot uchish yo‘lagiga chiqmoqda", () =>
@@ -81,19 +83,22 @@ public class JetPilot : MonoBehaviour
         });
     }
 
-    void Sit(Jet j)
+    /// At the controls. swing = seconds the view takes from where it is now to its place behind the plane, 0 = it is there at once.
+    public void Sit(Jet j, float swing = 0f)
     {
+        Vector3 seen = cam.transform.position; Quaternion seenTurn = cam.transform.rotation; float seenFov = cam.fieldOfView; if (eye.view == JetCamera.View.Seat) swing = 0f;
         near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null;
         if (j.Flight.numbers.heavy) Sfx.Play("door_close", j.transform.position, 0.9f); else Sfx.Play2D("canopy", 0.8f);
         Arsenal.Away();
-        player.Hide();
+        if (j.roof) { j.roof.Want(false, false); player.RideIn(j.transform, j.roof.roof.seat, j.roof.ladder.stick, j.roof.ladder.lever); } else player.Hide();
         j.Take();
-        hud.Blink();
+        if (swing <= 0f) hud.Blink();
         chase.Release();
         wasFar = cam.farClipPlane; wasFog = RenderSettings.fogDensity;
         Game.Fly(j.transform);
         screen.Reset(); screen.gameObject.SetActive(true);
-        eye.enabled = true; eye.Settle();
+        eye.enabled = true; eye.Settle(); player.ShowRider(!Seated);
+        if (swing > 0f) eye.Arrive(seen, seenTurn, seenFov, swing);
         Toast.Say(j.title);
     }
 
@@ -120,7 +125,7 @@ public class JetPilot : MonoBehaviour
         float k = Mathf.InverseLerp(15f, 220f, Now.Height);
         cam.farClipPlane = Mathf.Lerp(wasFar, 3600f, k);
         RenderSettings.fogDensity = Mathf.Lerp(wasFog, wasFog * 0.24f, k);
-        if (GameInput.CameraDown) eye.Next();
+        if (GameInput.CameraDown) { eye.Next(); player.ShowRider(!Seated); }
         if (GameInput.EnterExitDown && !Now.Broken) GetOut();
     }
 
@@ -163,7 +168,8 @@ public class JetPilot : MonoBehaviour
         var f = Now.Flight;
         if (!f.grounded) { Toast.Say("Avval qo‘ning"); return; }
         if (f.Speed > 2.5f) { Toast.Say("Avval to‘xtang"); return; }
-        var j = Now; if (!f.numbers.heavy) Sfx.Play("canopy", j.eye.position, 0.9f);
+        var j = Now; if (entry.Out(j)) return;
+        if (!f.numbers.heavy) Sfx.Play("canopy", j.eye.position, 0.9f);
         hud.Blink();
         Out(j.transform.position - j.transform.right * (j.wide + 3.4f) + j.transform.forward * j.length * (f.numbers.heavy ? 0.34f : 0.22f), j.transform.eulerAngles.y - 90f);
     }
@@ -187,7 +193,7 @@ public class JetPilot : MonoBehaviour
 
     void OnCrash(Vector3 at)
     {
-        eye.Watch(at);
+        eye.Watch(at); player.Hide();
         screen.gameObject.SetActive(false);
         Health.Hurt(1000f);                                                        // Downfall takes over: clinic, bill, back on foot
     }

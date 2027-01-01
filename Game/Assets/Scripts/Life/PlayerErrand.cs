@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
 
-/// The hero in a small play (Fuelling): somebody else says where he stands, he lends his body, gets out of his car for it and back in. All the time the game
-/// goes on as before: who came in a car still is the driver of that car, with the brake on.
+/// The hero in a small play (Fuelling, JetEntry): somebody else says where he stands, he lends his body, gets out of his car for it and back in. All the time the
+/// game goes on as before: who came in a car still is the driver of that car, with the brake on.
 public partial class PlayerOnFoot : IFiller
 {
     Func<float, bool> scene;                       // one picture of the play, false = it is over
@@ -114,6 +114,9 @@ public partial class PlayerOnFoot : IFiller
         }
         part = 0; return true;
     }
+
+    /// Exactly there, also in the air: on a ladder, in a seat.
+    public void Put(Vector3 at, Quaternion turn) { transform.SetPositionAndRotation(at, turn); speed = 0f; grounded = true; }
 
     public void Stand(Vector3 at, float yaw, float v, float dt)
     {

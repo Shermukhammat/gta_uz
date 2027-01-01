@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
@@ -13,6 +14,11 @@ public class PlaneInfo
     public Vector3 eye, min, max;
     public Vector3[] nozzles = new Vector3[0];
     public JetGear.Part[] fold = new JetGear.Part[0];
+    public JetRoof.Roof roof = new JetRoof.Roof();
+    public JetRoof.Ladder ladder = new JetRoof.Ladder();
+
+    /// Its glass roof opens, and a ladder comes out (<id>_roof.kmesh, Blender/planes/roof.py).
+    public bool Opens => ladder.slides.Length > 0;
 
     public float Length => max.z - min.z;
 
@@ -37,5 +43,33 @@ public class PlaneInfo
         var near = points.Where(p => Mathf.Abs(p.x - half.x) < 0.8f && p.y > tip.y * 0.5f - 1.5f).ToArray();
         if (near.Length > 0) half = new Vector3(half.x, near.Average(p => p.y), near.Average(p => p.z));
         return f.Concat(new[] { half, new Vector3(-half.x, half.y, half.z) }).ToArray();
+    }
+
+    /// Boxes for the body, the wings and the three groups of wheels, cut from the corners of its shape and of its wheels.
+    public List<Bounds> Boxes(Vector3[] points, Vector3[] wheels)
+    {
+        var made = new List<Bounds>(); float half = Mathf.Max(0.7f, Length * 0.045f); const int Slices = 6;
+        void Box(Vector3[] of, Func<Vector3, bool> which)
+        {
+            var l = of.Where(which).ToArray(); if (l.Length < 8) return;
+            var b = new Bounds(l[0], Vector3.zero); foreach (var q in l) b.Encapsulate(q);
+            b.size = Vector3.Max(b.size, Vector3.one * 0.2f); made.Add(b);
+        }
+        for (int k = 0; k < Slices; k++)
+        {
+            float a = Mathf.Lerp(min.z, max.z, (float)k / Slices), b = Mathf.Lerp(min.z, max.z, (k + 1f) / Slices);
+            Box(points, q => q.z >= a && q.z <= b && Mathf.Abs(q.x) < half && q.y < max.y * 0.45f);
+        }
+        for (int s = -1; s <= 1; s += 2)
+            for (int k = 0; k < 3; k++)
+            {
+                float a = Mathf.Lerp(half, max.x, k / 3f), b = Mathf.Lerp(half, max.x, (k + 1f) / 3f), to = s;
+                Box(points, q => q.x * to >= a && q.x * to <= b && q.y < max.y * 0.45f);
+            }
+        // Only the lowest part of a leg: the wheels themselves, or an open door would be a wall.
+        float tyre = -stand + (heavy ? 1.3f : 0.75f), side = heavy ? 1.5f : 0.9f;
+        Box(wheels, q => q.y < tyre && Mathf.Abs(q.x) < side && q.z > 1f);
+        Box(wheels, q => q.y < tyre && -q.x > side); Box(wheels, q => q.y < tyre && q.x > side);
+        return made;
     }
 }

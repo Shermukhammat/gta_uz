@@ -110,15 +110,17 @@ public class Fuelling : MonoBehaviour
     readonly List<WalkWay.Block> others = new List<WalkWay.Block>();
 
     /// The cars that stand around this one.
-    List<WalkWay.Block> Near(ICar c)
+    List<WalkWay.Block> Near(ICar c) { others.Clear(); Cars(c.transform.position, c, others); return others; }
+
+    /// Adds the cars around a place, all but one: nobody walks through them.
+    public static void Cars(Vector3 place, ICar but, List<WalkWay.Block> to)
     {
-        others.Clear(); var all = CarRegistry.All;
+        var all = CarRegistry.All;
         for (int i = 0; i < all.Count; i++)
         {
-            var x = all[i]; if (!x.Alive() || x == c || !x.Rig || (x.transform.position - c.transform.position).sqrMagnitude > 144f) continue;
-            var b = x.Rig.bounds; others.Add(new WalkWay.Block(x.transform.TransformPoint(b.center), x.transform.eulerAngles.y, b.extents.x, b.extents.z));
+            var x = all[i]; if (!x.Alive() || x == but || !x.Rig || (x.transform.position - place).sqrMagnitude > 144f) continue;
+            var b = x.Rig.bounds; to.Add(new WalkWay.Block(x.transform.TransformPoint(b.center), x.transform.eulerAngles.y, b.extents.x, b.extents.z));
         }
-        return others;
     }
 
     static FuelPlan.Shape Shape(ICar c)
@@ -300,18 +302,8 @@ public class Fuelling : MonoBehaviour
         chase.Watch(view.at, Quaternion.AngleAxis(turn, Vector3.up) * Quaternion.LookRotation(view.look - view.at, Vector3.up), Fov);
     }
 
-    GameObject canvas;
-    void Button()
-    {
-        bool on = seen != null && !Paged && !Game.Paused && !ShortFade.Running;
-        if (!canvas)
-        {
-            if (!on) return;
-            var c = Ui.RootCanvas("FillCanvas", 11); canvas = c.gameObject; canvas.transform.SetParent(transform, false);
-            Ui.Slant(c.transform, "TEZROQ", Ui.BottomRight, new Vector2(-70f, 100f), new Vector2(340f, 108f), Hurry, false, "next", 48);
-        }
-        if (canvas.activeSelf != on) canvas.SetActive(on);
-    }
+    readonly HurryKey key = new HurryKey();
+    void Button() => key.Show(transform, seen != null && !Paged && !Game.Paused && !ShortFade.Running, Hurry);
 
     // ======================================================================== cables of cars that charge
     class Cable { public ICar car; public FillShow show; public Hose hose; public Vector3 hangs; public void Gone() { if (show != null) show.Gone(); if (hose) Destroy(hose.gameObject); } }

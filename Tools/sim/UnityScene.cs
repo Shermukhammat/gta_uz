@@ -140,6 +140,7 @@ namespace UnityEngine
     public class BoxCollider : Collider
     {
         public Vector3 center, size = Vector3.one; internal Collider owner;      // owner = the mesh collider this box is a piece of
+        internal float Away(Vector3 p) { Vector3 a = Quaternion.Inverse(transform.rotation) * (p - transform.TransformPoint(center)), h = Vector3.Scale(size, transform.lossyScale) * 0.5f, d = default; for (int k = 0; k < 3; k++) d[k] = MathF.Max(0f, MathF.Abs(a[k]) - MathF.Abs(h[k])); return d.magnitude; }
         internal override bool Ray(Vector3 o, Vector3 d, float max, float fat, out float t, out Vector3 n)
         {
             Quaternion q = transform.rotation, i = Quaternion.Inverse(q); Vector3 h = Vector3.Scale(size, transform.lossyScale) * 0.5f, c = transform.TransformPoint(center), a = i * (o - c), b = i * d; h += Vector3.one * fat; float lo = float.NegativeInfinity, hi = float.PositiveInfinity; int axis = -1; n = default; t = 0;
@@ -203,7 +204,9 @@ namespace UnityEngine
         public static int RaycastNonAlloc(Vector3 o, Vector3 d, RaycastHit[] hits, float max = float.PositiveInfinity, int mask = -5, QueryTriggerInteraction q = 0) { if (!Cast(o, d, 0f, out var h, max, mask)) return 0; hits[0] = h; return 1; }
         public static int SphereCastNonAlloc(Vector3 o, float r, Vector3 d, RaycastHit[] hits, float max = float.PositiveInfinity, int mask = -5, QueryTriggerInteraction q = 0) { if (!Cast(o, d, r, out var h, max, mask)) return 0; hits[0] = h; return 1; }
         public static bool SphereCast(Vector3 o, float r, Vector3 d, out RaycastHit hit, float max = float.PositiveInfinity, int mask = -5, QueryTriggerInteraction q = 0) => Cast(o, d, r, out hit, max, mask);
-        public static bool CheckSphere(Vector3 p, float r, int mask = -5, QueryTriggerInteraction q = 0) => false; public static int OverlapSphereNonAlloc(Vector3 p, float r, Collider[] c, int mask = -5, QueryTriggerInteraction q = 0) => 0;
+        public static bool CheckSphere(Vector3 p, float r, int mask = -5, QueryTriggerInteraction q = 0) => false; /// Only boxes.
+        public static int OverlapSphereNonAlloc(Vector3 p, float r, Collider[] c, int mask = -5, QueryTriggerInteraction q = 0)
+        { int n = 0; foreach (var g in World.objects) { if ((mask & (1 << g.layer)) == 0 || !g.activeInHierarchy) continue; foreach (var x in g.parts) if (n < c.Length && x is BoxCollider b && b.enabled && b.Away(p) < r) c[n++] = b.owner ?? b; } return n; }
     }
 
     public static class Time { public static float time, fixedTime, deltaTime = 0.02f, fixedDeltaTime = 0.02f, unscaledDeltaTime = 0.02f, unscaledTime, timeScale = 1f, realtimeSinceStartup, captureDeltaTime; public static int frameCount; }

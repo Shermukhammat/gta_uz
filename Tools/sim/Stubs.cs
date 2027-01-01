@@ -16,7 +16,7 @@ public class PedestrianManager : MonoBehaviour
 {
     public class Body { public Person person; public Transform t; public bool held; }
     public static PedestrianManager Instance; public Person[] prefabs = new Person[0]; public bool Shy; void Awake() => Instance = this; void OnDestroy() { if (Instance == this) Instance = null; }
-    public void Report(TrafficSim s) { }
+    public void Report(TrafficSim s) { } public void FillNow(float seconds = 1f) { }
     public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir) { if (Shy) return null; var p = Bones.Make(kind.name); p.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up)); return new Body { person = p, t = p.transform, held = true }; }
     public void Release(Body b) => b.held = false;
     public void Vanish(Body b) { b.held = false; if (b.person) Object.Destroy(b.person.gameObject); b.person = null; }
@@ -43,8 +43,16 @@ public class PlayerOnFoot : MonoBehaviour, IFiller
     public static PlayerOnFoot Instance { get; private set; } public static readonly string[] HeroNames = { "Bolta", "Aziza" };
     public State Now { get; private set; } = State.Hidden; public bool CanEnter; void Awake() => Instance = this;
     public Person person; public ICar Car; public static ICar Last; void OnDestroy() { if (Instance == this) { Instance = null; Last = null; } }
-    public void BeginOnFoot(Vector3 at, float yaw) { Leave(); transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Car = null; Game.Walk(transform); }
-    public void Hide() { Leave(); Now = State.Hidden; CanEnter = false; }
+    public void BeginOnFoot(Vector3 at, float yaw) { Leave(); rides = false; if (person) { person.SetVisible(true); HandReach.Of(person).LetAll(0f); } transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Car = null; Game.Walk(transform); }
+    public void Hide() { Leave(); if (person) person.SetVisible(false); rides = false; Now = State.Hidden; CanEnter = false; }
+    bool rides;
+    public void RideIn(Transform plane, Vector3 seat, Vector3 stick, Vector3 lever)
+    {
+        Hide(); if (!person) return; rides = true; transform.SetParent(plane, false); transform.localPosition = seat - Vector3.up * (person.seatHip * person.scale); transform.localRotation = Quaternion.identity;
+        person.SetVisible(true); if (person.Action != PersonAction.Sit) person.Do(PersonAction.Sit, 0f); var h = HandReach.Of(person); h.Hold(0, plane, lever, 0.02f); h.Hold(1, plane, stick, 0.02f);
+    }
+    public void ShowRider(bool on) { if (rides) person.SetVisible(on); }
+    public void Put(Vector3 at, Quaternion turn) => transform.SetPositionAndRotation(at, turn);
 
     public System.Func<ICarDriver> MakeDriver = () => new PlayerDriver();
     public void BeginInCar(ICar c) { Leave(); Car = c; Sit(); Now = State.Driving; c.Driver = MakeDriver(); c.Ignition = true; Game.Drive(c); }

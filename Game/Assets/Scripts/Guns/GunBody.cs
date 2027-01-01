@@ -40,7 +40,13 @@ public class GunBody
     }
 
     /// The right hand for others who hold something: the turn of the palm (+Z to the knuckles, +Y out of it) in the space of the hand bone, its middle, the axis the fingers curl round.
-    public static void Palm(out Quaternion turn, out Vector3 middle, out Vector3 curl) { Vector3 a = Along.normalized, p = PalmOut.normalized; turn = Quaternion.LookRotation(a, p); middle = a * ToPalm + p * PalmDeep; curl = Vector3.Cross(a, p); }
+    public static void Palm(out Quaternion turn, out Vector3 middle, out Vector3 curl) => Palm(false, out turn, out middle, out curl);
+
+    public static void Palm(bool left, out Quaternion turn, out Vector3 middle, out Vector3 curl)
+    {
+        Vector3 a = Along.normalized, p = PalmOut.normalized; if (left) { a.x = -a.x; p.x = -p.x; }
+        turn = Quaternion.LookRotation(a, p); middle = a * ToPalm + p * PalmDeep; curl = Vector3.Cross(a, p);
+    }
 
     /// Middle of a palm in the world, to check how well a hand holds something.
     public static Vector3 RightPalm(Person p) => p.armR[2].position + p.armR[2].rotation * (Along.normalized * ToPalm + PalmOut.normalized * PalmDeep) * p.scale;

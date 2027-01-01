@@ -15,6 +15,7 @@ public class JetCamera : MonoBehaviour
     Vector2 orbit; readonly LookBack looked = new LookBack();
     float fov = 60f, back, shake;
     Vector3 watch; bool watching;
+    Vector3 from, fromLook; float fromFov, coming, takes;
     float nearClip;
 
     /// A finger is on the free part of the screen (JetHud).
@@ -25,9 +26,16 @@ public class JetCamera : MonoBehaviour
 
     public void Settle()
     {
-        watching = false; looked.Reset(); orbit = Vector2.zero; back = 0f;
+        watching = false; looked.Reset(); orbit = Vector2.zero; back = coming = 0f;
         turn = pilot.Now.transform.rotation;
         LateUpdate();
+    }
+
+    /// The picture before showed this: the view swings from there round the plane to its own place.
+    public void Arrive(Vector3 pos, Quaternion rot, float fov, float seconds)
+    {
+        var t = pilot.Now.transform; takes = seconds; coming = 1f; fromFov = fov;
+        from = t.InverseTransformPoint(pos); fromLook = t.InverseTransformPoint(pos + rot * Vector3.forward * Vector3.Distance(pos, t.position));
     }
 
     static readonly string[] Names = { "asosiy", "uzoqdan", "kabina ichidan" };
@@ -35,7 +43,7 @@ public class JetCamera : MonoBehaviour
     /// The camera button.
     public void Next()
     {
-        view = (View)(((int)view + 1) % 3); back = 0f; orbit = Vector2.zero; looked.Reset();
+        view = (View)(((int)view + 1) % 3); back = coming = 0f; orbit = Vector2.zero; looked.Reset();
         Toast.Say("Kamera: " + Names[(int)view]);
     }
 
@@ -87,11 +95,24 @@ public class JetCamera : MonoBehaviour
             float away = j.length * (view == View.Near ? 1.12f : 1.9f) + 3.5f * back, up = j.length * (view == View.Near ? 0.27f : 0.5f);
             Quaternion q = turn * look;
             Vector3 middle = t.position + turn * Vector3.up * (j.length * 0.07f);
-            Vector3 at = middle + q * new Vector3(0f, up, -away) + turn * jolt * 0.35f;
-            if (Physics.Linecast(middle + Vector3.up * 2f, at, out var hit, Layers.CameraMask, QueryTriggerInteraction.Ignore) && hit.collider.name != Jet.Border) at = hit.point + hit.normal * 0.6f;
-            transform.SetPositionAndRotation(at, q * Quaternion.Euler(4f, 0f, 0f));
+            Vector3 at = middle + q * new Vector3(0f, up, -away) + turn * jolt * 0.35f; q *= Quaternion.Euler(4f, 0f, 0f);
             fov = Mathf.Lerp(56f, 68f, Mathf.InverseLerp(30f, 210f, f.Speed)) + 5f * back;
+            if (coming > 0f) Swing(t, middle, ref at, ref q, dt);
+            if (Physics.Linecast(middle + Vector3.up * 2f, at, out var hit, Layers.CameraMask, QueryTriggerInteraction.Ignore) && hit.collider.name != Jet.Border) at = hit.point + hit.normal * 0.6f;
+            transform.SetPositionAndRotation(at, q);
+            if (coming > 0f) { cam.fieldOfView = fov; return; }
         }
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, 1f - Mathf.Exp(-4f * dt));
+    }
+
+    /// On an arc round the plane, always with the plane in the picture.
+    void Swing(Transform plane, Vector3 middle, ref Vector3 at, ref Quaternion q, float dt)
+    {
+        float k = 1f - coming; k = k * k * (3f - 2f * k); coming = Mathf.MoveTowards(coming, 0f, dt / takes);
+        Vector3 a = plane.TransformPoint(from) - middle, b = at - middle, goal = at + q * Vector3.forward * b.magnitude;
+        float yaw = Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, far = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, k);
+        yaw = (yaw + Mathf.DeltaAngle(yaw, Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg) * k) * Mathf.Deg2Rad;
+        at = middle + new Vector3(Mathf.Sin(yaw) * far, Mathf.Lerp(a.y, b.y, k), Mathf.Cos(yaw) * far);
+        q = Quaternion.LookRotation(Vector3.Lerp(plane.TransformPoint(fromLook), goal, k) - at, Vector3.up); fov = Mathf.Lerp(fromFov, fov, k);
     }
 }

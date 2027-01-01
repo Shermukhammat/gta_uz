@@ -7,7 +7,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// Makes prefabs of the planes from Assets/Planes/Models/<id>.kmesh, .json and pictures (written by plane.py), with the wheels of <id>_gear.kmesh
-/// (Blender/planes/gear.py). Planes with "jet": true get the component Jet and can be flown, the others just stand there. "heavy" = an airliner.
+/// (Blender/planes/gear.py), and of the fighters the glass roof and the ladder of <id>_roof.kmesh (roof.py). Planes with "jet": true get the component
+/// Jet and can be flown, the others just stand there. "heavy" = an airliner.
 public static class PlaneBuilder
 {
     public const string Dir = "Assets/Planes";
@@ -39,13 +40,14 @@ public static class PlaneBuilder
             var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos;
             var body = levels.Select((d, l) => (Renderer)View(root.transform, $"{i.id}_{l}", d, paint, glass)).ToList();
             var gear = Gear(root.transform, i, paint, out var near, out var far, out var moving, out var wheels);
+            var roof = Roof(root.transform, i, paint, glass, near);
             Distances(root, i.heavy, body, near, far, moving);
             body.AddRange(near); body.AddRange(far); body.AddRange(moving);
             var size = Solids(root.transform, i, points, wheels);
             if (i.jet)
             {
                 var j = root.AddComponent<Jet>();
-                j.id = i.id; j.title = i.title; j.gear = gear; j.flame = flame; j.length = i.Length;
+                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.flame = flame; j.length = i.Length;
                 j.numbers = i.Numbers(); j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
                 j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
@@ -93,6 +95,19 @@ public static class PlaneBuilder
         return gear;
     }
 
+    /// The glass roof of a fighter at its hinge and the three sections of its ladder, pushed into the hull. Only the nearest shape of the plane has them.
+    static JetRoof Roof(Transform root, PlaneInfo i, Material paint, Material glass, List<Renderer> near)
+    {
+        string file = $"{Dir}/Models/{i.id}_roof.kmesh"; if (!i.Opens || !File.Exists(file)) return null;
+        var shapes = KitMeshFile.Read(file);
+        if (shapes.Length != i.ladder.slides.Length + 1) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of roof and ladder. Run Blender/planes/roof.py again"); return null; }
+        var r = Child(root, "Roof").AddComponent<JetRoof>(); r.roof = i.roof; r.ladder = i.ladder;
+        r.lid = Child(r.transform, "Lid").transform; near.Add(View(r.lid, i.id + "_roof", shapes[0], paint, glass));
+        r.steps = new Transform[shapes.Length - 1];
+        for (int k = 0; k < r.steps.Length; k++) { r.steps[k] = Child(r.transform, "Ladder" + k).transform; near.Add(View(r.steps[k], $"{i.id}_ladder{k}", shapes[k + 1], paint, paint)); }
+        r.Put(false, false); return r;
+    }
+
     static MeshRenderer View(Transform root, string name, KitMeshFile.Lod d, Material paint, Material glass)
     {
         string path = $"{Dir}/Meshes/{name}.asset";
@@ -107,35 +122,11 @@ public static class PlaneBuilder
         return r;
     }
 
-    /// Boxes for the body, the wings and the three groups of wheels, cut from the shape: people and cars bump into a standing plane, and can walk
-    /// under its wings.
+    /// People and cars bump into a standing plane, and can walk under its wings.
     static Collider[] Solids(Transform root, PlaneInfo i, Vector3[] p, Vector3[] wheels)
     {
-        var g = Child(root, "Solid"); var made = new List<Collider>();
-        float wide = Mathf.Max(0.7f, (i.max.z - i.min.z) * 0.045f);
-        void Box(IEnumerable<Vector3> of)
-        {
-            var l = of.ToArray(); if (l.Length < 8) return;
-            var b = new Bounds(l[0], Vector3.zero); foreach (var q in l) b.Encapsulate(q);
-            var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = Vector3.Max(b.size, Vector3.one * 0.2f); made.Add(c);
-        }
-        const int Slices = 6;
-        for (int k = 0; k < Slices; k++)
-        {
-            float a = Mathf.Lerp(i.min.z, i.max.z, (float)k / Slices), b = Mathf.Lerp(i.min.z, i.max.z, (k + 1f) / Slices);
-            Box(p.Where(q => q.z >= a && q.z <= b && Mathf.Abs(q.x) < wide && q.y < i.max.y * 0.45f));
-        }
-        for (int s = -1; s <= 1; s += 2)
-            for (int k = 0; k < 3; k++)
-            {
-                float a = Mathf.Lerp(wide, i.max.x, k / 3f), b = Mathf.Lerp(wide, i.max.x, (k + 1f) / 3f);
-                Box(p.Where(q => q.x * s >= a && q.x * s <= b && q.y < i.max.y * 0.45f));
-            }
-        // Only the lowest part of a leg: the wheels themselves, or an open door would be a wall.
-        float tyre = -i.stand + (i.heavy ? 1.3f : 0.75f), side = i.heavy ? 1.5f : 0.9f;
-        Box(wheels.Where(q => q.y < tyre && Mathf.Abs(q.x) < side && q.z > 1f));
-        foreach (float s in new[] { -1f, 1f }) Box(wheels.Where(q => q.y < tyre && q.x * s > side));
-        return made.ToArray();
+        var g = Child(root, "Solid");
+        return i.Boxes(p, wheels).Select(b => { var c = g.AddComponent<BoxCollider>(); c.center = b.center; c.size = b.size; return (Collider)c; }).ToArray();
     }
 
     static Material Mat(string id)

@@ -146,13 +146,19 @@ public class PedestrianManager : MonoBehaviour
     /// null = he would appear before the eyes of the player.
     public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir)
     {
-        if (!kind || !Prepare() || !MayAppear(pos, Time.time < fillUntil)) return null;
+        if (!kind || !Prepare()) return null;
+        float d = Flat(pos - focus); if (!MayWork(d, Seen(pos, d), Time.time < fillUntil)) return null;
+        foreach (var x in bodies) if (x.w != null && (x.w.pos - pos).sqrMagnitude < 0.8f) return null;
         var b = Take(kind, look); if (b == null) return null;
         b.w = Sim.AddAt(pos, dir, b.person.pace, 0f);
         if (b.w == null) { Recycle(b); return null; }
         b.w.state = WalkerState.Errand; b.w.arrived = true; Show(b, true); b.held = true;
         return b;
     }
+
+    /// Who works at a place may appear there sooner than people on the street: from 45 m on he is a few pixels between the pumps, and when the player was put
+    /// there a moment ago (tow truck, loading) he has been there all the time.
+    public static bool MayWork(float metres, bool seen, bool justCame) => justCame ? metres > 1.2f : metres > (seen ? 45f : 14f);
 
     /// Back to normal life on the pavement.
     public void Release(Body b)

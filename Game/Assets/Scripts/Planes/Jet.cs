@@ -10,6 +10,7 @@ public class Jet : MonoBehaviour
     public JetNumbers numbers = new JetNumbers();
     public Transform eye;                     // of the pilot
     public JetGear gear;                      // wheels that fold in
+    public JetRoof roof;                      // the glass roof that opens, and the ladder; an airliner has none
     public Transform[] nozzles = new Transform[0];
     public Collider[] solids = new Collider[0];
     public Renderer[] views = new Renderer[0];
@@ -95,6 +96,7 @@ public class Jet : MonoBehaviour
     {
         Broken = false; Flight.Place(home, homeYaw); Ground = home.y;
         foreach (var r in views) if (r) r.enabled = true;
+        if (roof) roof.Put(false, false);
         LegsAtOnce();
         Leave(); Show();
     }

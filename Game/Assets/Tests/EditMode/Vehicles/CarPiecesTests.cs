@@ -36,7 +36,8 @@ public class CarPiecesTests
             long triangles = 0;
             foreach (var p in rig.pieces)
             {
-                Assert.IsTrue(box.Contains(p.center), $"{p.part} inside the car: {p.center}");
+                var within = box; if (p.part == CarPart.MirrorL || p.part == CarPart.MirrorR) within.Expand(new Vector3(0.14f, 0f, 0f));      // the box is the body without its mirrors
+                Assert.IsTrue(within.Contains(p.center), $"{p.part} inside the car: {p.center}");
                 if (p.part >= CarPart.WindB && p.part <= CarPart.WindDR) { Assert.IsFalse(p.mesh || p.glass, "tempered windows burst"); continue; }
                 Assert.IsTrue(p.mesh || p.glass, p.part + " has a shape");
                 foreach (var m in new[] { p.mesh, p.glass, p.lining }) if (m) { triangles += m.GetIndexCount(0) / 3; Assert.IsFalse(m.isReadable, "one copy in memory"); }

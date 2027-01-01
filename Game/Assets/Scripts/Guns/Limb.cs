@@ -10,6 +10,8 @@ public class Limb
     readonly float upperLength, lowerLength;
 
     public Transform End => end;
+    /// The joint at the body: shoulder or hip.
+    public Vector3 Shoulder => upper.position;
 
     public Limb(Transform upper, Transform lower, Transform end)
     {

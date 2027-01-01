@@ -187,50 +187,13 @@ public class Errand
     }
 
     // ---------------------------------------------------------------- walking
-    const float Fast = 2.3f, Turning = 430f;
-    readonly List<Vector2> way = new List<Vector2>(10), corners = new List<Vector2>(8);
-    float pace, whole;
-
-    /// The place so many metres along the way. Corners are rounded: it is the middle of a piece of the way, and that piece ends where the way ends.
-    Vector3 Along(float s)
-    {
-        float w = Mathf.Min(0.20f, Mathf.Min(s, whole - s)); Vector2 sum = Vector2.zero;
-        for (int k = -2; k <= 2; k++) sum += Exact(s + w * 0.5f * k);
-        sum *= 0.2f; return new Vector3(sum.x, plan.ground, sum.y);
-    }
-
-    Vector2 Exact(float s)
-    {
-        for (int i = 1; i < way.Count; i++)
-        {
-            float d = (way[i] - way[i - 1]).magnitude;
-            if (s <= d || i == way.Count - 1) return d < 1e-5f ? way[i] : Vector2.Lerp(way[i - 1], way[i], s / d);
-            s -= d;
-        }
-        return way[way.Count - 1];
-    }
+    readonly List<Vector2> corners = new List<Vector2>(8);
+    readonly Stroll walk = new Stroll();
 
     /// turns: he stops on the way when he is called back.
     IEnumerator Go(FuelPlan.Place goal, bool turns)
     {
-        plan.Way(who.At, goal.at, corners); way.Clear(); way.Add(new Vector2(who.At.x, who.At.z)); way.AddRange(corners); whole = 0f;
-        for (int i = 1; i < way.Count; i++) whole += (way[i] - way[i - 1]).magnitude;
-        float s = 0f, yaw = who.Yaw;
-        while (true)
-        {
-            if (turns && Back) yield break;
-            float dt = acts.Dt;
-            if (dt > 1f) break;
-            float left = whole - s; Vector3 dir = Along(Mathf.Min(whole, s + 0.06f)) - Along(Mathf.Max(0f, s - 0.02f));
-            float to = left > 0.42f && dir.sqrMagnitude > 1e-6f ? Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg : goal.yaw, off = Mathf.DeltaAngle(yaw, to);
-            yaw += Mathf.Clamp(off, -Turning * dt, Turning * dt);
-            float slow = left > 0.42f ? Mathf.Clamp(1.35f - Mathf.Abs(off) / 80f, 0.12f, 1f) : 1f;                                  // first he turns, then he walks away
-            pace = Mathf.MoveTowards(pace, left > 1e-4f ? Mathf.Min(Fast, 0.45f + 3.2f * left) * slow : 0f, 7f * dt);
-            s = Mathf.Min(whole, s + pace * dt);
-            who.Stand(Along(s), yaw, left > 1e-4f ? pace : 0f, dt);
-            if (s >= whole - 1e-4f && Mathf.Abs(Mathf.DeltaAngle(yaw, goal.yaw)) < 0.3f) break;
-            yield return null;
-        }
-        pace = 0f; who.Stand(new Vector3(goal.at.x, plan.ground, goal.at.z), goal.yaw, 0f, acts.Dt);
+        plan.Way(who.At, goal.at, corners); walk.Begin(who.At, who.Yaw, corners, new Vector3(goal.at.x, plan.ground, goal.at.z), goal.yaw);
+        while (!(turns && Back) && !walk.Step(who, acts.Dt)) yield return null;
     }
 }

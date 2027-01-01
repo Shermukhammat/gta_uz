@@ -69,6 +69,7 @@ public static class Evacuator
     static void Put(ICar c, Vector3 at, float yaw)
     {
         if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(at, 2.6f, true);
+        if (PedestrianManager.Instance) PedestrianManager.Instance.FillNow();                 // the man of the gas station is at work already
         c.Simulated = true;
         c.Teleport(at, Quaternion.Euler(0f, yaw, 0f));
     }

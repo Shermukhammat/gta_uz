@@ -293,11 +293,11 @@ public class GameFlow : MonoBehaviour
     void Update()
     {
         if (Health.Now < 100f && !Health.Down && Time.time - Health.LastHit > 7f) Health.Heal(TownHelp.Recovers(Health.Now, Time.deltaTime));
-        hud.Visible = !menus.Covers && !EndScene.Playing && !Fuelling.Playing;
+        hud.Visible = !menus.Covers && !EndScene.Playing && !Fuelling.Playing && !JetEntry.Playing;
         menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;
         if (menus.OnHeroPage) { menuCamera.distance = 3.4f; menuCamera.half = 0.3f; }
-        if (phone.Open && (menus.Covers || EndScene.Playing || Fuelling.Playing || Health.Down)) phone.Close(true);
+        if (phone.Open && (menus.Covers || EndScene.Playing || Fuelling.Playing || JetEntry.Playing || Health.Down)) phone.Close(true);
         if (GameInput.PauseDown && !EndScene.Playing) { if (phone.Open) phone.Back(); else menus.Back(); }
         if (Game.Mode != PlayerMode.Driving || Game.Paused || Game.PlayerCar == null) { helpless = 0f; return; }
 

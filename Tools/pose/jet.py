@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""The hero at a fighter, without Unity: glass roof, ladder, his body and the game's own camera (Tools/sim, ClimbFilm.cs) drawn with the real shaders.
+   python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
+way=table: only the poses of JetClimb. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
+of them: eye=a/b."""
+import sys, os, json, subprocess, shutil, tempfile, numpy as np
+H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../../Blender/planes']
+import gear as G
+from pose import Body, mesh, A
+from PIL import Image, ImageDraw
+out = os.path.abspath(sys.argv[1]); opt = dict(x.split('=', 1) for x in sys.argv[2:]); jet, who, way = opt.get('jet', 'j10'), opt.get('who', 'bolta'), opt.get('way', 'table'); tmp = tempfile.mkdtemp(prefix='jet'); size = [int(x) for x in opt.get('size', '560x420').split('x')]
+r = subprocess.run([H + '/../sim/sim.sh', 'climb', tmp, f'jet={jet}', f'who={who}', f'way={way}', f'every={opt.get("every", .25)}'], capture_output=True, text=True); print(r.stdout + r.stderr, end='')
+if r.returncode: sys.exit(1)
+F = [f for f in json.load(open(tmp + '/film.json'))['frames'] if float(opt.get('from', 0)) - .001 <= f['t'] <= float(opt.get('to', 99)) + .001]
+D = np.dtype([('p', '<f4', 3), ('n', '<f4', 3), ('t', '<f4', 2), ('c', 'u1', 4)]); info = dict(plateStep=dict(x=.1, y=.1), plateCols=1, plateRows=1); m4 = lambda x: np.r_[np.array(x, float).reshape(3, 4), [[0, 0, 0, 1]]]
+
+
+def corners(l, glass):
+    i = np.concatenate([t.ravel() for m, t in l['s'] if (m == 'glass') == glass] or [np.zeros(0, int)]).astype(int); q = np.zeros(len(i), D); q['p'], q['n'], q['t'], q['c'] = l['p'][i], l['n'][i], l['u'][i], (255, 0, 0, 255); return q
+
+
+def store(name, parts, albedo, mask):
+    L, blob, n = [], [], 0
+    for k, q in parts: L.append(dict(name=k, first=n, count=len(q))); n += len(q); blob.append(q.tobytes())
+    open(f'{tmp}/{name}.bin', 'wb').write(b''.join(blob)); json.dump(dict(meshes=L, info=info), open(f'{tmp}/{name}.json', 'w')); albedo.save(f'{tmp}/{name}_albedo.png'); mask.save(f'{tmp}/{name}_mask.png')
+
+
+P = A + 'Planes/Models/'; body, legs, roof = G.read(P + jet + '.kmesh')[0], G.read(P + jet + '_gear.kmesh')[0], G.read(P + jet + '_roof.kmesh'); pic = [Image.open(P + jet + e) for e in ('_albedo.png', '_mask.png')]; stand = json.load(open(P + jet + '.json'))['stand']
+store('plane', [('Body_LOD0', np.concatenate([corners(body, False), corners(legs, False)])), ('Glass', corners(body, True)), ('DoorGlass', corners(roof[0], True)), ('Lid', corners(roof[0], False))] + [(f'Step{k}', corners(l, False)) for k, l in enumerate(roof[1:])], *pic)
+q = np.zeros(6, D); q['p'] = np.array([(-60, 0, -60), (-60, 0, 60), (60, 0, 60), (-60, 0, -60), (60, 0, 60), (60, 0, -60)]) - [0, stand, 0]; q['n'] = (0, 1, 0); q['t'] = .5; q['c'] = (255, 0, 0, 255); store('ground', [('G', q)], Image.new('RGB', (4, 4), (126, 124, 118)), Image.new('RGBA', (4, 4), (0, 0, 0, 20)))
+for t in ('albedo', 'mask'): Image.new('RGBA' if t == 'mask' else 'RGB', (4, 4)).save(f'{tmp}/cabin_{t}.png')
+b = Body(who); m = mesh(b.file); W = m['W'] / m['W'].sum(1, keepdims=True); V = np.c_[m['V'], np.ones(len(m['V']))]; J = m['J'].astype(int); tri = m['F'][m['sub'][0][0]:m['sub'][-1][0] + m['sub'][-1][1]].ravel(); skins = []
+for k, f in enumerate(F):
+    f['home'] = np.linalg.inv(m4(f['plane']))
+    if not f['bones']: continue
+    S = np.array([f['home'] @ m4(x) @ m['B'][j] for j, x in enumerate(f['bones'])]); X = np.einsum('vk,vkij,vj->vi', W, S[J], V)[:, :3]; N = np.einsum('vk,vkij,vj->vi', W, S[J][:, :, :3, :3], m['N'][:, :3]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    q = np.zeros(len(tri), D); q['p'], q['n'], q['t'], q['c'] = X[tri], N[tri], m['T'][tri], (255, 0, 0, 255); skins.append((f'P{k}', q))
+store('hero', skins, Image.open(f'{A}People/Textures/{who}.png').convert('RGB'), Image.new('RGBA', (4, 4), (0, 0, 0, 40)))
+eyes = [e.split(':') for e in opt['eye'].split('/')] if 'eye' in opt else [None] if 'eye' in (F[0] if F else {}) else [['-4.8,1.6,8.6', '-.6,-.35,5.2', '42']]; jobs = []
+for k, f in enumerate(F):
+    for e, look in enumerate(eyes):
+        if look: eye, at, fov = [float(x) for x in look[0].split(',')], [float(x) for x in look[1].split(',')], float(look[2])
+        else: eye, at, fov = (f['home'] @ np.r_[f['eye'], 1])[:3].tolist(), (f['home'] @ np.r_[f['at'], 1])[:3].tolist(), f['fov']
+        M = lambda x: (f['home'] @ m4(x)).ravel().tolist()
+        jobs.append(dict(name=f'{k:03d}_{e}', car='plane', eye=eye, at=at, fov=fov, size=size, near=.05, sun=[-.79, .9, .35], values=dict(_Dirt=0), glass=dict(_Cull=0), hide=['Lid', *(f'Step{i}' for i in range(3))], move=dict(DoorGlass=M(f['lid'])),
+            also=[dict(car='ground', show=['G'], values=dict(_Fill=1)), dict(car='plane', show=['Lid'], matrix=M(f['lid']), cull=0, values=dict(_Fill=1))] + [dict(car='plane', show=[f'Step{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f['steps'])] + ([dict(car='hero', show=[f'P{k}'])] if f['bones'] else [])))
+ps = []
+for i in range(3):
+    if jobs[i::3]: json.dump(jobs[i::3], open(f'{tmp}/j{i}.json', 'w')); ps.append(subprocess.Popen(['node', H + '/../shade/bench.js', f'{tmp}/j{i}.json', tmp, tmp], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
+print('\n'.join(l for l in ''.join(p.communicate()[0] for p in ps).splitlines() if '404' not in l))
+w = int(opt.get('columns', 5)); S = Image.new('RGB', (w * size[0], -(-len(jobs) // w) * size[1])); d = ImageDraw.Draw(S)
+for n, j in enumerate(jobs): f = F[n // len(eyes)]; x, y = n % w * size[0], n // w * size[1]; S.paste(Image.open(f'{tmp}/{j["name"]}.png').convert('RGB'), (x, y)); d.text((x + 6, y + 4), f"{f['t']:.2f} {f['say']}", fill=(190, 0, 0), font_size=17)
+S.save(out, quality=88); print(len(jobs), 'pictures', S.size); shutil.rmtree(tmp)

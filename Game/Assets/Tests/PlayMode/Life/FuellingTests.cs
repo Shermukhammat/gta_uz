@@ -78,6 +78,7 @@ public class FuellingTests
     {
         took = 0f;
         while (!so()) { Assert.Less(took, most, what); each?.Invoke(); yield return null; took += Time.deltaTime; }
+        yield return null;                                                      // what was thrown away in this picture is gone in the next
     }
     float took;
 
@@ -149,7 +150,8 @@ public class FuellingTests
         yield return Until(() => Things("Tool") == 0 && Vector3.Distance(post, man.transform.position) < 0.1f, 14f, "the man goes home");
     }
 
-    Person Man() { foreach (var p in Object.FindObjectsByType<Person>(FindObjectsSortMode.None)) if (p != hero.person && p.gameObject.activeInHierarchy && p.name.Contains("m_worker")) return p; return null; }
+    /// The one at the pumps: on the streets of the town walk others like him.
+    Person Man() { foreach (var p in Object.FindObjectsByType<Person>(FindObjectsSortMode.None)) if (p != hero.person && p.gameObject.activeInHierarchy && p.name.Contains("m_worker") && (p.transform.position - Gas).sqrMagnitude < 144f) return p; return null; }
 
     [UnityTest, Timeout(300000)]
     public IEnumerator HePlugsItInWalksAwayAndPullsItOutAgain()

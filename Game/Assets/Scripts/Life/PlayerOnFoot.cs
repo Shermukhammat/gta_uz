@@ -89,7 +89,8 @@ public partial class PlayerOnFoot : MonoBehaviour
         i = Mathf.Clamp(i, 0, heroes.Length - 1);
         if (i == Hero && person == heroes[i]) return;
         if (entry.Busy || Now == State.Scene) { wantedHero = i; return; }             // not halfway through a car door
-        Dress(i);
+        bool flies = rides; Dress(i);
+        if (flies) { RideIn(plane, seatAt, stickAt, leverAt); return; }
         if (Now == State.Driving || Now == State.Stopping) Sit();
         else if (person) person.Do(PersonAction.Idle, 0f);
     }
@@ -167,6 +168,21 @@ public partial class PlayerOnFoot : MonoBehaviour
         Now = State.Hidden; CanEnter = false; near = null;
     }
 
+    bool rides, seen; Transform plane; Vector3 seatAt, stickAt, leverAt;
+
+    /// He sits in a plane that somebody else flies: one sees him there, his hands at the stick and at the lever, and nothing else is asked of him.
+    public void RideIn(Transform plane, Vector3 seat, Vector3 stick, Vector3 lever)
+    {
+        Hide(); if (!person) return;
+        this.plane = plane; seatAt = seat; stickAt = stick; leverAt = lever;
+        rides = seen = true; transform.SetParent(plane, false); transform.localPosition = seat - Vector3.up * (person.seatHip * person.scale); transform.localRotation = Quaternion.identity;
+        person.SetVisible(true); if (person.Action != PersonAction.Sit) person.Do(PersonAction.Sit, 0f);
+        hands.Hold(0, plane, lever, 0.02f); hands.Hold(1, plane, stick, 0.02f);
+    }
+
+    /// Not when the camera looks out of his own eyes, and not when the plane is gone.
+    public void ShowRider(bool on) { if (!rides || seen == on || !person) return; seen = on; person.SetVisible(on); }
+
     void LeaveSeat()
     {
         scene = null; part = 0; StopEntry();
@@ -182,7 +198,7 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void Show(bool on)
     {
-        shown = on;
+        shown = on; rides = false;
         if (person) person.SetVisible(on);
         if (body) body.enabled = false;
     }

@@ -161,7 +161,7 @@ namespace UnityEngine
             r.fill = n.fill; r.fillOut = n.fillOut; r.plug = n.plug; r.plugOut = n.plugOut; r.valve = n.valve; if (n.parts != null) r.pieces = n.parts.Select(p => new CarPiece { part = (CarPart)p.part }).ToArray(); return c.gameObject;
         }
 
-        /// A plane with its numbers, its feelers and its folding wheels, without its picture: what PlaneBuilder makes of the same files.
+        /// A plane with its numbers, its feelers, its boxes, its folding wheels and its roof, without its picture: what PlaneBuilder makes of the same files.
         static void Plane(GameObject g, string id)
         {
             var i = PlaneInfo.Read(id); var j = g.AddComponent<Jet>(); if (!shapes.TryGetValue(id, out var points)) shapes[id] = points = Points(Application.dataPath + $"/Planes/Models/{id}.kmesh");
@@ -170,6 +170,9 @@ namespace UnityEngine
             j.eye = Child(g.transform, "Eye"); j.eye.localPosition = i.eye; j.nozzles = i.nozzles.Select(n => { var t = Child(g.transform, "Nozzle"); t.localPosition = n; return t; }).ToArray();
             var gear = j.gear = Child(g.transform, "Gear").gameObject.AddComponent<JetGear>(); gear.time = i.foldTime; gear.standing = Child(gear.transform, "Standing").gameObject; gear.moving = Child(gear.transform, "Folding").gameObject;
             gear.parts = i.fold; foreach (var p in gear.parts) p.pivot = Child(gear.moving.transform, "Hinge"); gear.moving.SetActive(false);
+            if (!shapes.TryGetValue(id + "_gear", out var wheels)) shapes[id + "_gear"] = wheels = Points(Application.dataPath + $"/Planes/Models/{id}_gear.kmesh");
+            var solid = Child(g.transform, "Solid").gameObject; solid.layer = Layers.Prop; j.solids = i.Boxes(points, wheels).Select(b => { var c = solid.AddComponent<BoxCollider>(); c.center = b.center; c.size = b.size; return (Collider)c; }).ToArray();
+            if (!i.Opens) return; var roof = j.roof = Child(g.transform, "Roof").gameObject.AddComponent<JetRoof>(); roof.roof = i.roof; roof.ladder = i.ladder; roof.lid = Child(roof.transform, "Lid"); roof.steps = i.ladder.slides.Select(_ => Child(roof.transform, "Steps")).ToArray(); roof.Put(false, false);
         }
         static readonly Dictionary<string, Vector3[]> shapes = new Dictionary<string, Vector3[]>();
 
