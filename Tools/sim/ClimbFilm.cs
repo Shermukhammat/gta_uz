@@ -1,4 +1,4 @@
-// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out]
+// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
 // The hero gets into a fighter or out of it, with the real plane numbers, people and the game's own camera, without pictures: writes film.json for
 // Tools/pose/jet.py, which draws it with the real shaders. table = only the poses of JetClimb, nothing of the scene.
 using System;
@@ -15,6 +15,10 @@ public static class ClimbFilm
     static string V(Vector3 v) => $"[{N(v.x)},{N(v.y)},{N(v.z)}]";
     static string M(Matrix4x4 m) => "[" + string.Join(",", new[] { m.m00, m.m01, m.m02, m.m03, m.m10, m.m11, m.m12, m.m13, m.m20, m.m21, m.m22, m.m23 }.Select(N)) + "]";
 
+    /// Reads the input before everybody else, as GameRoot does.
+    [DefaultExecutionOrder(-1000)]
+    class Reader : MonoBehaviour { void Update() => GameInput.Poll(); }
+
     public static int Run(string[] a)
     {
         string folder = a[0]; Directory.CreateDirectory(folder); var o = a.Skip(1).ToDictionary(x => x.Split('=')[0], x => x.Substring(x.IndexOf('=') + 1)); string Get(string k, string d) => o.TryGetValue(k, out var v) ? v : d;
@@ -24,9 +28,9 @@ public static class ClimbFilm
         {
             if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]");
             if (cam) json.Append($",\"eye\":{V(cam.transform.position)},\"at\":{V(cam.transform.position + cam.transform.forward)},\"fov\":{N(cam.fieldOfView)}");
-            json.Append($",\"bones\":[{(p ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
+            json.Append($",\"bones\":[{(p && p.seen ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
         }
-        var jet = UnityEngine.Object.Instantiate((GameObject)Assets.Load($"Assets/Planes/Prefabs/{id}.prefab", typeof(GameObject))).GetComponent<Jet>(); jet.transform.position = Vector3.up * jet.numbers.stand;
+        var jet = UnityEngine.Object.Instantiate((GameObject)Assets.Load($"Assets/Planes/Prefabs/{id}.prefab", typeof(GameObject))).GetComponent<Jet>(); jet.transform.position = Vector3.up * jet.numbers.stand; jet.gameObject.SetActive(true);
         if (way == "table")
         {
             var p = Bones.Make(who); var w = new JetClimb(jet.roof, p.scale, p.seatHip); var body = new ClimbBody(p); Play.Frame(); jet.roof.Put(true, true); jet.transform.SetPositionAndRotation(Vector3.up * jet.numbers.stand, Quaternion.identity); string[] names = { "left foot", "right foot", "left hand", "right hand" };
@@ -39,6 +43,33 @@ public static class ClimbFilm
                 if (t >= shots * every - 0.01f) Shot(t, far, jet, p, null);
             }
             Console.WriteLine($"{id} {who}: ladder {w.climb:F2} s, then {w.time - w.climb:F2} s");
+        }
+        else
+        {
+            Ui.Skin = ScreenPages.Skin(); var said = new List<string>(); Health.Restore(); Wanted.Set(0); var world = new GameObject("World"); world.AddComponent<Reader>();
+            var floor = new GameObject("Floor") { layer = Layers.Ground }; floor.AddComponent<BoxCollider>().size = new Vector3(4000f, 1f, 4000f); floor.transform.position = Vector3.down * 0.5f;
+            var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); Camera.main = cam; cam.farClipPlane = 1400f; cam.fieldOfView = 55f; var chase = cam.gameObject.AddComponent<ChaseCamera>();
+            var ui = new GameObject("UI"); ui.SetActive(false); var hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase; ui.SetActive(true);
+            var g = new GameObject("Player"); var hero = g.AddComponent<PlayerOnFoot>(); hero.person = Bones.Make(who); hero.person.transform.SetParent(g.transform, false);
+            var h = new GameObject("Pilot"); h.SetActive(false); var pilot = h.AddComponent<JetPilot>(); pilot.hud = hud; pilot.player = hero; pilot.chase = chase; pilot.cam = cam; h.SetActive(true); Toast.Show = said.Add;
+            Game.ModeChanged += Walks; void Walks(PlayerMode m) { if (m == PlayerMode.OnFoot) chase.Follow(g.transform, true); }
+            float side = jet.length * 0.5f; var from = Get("from", "left") switch { "right" => new Vector3(4f, 0f, 2f), "tail" => new Vector3(-1f, 0f, -side - 3f), "nose" => new Vector3(1f, 0f, side + 2f), "far" => new Vector3(-9f, 0f, 9f), _ => new Vector3(-4.5f, 0f, 1f) };
+            hero.BeginOnFoot(from, Quaternion.LookRotation(-from).eulerAngles.y); float t0 = Time.time, next = 0f, hurry = float.Parse(Get("hurry", "99"), CultureInfo.InvariantCulture);
+            void Step(string say) { if (Time.time - t0 > hurry) { hurry = 99f; JetEntry.Hurry(); } Play.Frame(); if (Time.time - t0 >= next - 0.01f) { next += every; Shot(Time.time - t0, say, jet, hero.person, cam); } }
+            bool Until(Func<bool> so, float most, string say) { for (float t = 0f; !so(); t += Time.captureDeltaTime) { if (t > most || Play.Broken != null) { Console.WriteLine($"{Time.time - t0,7:F2}  never: {say}"); return good = false; } Step(say); } Console.WriteLine($"{Time.time - t0,7:F2}  {say}"); return true; }
+            void Then(float s, string say) { float end = Time.time + s; Until(() => Time.time >= end, s + 1f, say); }
+            if (Enum.TryParse<JetCamera.View>(Get("view", ""), out var view)) cam.GetComponent<JetCamera>().view = view;
+            if (way == "in")
+            {
+                Then(0.6f, "stands there"); GameInput.Touch.enterExit = true;
+                if (Until(() => JetEntry.Playing, 0.5f, "the scene begins") && Until(() => jet.roof.Opens, 0.5f, "roof and ladder move")) { Until(() => Game.Mode == PlayerMode.Flying, 15f, "goes there and climbs in"); Until(() => jet.roof.Shut, 4f, "the roof shuts"); Then(1f, "at the controls"); }
+            }
+            else
+            {
+                while (Time.time < 0.3f) Play.Frame(); pilot.Sit(jet); for (int i = 0; i < 20; i++) Play.Frame(); t0 = Time.time; Then(0.6f, "sits in it"); GameInput.Touch.enterExit = true;
+                if (Until(() => JetEntry.Playing, 0.5f, "the scene begins")) { Until(() => !JetEntry.Playing, 10f, "climbs out"); Then(1.2f, "stands there"); hero.Put(g.transform.position + new Vector3(-6.5f, 0f, 2f), g.transform.rotation); Until(() => jet.roof.Shut, 5f, "goes away"); }
+            }
+            Console.WriteLine($"{id} {who}: {Time.time - t0:F2} s, said: {string.Join(" | ", said)}"); Game.ModeChanged -= Walks; Toast.Show = null;
         }
         json.Append("]}"); File.WriteAllText(folder + "/film.json", json.ToString());
         foreach (var l in Debug.lines) if (l.StartsWith("error") || l.StartsWith("exception")) Console.WriteLine("  " + l);

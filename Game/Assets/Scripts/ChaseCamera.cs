@@ -229,11 +229,11 @@ public class ChaseCamera : MonoBehaviour
         watches = true; Announce();
     }
 
-    /// Back to the player. glide: seconds for the way there, 0 = the picture cuts.
-    public void Unwatch(float glide = 0f)
+    /// Back to the player. glide: seconds for the way there, 0 = the picture cuts. fromHere: on foot he is seen from the same side as now.
+    public void Unwatch(float glide = 0f, bool fromHere = false)
     {
         if (!watches) return;
-        watches = false;
+        watches = false; if (fromHere && Following && onFoot && !InHead) walkYaw = transform.eulerAngles.y;
         if (Following) { zoom = 0f; Settle(); if (glide > 0f && !InHead) StartBlend(glide, true); else blend = 1f; }
         Announce();
     }

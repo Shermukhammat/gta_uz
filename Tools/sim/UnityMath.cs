@@ -7,6 +7,7 @@ namespace UnityEngine
 {
     public struct Vector2
     {
+        public string ToString(string f) { var c = System.Globalization.CultureInfo.InvariantCulture; return $"({x.ToString(f, c)}, {y.ToString(f, c)})"; } public override string ToString() => ToString("F2");
         public float x, y;
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         public float this[int i] { get => i == 0 ? x : y; set { if (i == 0) x = value; else y = value; } }
@@ -64,7 +65,7 @@ namespace UnityEngine
         public static bool operator ==(Vector3 a, Vector3 b) => (a - b).sqrMagnitude < 9.99999944E-11f;
         public static bool operator !=(Vector3 a, Vector3 b) => !(a == b);
         public override bool Equals(object o) => o is Vector3 v && v.x == x && v.y == y && v.z == z; public override int GetHashCode() => HashCode.Combine(x, y, z);
-        public override string ToString() => FormattableString.Invariant($"({x:F2}, {y:F2}, {z:F2})");
+        public string ToString(string f) { var c = System.Globalization.CultureInfo.InvariantCulture; return $"({x.ToString(f, c)}, {y.ToString(f, c)}, {z.ToString(f, c)})"; } public override string ToString() => ToString("F2");
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
         public static Vector3 Cross(Vector3 a, Vector3 b) => new Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public static float Distance(Vector3 a, Vector3 b) => (a - b).magnitude;

@@ -15,7 +15,7 @@ public class JetCamera : MonoBehaviour
     Vector2 orbit; readonly LookBack looked = new LookBack();
     float fov = 60f, back, shake;
     Vector3 watch; bool watching;
-    Vector3 from, fromLook; float fromFov, coming, takes;
+    Vector3 from, fromLook; float fromFov, coming, takes, stays;
     float nearClip;
 
     /// A finger is on the free part of the screen (JetHud).
@@ -31,10 +31,10 @@ public class JetCamera : MonoBehaviour
         LateUpdate();
     }
 
-    /// The picture before showed this: the view swings from there round the plane to its own place.
-    public void Arrive(Vector3 pos, Quaternion rot, float fov, float seconds)
+    /// The picture before showed this: the view stays there for a moment (until the plane rolls) and then swings round the plane to its own place.
+    public void Arrive(Vector3 pos, Quaternion rot, float fov, float stay, float seconds)
     {
-        var t = pilot.Now.transform; takes = seconds; coming = 1f; fromFov = fov;
+        var t = pilot.Now.transform; stays = stay; takes = seconds; coming = 1f; fromFov = fov;
         from = t.InverseTransformPoint(pos); fromLook = t.InverseTransformPoint(pos + rot * Vector3.forward * Vector3.Distance(pos, t.position));
     }
 
@@ -108,7 +108,8 @@ public class JetCamera : MonoBehaviour
     /// On an arc round the plane, always with the plane in the picture.
     void Swing(Transform plane, Vector3 middle, ref Vector3 at, ref Quaternion q, float dt)
     {
-        float k = 1f - coming; k = k * k * (3f - 2f * k); coming = Mathf.MoveTowards(coming, 0f, dt / takes);
+        float k = 1f - coming; k = k * k * (3f - 2f * k);
+        if (stays > 0f && pilot.Now.Flight.Speed < 0.5f) stays -= dt; else coming = Mathf.MoveTowards(coming, 0f, dt / takes);
         Vector3 a = plane.TransformPoint(from) - middle, b = at - middle, goal = at + q * Vector3.forward * b.magnitude;
         float yaw = Mathf.Atan2(a.x, a.z) * Mathf.Rad2Deg, far = Mathf.Lerp(new Vector2(a.x, a.z).magnitude, new Vector2(b.x, b.z).magnitude, k);
         yaw = (yaw + Mathf.DeltaAngle(yaw, Mathf.Atan2(b.x, b.z) * Mathf.Rad2Deg) * k) * Mathf.Deg2Rad;

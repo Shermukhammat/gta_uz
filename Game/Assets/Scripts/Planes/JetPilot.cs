@@ -83,7 +83,8 @@ public class JetPilot : MonoBehaviour
         });
     }
 
-    /// At the controls. swing = seconds the view takes from where it is now to its place behind the plane, 0 = it is there at once.
+    /// At the controls. swing = seconds the view takes from where it is now to its place behind the plane, after it has seen the roof close; 0 = it is there
+    /// at once.
     public void Sit(Jet j, float swing = 0f)
     {
         Vector3 seen = cam.transform.position; Quaternion seenTurn = cam.transform.rotation; float seenFov = cam.fieldOfView; if (eye.view == JetCamera.View.Seat) swing = 0f;
@@ -98,7 +99,7 @@ public class JetPilot : MonoBehaviour
         Game.Fly(j.transform);
         screen.Reset(); screen.gameObject.SetActive(true);
         eye.enabled = true; eye.Settle(); player.ShowRider(!Seated);
-        if (swing > 0f) eye.Arrive(seen, seenTurn, seenFov, swing);
+        if (swing > 0f) eye.Arrive(seen, seenTurn, seenFov, j.roof ? j.roof.time * 0.8f : 0f, swing);
         Toast.Say(j.title);
     }
 

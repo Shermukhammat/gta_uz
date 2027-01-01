@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The hero at a fighter, without Unity: glass roof, ladder, his body and the game's own camera (Tools/sim, ClimbFilm.cs) drawn with the real shaders.
    python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
-way=table: only the poses of JetClimb. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
+   [start=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
+way=table: only the poses of JetClimb. start: where he comes from. hurry: then somebody presses TEZROQ. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
 of them: eye=a/b."""
 import sys, os, json, subprocess, shutil, tempfile, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../../Blender/planes']
@@ -9,7 +10,7 @@ import gear as G
 from pose import Body, mesh, A
 from PIL import Image, ImageDraw
 out = os.path.abspath(sys.argv[1]); opt = dict(x.split('=', 1) for x in sys.argv[2:]); jet, who, way = opt.get('jet', 'j10'), opt.get('who', 'bolta'), opt.get('way', 'table'); tmp = tempfile.mkdtemp(prefix='jet'); size = [int(x) for x in opt.get('size', '560x420').split('x')]
-r = subprocess.run([H + '/../sim/sim.sh', 'climb', tmp, f'jet={jet}', f'who={who}', f'way={way}', f'every={opt.get("every", .25)}'], capture_output=True, text=True); print(r.stdout + r.stderr, end='')
+r = subprocess.run([H + '/../sim/sim.sh', 'climb', tmp, f'jet={jet}', f'who={who}', f'way={way}', f'every={opt.get("every", .25)}', *(f'{b}={opt[a]}' for a, b in (('start', 'from'), ('view', 'view'), ('hurry', 'hurry')) if a in opt)], capture_output=True, text=True); print(r.stdout + r.stderr, end='')
 if r.returncode: sys.exit(1)
 F = [f for f in json.load(open(tmp + '/film.json'))['frames'] if float(opt.get('from', 0)) - .001 <= f['t'] <= float(opt.get('to', 99)) + .001]
 D = np.dtype([('p', '<f4', 3), ('n', '<f4', 3), ('t', '<f4', 2), ('c', 'u1', 4)]); info = dict(plateStep=dict(x=.1, y=.1), plateCols=1, plateRows=1); m4 = lambda x: np.r_[np.array(x, float).reshape(3, 4), [[0, 0, 0, 1]]]
@@ -35,7 +36,8 @@ for k, f in enumerate(F):
     if not f['bones']: continue
     S = np.array([f['home'] @ m4(x) @ m['B'][j] for j, x in enumerate(f['bones'])]); X = np.einsum('vk,vkij,vj->vi', W, S[J], V)[:, :3]; N = np.einsum('vk,vkij,vj->vi', W, S[J][:, :, :3, :3], m['N'][:, :3]); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     q = np.zeros(len(tri), D); q['p'], q['n'], q['t'], q['c'] = X[tri], N[tri], m['T'][tri], (255, 0, 0, 255); skins.append((f'P{k}', q))
-store('hero', skins, Image.open(f'{A}People/Textures/{who}.png').convert('RGB'), Image.new('RGBA', (4, 4), (0, 0, 0, 40)))
+coat = np.array(Image.open(f'{A}People/Textures/{who}.png').convert('RGBA')); coat[coat[..., 3] < 128, :3] = (28, 24, 22)      # between the strands of hair
+store('hero', skins, Image.fromarray(coat[..., :3]), Image.new('RGBA', (4, 4), (0, 0, 0, 40)))
 eyes = [e.split(':') for e in opt['eye'].split('/')] if 'eye' in opt else [None] if 'eye' in (F[0] if F else {}) else [['-4.8,1.6,8.6', '-.6,-.35,5.2', '42']]; jobs = []
 for k, f in enumerate(F):
     for e, look in enumerate(eyes):

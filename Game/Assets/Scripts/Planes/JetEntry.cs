@@ -16,7 +16,8 @@ public class JetEntry : MonoBehaviour
     /// The screen belongs to him now: no buttons of the city.
     public static bool Playing => Instance && Instance.jet;
 
-    const float Fov = 50f, Room = 0.34f, Under = 1.85f;                       // degrees; m beside him when he walks; what is higher than that he walks under
+    const float Fov = 50f, Close = 37f;                                        // degrees: for the whole scene, and for him in the cockpit
+    const float Room = 0.34f, Under = 1.85f;                                   // m beside him when he walks; what is higher than that he walks under
     const float Away = 7f, Swing = 1.6f;                                       // m: then the roof shuts behind him; s the view takes back to its place
     const int Walls = Layers.StaticMask | 1;
 
@@ -81,8 +82,14 @@ public class JetEntry : MonoBehaviour
     /// The way round the plane. Its wings are roofs for him when they are high enough.
     bool Path(Jet j)
     {
-        blocks.Clear(); float yaw = j.transform.eulerAngles.y, low = Under - j.numbers.stand;
-        foreach (var c in j.solids) if (c is BoxCollider b && b.center.y - b.size.y * 0.5f < low) blocks.Add(new WalkWay.Block(j.transform.TransformPoint(b.center), yaw, b.size.x * 0.5f, b.size.z * 0.5f));
+        blocks.Clear(); float yaw = j.transform.eulerAngles.y, low = Under - j.numbers.stand; Vector3 f = way.Foot;
+        foreach (var c in j.solids)
+        {
+            if (!(c is BoxCollider b) || b.center.y - b.size.y * 0.5f >= low) continue;
+            float back = b.center.z - b.size.z * 0.5f, front = b.center.z + b.size.z * 0.5f;
+            if (Mathf.Abs(f.x - b.center.x) < b.size.x * 0.5f + Room && f.z < front + Room) front = f.z - Room - 0.02f;      // the ladder stands before the air intake, in the corner of its box
+            if (front > back) blocks.Add(new WalkWay.Block(j.transform.TransformPoint(new Vector3(b.center.x, 0f, (back + front) * 0.5f)), yaw, b.size.x * 0.5f, (front - back) * 0.5f));
+        }
         Fuelling.Cars(foot, null, blocks);
         Vector3 me = hero.At; return WalkWay.Find(new Vector2(me.x, me.z), new Vector2(foot.x, foot.z), blocks, Room, corners);
     }
@@ -189,7 +196,7 @@ public class JetEntry : MonoBehaviour
     /// Something came between: he stands at the foot of the ladder.
     void Drop() { if (climbs) hero.Put(foot, Quaternion.Euler(0f, jet.transform.eulerAngles.y + 90f, 0f)); Hands(false, 0.1f); End(); }
 
-    void End() { jet = null; climbs = false; acts.Stop(); if (pilot.chase) pilot.chase.Unwatch(0.8f); }
+    void End() { jet = null; climbs = false; acts.Stop(); if (pilot.chase) pilot.chase.Unwatch(0.8f, true); }
 
     void Update()
     {
@@ -206,9 +213,9 @@ public class JetEntry : MonoBehaviour
         if (!jet) return;
         if (climbs) body.Show(jet.transform, way.At(q));
         if (!pilot.chase) return;
-        // A camera on a stand. It looks between him and the cockpit, and turns after him when he is up there.
+        // A camera on a stand. It looks between him and the cockpit, turns after him, and goes closer when he is up there.
         Vector3 chest = hero.person.head.position - Vector3.up * 0.25f, sill = jet.transform.TransformPoint(jet.roof.ladder.edge + new Vector3(0f, 0.3f, 0f)), to = Vector3.Lerp(sill, chest, 0.55f);
         look = looks ? Vector3.Lerp(look, to, 1f - Mathf.Exp(-4f * (Game.Paused ? 0f : Time.deltaTime))) : to; looks = true;
-        pilot.chase.Watch(eye, Quaternion.LookRotation(look - eye, Vector3.up), Fov);
+        pilot.chase.Watch(eye, Quaternion.LookRotation(look - eye, Vector3.up), climbs ? Mathf.Lerp(Fov, Close, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(way.climb - 0.6f, way.climb + 1.5f, q))) : Fov);
     }
 }

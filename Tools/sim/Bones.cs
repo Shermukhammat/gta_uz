@@ -17,7 +17,7 @@ public class Person : MonoBehaviour
     public Transform head, model; public Transform[] armL, armR; public float scale = 1f, height = 1.75f, pace = 1.3f, walkSpeed = 1.35f, seatHip = 0.46f; public CapsuleCollider capsule;
     public PersonAction Action { get; private set; } public string who; public Transform[] bones;
     public float clock; float rate = 1f;
-    public void SetLook(int i) { } public void SetVisible(bool on) { } public void ShowHead(bool on) { }
+    public bool seen = true; public void SetLook(int i) { } public void SetVisible(bool on) => seen = on; public bool Visible => seen; public void ShowHead(bool on) { }
     public void Do(PersonAction a, float fade = 0.2f, float startAt = 0f) { Action = a; clock = startAt; rate = 1f; }
     public void Walk(float speed, float dt)
     {

@@ -80,6 +80,7 @@ public class Person : MonoBehaviour
     }
 
     public void SetVisible(bool on) { foreach (var r in renderers) if (r) r.enabled = on; }
+    public bool Visible => renderers.Length > 0 && renderers[0] && renderers[0].enabled;
 
     /// Where the eyes are right now, following the animated head.
     public Vector3 EyeNow()

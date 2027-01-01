@@ -195,7 +195,7 @@ namespace UnityEngine
         static bool Cast(Vector3 o, Vector3 d, float fat, out RaycastHit hit, float max, int mask)
         {
             hit = default; float best = max; bool any = false; d = d.normalized;
-            foreach (var g in World.objects) { if ((mask & (1 << g.layer)) == 0) continue; foreach (var c in g.parts) if (c is Collider k && k.enabled && k.Ray(o, d, best, fat, out float t, out Vector3 n) && t <= best) { best = t; any = true; hit = new RaycastHit { distance = t, normal = n, point = o + d * t, collider = k }; } }
+            foreach (var g in World.objects) { if ((mask & (1 << g.layer)) == 0) continue; foreach (var c in g.parts) if (c is Collider k && k.enabled && k.Ray(o, d, best, fat, out float t, out Vector3 n) && t <= best && g.activeInHierarchy) { best = t; any = true; hit = new RaycastHit { distance = t, normal = n, point = o + d * t, collider = k }; } }
             return any;
         }
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit hit, float max = float.PositiveInfinity, int mask = -5, QueryTriggerInteraction q = 0) => Cast(o, d, 0f, out hit, max, mask);
