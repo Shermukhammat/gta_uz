@@ -73,23 +73,26 @@ public class CityNightTests
 
     // ------------------------------------------------------------------ windows
 
-    static void Corners(Mesh m, out Color32[] c, out int[] t)
+    static void Corners(Mesh m, out Color32[] c, out int[] t, System.Func<int, bool> part = null)
     {
         using var d = MeshUtility.AcquireReadOnlyMeshData(m); var a = d[0];
         using (var n = new Unity.Collections.NativeArray<Color32>(a.vertexCount, Unity.Collections.Allocator.Temp)) { a.GetColors(n); c = n.ToArray(); }
         var all = new System.Collections.Generic.List<int>();
-        for (int s = 0; s < a.subMeshCount; s++) { using var x = new Unity.Collections.NativeArray<int>(a.GetSubMesh(s).indexCount, Unity.Collections.Allocator.Temp); a.GetIndices(x, s); all.AddRange(x.ToArray()); }
+        for (int s = 0; s < a.subMeshCount; s++) { if (part != null && !part(s)) continue; using var x = new Unity.Collections.NativeArray<int>(a.GetSubMesh(s).indexCount, Unity.Collections.Allocator.Temp); a.GetIndices(x, s); all.AddRange(x.ToArray()); }
         t = all.ToArray();
     }
 
     [Test]
     public void EveryWindowHasItsNumber()
     {
-        var count = new int[8]; int mixed = 0; var homes = new System.Collections.Generic.HashSet<int>();
-        foreach (var g in AssetDatabase.FindAssets("t:Mesh", new[] { "Assets/Kit/Meshes" }))
+        var count = new int[8]; int mixed = 0; var homes = new System.Collections.Generic.HashSet<int>(); var seen = new System.Collections.Generic.HashSet<Mesh>();
+        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Kit/Prefabs" }))
+        foreach (var f in AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g)).GetComponentsInChildren<MeshFilter>(true))
         {
-            var m = AssetDatabase.LoadAssetAtPath<Mesh>(AssetDatabase.GUIDToAssetPath(g)); if (!m.HasVertexAttribute(VertexAttribute.Color)) continue;
-            Corners(m, out var c, out var t);
+            // only what KitBuilding.shader draws: leaves and traffic lights use the same corner colours for something else
+            var m = f.sharedMesh; var with = f.GetComponent<MeshRenderer>() ? f.GetComponent<MeshRenderer>().sharedMaterials : new Material[0];
+            if (!m || !seen.Add(m) || !m.HasVertexAttribute(VertexAttribute.Color)) continue;
+            Corners(m, out var c, out var t, s => s < with.Length && with[s] && with[s].shader.name == "UZ/KitBuilding");
             for (int i = 0; i + 2 < t.Length; i += 3)
             {
                 Color32 a = c[t[i]], b = c[t[i + 1]], d = c[t[i + 2]]; int k = NightCode.Kind(a); count[k]++;
