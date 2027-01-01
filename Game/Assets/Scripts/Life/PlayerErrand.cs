@@ -48,7 +48,7 @@ public partial class PlayerOnFoot : IFiller
         if (transform.parent && Car.Alive())
         {
             Now = State.Driving;
-            Car.Driver = MakeDriver != null ? MakeDriver() : new SimpleDriver(); Car.Ignition = true;      // a wreck takes neither
+            GiveWheel();
         }
         else
         {

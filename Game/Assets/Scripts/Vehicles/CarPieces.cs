@@ -302,6 +302,9 @@ public class CarPieces : MonoBehaviour
     }
     static float burstAt = -9f;
 
+    /// Somebody breaks it on purpose.
+    public bool Smash(CarPart window) { if (!Shatter(window, false)) return false; Refresh(); return true; }
+
     /// Somebody goes through the windscreen: it does not come off in one piece, it flies in shards.
     public void BreakScreen()
     {

@@ -19,7 +19,7 @@ public interface IHittable
     void TakeHit(in Shot shot);
 }
 
-public enum CrimeKind : byte { ShotsFired, HurtPerson, StoleCar, HitPoliceCar, HurtOfficer, StreetRace }
+public enum CrimeKind : byte { ShotsFired, HurtPerson, StoleCar, HitPoliceCar, HurtOfficer, StreetRace, BrokeIn }
 
 /// Whoever sees the player do something wrong reports it here. The police listen.
 public static class Crime

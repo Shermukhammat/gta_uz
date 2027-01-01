@@ -7,7 +7,7 @@ using UnityEngine;
 [DefaultExecutionOrder(-50)]
 public partial class PlayerOnFoot : MonoBehaviour
 {
-    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene }
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene, Breaking }
 
     public static PlayerOnFoot Instance { get; private set; }
     public static readonly string[] HeroNames = { "Bolta", "Aziza" };
@@ -143,7 +143,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         LeaveSeat();
         if (TrafficManager.Instance) TrafficManager.Instance.Release(car);
         if (SeatedDrivers.Instance) SeatedDrivers.Instance.Drop(car);
-        Car = car; CarPapers.Of(car).taken = true;
+        Car = car; CarPapers.Of(car).Unlock(); CarPapers.Of(car).taken = true;
         Show(true);
         Sit();
         TakeWheel();
@@ -237,6 +237,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         if (Game.Paused) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         if (mustFly) FlyOut();
+        if (wiring && Now != State.Driving) StopWiring();
         switch (Now)
         {
             case State.Walking:
@@ -247,8 +248,9 @@ public partial class PlayerOnFoot : MonoBehaviour
                 WatchCars();
                 break;
             case State.ToDoor: WalkToDoor(dt); break;
+            case State.Breaking: AtTheWindow(dt); break;
             case State.GettingIn: GetIn(dt); break;
-            case State.Driving: Drive(); break;
+            case State.Driving: Drive(dt); break;
             case State.Stopping: StopFirst(dt); break;
             case State.GettingOut: GetOut(dt); break;
             case State.Down: LieDown(dt); break;
@@ -266,8 +268,9 @@ public partial class PlayerOnFoot : MonoBehaviour
     /// The eyes: calm while walking, exactly in the head while climbing in and out.
     void LateUpdate()
     {
-        if (!person || !shown || Now == State.Driving) return;
         float dt = Time.deltaTime;
+        if (shown && (wiring || bow > 0f) && !Game.Paused) Bow(dt);
+        if (!person || !shown || Now == State.Driving) return;
         Vector3 feet = visual ? visual.position : transform.position, head = person.EyeNow();
         bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down || Now == State.Sitting;
         eyeInHead = Mathf.MoveTowards(eyeInHead, climbing ? 1f : 0f, dt * 5f);
@@ -623,13 +626,20 @@ public partial class PlayerOnFoot : MonoBehaviour
     {
         int look = TrafficManager.Instance ? TrafficManager.Instance.Release(Car) : -1;
         Car.Driver = stopper ??= new StopDriver();
+        if (CarPapers.Of(Car).wires > 0f) Car.Ignition = false;
         return look;
     }
 
     void StartEntry()
     {
         if (TrafficManager.Instance && TrafficManager.Instance.DrivesOff(Car)) { Now = State.Walking; Car = null; near = null; nextLook = Time.time + 1f; speed = 0f; return; }
+        if (CarPapers.Of(Car).locked) { BreakIn(); return; }
         if (!byDoor) { EnterInTheDark(); return; }
+        Enter();
+    }
+
+    void Enter()
+    {
         Now = State.GettingIn; driving = false; speed = 0f; sideways = 0f; ease = 0f; leaver = null;
         body.enabled = false;
         if (visual) { visual.localPosition = Vector3.zero; visual.localRotation = Quaternion.identity; }
@@ -698,15 +708,17 @@ public partial class PlayerOnFoot : MonoBehaviour
     void TakeWheel()
     {
         driving = true; CanEnter = false; Last = Car; Steal(null);
-        Car.Driver = MakeDriver != null ? MakeDriver() : new SimpleDriver();
+        GiveWheel();
         Game.Drive(Car);
         if (chaseCamera) chaseCamera.Follow(Car.transform, false);
     }
 
     // ------------------------------------------------------------------------ out of the car
-    void Drive()
+    void Drive(float dt)
     {
-        if (!CarStillThere() || !GameInput.EnterExitDown) return;
+        if (!CarStillThere()) return;
+        Wire(dt);
+        if (!GameInput.EnterExitDown) return;
         if (Car.SpeedKmh > exitLimitKmh) { Toast.Say("Avval sekinlang"); return; }
         Car.Driver = stopper ??= new StopDriver();
         Now = State.Stopping; timer = 0f;

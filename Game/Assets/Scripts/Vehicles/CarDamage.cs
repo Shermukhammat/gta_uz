@@ -268,6 +268,14 @@ public class CarDamage : MonoBehaviour
         if (!Exploded && BreakLamps(l => LampRules.Struck(l, p, wide))) amount *= 0.3f;              // it only broke a lamp
         else if (Pieces && Pieces.Shoot(p)) amount *= 0.3f;                                          // ... or a window
         Damage(amount, p.z > Box.max.z - 1.3f ? amount * 1.4f : amount * 0.3f);
+        CarAlarm.Shake(car);
+    }
+
+    /// A fist breaks this window on purpose. false = there is none any more.
+    public bool Smash(CarPart window)
+    {
+        if (!Pieces || !Pieces.Smash(window)) return false;
+        Changed(); return true;
     }
 
     /// Goes up with everything that happens to the car: tells the garage that there is something new to save.

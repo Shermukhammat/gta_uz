@@ -63,6 +63,10 @@ public class AudioDirector : MonoBehaviour
     void OnCar(ICar car) { if (playerCar) playerCar.Attach(car); }
     void OnPaused(bool on) => AudioListener.pause = on;
 
+    static AudioDirector here;
+    /// A sound for somebody who plays it in his own source (one that goes on and on).
+    public static AudioClip Clip(string id) { if (!here) here = FindAnyObjectByType<AudioDirector>(); return here && here.bank ? here.bank.Pick(id) : null; }
+
     public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max)
     {
         var go = new GameObject(name);

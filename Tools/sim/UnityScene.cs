@@ -47,8 +47,9 @@ namespace UnityEngine
         /// The new one gets its place before it wakes up, as in Unity.
         public static T Instantiate<T>(T o, Vector3 at, Quaternion q, Transform parent) where T : Object { if (Plain(o)) return Twin.Of(o, parent, at, q); var g = (o is GameObject x ? x : ((Component)(Object)o).gameObject).clone(); g.transform.SetParent(parent, false); g.transform.SetPositionAndRotation(at, q); g.SetActive(true); return o is GameObject ? (T)(Object)g : g.GetComponent<T>(); }
         public static T FindAnyObjectByType<T>() where T : Object => World.objects.SelectMany(g => g.parts).OfType<T>().FirstOrDefault();
-        public static T[] FindObjectsByType<T>(FindObjectsInactive i, FindObjectsSortMode m) where T : Object => FindObjectsByType<T>(m);
-        public static T[] FindObjectsByType<T>(FindObjectsSortMode m) where T : Object => World.objects.SelectMany(g => g.parts).OfType<T>().ToArray();
+        public static T[] FindObjectsByType<T>(FindObjectsInactive i, FindObjectsSortMode m) where T : Object => World.objects.SelectMany(g => g.parts).OfType<T>().Where(o => i == FindObjectsInactive.Include || Shown(o)).ToArray();
+        static bool Shown(Object o) => o is Component c ? c.gameObject.activeInHierarchy : !(o is GameObject g) || g.activeInHierarchy;      // as in Unity: what is switched off is not found
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode m) where T : Object => FindObjectsByType<T>(FindObjectsInactive.Exclude, m);
         public override string ToString() => name;
     }
     public enum FindObjectsSortMode { None, InstanceID } public enum FindObjectsInactive { Exclude, Include }

@@ -9,7 +9,7 @@ public class LegacyTouch : MonoBehaviour { public CarController car; } public cl
 public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
 public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12, people = 14; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
 public static class SmoothKeeper { public static float Scale = 0.82f; }
-public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
+public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioClip Clip(string id) => null; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
 #if !STREET
 public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } }
@@ -37,13 +37,13 @@ public class CarDamage : MonoBehaviour
     public void Load(DamageSheet s) { sheet = Copy(s); Changes++; }
     public void Repair() { sheet = new DamageSheet(); Exploded = false; Changes++; }
     public void Explode() { Exploded = true; Changes++; if (!TryGetComponent<CarController>(out var car)) return; car.Driver = null; car.Wrecked = true; if (Play.on && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car); }
-    public void Shot(Vector3 at, float amount, float reach = 0f) => Damage(amount); public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
+    public void Shot(Vector3 at, float amount, float reach = 0f) { Damage(amount); if (TryGetComponent<ICar>(out var c)) CarAlarm.Shake(c); } public bool Smash(CarPart window) { if (!Pieces.Smash(window)) return false; Changes++; return true; } public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
 }
 #if !STREET
 /// The hero: where he is and what he does, as far as others ask. A play (Fuelling) moves him like the real one, only the door is a wait.
 public class PlayerOnFoot : MonoBehaviour, IFiller
 {
-    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene }
+    public enum State : byte { Hidden, Posing, Walking, Air, ToDoor, GettingIn, Driving, Stopping, GettingOut, Fading, Down, Sitting, Scene, Breaking }
     public static PlayerOnFoot Instance { get; private set; } public static readonly string[] HeroNames = { "Bolta", "Aziza" };
     public State Now { get; private set; } = State.Hidden; public bool CanEnter; void Awake() => Instance = this;
     public Person person; public ICar Car; public static ICar Last; void OnDestroy() { if (Instance == this) { Instance = null; Last = null; } }
@@ -104,6 +104,7 @@ public class CarPieces : MonoBehaviour
     Lid Of(CarPart p) { if (!lids.TryGetValue(p, out var l)) lids[p] = l = new Lid(); return l; }
     public bool Open { get { foreach (var l in lids.Values) if (l.Open > 0f || l.Moves) return true; return false; } }
     public PieceState State(CarPart p) => states.TryGetValue(p, out var s) ? s : PieceState.Fixed; public bool CanOpen(CarPart p) => State(p) == PieceState.Fixed; public bool Opened(CarPart p) => Of(p).Goal; public float HowFar(CarPart p) => Of(p).Open;
+    readonly System.Collections.Generic.HashSet<CarPart> burst = new System.Collections.Generic.HashSet<CarPart>(); public bool DriverWindow => !Burst(CarPart.DoorL); public bool Burst(CarPart window) => burst.Contains(window); public bool Smash(CarPart window) { if (!burst.Add(window)) return false; Sfx.Play("glass", transform.position, 0.65f); return true; }
     public void OpenByHand(CarPart p, bool on) { if (CanOpen(p)) Of(p).Move(on, 0.6f); }
     /// For tests and pictures: this part is broken, or so much time goes by.
     public void Break(CarPart p, PieceState s) { states[p] = s; Of(p).Drop(); Broken = s != PieceState.Fixed; } public void Step(float dt) { foreach (var l in lids.Values) l.Step(dt); } void Update() => Step(Time.deltaTime);

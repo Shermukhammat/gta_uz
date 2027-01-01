@@ -52,4 +52,16 @@ public class ScreenTests
         foreach (var n in page.StartsWith("drive") ? new[] { "Speed", "Fuel", "Change", "pedal_brake", "ParkingBrake", page.Contains("wheel") ? "Wheel" : "right" } : new[] { "Stick" })
             foreach (var o in All(n)) Assert.GreaterOrEqual(Gap(words, Place(o)), 6f, $"the words {Say(words)} and {n} {Say(Place(o))}");
     }
+
+    /// The ring of a work, its word and what somebody shouts at the same moment.
+    [Test]
+    public void TheRingOfAWorkHasItsOwnPlace([Values("drive", "drive/eyes", "drive/wheel", "drive/door")] string page, [Values("wires", "system")] string what, [Values("whole", "notch", "notchright", "narrow")] string hole)
+    {
+        ScreenPages.Open(page + "/" + what + "/say_a_radio_1/" + hole);
+        var ring = The("WorkRing"); var word = The("Ground"); var said = The("Said"); Assert.Greater(ring.width, 90f);
+        Assert.GreaterOrEqual(Gap(ring, word), 4f); Assert.GreaterOrEqual(Gap(word, said), 4f, $"{Say(word)} {Say(said)}");
+        foreach (var n in new[] { "Speed", "Fuel", "Change", "pedal_brake", "ParkingBrake", page.Contains("wheel") ? "Wheel" : "right" })
+            foreach (var o in All(n)) foreach (var mine in new[] { ring, word }) Assert.GreaterOrEqual(Gap(mine, Place(o)), 6f, $"{Say(mine)} and {n} {Say(Place(o))}");
+        foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(ring, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
+    }
 }

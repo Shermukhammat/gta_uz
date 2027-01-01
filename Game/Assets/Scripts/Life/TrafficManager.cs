@@ -262,7 +262,7 @@ public class TrafficManager : MonoBehaviour
         l.Project(axle, out float s); l.Sample(s, out var mid, out var d);
         axle.y = mid.y;
         c.agent = Sim.AddAtKerb(k.lane, s, Vector3.Dot(axle - mid, new Vector3(d.z, 0f, -d.x)), axle, t.forward, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail);
-        c.sim = Sim; c.driverLook = look; c.use = TrafficCar.Use.Lane; c.spot = -1; c.busy = false; c.car.Driver = c;
+        c.sim = Sim; c.driverLook = look; c.use = TrafficCar.Use.Lane; c.spot = -1; c.busy = false; c.car.Driver = c; CarPapers.Of(c.car).Unlock();
         SetPhysics(c, false, 0f);
         return true;
     }
@@ -275,7 +275,7 @@ public class TrafficManager : MonoBehaviour
         int lane = Game.Roads.NearestLane(axle, 25f, out float s, t.forward); if (lane < 0) return false;
         SetPhysics(c, true, 0f);
         c.agent = Sim.Add(lane, s, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail, 0f); c.agent.physical = true; c.sim = Sim;
-        c.use = TrafficCar.Use.Physics; c.driverLook = look; c.calm = c.lost = c.shock = 0f; c.hazard = c.busy = false; c.car.Driver = c;
+        c.use = TrafficCar.Use.Physics; c.driverLook = look; c.calm = c.lost = c.shock = 0f; c.hazard = c.busy = false; c.car.Driver = c; CarPapers.Of(c.car).Unlock();
         Sim.Follow(c.agent, axle, t.forward, 0f);
         return true;
     }
@@ -504,6 +504,7 @@ public class TrafficManager : MonoBehaviour
             var q = Quaternion.Euler(0f, all[i].yaw + (rnd.NextDouble() < 0.3 ? 180f : 0f), 0f);
             c.go.transform.SetPositionAndRotation(p, q); c.body.position = p; c.body.rotation = q;
             c.steadyLamps = Lamps.None; CarController.Light(c.car, Lamps.None);
+            CarPapers.Lock(c.car, (float)rnd.NextDouble(), (float)rnd.NextDouble());
             cars.Add(c);
             return true;
         }
@@ -696,6 +697,7 @@ public class TrafficManager : MonoBehaviour
     void Bumped(TrafficCar c)
     {
         float hit = c.hit; c.touched = false; c.hit = 0f;
+        if (hit > 2f) CarAlarm.Shake(c.car);
         if (!c.car.Simulated || c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Parked) Wake(c);
         if (c.use != TrafficCar.Use.Physics) return;
         c.shock = Mathf.Max(c.shock, BumpRules.StandsFor(hit, c.Nerve));

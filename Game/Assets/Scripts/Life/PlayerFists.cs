@@ -20,6 +20,7 @@ public class PlayerFists : MonoBehaviour
     readonly Quaternion[] palm = new Quaternion[2]; readonly Vector3[] curl = new Vector3[2];
     Blow now; float t, length, ready, guard, wait; bool struck, before; int combo;
     Transform aim; Collider aimAt;
+    Vector3 spot; System.Action lands;                       // a blow that somebody else asked for, at this place
 
     /// A blow is on its way.
     public bool Busy => now != Blow.None;
@@ -28,7 +29,10 @@ public class PlayerFists : MonoBehaviour
     void Awake() => player = GetComponent<PlayerOnFoot>();
     void Start() => Wallet.Welcome();
 
-    void OnDisable() { now = Blow.None; guard = ready = 0f; }
+    void OnDisable() { now = Blow.None; guard = ready = 0f; lands = null; }
+
+    /// One blow at this place, the window of a car. lands = what happens when the fist is there.
+    public void At(Vector3 point, System.Action lands) { Begin(Blow.Right); length = 0.5f; aim = null; aimAt = null; spot = point; this.lands = lands; }
 
     void Bones()
     {
@@ -50,14 +54,16 @@ public class PlayerFists : MonoBehaviour
     {
         if (Game.Paused) return;
         float dt = Time.deltaTime;
-        bool can = Game.Mode == PlayerMode.OnFoot && player.Now == PlayerOnFoot.State.Walking && !Arsenal.Now && player.person;
+        bool window = lands != null && player.Now == PlayerOnFoot.State.Breaking;
+        bool can = Game.Mode == PlayerMode.OnFoot && player.person && (window || player.Now == PlayerOnFoot.State.Walking && !Arsenal.Now);
         bool hit = GameInput.Fire && !before, foot = GameInput.KickDown; before = GameInput.Fire;
-        if (!can) { now = Blow.None; guard = ready = wait = 0f; return; }
+        if (!can) { now = Blow.None; guard = ready = wait = 0f; lands = null; return; }
+        if (window) hit = foot = false; else lands = null;
         if (who != player.person) Bones();
         // A tap during a blow counts for the next one, holding the button goes on.
         if (hit) wait = 0.35f; else wait -= dt;
         if (now == Blow.None && foot) Begin(Blow.Kick);
-        else if (now == Blow.None && (wait > 0f || GameInput.Fire)) { combo++; Begin(combo % 4 == 0 && legR != null ? Blow.Kick : combo % 2 == 1 ? Blow.Left : Blow.Right); wait = 0f; }
+        else if (now == Blow.None && !window && (wait > 0f || GameInput.Fire)) { combo++; Begin(combo % 4 == 0 && legR != null ? Blow.Kick : combo % 2 == 1 ? Blow.Left : Blow.Right); wait = 0f; }
 
         ready = Mathf.Max(0f, ready - dt);
         guard = Mathf.MoveTowards(guard, ready > 0f && player.Speed < 3f ? 1f : 0f, dt * 6f);
@@ -67,8 +73,8 @@ public class PlayerFists : MonoBehaviour
             t += dt / length;
             out01 = Curve(t);
             if (aim) Face(aim.position, dt);
-            if (!struck && t >= 0.36f) { struck = true; Strike(); }
-            if (t >= 1f) now = Blow.None;
+            if (!struck && t >= 0.36f) { struck = true; if (window) lands(); else Strike(); }
+            if (t >= 1f) { now = Blow.None; lands = null; }
         }
         else if (ready <= 0f) combo = 0;
         if (guard > 0.01f || now != Blow.None) Pose(out01);
@@ -151,7 +157,7 @@ public class PlayerFists : MonoBehaviour
         chest.rotation = Quaternion.AngleAxis(twist * 0.6f * k, up) * chest.rotation;
 
         Vector3 mid = chest.position;
-        float high = aimAt ? Mathf.Clamp(aimAt.bounds.center.y + 0.48f - mid.y, -0.15f, 0.35f) : 0.14f;
+        float high = lands != null ? Mathf.Clamp(spot.y - mid.y, -0.25f, 0.35f) : aimAt ? Mathf.Clamp(aimAt.bounds.center.y + 0.48f - mid.y, -0.15f, 0.35f) : 0.14f;
         Arm(0, armL, fingersL, mid, f, r, up, now == Blow.Left ? k : 0f, high, size);
         Arm(1, armR, fingersR, mid, f, r, up, now == Blow.Right ? k : 0f, high, size);
 

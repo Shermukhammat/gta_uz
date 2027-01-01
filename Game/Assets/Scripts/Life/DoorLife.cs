@@ -27,7 +27,7 @@ public class DoorLife : MonoBehaviour
         public readonly CarEntry entry = new CarEntry();
         public float t; public int look;
         // the owner whose car is taken
-        public OwnerRules.Way way; public Vector3 stood; public CarEntry thief; public float next, sat, free; public bool pulled; public PedestrianManager.Seer seer;
+        public OwnerRules.Way way; public Vector3 stood; public CarEntry thief; public float next, sat, free; public bool pulled, key; public PedestrianManager.Seer seer;
     }
 
     readonly List<Scene> scenes = new List<Scene>(4);
@@ -175,7 +175,7 @@ public class DoorLife : MonoBehaviour
                 if (s.body.w == null) return End(s);
                 if (s.kind == Kind.Evicted) { Beside(s, people); Next(s, Stage.Angry); return true; }
                 WalkAway(s, people);
-                Next(s, Stage.Leaving);
+                s.key = true; Next(s, Stage.Leaving);
                 return true;
 
             case Stage.Angry: case Stage.Chase: case Stage.Grab:
@@ -191,6 +191,7 @@ public class DoorLife : MonoBehaviour
                 return true;
 
             case Stage.Leaving:
+                if (s.key && s.t > 1.1f) { s.key = false; Lock(s.car); }
                 if (s.kind == Kind.Evicted && Beaten(s, people)) return End(s);
                 if (s.kind == Kind.Evicted && Free(s, dt, 0.7f)) { ToHandle(s, people); return true; }
                 if (!s.body.w.arrived && s.t < 25f) return true;
@@ -200,6 +201,7 @@ public class DoorLife : MonoBehaviour
 
             case Stage.Walking:
                 if (s.body.w.state > WalkerState.Errand) return s.t < 40f || End(s);      // jumped aside or fell: goes on afterwards
+                if ((s.body.w.pos - s.car.transform.position).sqrMagnitude < 42f) Unlock(s.car);
                 if (!s.body.w.arrived) return s.t < 40f || End(s);
                 if (!CarDoorway.DoorCanOpen(s.car)) return End(s);
                 s.body.entry = s.entry; ShowDoor(s, true);
@@ -225,6 +227,22 @@ public class DoorLife : MonoBehaviour
     }
 
     static void Next(Scene s, Stage stage) { s.stage = stage; s.t = 0f; }
+
+    /// He presses the key on the way: the locks click, newer cars beep, and the lamps blink.
+    void Lock(ICar car)
+    {
+        if (!car.Alive() || car.Driver != null || CarPapers.Of(car).taken) return;              // somebody was quicker than his key
+        CarPapers.Lock(car, (float)rnd.NextDouble(), (float)rnd.NextDouble()); if (!CarPapers.Of(car).locked) return;      // he forgot it
+        Key(car, "car_lock", "car_beep", 1);
+    }
+
+    void Unlock(ICar car) { var p = CarPapers.Of(car); if (!p.locked) return; p.Unlock(); Key(car, "car_unlock", "car_beeps", 2); }
+
+    static void Key(ICar car, string click, string beep, int blinks)
+    {
+        Vector3 at = car.transform.position + Vector3.up; Sfx.Play(click, at, 0.5f); if (!CarPapers.Young(car.Spec)) return;
+        Sfx.Play(beep, at, 0.45f); CarAlarm.Wink(car, blinks);
+    }
 
     // ======================================================================== his car is taken
     /// Out of the thief's way, next to the driver's door.
@@ -358,6 +376,7 @@ public class DoorLife : MonoBehaviour
     /// The scene is over, well or not: everybody goes on with normal life.
     bool End(Scene s)
     {
+        if (s.key) { s.key = false; Lock(s.car); }                                     // he was at the pavement before he thought of it
         bool alive = s.car.Alive(), player = alive && (s.car == Game.PlayerCar || (PlayerOnFoot.Instance && PlayerOnFoot.Instance.Car == s.car));
         if (s.entry.Busy)
         {

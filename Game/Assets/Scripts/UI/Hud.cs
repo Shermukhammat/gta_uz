@@ -8,6 +8,9 @@ public class Hud : MonoBehaviour
     public ChaseCamera chaseCamera;
     /// Set by the game: may the player get into a car right now?
     public Func<bool> CanEnterCar;
+    /// The car within reach is locked: the button shows a lock.
+    public Func<bool> CarLocked;
+    bool lockShown, doorHere;
     public Action PausePressed, MapPressed, TaxiPressed, PhonePressed, MusicPressed;
 
     RectTransform safe;
@@ -57,7 +60,7 @@ public class Hud : MonoBehaviour
         walk = Ui.Layer(safe, "Walk", true).gameObject;
         BuildInfo(); BuildDrive(); BuildWalk();
         combat = CombatHud.Create(info.transform, walk.transform, canvas.transform, chaseCamera);
-        CrimeHud.Create(info.transform); Subtitle.Create(safe);
+        CrimeHud.Create(info.transform); Subtitle.Create(safe); WorkRing.Create(safe);
         combat.Armed = MakeRoom; MakeRoom(true);
         parts = PartsPanel.Create(info.transform);
         black = Ui.Pic(Ui.Fill(canvas.transform, "Black"), "white", Color.clear);
@@ -202,7 +205,7 @@ public class Hud : MonoBehaviour
     public Action DoorPressed;
     public void ShowDoor(string icon, string name)
     {
-        doorButton.gameObject.SetActive(icon != null); driveDoor.gameObject.SetActive(icon != null);
+        doorHere = icon != null; doorButton.gameObject.SetActive(doorHere); driveDoor.gameObject.SetActive(doorHere && !Work.On);
         if (icon == null) return;
         doorButton.icon.sprite = driveDoor.icon.sprite = Ui.Skin.Get(icon); doorText.text = driveDoor.label.text = name;
     }
@@ -250,10 +253,13 @@ public class Hud : MonoBehaviour
         if (Game.Mode == PlayerMode.Menu) return;
 
         if (Game.Mode == PlayerMode.Driving && Game.PlayerCar != null) Speed(Game.PlayerCar);
+        if (driveDoor.gameObject.activeSelf != (doorHere && !Work.On)) driveDoor.gameObject.SetActive(doorHere && !Work.On);      // the ring of a work is at the same place
         if (Game.Mode == PlayerMode.OnFoot)
         {
             bool can = CanEnterCar == null || CanEnterCar();
             if (enterButton.gameObject.activeSelf != can) enterButton.gameObject.SetActive(can);
+            bool shut = can && CarLocked != null && CarLocked();
+            if (shut != lockShown) { lockShown = shut; enterButton.icon.sprite = Ui.Skin.Get(shut ? "lock" : "enter_car"); }
             bool seat = Benches.Instance && Benches.Instance.Near;
             if (seatButton.gameObject.activeSelf != seat) seatButton.gameObject.SetActive(seat);
         }

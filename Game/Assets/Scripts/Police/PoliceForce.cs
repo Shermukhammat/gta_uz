@@ -43,7 +43,7 @@ public class PoliceForce : MonoBehaviour
     public void Settled(PedestrianManager.Seer who) { if (who != null) call.Forget(who); }
 
     // ======================================================================== the stars
-    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 12f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
+    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 12f, CrimeKind.BrokeIn => 12f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
 
     public static int StarsFor(float trouble)
     {
@@ -55,11 +55,11 @@ public class PoliceForce : MonoBehaviour
     void OnCrime(CrimeKind kind, Vector3 where, ICar car)
     {
         if (Game.Mode == PlayerMode.Menu || Health.Down) return;
-        bool loud = kind == CrimeKind.ShotsFired;
+        bool alarm = kind == CrimeKind.BrokeIn && CarAlarm.Rings(car), loud = kind == CrimeKind.ShotsFired || alarm;
         // They were there themselves. (A street race: somebody at a window has called them before.)
         if (kind == CrimeKind.HitPoliceCar || kind == CrimeKind.HurtOfficer || kind == CrimeKind.StreetRace || PoliceSee(where, loud)) { Know(Weight(kind), where, kind == CrimeKind.HurtOfficer ? 2 : 0, 1.5f); return; }
         var people = PedestrianManager.Instance; if (!people) return;
-        people.Seers(where, loud ? 70f : 45f, loud, seers);
+        people.Seers(where, alarm ? 55f : loud ? 70f : 45f, loud, seers);
         if (Crime.Victim is PedestrianManager.Seer him && him.Here && !seers.Contains(him)) seers.Insert(0, him);
         if (seers.Count == 0) return;                                                     // nobody saw it: nobody knows
         if (Wanted.Stars > 0) { Know(Weight(kind), where, 0, 1.5f); return; }             // they look for him already: people only have to shout it

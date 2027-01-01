@@ -50,6 +50,7 @@ public class GameFlow : MonoBehaviour
         hud.PausePressed = menus.ShowPause;
         hud.MapPressed = menus.ShowMap;
         hud.CanEnterCar = () => player.CanEnter;
+        hud.CarLocked = () => player.Locked;
         hud.TaxiPressed = Work;
         taxi.Show = hud.ShowJob;
         phone = HeroPhone.Create(transform);
