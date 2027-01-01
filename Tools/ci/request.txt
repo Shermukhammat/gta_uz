@@ -1,2 +1,2 @@
-cars scene apk | test play planes hangar phone
-0.3.10 second round: wheels that fold, landing button, both Boeings to fly, real plane sounds, and a film of all six planes
+cars scene apk | play test race races
+0.3.11: street races at night, with a film of a whole race and the other three driven to their end

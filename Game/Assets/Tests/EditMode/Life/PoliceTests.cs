@@ -15,6 +15,9 @@ public class PoliceTests
     public void OneWarningShotIsNotAStar() => Assert.AreEqual(0, PoliceForce.StarsFor(PoliceForce.Weight(CrimeKind.ShotsFired)));
 
     [Test]
+    public void AStreetRaceIsTwoStars() => Assert.AreEqual(2, PoliceForce.StarsFor(PoliceForce.Weight(CrimeKind.StreetRace)));
+
+    [Test]
     public void RoutesAreConnected()
     {
         var net = Roads; var finder = new LaneRoute(net); var way = new List<int>();

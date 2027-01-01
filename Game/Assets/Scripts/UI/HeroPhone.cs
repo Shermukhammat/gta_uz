@@ -17,7 +17,7 @@ public partial class HeroPhone : MonoBehaviour
     public Action<Vector3, float> PutHero;                       // he stands there on his feet
     public Func<Vector3> HomeAt;
 
-    enum App { Home, Music, Bank, Tow, Cars, Taxi }
+    enum App { Home, Music, Bank, Tow, Cars, Taxi, Races }
 
     static readonly Color Night = Hex(0x170A33), Ink = Hex(0x2A1150), Violet = Hex(0x7A35BD), Pink = Hex(0xF03A78), Orange = Hex(0xFF7D2E), Sun = Hex(0xFFC93C), Cream = Hex(0xFFF4DC), Aqua = Hex(0x19D3C5);
     static Color Hex(int v) => new Color((v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f);
@@ -171,6 +171,7 @@ public partial class HeroPhone : MonoBehaviour
                 case App.Tow: BuildTow(p); break;
                 case App.Cars: BuildCars(p); break;
                 case App.Taxi: BuildTaxi(p); break;
+                case App.Races: BuildRaces(p); break;
             }
         pages[app].gameObject.SetActive(false); p.gameObject.SetActive(true);
         pageGroup.alpha = app == a ? 1f : 0.25f;
@@ -194,6 +195,7 @@ public partial class HeroPhone : MonoBehaviour
             case App.Tow: LookTow(); break;
             case App.Cars: LookCars(fresh); break;
             case App.Taxi: LookTaxi(fresh); break;
+            case App.Races: LookRaces(fresh); break;
         }
     }
 
@@ -227,15 +229,16 @@ public partial class HeroPhone : MonoBehaviour
         Tile(t, 2, "Evakuator", "tow", Orange, Night, () => Go(App.Tow));
         Tile(t, 3, "Mashinam", "give", Violet, Color.white, () => Go(App.Cars));
         Tile(t, 4, "Taksi", "taxi", Sun, Night, () => Go(App.Taxi));
-        Tile(t, 5, "Xarita", "map", Cream, Ink, () => { Close(true); MapPressed?.Invoke(); });
+        Tile(t, 5, "Poyga", "poi_race", Hex(0x2E6BFF), Color.white, () => Go(App.Races));
+        Tile(t, 6, "Xarita", "map", Cream, Ink, () => { Close(true); MapPressed?.Invoke(); });
     }
 
     void Tile(RectTransform t, int i, string name, string icon, Color c, Color on, Action act)
     {
-        var rt = Ui.Box(t, name, Ui.Top, new Vector2((i % 3 - 1) * 146, -662 - i / 3 * 152), new Vector2(104, 104));
+        var rt = Ui.Box(t, name, Ui.Top, new Vector2((i % 4 - 1.5f) * 112, -660 - i / 4 * 150), new Vector2(90, 90));
         Ui.Pic(rt, "tile", c, true);
-        var b = rt.gameObject.AddComponent<TapButton>(); b.icon = Ui.Icon(rt, icon, Vector2.zero, 62, on); b.Tapped = act;
-        b.label = Ui.Label(Ui.Box(rt, "Name", Ui.Bottom, new Vector2(0, -20), new Vector2(150, 34)), name, 27, Ui.White, TextAnchor.MiddleCenter, null, false);
+        var b = rt.gameObject.AddComponent<TapButton>(); b.icon = Ui.Icon(rt, icon, Vector2.zero, 54, on); b.Tapped = act;
+        b.label = Ui.Label(Ui.Box(rt, "Name", Ui.Bottom, new Vector2(0, -19), new Vector2(112, 32)), name, 25, Ui.White, TextAnchor.MiddleCenter, null, false);
         if (icon == "bank") fineDot = Ui.Pic(Ui.Box(rt, "Fine", Ui.TopRight, new Vector2(-6, -6), new Vector2(30, 30)), "disc", Ui.Red);
     }
 

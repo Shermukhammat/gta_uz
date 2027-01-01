@@ -26,6 +26,8 @@ public class DriveBench : IDisposable
     public Vector3 travelled;                      // metres since the start, also over the "endless" ground
     /// More cars on the same ground, stepped together with the first one.
     public readonly List<CarController> others = new List<CarController>();
+    /// Called before every step: moves what the test moves by hand.
+    public Action each;
     readonly SimulationMode oldMode;
     readonly bool endless;
 
@@ -70,6 +72,7 @@ public class DriveBench : IDisposable
     public void Step()
     {
         Vector3 before = car.Body.position;
+        each?.Invoke();
         car.Tick(Dt);
         foreach (var o in others) o.Tick(Dt);
         Physics.Simulate(Dt);

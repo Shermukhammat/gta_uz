@@ -11,17 +11,25 @@ public class PlayerDriver : ICarDriver
     /// The player changes gears himself. With clutchPedal he also works the clutch, without it the car does.
     public bool manual, clutchPedal;
 
+    /// The car waits at a start line whatever he presses; with the gas the engine runs up, out of gear.
+    public bool hold;
+    /// Somebody else drives for a while, for example on the way out of a race. He takes over again when this is null.
+    public ICarDriver auto;
+
     public readonly SteeringHelp steering = new SteeringHelp();
     readonly PedalFoot foot = new PedalFoot();
 
     /// Hands and feet off everything, before he takes the wheel of another car.
-    public void Rest() { steering.Reset(); foot.Reset(); }
+    public void Rest() { steering.Reset(); foot.Reset(); hold = false; auto = null; }
 
     public CarInput Read(ICar car, float dt)
     {
+        if (auto != null) { steering.Reset(); foot.Reset(); return auto.Read(car, dt); }
         var spec = car.Spec;
         var lever = new CarInput { manual = manual, gear = manual ? Mathf.Clamp(GameInput.Gear, -1, spec.gears.Length) : 0, clutchPedal = manual && clutchPedal, clutch = GameInput.Clutch };
         if (Game.Paused || Game.Mode != PlayerMode.Driving) { steering.Reset(); foot.Reset(); lever.clutch = 1f; return lever; }
+
+        if (hold) { steering.Reset(); foot.Step(car.Spec.electric ? 0f : GameInput.Throttle, 0f, 0f, 0f, dt); return new CarInput { manual = true, gear = 0, throttle = foot.Gas, brake = 1f, handbrake = true, horn = GameInput.Horn }; }
 
         bool loose = false; float driveSlip = 0f;
         for (int i = 0; i < car.WheelCount; i++)

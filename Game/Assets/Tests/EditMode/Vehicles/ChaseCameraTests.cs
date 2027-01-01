@@ -173,6 +173,22 @@ public class ChaseCameraTests
         }
     }
 
+    /// The results of a race lie over the left half of the picture: the car shows its face in the right half, whatever view he drives with.
+    [TestCase(CameraView.Driver)] [TestCase(CameraView.Near)] [TestCase(CameraView.Bonnet)]
+    public void TheCarIsPresentedFromTheFront(CameraView mine)
+    {
+        using (var b = new DriveBench("nexia2"))
+        {
+            b.Place(Vector3.zero); cam.SetView(mine); cam.Follow(b.car.transform, false); Film(b, 0.5f); bool inside = cam.FirstPerson;
+            cam.Present(155f, 4f, 2.6f); Film(b, 2.5f);
+            Assert.IsFalse(cam.FirstPerson); Assert.AreEqual(mine, cam.view, "his own choice stays"); Transform t = cam.transform;
+            Vector3 eye = b.car.transform.InverseTransformPoint(t.position), car = t.InverseTransformPoint(b.car.transform.position + Vector3.up * 0.7f);
+            Assert.Greater(eye.z, 2.5f, "from the front"); Assert.Greater(eye.y, 0.3f, "above the road"); Assert.Greater(car.z, 3f); Assert.Less(car.z, 11f);
+            Assert.That(car.x / car.z, Is.InRange(0.3f, 0.65f), "the car stands right of the middle and inside the picture"); Assert.Less(Mathf.Abs(car.y / car.z), 0.25f);
+            cam.Behind(); Film(b, 1.5f); Assert.AreEqual(inside, cam.FirstPerson); Assert.Less(Mathf.Abs(Yaw(t, b.car.transform)), 4f, "ahead again");
+        }
+    }
+
     /// The device remembers both choices. Leaves the settings of this computer as they were.
     [Test]
     public void ChoicesAreKept()

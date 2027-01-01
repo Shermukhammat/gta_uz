@@ -23,7 +23,7 @@ public class CarDamage : MonoBehaviour
     public DamageSheet Save() => Copy(sheet);
     public void Load(DamageSheet s) { sheet = Copy(s); Changes++; }
     public void Repair() { sheet = new DamageSheet(); Exploded = false; Changes++; }
-    public void Explode() { Exploded = true; Changes++; }
+    public void Explode() { Exploded = true; Changes++; if (!TryGetComponent<CarController>(out var car)) return; car.Driver = null; car.Wrecked = true; if (Play.on && TrafficManager.Instance && !CarRegistry.Kept.Contains(car)) TrafficManager.Instance.Adopt(car); }
     public void Damage(float amount) { sheet.health -= amount; sheet.engine = Mathf.Max(0f, sheet.engine - amount); Changes++; }
 }
 /// The hero without his body: where he is and what he does, as far as others ask.
@@ -55,3 +55,5 @@ public class Hose : MonoBehaviour { public static Hose Pump(Stations.Station s, 
 public class SoundBank : ScriptableObject { public AudioClip Pick(string id) => null; }
 /// The loose parts of a car without the parts.
 public class CarPieces : MonoBehaviour { public bool Any, Broken; }
+/// Loads the signs of the city in the editor.
+public static class PoliceBuilder { public static Texture Picture(string path) => null; }

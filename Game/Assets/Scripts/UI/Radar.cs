@@ -14,6 +14,7 @@ public class Radar : MonoBehaviour
     UiLine line;
     Blip target;
     readonly List<Blip> blips = new List<Blip>();
+    readonly List<RectTransform> racers = new List<RectTransform>();      // the others in a street race
     float pxPerMetre = 0.95f;
     int version = -1;
     RoadNetwork builtFor;
@@ -78,6 +79,7 @@ public class Radar : MonoBehaviour
             case PoiType.CarPark: return "garage";
             case PoiType.Charge: return "poi_charge";
             case PoiType.Hangar: case PoiType.Airport: case PoiType.AirBase: return "poi_jet";
+            case PoiType.Race: return "poi_race";
             default: return "star";
         }
     }
@@ -94,6 +96,7 @@ public class Radar : MonoBehaviour
             case PoiType.Garage: case PoiType.CarPark: return new Color(0.35f, 0.92f, 0.90f);
             case PoiType.Repair: case PoiType.Hangar: return new Color(1f, 0.60f, 0.30f);
             case PoiType.Charge: return new Color(0.16f, 0.88f, 0.80f);
+            case PoiType.Race: return new Color(1f, 0.45f, 0.66f);
             case PoiType.Food: case PoiType.Bazaar: return new Color(1f, 0.78f, 0.32f);
             case PoiType.Mosque: return new Color(0.45f, 0.90f, 0.85f);
             case PoiType.Park: return new Color(0.55f, 0.88f, 0.45f);
@@ -150,6 +153,8 @@ public class Radar : MonoBehaviour
             b.rt.localRotation = back;
         }
 
+        Racers(p, rim);
+
         if (target.rt.gameObject.activeSelf != Gps.Active) target.rt.gameObject.SetActive(Gps.Active);
         if (Gps.Active)
         {
@@ -165,5 +170,18 @@ public class Radar : MonoBehaviour
             line.SetPoints(tmp);
         }
         line.width = 9f / Mathf.Max(0.3f, pxPerMetre);
+    }
+
+    /// Who is before him and who behind: dots that stay on the edge of the map.
+    void Racers(Vector3 p, float rim)
+    {
+        var race = StreetRace.Busy ? StreetRace.Instance : null; int n = 0;
+        if (race) foreach (var r in race.field)
+        {
+            if (r.racer.gone || !r.car.Alive()) continue;
+            if (n == racers.Count) { var rt = Ui.Box(turn, "Racer", Ui.Center, Vector2.zero, new Vector2(24, 24)); Ui.Pic(rt, "disc", new Color(0.02f, 0.05f, 0.07f)); Ui.Pic(Ui.Fill(rt, "Dot", 4, 4, 4, 4), "disc", new Color(0.10f, 0.90f, 0.82f)); racers.Add(rt); }
+            Vector3 at = r.car.transform.position; racers[n++].anchoredPosition = Vector2.ClampMagnitude(new Vector2(at.x - p.x, at.z - p.z) * pxPerMetre, rim - 9f);
+        }
+        for (int i = 0; i < racers.Count; i++) if (racers[i].gameObject.activeSelf != i < n) racers[i].gameObject.SetActive(i < n);
     }
 }

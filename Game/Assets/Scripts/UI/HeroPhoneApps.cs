@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// The other pages of the hero's phone: bank, tow truck, his cars, taxi.
+/// The other pages of the hero's phone: bank, tow truck, his cars, taxi, street races.
 public partial class HeroPhone
 {
     // ------------------------------------------------------------------ bank
@@ -227,6 +227,32 @@ public partial class HeroPhone
         var s = places[r.index]; StopRowIcon(r, s);
         r.name.text = s.name; r.note.text = (s.place != "" ? s.place + ", " : "") + Far(s.metres);
         r.value.text = Wallet.Som(s.som).Replace(" so‘m", ""); r.value.color = Wallet.Money < s.som ? Ui.Red : Ui.White;
+    }
+
+    // ------------------------------------------------------------------ street races
+    PhoneList meets; Text meetWhy;
+    readonly List<RoadNetwork.Poi> starts = new List<RoadNetwork.Poi>();
+
+    void BuildRaces(RectTransform t)
+    {
+        Head(t, "Poyga", Hex(0x2E6BFF));
+        meetWhy = Say(t, "Why", -150, 30, Ui.White, TextAnchor.MiddleLeft, 30, Width - 60, Ui.Skin.text);
+        meets = PhoneList.Create(t, Width, Bar, 186, 132, MeetRow, i => { Radar.Gps.SetTarget(starts[i].pos); Sfx.Play2D("ui_ok", 0.7f); Toast.Say("Start joyi xaritada ko‘rsatildi"); });
+    }
+
+    void LookRaces(bool fresh)
+    {
+        meetWhy.text = Races.Open(DayClock.Hour) ? "Poygachilar yig‘ildi" : "Poygalar 20:00 dan tonggacha";
+        starts.Clear(); if (Game.Roads) foreach (var p in Game.Roads.pois) if (Races.At(p) != null) starts.Add(p);
+        starts.Sort((a, b) => Races.At(a).fee.CompareTo(Races.At(b).fee)); meets.Show(starts.Count, fresh);
+    }
+
+    void MeetRow(PhoneList.Row r)
+    {
+        var p = starts[r.index]; var race = Races.At(p); bool won = RaceBook.Best(race.id, out int place, out float time);
+        r.icon.sprite = Ui.Skin.Get("poi_race"); r.icon.color = won && place == 1 ? Sun : Color.white;
+        r.name.text = race.name; r.note.text = (Game.Focus ? Far(Vector3.Distance(p.pos, Game.Focus.position)) + ", " : "") + (won ? $"{place}-o‘rin, {RaceBook.Say(time)}" : "kirish " + Wallet.Short(race.fee));
+        r.value.text = Wallet.Short(race.prize); r.value.color = Sun;
     }
 
     void Ride(PhoneOrders.Stop s)

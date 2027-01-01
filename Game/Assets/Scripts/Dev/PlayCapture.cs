@@ -20,6 +20,7 @@ using UnityEngine.Rendering.Universal;
 ///   jet_<id> (on foot beside this plane) runway approach fly_x_y_z_yaw_km/h side_x_y_z_x_y_z (a camera that flies along beside his plane)
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   probe (how long does each part of the picture take on this computer)
+///   racestart_<race id> (his car at the place where it starts) race_<race id> (begins at once) raceauto (a racing driver takes his wheel) racequiet (nobody calls the police) raceleave
 ///   start (leave the menu) home cars shop othertab mend sell yes lots buylot closesheet garage desk bay_Repair bay_CarPark dent hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
 /// "look":[right,up] turns the view by degrees, like a swipe.
 /// "to":[x,z,yaw] puts the player's car there first. "gear":2 moves the gear lever.
@@ -227,8 +228,8 @@ public class PlayCapture : MonoBehaviour
                     var free = Stations.Free(st, Game.Roads, Game.PlayerCar, Game.Focus.position);
                     if (TrafficManager.Instance) TrafficManager.Instance.ClearAround(free.pos, 2.6f, true);
                     Game.PlayerCar.Teleport(free.pos + Vector3.up * 0.05f, Quaternion.Euler(0f, free.yaw, 0f)); Debug.Log($"[PLAY] {st.Title} {free.pos}"); break;
-                case "fuellow": case "fuelout":              // almost nothing or nothing left in all his stores
-                    var tank = CarFuel.Of(Game.PlayerCar); var cs2 = Game.PlayerCar.Spec; float rest2 = now.press == "fuelout" ? 0f : 0.12f;
+                case "fuellow": case "fuelout": case "fuelfull":    // almost nothing, nothing or everything in all his stores
+                    var tank = CarFuel.Of(Game.PlayerCar); var cs2 = Game.PlayerCar.Spec; float rest2 = now.press == "fuelout" ? 0f : now.press == "fuelfull" ? 1f : 0.12f;
                     for (var fk = Fuel.Petrol; fk <= Fuel.Methane; fk++) { Fuels.Fill(cs2, tank.sheet, fk, 1e9f); Fuels.Spill(cs2, tank.sheet, fk, 1f - rest2); }
                     tank.Look(); break;
                 case "pour": FindAnyObjectByType<PumpPage>().SendMessage("Press"); break;      // the main button of the page at the pump
@@ -274,6 +275,14 @@ public class PlayCapture : MonoBehaviour
                     int near = Game.Roads.NearestLane(Game.Focus.position, 80f, out float place);
                     if (near >= 0) { Game.Roads.lanes[near].Sample(place, out Vector3 on, out Vector3 way); Game.PlayerCar?.Teleport(on, Quaternion.LookRotation(way)); }
                     break;
+                case string s when s.StartsWith("racestart_"):   // his car at the place where this street race starts
+                    foreach (var q in Game.Roads.pois) if (Races.At(q) is RacePlan at3 && at3.id == s.Substring(10)) { var way3 = Quaternion.Euler(0f, q.yaw, 0f); Game.PlayerCar?.Teleport(q.pos - way3 * Vector3.right * 1.2f, way3); Debug.Log($"[PLAY] start of {at3.name} {q.pos} {q.yaw:F0}"); }
+                    break;
+                case string s when s.StartsWith("race_"):        // everybody stands at the line at once
+                    if (!StreetRace.Instance.Begin(Races.Of(s.Substring(5)))) Debug.LogError("[PLAY] no race: " + StreetRace.NoStart(Races.Of(s.Substring(5)))); break;
+                case "raceauto": racing = true; break;           // a racing driver drives his car as soon as they start
+                case "raceleave": racing = false; StreetRace.Instance.Leave(null); break;
+                case "racequiet": StreetRace.Instance.quiet = true; break;
                 case "hands": hands = new DevAutopilot(Game.Roads); break;
                 case "manual": hands = null; auto = null; if (Game.PlayerCar != null) Game.PlayerCar.Driver = new PlayerDriver(); break;
             }
@@ -285,6 +294,10 @@ public class PlayCapture : MonoBehaviour
                 at.y = Physics.Raycast(at, Vector3.down, out var hit, 200f, 1 << Layers.Ground) ? hit.point.y : 0f;
                 Game.PlayerCar.Teleport(at, Quaternion.Euler(0f, now.to[2], 0f));
             }
+        }
+        if (racing && StreetRace.Instance && StreetRace.Instance.Now == StreetRace.Stage.Race && Game.PlayerCar != null)
+        {
+            racing = false; var sr = StreetRace.Instance; sr.hands.auto = new RaceDriver("", sr.Run.course, Game.PlayerCar.Spec, 0.97f, sr.Run.Me.metres) { go = true };
         }
         GameInput.Touch.throttle = now.throttle; GameInput.Touch.brake = now.brake;
         GameInput.Touch.steer = now.steer; GameInput.Touch.steerAnalog = now.analog;
@@ -301,6 +314,17 @@ public class PlayCapture : MonoBehaviour
 
     GameObject other;
     float[] beside;
+    bool racing; StreetRace.Outcome told;
+
+    /// The race in one line, and the table once when he has arrived.
+    string RaceLine()
+    {
+        var r = StreetRace.Instance; if (!r || r.Now == StreetRace.Stage.Off) return "";
+        if (r.Result != null && r.Result != told) { told = r.Result; foreach (var w in told.rows) Debug.Log($"[RACE] {told.plan.id}: {w.place}. {w.name} {w.car} {(w.time < 0f ? "out" : RaceBook.Say(w.time))}{(w.me ? $" <- the player, won {told.won}" : "")}"); }
+        string s = $" race={r.Now} {r.Run.Time:F1}s lap {r.Run.Lap} place {r.Run.Me.place} {r.Run.Me.metres:F0}/{r.Run.Finish:F0}m lost {r.Run.Lost:F0}";
+        foreach (var x in r.field) s += $" [{x.racer.name} {x.racer.metres:F0}m {x.car.SpeedKmh:F0}km/h side {x.driver.Side:F1} held {x.driver.Held:F1} car={(CarDamage.Of(x.car) ? CarDamage.Of(x.car).Health : -1f):F0}{(x.racer.Home ? " home" : "")}{(x.racer.gone ? " gone" : "")}]";
+        return s;
+    }
 
     /// Puts the car 14 m in front of the nearest copy of this kit piece, where the way is free.
     ICar heardCar;
@@ -343,7 +367,7 @@ public class PlayCapture : MonoBehaviour
             Vector3 p = Game.Focus ? Game.Focus.position : Vector3.zero;
             var force = FindAnyObjectByType<PoliceForce>();
             string chase = ""; foreach (var pc in FindObjectsByType<PoliceCar>(FindObjectsSortMode.None)) if (pc.enabled) chase += $" [{Vector3.Distance(pc.transform.position, p):F0}m {pc.car.SpeedKmh:F0}km/h in={pc.aboard}{(pc.Stopped ? " stop" : "")}]";
-            Debug.Log($"[PLAY] t={t:F1} clock={Time.realtimeSinceStartup:F0} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : ""));
+            Debug.Log($"[PLAY] t={t:F1} clock={Time.realtimeSinceStartup:F0} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : "") + RaceLine());
         }
         if (t + 0.5f - nextLog < 1e-4f)
         {

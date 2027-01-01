@@ -95,6 +95,7 @@ public class ChaseCamera : MonoBehaviour
     Vector3 lunge, lungeSpeed;                       // the head in a crash, m in the space of the car
     int dragging;
     bool homing; float homeYaw;                            // on the way back behind the car or the person
+    bool presents; float aside;                            // shows the car from outside whatever view he drives with, this far beside the middle, m
     float aim; Vector2 kick, kickGoal;                     // 0..1 over the shoulder; recoil up and right, degrees
     float nearClip = 0.2f;
     Vector3 slowSpeed, head;                               // driver: pull on the head in car axes, m/s2. On foot: eyes from the feet, m
@@ -127,7 +128,7 @@ public class ChaseCamera : MonoBehaviour
     public bool Dragging => dragging > 0;
     /// In the car: the player has turned the view away from its normal place.
     public bool Turned => Following && !onFoot && !homing && (Mathf.Abs(orbitYaw) > 12f || Mathf.Abs(orbitPitch) > 10f);
-    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver);
+    bool InHead => Following && (onFoot ? walkInHead : view == CameraView.Driver && !presents);
 
     void Awake()
     {
@@ -156,7 +157,7 @@ public class ChaseCamera : MonoBehaviour
         bool wasFree = !following, wasInHead = InHead, near = (transform.position - newTarget.position).sqrMagnitude < 200f * 200f;
         if (ride != null) ride.Impact -= Hit;
 
-        target = newTarget; onFoot = walking; following = true;
+        target = newTarget; onFoot = walking; following = true; presents = false; aside = 0f;
         if (!walking) { Aiming = false; aim = 0f; kick = kickGoal = Vector2.zero; }
         ride = walking ? null : newTarget.GetComponent<ICar>();
         if (ride != null)
@@ -206,10 +207,19 @@ public class ChaseCamera : MonoBehaviour
         Switch(wasInHead);
     }
 
+    /// The car from this side, 180 = from the front, while a page lies over the left half of the picture. beside: metres, for a screen of 2.25 to 1. Behind() ends it.
+    public void Present(float yaw, float pitch, float beside)
+    {
+        if (!Following || onFoot) return;
+        bool was = InHead; presents = true; if (InHead == was) StartBlend(1.3f, false); else blend = 1f;
+        zoom = 0f; Settle(); Announce(); aside = beside * Mathf.Clamp(cam.aspect / 2.25f, 0.7f, 1.1f); orbitYaw = yaw; orbitPitch = pitch;
+    }
+
     /// Turns the view back: behind the car, ahead from the driver's seat, behind the person.
     public void Behind()
     {
         if (!Following || dragging > 0) return;
+        if (presents) { presents = false; aside = 0f; Switch(false); return; }
         homing = true; if (onFoot) homeYaw = target.eulerAngles.y;
     }
 
@@ -305,13 +315,13 @@ public class ChaseCamera : MonoBehaviour
 
         aim = Mathf.MoveTowards(aim, onFoot && Aiming ? 1f : 0f, dt / Mathf.Max(0.02f, aimTime));
         kickGoal *= Mathf.Exp(-kickBack * dt); kick = Vector2.Lerp(kick, kickGoal, Ease(30f, dt));
-        Pose p = onFoot ? (walkInHead ? WalkEyes(dt) : Walk(dt)) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
+        Pose p = onFoot ? (walkInHead ? WalkEyes(dt) : Walk(dt)) : presents ? Chase(dt) : view == CameraView.Driver ? DriverEyes(dt) : view == CameraView.Bonnet ? Bonnet(dt) : Chase(dt);
         if (blend < 1f) p = Glide(p, dt);
         transform.SetPositionAndRotation(p.pos, p.rot);
         cam.fieldOfView = p.fov;
-        float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && view == CameraView.Bonnet ? BonnetClip : nearClip);
+        float clip = Mathf.Min(nearClip, FirstPerson ? HeadClip : !onFoot && !presents && view == CameraView.Bonnet ? BonnetClip : nearClip);
         if (cam.nearClipPlane != clip) cam.nearClipPlane = clip;
-        See(!onFoot && view == CameraView.Driver && ride != null ? ride.Rig : null);
+        See(!onFoot && !presents && view == CameraView.Driver && ride != null ? ride.Rig : null);
     }
 
     /// The car that is seen from inside.
@@ -438,6 +448,7 @@ public class ChaseCamera : MonoBehaviour
         // Aim ahead of the car, fading out while looking around so the car stays in the middle.
         Vector3 flat = Flat(pivot - pos);
         Vector3 aim = pivot + (flat + Vector3.up * Mathf.Tan(slope * 0.75f * Mathf.Deg2Rad)) * (lookAhead * (1f - orbit));
+        if (presents) aim += Vector3.Cross(flat, Vector3.up) * aside;
         return new Pose
         {
             pos = pos, rot = Quaternion.LookRotation(aim - pos, Vector3.up) * Shake(dt, kmh, 1f),

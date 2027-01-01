@@ -17,13 +17,17 @@ public class Gps
     readonly List<int> heap = new List<int>(512);
     readonly List<float> heapKey = new List<float>(512);
 
-    public void SetTarget(Vector3 p) { Target = p; Active = true; nextCheck = 0f; }
-    public void Clear() { Active = false; path.Clear(); Remaining = 0f; Version++; }
+    bool led;                                           // somebody else keeps the line up to date: a race
+
+    public void SetTarget(Vector3 p) { Target = p; Active = true; led = false; nextCheck = 0f; }
+    /// The line is already in path and leads to p. It stays until the next one, no way is looked for.
+    public void Follow(Vector3 p, float metres) { Target = p; Remaining = metres; Active = led = true; Version++; }
+    public void Clear() { Active = led = false; path.Clear(); Remaining = 0f; Version++; }
 
     /// Call every frame. Returns true once when the player arrives.
     public bool Tick(RoadNetwork net, Vector3 me, Vector3 heading)
     {
-        if (!Active || !net || Time.unscaledTime < nextCheck) return false;
+        if (!Active || led || !net || Time.unscaledTime < nextCheck) return false;
         nextCheck = Time.unscaledTime + 0.4f;
         if ((me - Target).sqrMagnitude < arrive * arrive) { Clear(); return true; }
         // Cut off what is already behind; search again when the player leaves the line.

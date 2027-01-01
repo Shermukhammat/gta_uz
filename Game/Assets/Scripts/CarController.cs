@@ -304,10 +304,10 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         FindGround(body, dt);
 
         input = driver != null ? driver.Read(this, dt) : default;
-        bool easy = driver is PlayerDriver;
+        bool easy = driver is PlayerDriver; var helped = driver as IHelpedDriver;
         gasHeld = easy && !key && input.throttle > 0.3f ? gasHeld + dt : 0f;
         if (gasHeld > GasStarts) Ignition = true;
-        machine.gearbox.top = easy ? 0.80f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : 1f;      // traffic and police drive like the real cars
+        machine.gearbox.top = easy ? 0.80f : 0.97f; machine.help = easy ? CarDynamics.HelpFor(spec) : helped != null ? Mathf.Lerp(1f, CarDynamics.HelpFor(spec), helped.Help) : 1f;      // traffic and police drive like the real cars
         // The player's car stands like a rock. Any other one gives way when it is pushed hard: the parking brake holds the rear
         // wheels, a waiting driver has his foot lightly on the pedal.
         machine.holdFront = easy ? 1.4f : driver == null ? 0.12f : 0.3f; machine.holdRear = easy ? 1.4f : driver == null ? 0.6f : 0.3f;
@@ -327,7 +327,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         rb.AddForce(push, ForceMode.Impulse);
         rb.AddTorque(twist, ForceMode.Impulse);
         own = body.velocity + push / rb.mass + Physics.gravity * dt;
-        if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked + drift);
+        if (easy) Guide(body, ((PlayerDriver)driver).steering.Asked + drift); else if (helped != null) Guide(body, helped.Asked + drift);
 
         int standing = 0;
         for (int i = 0; i < 4; i++) { turned[i] = machine.wheels[i].Turning * dt; if (machine.wheels[i].grounded) standing++; }

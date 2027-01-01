@@ -86,6 +86,21 @@ public class CityPlacesTests
         }
     }
 
+    /// A street race starts at the edge of a street, in the direction of its traffic, and no other door is so close that the button could mean both.
+    [Test]
+    public void EveryStreetRaceHasItsStart()
+    {
+        var roads = City(); var starts = roads.pois.Where(p => p.type == PoiType.Race).ToArray(); Assert.AreEqual(Races.All.Length, starts.Length);
+        foreach (var r in Races.All)
+        {
+            var p = starts.Single(x => Races.At(x) == r); Assert.AreEqual(r.name, p.name);
+            int l = roads.NearestLane(p.pos, 6f, out float s, Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward); Assert.GreaterOrEqual(l, 0, r.name + " starts beside the street");
+            roads.lanes[l].Sample(s, out var at, out var way); Assert.Less(Vector3.Angle(way, Quaternion.Euler(0f, p.yaw, 0f) * Vector3.forward), 12f, r.name); Assert.Less(Mathf.Abs(at.y - p.pos.y), 0.5f, r.name);
+            foreach (var o in roads.pois)
+                if (o.type != PoiType.Landmark && o.type != PoiType.Park && (o.type != p.type || o.name != p.name)) Assert.Greater(Vector3.Distance(o.pos, p.pos), 9f, $"{r.name} starts at the door of {o.type} {o.name}");
+        }
+    }
+
     [Test]
     public void MarkingTheCityAgainChangesNothing()
     {

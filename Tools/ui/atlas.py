@@ -181,6 +181,16 @@ def _(c):
     over(c)
     for x in (26,76): c.arc(x,75,9,0,7); c.fill()
     c.set_line_width(7); poly(c,(50,58),(18,22),close=False); c.stroke(); c.set_line_width(4.5); c.move_to(18,22); c.line_to(18,38); c.stroke(); c.new_sub_path(); c.arc(14.5,43,5.5,-P*.35,P*.95); c.stroke()
+@icon('poi_race',96)              # street races: a chequered flag in the wind
+def _(c):
+    w=lambda x: 4.5*math.sin((x-25)/64*2*P); X=[25+16*i for i in range(5)]; Y=[12,28,44,60]; c.set_line_width(7.5); c.move_to(20,10); c.line_to(20,93); c.stroke()
+    for i in range(4):
+        for j in range(3):
+            q=[(X[i],Y[j]+w(X[i])),(X[i+1],Y[j]+w(X[i+1])),(X[i+1],Y[j+1]+w(X[i+1])),(X[i],Y[j+1]+w(X[i]))]
+            if (i+j)%2==0: poly(c,*q); c.fill()
+    c.set_line_width(3.5)
+    for y in (12,60): poly(c,*[(25+4*k,y+w(25+4*k)) for k in range(17)],close=False); c.stroke()
+    c.move_to(89,12+w(89)); c.line_to(89,60+w(89)); c.stroke()
 @icon('poi_bazaar',96)
 def _(c): poly(c,(16,20),(84,20),(92,42),(8,42)); c.fill(); [(c.new_sub_path(),c.arc(18.5+i*21,42,10.5,0,P),c.fill()) for i in range(4)]; c.rectangle(18,56,64,28); c.fill(); cut(c); c.rectangle(28,62,18,22); c.fill(); over(c)
 # ------------------------------------------------------------------ the phone of the hero

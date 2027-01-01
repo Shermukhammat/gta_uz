@@ -32,7 +32,7 @@ public class PoliceForce : MonoBehaviour
     void OnDestroy() => Crime.Happened -= OnCrime;
 
     // ======================================================================== the stars
-    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 6f, CrimeKind.HitPoliceCar => 14f, _ => 26f };
+    public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 6f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
 
     public static int StarsFor(float trouble)
     {
@@ -56,7 +56,7 @@ public class PoliceForce : MonoBehaviour
 
     bool Witness(Vector3 where, float radius, CrimeKind kind)
     {
-        if (kind == CrimeKind.StoleCar) return true;                                  // the driver himself
+        if (kind == CrimeKind.StoleCar || kind == CrimeKind.StreetRace) return true;      // the driver himself; somebody at a window who called them
         if (PedestrianManager.Instance && PedestrianManager.Instance.AnyoneNear(where, radius)) return true;
         foreach (var o in officers) if (!o.IsDown && (o.transform.position - where).sqrMagnitude < 6400f) return true;
         return false;

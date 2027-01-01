@@ -168,6 +168,7 @@ public class Hud : MonoBehaviour
         engineButton = Ui.Round(t, "engine", Ui.TopRight, new Vector2(-308, -206), 96, () => GameInput.Touch.engine = true);
         Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
         RadioStrip.Create(t, new Vector2(498, -200), 104).ListPressed = () => MusicPressed?.Invoke();
+        RaceHud.Create(t);
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;

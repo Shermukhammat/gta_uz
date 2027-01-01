@@ -21,6 +21,13 @@ public interface ICarDriver
     CarInput Read(ICar car, float dt);
 }
 
+/// A driver who gets the same help as the player: more grip, and a car that turns where its front wheels point.
+public interface IHelpedDriver : ICarDriver
+{
+    float Help { get; }       // 0 = like a real car .. 1 = as much as the player
+    float Asked { get; }      // where he turns the front wheels, degrees
+}
+
 public struct WheelState
 {
     public bool grounded;

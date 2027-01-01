@@ -133,6 +133,7 @@ namespace UnityEngine
 
         public static Object Load(string path, Type type)
         {
+            if (path.EndsWith("/Data/City/Roads.asset") && type == typeof(RoadNetwork)) return ScreenPages.Roads();
             if (!Play.on) return null;
             string id = System.IO.Path.GetFileNameWithoutExtension(path);
             if (made.TryGetValue(path, out var o) && o) return o;
@@ -169,7 +170,7 @@ namespace NUnit.Framework
     public class TimeoutAttribute : Attribute { public TimeoutAttribute(int ms) { } }
     public static class StringAssert { public static void Contains(string part, string text, string note = null) => Assert.IsTrue(text != null && text.Contains(part), $"{note} \"{text}\" has no \"{part}\""); }
     public static class CollectionAssert
-    {
+    { public static void AllItemsAreUnique(System.Collections.IEnumerable a) { var seen = new System.Collections.Generic.HashSet<object>(); foreach (var o in a) if (!seen.Add(o)) throw new AssertionException("twice: " + o); } public static void IsEmpty(System.Collections.IEnumerable a, string m = null) { var t = new System.Collections.Generic.List<string>(); foreach (var o in a) t.Add(o?.ToString()); if (t.Count > 0) throw new AssertionException((m == null ? "" : m + ": ") + string.Join("; ", t)); }
         public static void AreEqual(System.Collections.IEnumerable want, System.Collections.IEnumerable got, string note = "")
         {
             var a = new System.Collections.Generic.List<object>(); foreach (var x in want) a.Add(x);

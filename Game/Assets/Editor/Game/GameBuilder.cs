@@ -124,6 +124,7 @@ public static class GameBuilder
         flow.doors = New<ShopDoors>(game, "ShopDoors"); flow.doors.markerMaterial = glow; flow.doors.hud = hud;
         flow.doors.chargers = New<Chargers>(game, "Chargers"); flow.doors.hoseMaterial = HoseMaterial();
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
+        flow.race = New<StreetRace>(game, "StreetRace"); flow.race.catalog = catalog; flow.race.glow = glow;
         PoliceBuilder.Add(game);
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
         home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
@@ -238,8 +239,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.10";
-        PlayerSettings.Android.bundleVersionCode = 13;
+        PlayerSettings.bundleVersion = "0.3.11";
+        PlayerSettings.Android.bundleVersionCode = 14;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

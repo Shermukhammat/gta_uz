@@ -43,7 +43,7 @@ public static class ScreenPages
     }
 
     /// The streets and places of the city, read from the text of its file.
-    static RoadNetwork Roads()
+    public static RoadNetwork Roads()
     {
         if (roads is object) return roads;
         roads = ScriptableObject.CreateInstance<RoadNetwork>();
@@ -74,6 +74,7 @@ public static class ScreenPages
         }
         Done(); roads.lanes = lanes.ToArray(); roads.junctions = junctions.ToArray(); roads.parking = parking.ToArray(); roads.pois = pois.ToArray();
         foreach (var l in roads.lanes) l.Prepare();
+        if (!pois.Any(p => p.type == PoiType.Race)) roads.pois = pois.Concat(Races.Places(roads)).ToArray();       // CityPlaces does that when the scene is built
         return roads;
     }
 
@@ -149,7 +150,9 @@ public static class ScreenPages
         void Call(string name, params object[] v) => o.GetType().GetMethod(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic, null, v.Select(x => x.GetType()).ToArray(), null).Invoke(o, v);
         switch (page)
         {
-            case "drive": case "walk": break;
+            case "drive": case "walk": if (Is("racing")) Racing(w, Is, car, ground.transform, shop); break;
+            case "race": Racers(shop, null); if (Is("best")) { RaceBook.Note("chilonzor", 2, 251.3f); RaceBook.Note("halqa", 1, 262.4f); } menus.ShowRace(w.Select(Races.Of).FirstOrDefault(x => x != null) ?? Races.All[1]); break;
+            case "raceend": Racers(shop, null); menus.ShowRaceEnd(Result(w, shop)); break;
             case "jet": Fly(w.Skip(1).FirstOrDefault(x => System.IO.File.Exists(Application.dataPath + $"/Planes/Models/{x}.json")) ?? "f35", Is, hud, chase, hero); break;
             case "phone": phone.Toggle(); break;
             case "home": menus.ShowHome(); break;
@@ -157,11 +160,39 @@ public static class ScreenPages
             case "pause": menus.ShowPause(); break; case "map": menus.ShowMap(); break;
             default: if (page.StartsWith("phone.")) phone.Page(page.Substring(6)); else throw new Exception("no page " + page); break;
         }
+        if (page.StartsWith("race")) hud.Visible = false;                          // GameFlow does that behind every page
         Frames(40);
         if (Is("end")) { foreach (var l in UnityEngine.Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.verticalNormalizedPosition = 0f; Frames(3); }
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
         if (Is("job")) { hud.ShowJob("Mijoz kutmoqda", "Chorsu bozori, 340 m"); Frames(5); }
+    }
+
+    // ---------------------------------------------------------------- a street race
+    static StreetRace Racers(CarCatalog shop, PlayerDriver hands) { var r = new GameObject("StreetRace").AddComponent<StreetRace>(); r.catalog = shop; r.hands = hands ?? new PlayerDriver(); return r; }
+
+    /// The driving screen in a race: racing/<race>/count, race, lost, wrong or over.
+    static void Racing(string[] w, Func<string, bool> Is, CarController car, Transform ground, CarCatalog shop)
+    {
+        var hands = new PlayerDriver(); car.Driver = hands; var race = Racers(shop, hands); var plan = w.Select(Races.Of).FirstOrDefault(x => x != null) ?? Races.All[0]; var c = race.Course(plan);
+        void At(float m) { ground.position = new Vector3(0f, c.Point(m).y - 1f, 0f); } At(RaceRun.Line); DayClock.Set(22.4f);
+        if (!race.Begin(plan)) throw new Exception("the race does not begin: " + StreetRace.NoStart(plan));
+        for (int i = 0; i < 400 && race.Now != StreetRace.Stage.Race && !(Is("count") && race.Left < 1.75f && race.Now == StreetRace.Stage.Count); i++) Frames(1);
+        if (Is("count")) return;
+        Frames(70); float way = race.Run.Finish * 0.4f, at = way; At(at);
+        for (int i = 0; i < race.field.Count; i++) { race.field[i].driver.Move(way + 55f - 31f * i); race.field[i].car.Teleport(c.Point(way + 55f - 31f * i), Quaternion.LookRotation(c.way[c.Near(way)])); }
+        car.Teleport(c.Point(at), Quaternion.LookRotation(Is("wrong") ? -c.way[c.Near(at)] : c.way[c.Near(at)])); race.Run.Me.metres = at; Frames(20);
+        if (Is("wrong")) for (int i = 0; i < 60; i++) { car.Body.linearVelocity = -c.way[c.Near(at)] * 14f; Frames(1); }
+        if (Is("lost")) { car.Teleport(c.Point(at) + Vector3.Cross(Vector3.up, c.way[c.Near(at)]) * 70f, car.transform.rotation); Frames(150); }
+        if (Is("over")) { race.Run.Me.metres = race.Run.Finish - 1f; At(race.Run.Finish); car.Teleport(c.Point(race.Run.Finish - 1f), Quaternion.LookRotation(c.way[c.Near(race.Run.Finish)])); for (int i = 0; i < 80 && race.Now != StreetRace.Stage.Over; i++) { car.Body.linearVelocity = c.way[c.Near(race.Run.Finish)] * 20f; Frames(1); } }
+    }
+
+    static StreetRace.Outcome Result(string[] w, CarCatalog shop)
+    {
+        int place = w.Skip(1).Select(x => int.TryParse(x, out int n) && n < 7 ? n : 0).DefaultIfEmpty(0).Max(); if (place == 0) place = 2; var plan = w.Select(Races.Of).FirstOrDefault(x => x != null) ?? Races.All[1];
+        string[] names = { "Jasur", "Bekzod", "Dilshod", "Kamron" }, cars = { "To‘lqin Gibrid", "Safar", "Lochin", "Legenda 3" }; var rows = new StreetRace.Row[5]; int k = 0;
+        for (int i = 0; i < 5; i++) { bool me = i == place - 1; rows[i] = new StreetRace.Row { place = i + 1, me = me, name = me ? "Siz" : names[k], car = me ? "Sardor" : cars[k++], time = i == 4 && !me ? -1f : 131.2f + 3.7f * i }; }
+        return new StreetRace.Outcome { plan = plan, place = place, time = 131.2f + 3.7f * (place - 1), won = RaceRun.Prize(plan, place), record = w.Contains("record"), rows = rows };
     }
 
     // ---------------------------------------------------------------- a plane

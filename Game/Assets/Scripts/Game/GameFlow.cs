@@ -17,6 +17,7 @@ public class GameFlow : MonoBehaviour
     public Transform menuSpot;                // the car stands here in the menu, the game starts here
     public ShopDoors doors;
     public Downfall downfall;
+    public StreetRace race;
     public WeaponSpec[] guns = new WeaponSpec[0];      // in the order of the shop
 
     Transform heroStand, stage, stand;        // stand = where the car of the page stands: menuSpot, or the stage in front of a showroom
@@ -49,20 +50,25 @@ public class GameFlow : MonoBehaviour
         hud.PausePressed = menus.ShowPause;
         hud.MapPressed = menus.ShowMap;
         hud.CanEnterCar = () => player.CanEnter;
-        hud.TaxiPressed = taxi.Toggle;
+        hud.TaxiPressed = Work;
         taxi.Show = hud.ShowJob;
         phone = HeroPhone.Create(transform);
         hud.PhonePressed = phone.Toggle; hud.MusicPressed = phone.ShowMusic;
         phone.Changed += () => hud.PhoneOn(phone.Open);
-        phone.MapPressed = menus.ShowMap; phone.TaxiPressed = taxi.Toggle; phone.TaxiOn = () => taxi.On;
+        phone.MapPressed = menus.ShowMap; phone.TaxiPressed = Work; phone.TaxiOn = () => taxi.On;
         phone.Curtain = hud.Curtain; phone.HomeAt = () => home.door ? home.door.position : menuSpot.position;
         phone.PutHero = (at, yaw) => { player.BeginOnFoot(at, yaw); var q = Quaternion.Euler(0f, yaw, 0f); chase.Arrive(at + q * new Vector3(0f, 2.2f, -4f), Quaternion.Euler(12f, yaw, 0f), 0f); };
         if (doors)
         {
-            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else EnterShowroom(p); };
+            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else if (p.type == PoiType.Race) menus.ShowRace(Races.At(p)); else EnterShowroom(p); };
             doors.Pumps = s => menus.ShowPump(s, Game.PlayerCar);
         }
-        if (downfall) downfall.Before = () => { taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
+        if (race)
+        {
+            race.hands = driver; race.Arrived = o => { menus.ShowRaceEnd(o); chase.Present(155f, 4f, 2.6f); };
+            menus.RaceStarts = Race; menus.RaceLeft = LeaveRace; menus.NightWanted = Evening;
+        }
+        if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
         home.Rested = () => { Health.Restore(); DayClock.Skip(DayClock.Sleep(DayClock.Hour)); hud.Blink(); Toast.Say($"Uxladingiz, soat {DayClock.Text}. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;
@@ -150,6 +156,7 @@ public class GameFlow : MonoBehaviour
 
     void ToMenu()
     {
+        if (race) race.Clear();
         taxi.End(null);
         LeaveCar();
         Radar.Gps.Clear();
@@ -197,6 +204,7 @@ public class GameFlow : MonoBehaviour
 
     void Enter(Vector3 p, Quaternion q, float radius, Vector3 back, float yaw)
     {
+        if (race) race.Clear();
         taxi.End(null);
         came = LeaveCar(); cameOwn = home.Own(came); backAt = back; backYaw = yaw;
         if (!stage) stage = new GameObject("Stage").transform;
@@ -231,6 +239,34 @@ public class GameFlow : MonoBehaviour
         if (c.Alive()) Drive(c); else player.BeginOnFoot(backAt, backYaw);
         hud.Blink();
     }
+
+    // ------------------------------------------------------------------ street races
+    /// Dark for a moment, and everybody stands at the line.
+    void Race(RacePlan p)
+    {
+        taxi.End(null);
+        hud.Curtain("poi_race", p.name, () =>
+        {
+            if (!race.Begin(p, Curtain.Rolls + Curtain.Light)) { string no = StreetRace.NoStart(p); if (no != null) Toast.Say(no); return; }
+            chase.Behind();
+        });
+    }
+
+    /// The results are read: on through the city in his own hands, or to the line once more.
+    void LeaveRace(bool again)
+    {
+        var p = race.Plan; chase.Behind();
+        if (!again) { race.Leave(null); return; }
+        hud.Curtain("poi_race", p.name, () => { race.Leave(null); if (race.Begin(p, Curtain.Rolls + Curtain.Light)) return; string no = StreetRace.NoStart(p); if (no != null) Toast.Say(no); });
+    }
+
+    /// He waits at the line until they race.
+    void Evening()
+    {
+        hud.Curtain("moon", "Kechani kutyapsiz", () => { DayClock.Skip(Mathf.Repeat(Races.From + 0.25f - DayClock.Hour, 24f)); Toast.Say($"Soat {DayClock.Text}. Poygachilar yig‘ildi"); });
+    }
+
+    void Work() { if (StreetRace.Busy) Toast.Say("Avval poygani tugating"); else taxi.Toggle(); }
 
     // ------------------------------------------------------------------ play
     /// He gets into this car of his on the page and drives away with it.
@@ -277,6 +313,7 @@ public class GameFlow : MonoBehaviour
     void Rescue(ICar c)
     {
         helpless = 0f;
+        if (race && race.PutBack()) { hud.Blink(); return; }
         Vector3 p = c.transform.position, heading = c.transform.forward;
         heading.y = 0f; heading = heading.sqrMagnitude > 0.01f ? heading.normalized : Vector3.forward;
         Quaternion r = menuSpot.rotation;
