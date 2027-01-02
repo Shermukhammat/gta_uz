@@ -55,8 +55,23 @@ public class SpeechTests
     {
         for (var v = Voice.A; v <= Voice.E; v++)
             for (var s = Say.Owner; s <= Say.Angry; s++) Assert.IsTrue(Speech.Pick(s, v, out _), v + " " + s);
-        Assert.IsTrue(Speech.Pick(Say.Police, Voice.X, out _) && Speech.Pick(Say.Speaker, Voice.X, out _) && Speech.Pick(Say.Radio, Voice.A, out _) && Speech.Pick(Say.Tesla, Voice.D, out _));
+        for (var v = Voice.X; v <= Voice.Y; v++)
+            for (var s = Say.Police; s <= Say.March; s++) Assert.IsTrue(Speech.Pick(s, v, out _), v + " " + s);
+        Assert.IsTrue(Speech.Pick(Say.Speaker, Voice.X, out _) && Speech.Pick(Say.Radio, Voice.A, out _) && Speech.Pick(Say.Tesla, Voice.D, out _));
         Assert.IsFalse(Speech.Pick(Say.Owner, Voice.X, out _));
+    }
+
+    /// The wish of 2 January 2027: what people really say. Nobody is polite to a thief, and nobody is funny.
+    [Test]
+    public void NobodyIsPoliteToAThief()
+    {
+        foreach (var l in Speech.Lines)
+        {
+            if (l.say <= Say.Fight) Assert.IsFalse(l.words.Contains("ngiz") || l.words.Contains("Iltimos"), l.words);
+            Assert.IsFalse(l.words.ToLower().Contains("militsiya"), l.words);
+            if (l.say <= Say.Fight) Assert.LessOrEqual(l.words.Split(' ').Length, 6, "short: " + l.words);
+        }
+        Assert.IsTrue(System.Array.Exists(Speech.Lines, l => l.words == "Nima qilyapsan?! Meni mashinam! To‘xta, ahmoq!"));
     }
 
     [Test]
@@ -70,7 +85,7 @@ public class SpeechTests
             Assert.AreNotEqual(before.id, l.id);
             before = l; said.Add(l.id);
         }
-        Assert.AreEqual(4, said.Count, "all of his lines");
+        Assert.AreEqual(3, said.Count, "all of his lines");
     }
 
     [Test]

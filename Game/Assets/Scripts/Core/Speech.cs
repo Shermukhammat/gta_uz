@@ -1,12 +1,13 @@
 using System;
 using UnityEngine;
 
-/// Who speaks. A, B and C are men, D and E women, X are officers. One voice belongs to one person: somebody in the street keeps his.
-public enum Voice : byte { A, B, C, D, E, X }
+/// Who speaks. A, B and C are men, D and E women, X and Y are officers. One voice belongs to one person: somebody in the street keeps his.
+public enum Voice : byte { A, B, C, D, E, X, Y }
 
-/// When something is said: at the thief who opens his door, running after the car, pulling the thief out, on the phone, frightened, annoyed,
-/// by an officer, by the loudspeaker of his car, by the police radio, by the Tesla.
-public enum Say : byte { Owner, Stop, Out, Call, Fear, Angry, Police, Speaker, Radio, Tesla }
+/// When something is said: at the thief who opens his door, running after the car, pulling somebody out, while somebody pulls at him, on the phone,
+/// frightened, annoyed; by an officer: stop, out of the car, away with the gun, down on the ground, the handcuffs, up and to the car; by the loudspeaker of
+/// his car, by the police radio, by the Tesla.
+public enum Say : byte { Owner, Stop, Out, Fight, Call, Fear, Angry, Police, Leave, Drop, Floor, Cuffs, March, Speaker, Radio, Tesla }
 
 /// What people call out, as sound and as words at the lower edge of the screen (Subtitle). Real Uzbek voices: Tools/audio/voices.py makes the
 /// sounds and the list in SpeechLines.cs.
@@ -21,7 +22,7 @@ public static partial class Speech
     /// Somebody said something: the line and the place.
     public static event Action<Line, Vector3> Said;
 
-    const int Voices = 6, Kinds = 10;
+    const int Voices = 7, Kinds = 16;
     static readonly int[] turn = new int[Voices * Kinds];            // which line comes next, so that nobody says the same twice running
     static readonly float[] until = new float[Voices];               // he still speaks
 
