@@ -31,6 +31,37 @@ public class EngineKeyTests
     }
 
     [Test]
+    public void LeftRunningItIdlesInItsPlaceUntilSomebodyTurnsTheKey([Values("nexia2", "malibu2", "zeekr")] string id)
+    {
+        using (var b = new DriveBench(id))
+        {
+            b.car.Driver = Player(b); b.Place(Vector3.zero); b.Run(1.5f); LeftCar.Forget();
+            b.car.LeaveRunning(); b.car.Driver = null; LeftCar.Leave(b.car); Game.Walk(b.car.transform);
+            var at = b.car.transform.position; b.Run(6f);
+            Assert.IsTrue(b.car.Ignition); Assert.IsTrue(b.car.EngineOn); Assert.Less((b.car.transform.position - at).magnitude, 0.05f, "it does not creep away");
+            if (b.spec.idleRpm > 0f) Assert.AreEqual(b.spec.idleRpm, b.car.Rpm, b.spec.idleRpm * 0.2f);
+            LeftCar.Tick(at, null); Assert.AreSame(b.car, LeftCar.Now);
+            b.car.Driver = Player(b); b.Run(0.02f); Assert.IsTrue(b.car.EngineOn, "it runs already, nothing to start"); Assert.GreaterOrEqual(b.car.Rpm, b.spec.idleRpm * 0.7f);
+            b.car.Ignition = false; b.car.LeaveRunning(); b.car.Driver = null; b.Run(1f); Assert.IsFalse(b.car.EngineOn, "switched off before he got out");
+            LeftCar.Tick(at, null); Assert.IsNull(LeftCar.Now);
+        }
+    }
+
+    [Test]
+    public void TheLeftCarIsSwitchedOffWhenHeGoesAway()
+    {
+        using (var b = new DriveBench("nexia2"))
+        {
+            void Out() { b.car.Driver = Player(b); b.Run(1f); b.car.LeaveRunning(); b.car.Driver = null; LeftCar.Leave(b.car); Game.Walk(b.car.transform); }
+            b.Place(Vector3.zero); LeftCar.Forget(); var at = b.car.transform.position;
+            Out(); LeftCar.Tick(at + Vector3.right * 60f, null); Assert.IsTrue(b.car.Ignition); LeftCar.Tick(at + Vector3.right * 100f, null); Assert.IsFalse(b.car.Ignition); Assert.IsNull(LeftCar.Now);
+            Out(); LeftCar.Tick(at, b.car); Assert.IsTrue(b.car.Ignition, "he climbs into it again"); LeftCar.SwitchOff(); Assert.IsFalse(b.car.Ignition);
+            Out(); b.car.Driver = null; Assert.IsFalse(b.car.Ignition, "the garage or the traffic puts it away: off");
+            Out(); b.car.Driver = Player(b); LeftCar.SwitchOff(); Assert.IsTrue(b.car.Ignition, "somebody else sits in it by now");
+        }
+    }
+
+    [Test]
     public void SwitchedOffItStaysOffUntilTheGasIsHeld([Values("nexia2", "malibu2")] string id)
     {
         using (var b = new DriveBench(id))

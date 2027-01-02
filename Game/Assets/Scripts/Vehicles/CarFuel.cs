@@ -49,7 +49,7 @@ public class CarFuel : MonoBehaviour
         float hard = sheet.generator ? Mathf.Clamp01(Mathf.Max(car.Load * 0.8f, 1f - Fuels.Share(car.Spec, sheet, Fuel.Power) * 4f)) : 0f;
         Work = Mathf.MoveTowards(Work, sheet.generator ? 0.35f + 0.45f * hard : 0f, dt * 0.8f);
         Rpm = Mathf.MoveTowards(Rpm, sheet.generator ? 1750f + 850f * hard : 0f, dt * (sheet.generator && Rpm > 1700f ? 450f : 1500f));
-        if (car.Driver is PlayerDriver && car.EngineOn) Fuels.Burn(car.Spec, sheet, car.ForwardSpeed, car.Load, dt);
+        if ((car.Driver is PlayerDriver || car.Driver == null) && car.EngineOn) Fuels.Burn(car.Spec, sheet, car.ForwardSpeed, car.Load, dt);
         Look();
     }
 

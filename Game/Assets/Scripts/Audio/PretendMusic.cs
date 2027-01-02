@@ -17,5 +17,6 @@ public class PretendMusic : IMusicBox
     public void Stop() => now = MusicState.None;
     public MusicState State => now == MusicState.Playing && song != null && Time.unscaledTime - began > song.seconds ? MusicState.Ended : now;
     public float Position => now == MusicState.Playing ? Time.unscaledTime - began : now == MusicState.Paused ? held : 0f;
-    public void Sound(float loud, float dull) { }
+    public void Sound(float loud, float dull, float side) { }
+    public void Settings() { }
 }

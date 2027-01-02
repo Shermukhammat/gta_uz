@@ -127,7 +127,7 @@ public static class ScreenPages
     class NoMusic : IMusicBox
     {
         public string kind; public bool Allowed => kind == "empty" || kind == "reading"; public void Ask(Action<bool> answer) { if (kind == "refused") answer(false); } public void Read() { }
-        public List<Song> Found => kind == "empty" ? new List<Song>() : null; public void Play(Song s) { } public void Pause() { } public void Resume() { } public void Stop() { } public MusicState State => MusicState.None; public float Position => 0f; public void Sound(float loud, float dull) { }
+        public List<Song> Found => kind == "empty" ? new List<Song>() : null; public void Play(Song s) { } public void Pause() { } public void Resume() { } public void Stop() { } public MusicState State => MusicState.None; public float Position => 0f; public void Sound(float a, float b, float c) { } public void Settings() { }
     }
 
     /// Listens to the music in his car or from his pocket (MusicPlayer without its sound).

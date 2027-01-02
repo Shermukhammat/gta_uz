@@ -164,6 +164,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         var old = Car;
         LeaveSeat();
         if (old.Alive()) old.Driver = null;
+        LeftCar.SwitchOff();
         Show(false);
         Now = State.Hidden; CanEnter = false; near = null;
     }
@@ -239,6 +240,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         HearCamera();
         if (Game.Paused) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
+        LeftCar.Tick(Game.Focus ? Game.Focus.position : transform.position, Now == State.Walking || Now == State.Air ? null : Car);
         if (mustFly) FlyOut();
         if (wiring && Now != State.Driving) StopWiring();
         switch (Now)
@@ -758,9 +760,11 @@ public partial class PlayerOnFoot : MonoBehaviour
         });
     }
 
+    /// He lets go of the car. Its engine stays as it is: who wants it off presses the button before he gets out.
     void SwitchOff(ICar old)
     {
-        old.Driver = null;
+        if (old is CarController c) c.LeaveRunning();
+        old.Driver = null; LeftCar.Leave(old);
         if (hands) hands.LetAll(0.12f);
         if (TrafficManager.Instance) TrafficManager.Instance.Adopt(old);
         EndTrap();

@@ -93,7 +93,7 @@ public class TrafficAudio : MonoBehaviour
         for (int c = 0; c < cars.Count; c++)
         {
             var car = cars[c];
-            if (car == Game.PlayerCar || !CarRegistry.Alive(car) || car.Driver == null) continue;
+            if (car == Game.PlayerCar || !CarRegistry.Alive(car) || car.Driver == null && !car.EngineOn) continue;
             float d = (car.transform.position - f).sqrMagnitude;
             for (int i = 0; i < voices; i++)
             {

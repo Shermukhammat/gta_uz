@@ -8,10 +8,10 @@ public class SongsTests
 {
     class Box : IMusicBox
     {
-        public bool may = true, says = true; public int asked, reads, plays, pauses, resumes; public Song song; public float at; public MusicState now; public List<Song> files; public readonly HashSet<long> broken = new HashSet<long>();
+        public bool may = true, says = true, silent; public int asked, reads, plays, pauses, resumes; public Song song; public float at; public MusicState now; public List<Song> files; public readonly HashSet<long> broken = new HashSet<long>();
         public float loud = -1f, dull;
         public bool Allowed => may;
-        public void Ask(Action<bool> answer) { asked++; may = says; answer(says); }
+        public void Ask(Action<bool> answer) { asked++; if (silent) return; may = says; answer(says); }
         public void Read() { reads++; Found = null; }
         public void Ready() => Found = files;
         public List<Song> Found { get; private set; }
@@ -21,16 +21,17 @@ public class SongsTests
         public void Stop() => now = MusicState.None;
         public MusicState State => now;
         public float Position => at;
-        public void Sound(float l, float d) { loud = l; dull = d; }
+        public void Sound(float l, float d, float s) { loud = l; dull = d; }
+        public int settings; public void Settings() => settings++;
     }
 
-    Box box;
+    Box box; float now;
     static List<Song> Files(int n) { var l = new List<Song>(); for (int i = 0; i < n; i++) l.Add(new Song { id = 10 + i, title = "Song " + i, seconds = 200 }); return l; }
 
     [SetUp]
-    public void SetUp() { Songs.Reset(); foreach (string k in new[] { "music_car", "music_mixed", "music_song" }) PlayerPrefs.DeleteKey(k); Songs.Box = box = new Box { files = Files(5) }; }
+    public void SetUp() { now = 100f; Songs.Reset(); Songs.Clock = () => now; foreach (string k in new[] { "music_car", "music_mixed", "music_song" }) PlayerPrefs.DeleteKey(k); Songs.Box = box = new Box { files = Files(5) }; }
     [TearDown]
-    public void TearDown() { Songs.Reset(); foreach (string k in new[] { "music_car", "music_mixed", "music_song" }) PlayerPrefs.DeleteKey(k); }
+    public void TearDown() { Songs.Reset(); Songs.Clock = () => Time.unscaledTime; foreach (string k in new[] { "music_car", "music_mixed", "music_song" }) PlayerPrefs.DeleteKey(k); }
 
     static void Car(int frames = 1) { for (int i = 0; i < frames; i++) Songs.Tick(Songs.Ear.Car, 1f, 0f); }
     static void Walk(int frames = 1) { for (int i = 0; i < frames; i++) Songs.Tick(Songs.Ear.Pocket, 1f, 0f); }
@@ -49,7 +50,7 @@ public class SongsTests
     public void TheFirstPressAsksReadsAndPlays()
     {
         box.may = false; Car(); Songs.Toggle();
-        Assert.AreEqual(1, box.asked); Assert.AreEqual(Songs.Look.Reading, Songs.State); Car(3); Assert.AreEqual(0, box.plays, "the list is not there yet");
+        Assert.AreEqual(1, box.asked); Car(); Assert.AreEqual(Songs.Look.Reading, Songs.State); Car(3); Assert.AreEqual(0, box.plays, "the list is not there yet");
         box.Ready(); Car(2);
         Assert.AreEqual(Songs.Look.Ready, Songs.State); Assert.AreEqual(1, box.plays); Assert.AreEqual(10, box.song.id); Assert.IsTrue(Songs.Sounds);
         Car(50); Assert.AreEqual(1, box.plays, "started once");
@@ -60,8 +61,42 @@ public class SongsTests
     {
         box.may = box.says = false; Car(); Songs.Toggle(); Car(5);
         Assert.AreEqual(Songs.Look.Refused, Songs.State); Assert.AreEqual(0, box.plays); Assert.IsFalse(Songs.Sounds);
-        Songs.Next(); Songs.Back(); Songs.Pick(2); Songs.Shuffle(); Car(5); Assert.AreEqual(0, box.plays);
-        box.says = true; Songs.Toggle(); box.Ready(); Car(2); Assert.AreEqual(1, box.plays, "the second time he agrees");
+        Songs.Pick(2); Songs.Shuffle(); Car(5); Assert.AreEqual(0, box.plays);
+        Assert.AreEqual(0, box.settings); Songs.Toggle(); Assert.AreEqual(1, box.settings, "Android has answered by itself: the question never comes again, only its settings help"); Assert.AreEqual(1, box.asked);
+        now += 20f; Car(5); Assert.AreEqual(Songs.Look.Refused, Songs.State); box.may = true; now += 1f; Car(); Assert.AreEqual(Songs.Look.Reading, Songs.State, "he has allowed it there");
+        box.Ready(); Car(2); Assert.AreEqual(1, box.plays);
+    }
+
+    [Test]
+    public void AQuestionWithoutAnAnswerDoesNotHangForEver()
+    {
+        box.may = false; box.silent = true; Car(); Songs.Toggle(); Car(5); Assert.AreEqual(Songs.Look.Asking, Songs.State); Songs.Toggle(); Assert.AreEqual(1, box.asked, "the question is still there");
+        now += 4f; Songs.Toggle(); Assert.AreEqual(2, box.asked, "he presses again: it is asked again");
+        box.may = true; now += 1f; Car(); Assert.AreEqual(Songs.Look.Reading, Songs.State, "the permission is there, whoever said so"); box.Ready(); Car(2); Assert.AreEqual(1, box.plays);
+    }
+
+    [Test]
+    public void PressedInTheCarItIsTheRadioAlsoWhileTheGameWaits()
+    {
+        box.may = false; Car(); Songs.Toggle(); Away(3);                                 // the question has stopped the game
+        Songs.Place(Songs.Ear.Car); Away(); box.Ready(); Away(3); Assert.IsTrue(Songs.CarOn); Assert.IsFalse(Songs.PocketOn); Assert.AreEqual(0, box.plays); Car(2); Assert.AreEqual(1, box.plays);
+    }
+
+    [Test]
+    public void TheLeftCarPlaysOn()
+    {
+        Playing(); int plays = box.plays, pauses = box.pauses;
+        for (int i = 0; i < 5; i++) Songs.Tick(Songs.Ear.Beside, 0.4f, 0.8f);
+        Assert.AreEqual(MusicState.Playing, box.now); Assert.AreEqual((plays, pauses), (box.plays, box.pauses), "without a gap"); Assert.AreEqual(0.4f, box.loud, 0.001f); Assert.AreEqual(0.8f, box.dull, 0.001f);
+        Walk(3); Assert.AreEqual(MusicState.Paused, box.now, "the engine is off or the car is gone"); Songs.Tick(Songs.Ear.Beside, 0.4f, 0.8f); Songs.Toggle(); Assert.IsFalse(Songs.CarOn, "his phone switches the radio he hears"); Assert.IsFalse(Songs.PocketOn);
+    }
+
+    [Test]
+    public void OutOfAClosedCarItIsQuietAndDull()
+    {
+        var shut = LeftCar.Radio(2f, 0f); var open = LeftCar.Radio(2f, 1f); var ajar = LeftCar.Radio(2f, 0.3f); var away = LeftCar.Radio(20f, 0f);
+        Assert.Less(shut.loud, 0.5f); Assert.Greater(shut.dull, 0.7f); Assert.Greater(open.loud, shut.loud * 2f); Assert.Less(open.dull, 0.1f); Assert.Greater(ajar.loud, shut.loud); Assert.Less(ajar.loud, open.loud);
+        Assert.Less(away.loud, shut.loud * 0.5f); Assert.Greater(away.loud, 0.02f); Assert.AreEqual(0f, LeftCar.Radio(60f, 1f).loud);
     }
 
     [Test]
@@ -85,8 +120,8 @@ public class SongsTests
     public void ThePhoneInHisPocketHasASwitchOfItsOwn()
     {
         Playing(); Songs.Toggle(); Car(2); Assert.AreEqual(MusicState.Paused, box.now); Assert.IsFalse(Songs.CarOn);
-        Walk(); Songs.Toggle(); Walk(2); Assert.AreEqual(MusicState.Playing, box.now); Assert.IsTrue(Songs.PocketOn);
-        Car(2); Assert.AreEqual(MusicState.Paused, box.now, "the radio of the car is off"); Walk(2); Assert.AreEqual(MusicState.Playing, box.now);
+        Walk(3); Assert.AreEqual(MusicState.Paused, box.now); Songs.Toggle(); Walk(2); Assert.AreEqual(MusicState.Playing, box.now); Assert.IsTrue(Songs.PocketOn); int pauses = box.pauses;
+        Car(2); Assert.AreEqual(MusicState.Playing, box.now, "he gets in: it goes on over the radio"); Assert.AreEqual(pauses, box.pauses); Assert.IsTrue(Songs.CarOn); Assert.IsFalse(Songs.PocketOn); Walk(2); Assert.AreEqual(MusicState.Paused, box.now);
     }
 
     [Test]

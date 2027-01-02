@@ -43,7 +43,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     public float Load => simulated ? machine.engine.Load : fakeLoad;
     public int Gear => simulated ? (driver == null ? 0 : machine.Box.Gear) : fakeGear;
     public bool Shifting => simulated && machine.Box.Shifting;
-    public bool EngineOn => driver != null && key && (!simulated || machine.engine.On);
+    public bool EngineOn => Ignition && (!simulated || machine.engine.On);
     public bool HandbrakeOn => driver == null || input.handbrake;
     public float SteerAngle => simulated ? machine.SteerAngle : 0f;
     public int WheelCount => 4;
@@ -152,21 +152,26 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         {
             Init();
             if (Wrecked) value = null;
-            if (driver == value) return;
-            driver = value;
+            if (driver == value) { if (value == null && runsOn) { runsOn = false; Turn(false, false); } return; }
+            bool ran = EngineOn, stays = value == null && leaves && Ignition;
+            driver = value; runsOn = stays; leaves = false;
             pedals.Reset(ForwardSpeed);
-            Turn(value != null, value != null && Mathf.Abs(ForwardSpeed) > 3f);
+            if (!stays) Turn(value != null, value != null && (ran || Mathf.Abs(ForwardSpeed) > 3f));
             if (value != null && Mathf.Abs(ForwardSpeed) < 1f) machine.FirstGear();      // not in reverse because the last driver backed into the place
             still = 0f;
             if (simulated) rb.WakeUp();
         }
     }
 
-    /// The key. The engine starts by itself when somebody gets in and stops when he leaves; in between it can be switched.
+    /// The next one who gets out leaves the key turned: an engine that runs goes on running in the empty car.
+    public void LeaveRunning() => leaves = true;
+    bool leaves, runsOn;
+
+    /// The key. The engine starts by itself when somebody gets in and stops when he leaves (but see LeaveRunning); in between it can be switched.
     public bool Ignition
     {
-        get => driver != null && key;
-        set { Init(); if (driver != null && key != value) Turn(value, false); }
+        get => (driver != null || runsOn) && key;
+        set { Init(); if ((driver != null || runsOn) && key != value) { Turn(value, false); if (driver == null) runsOn = false; } }
     }
 
     void Turn(bool on, bool running)
@@ -273,7 +278,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
     void Start()
     {
         LegacyStart();
-        if (driver == null) rig.SetDash(0f);
+        if (!Ignition) rig.SetDash(0f);
         if (!GetComponent<CarContactShadow>()) gameObject.AddComponent<CarContactShadow>();
         if (!GetComponent<CarDamage>()) gameObject.AddComponent<CarDamage>();
         CarEffects.Wake();

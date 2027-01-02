@@ -15,7 +15,7 @@ public class PhoneMusic : IMusicBox
     readonly AndroidJavaObject activity = new AndroidJavaClass("com.unity3d.player.UnityPlayer").GetStatic<AndroidJavaObject>("currentActivity");
     readonly string permission = new AndroidJavaClass("android.os.Build$VERSION").GetStatic<int>("SDK_INT") >= 33 ? Since13 : Permission.ExternalStorageRead;
     volatile string text;                       // what the other thread has read
-    List<Song> found; float loud = -1f, dull = -1f;
+    List<Song> found; float loud = -1f, dull = -1f, side;
     MusicState state; float place, seen, next = float.PositiveInfinity;        // looked at four times a second, and only once something has played
 
     public bool Allowed => Permission.HasUserAuthorizedPermission(permission);
@@ -25,6 +25,7 @@ public class PhoneMusic : IMusicBox
         var back = new PermissionCallbacks();
         back.PermissionGranted += _ => answer(true);
         back.PermissionDenied += _ => answer(false);
+        back.PermissionRequestDismissed += _ => answer(false);
         Permission.RequestUserPermission(permission, back);
     }
 
@@ -34,7 +35,7 @@ public class PhoneMusic : IMusicBox
         new Thread(() =>
         {
             AndroidJNI.AttachCurrentThread();
-            try { text = java.CallStatic<string>("list", activity, Most) ?? ""; } catch (Exception) { text = ""; }
+            try { text = java.CallStatic<string>("list", activity, Most) ?? ""; } catch (Exception e) { Debug.LogWarning("[Music] " + e.Message); text = ""; }
             finally { AndroidJNI.DetachCurrentThread(); }
         }) { IsBackground = true, Name = "Songs" }.Start();
     }
@@ -54,9 +55,11 @@ public class PhoneMusic : IMusicBox
         state = (MusicState)java.CallStatic<int>("state"); place = java.CallStatic<int>("position") * 0.001f;
     }
 
-    public void Sound(float l, float d)
+    public void Sound(float l, float d, float s)
     {
-        if (Mathf.Abs(l - loud) < 0.01f && Mathf.Abs(d - dull) < 0.03f && !(l == 0f && loud > 0f)) return;
-        loud = l; dull = d; java.CallStatic("sound", l, d);
+        if (Mathf.Abs(l - loud) < 0.01f && Mathf.Abs(d - dull) < 0.03f && Mathf.Abs(s - side) < 0.04f && !(l == 0f && loud > 0f)) return;
+        loud = l; dull = d; side = s; java.CallStatic("sound", l, d, s);
     }
+
+    public void Settings() => java.CallStatic("settings", activity);
 }

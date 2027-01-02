@@ -56,6 +56,7 @@ public class RadioStrip : MonoBehaviour
     /// The button with the note: switches the radio on; when it plays, the strip comes out or goes away.
     void Press()
     {
+        if (Game.PlayerCar.Alive() && !Game.PlayerCar.Ignition) { Toast.Say("Avval mashinani yoqing"); return; }      // no radio without the key
         if (!Songs.On) { Stay(7f); Songs.Toggle(); }
         else if (until > Time.unscaledTime) until = 0f;
         else Stay(7f);
@@ -75,7 +76,7 @@ public class RadioStrip : MonoBehaviour
             if (on && now != last && last != null) Stay(4f);     // another song: say its name
             last = now; lastOn = on; look = Songs.State; second = -1;
             note.on = on; play.icon.sprite = Ui.Skin.Get(on ? "pause" : "play");
-            string what = look == Songs.Look.Refused ? "Ruxsat berilmagan" : look == Songs.Look.Empty ? "Qo‘shiq topilmadi" : look == Songs.Look.Ready ? null : look == Songs.Look.Closed ? "Musiqa" : "Qo‘shiqlar izlanmoqda…";
+            string what = look == Songs.Look.Refused ? "Ruxsat berilmagan" : look == Songs.Look.Empty ? "Qo‘shiq topilmadi" : look == Songs.Look.Ready ? null : look == Songs.Look.Closed ? "Musiqa" : look == Songs.Look.Asking ? "Ruxsat kutilmoqda…" : "Qo‘shiqlar izlanmoqda…";
             Ui.Fit(title, what ?? now.title, Words);
             Ui.Fit(artist, what == null ? now.artist == "" ? "Noma’lum ijrochi" : now.artist : look == Songs.Look.Refused || look == Songs.Look.Empty ? "Batafsil: shu yerga bosing" : "Telefoningizdagi musiqa", Words);
         }

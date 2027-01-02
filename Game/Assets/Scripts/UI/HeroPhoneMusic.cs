@@ -55,7 +55,7 @@ public partial class HeroPhone
         if (!ready)
         {
             var s = Songs.State;
-            hintText.text = s == Songs.Look.Reading ? "Telefoningizdagi qo‘shiqlar izlanmoqda…" : s == Songs.Look.Empty ? "Telefoningizda qo‘shiq topilmadi. Musiqa yuklab oling, u shu yerda chiqadi" :
+            hintText.text = s == Songs.Look.Reading ? "Telefoningizdagi qo‘shiqlar izlanmoqda…" : s == Songs.Look.Empty ? "Telefoningizda qo‘shiq topilmadi. Telegramdagi qo‘shiqni avval telefonga saqlang: qo‘shiqdagi uch nuqta, «Musiqaga saqlash» (Save to music)" :
                             s == Songs.Look.Asking ? "Telefon ruxsat so‘rayapti: «Ruxsat berish»ni bosing" :
                             "O‘z musiqangizni shu yerda va mashinada eshiting. Buning uchun o‘yinga musiqa fayllarini ko‘rishga ruxsat bering. Savol chiqmasa: telefon sozlamalari, Ilovalar, UZ Drive, Ruxsatlar";
             hintKey.label.text = s == Songs.Look.Empty ? "Yana izlash" : "Ruxsat berish";

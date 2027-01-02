@@ -132,7 +132,7 @@ public class PumpPage : MonoBehaviour
             n++;
         }
         for (int i = 0; i < Kinds; i++) { kinds[i].go.SetActive(i < n); if (i < n) Place(kinds[i].tap.transform, i, n, -540f, 112f); }
-        if (car.Driver != null) car.Ignition = false;                      // nobody fills a running car
+        car.Ignition = false;                      // nobody fills a running car
         Mark();
     }
 
