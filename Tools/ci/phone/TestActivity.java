@@ -6,6 +6,7 @@ import android.media.AudioManager;
 import android.os.Bundle;
 import android.util.Log;
 import com.birgroup.gtauz.PhoneMusic;
+import java.lang.reflect.Method;
 
 /**
  * Tries Plugins/Android/PhoneMusic.java on a real Android, the way the game calls it: from a thread of its own that is not Android's main thread.
@@ -26,6 +27,11 @@ public class TestActivity extends Activity {
     static void say(String s) { Log.i("MUSIC", s); }
     static void check(boolean good, String what) { say((good ? "ok " : "FAILED ") + what + " | " + now()); }
     static String now() { return NAMES[PhoneMusic.state()] + " at " + PhoneMusic.position() + " ms"; }
+    /** The old plugin had no side. */
+    static void sound(float loud, float dull) {
+        for (Method m : PhoneMusic.class.getMethods()) if (m.getName().equals("sound"))
+            try { if (m.getParameterTypes().length == 3) m.invoke(null, loud, dull, 0f); else m.invoke(null, loud, dull); } catch (Exception e) { say("FAILED sound " + e); }
+    }
     static void rest(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { /* never */ } }
     static boolean until(int state, long most) { for (long t = 0; t < most; t += 50) { if (PhoneMusic.state() == state) return true; rest(50); } return PhoneMusic.state() == state; }
     /** It plays and the time runs. */
@@ -39,10 +45,10 @@ public class TestActivity extends Activity {
             say("list: " + list.replace('\u0001', '|').replace("\u0002", " ; "));
             check(list.length() > 0 && rows.length >= 4, "the songs of the phone are found: " + (list.isEmpty() ? 0 : rows.length));
             if (list.isEmpty()) { say("done"); return; }
-            PhoneMusic.sound(0f, 0f);
+            sound(0f, 0f);
             for (String row : rows) {
                 long id = Long.parseLong(row.split("\u0001")[0]);
-                PhoneMusic.play(this, id); PhoneMusic.sound(0.7f, 0f);
+                PhoneMusic.play(this, id); sound(0.7f, 0f);
                 check(runs(6000), "plays " + row.split("\u0001")[1]);
             }
             check(((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(), "Android itself hears music");
@@ -50,9 +56,9 @@ public class TestActivity extends Activity {
             PhoneMusic.play(this, first); runs(6000);
             PhoneMusic.pause(); rest(300); int at = PhoneMusic.position(); rest(600); check(PhoneMusic.state() == 3 && Math.abs(PhoneMusic.position() - at) < 60, "pause");
             PhoneMusic.resume(); check(runs(3000), "goes on after the pause");
-            PhoneMusic.sound(0.3f, 0.8f); check(runs(1000), "dull, as from outside"); PhoneMusic.sound(0.7f, 0f); check(runs(1000), "clear again");
-            PhoneMusic.play(this, first); PhoneMusic.pause(); rest(1500); check(PhoneMusic.state() == 3, "paused before it was ready"); PhoneMusic.resume(); check(runs(3000), "and goes on");
-            PhoneMusic.stop(this); check(PhoneMusic.state() == 0, "stopped");
+            sound(0.3f, 0.8f); check(runs(1000), "dull, as from outside"); sound(0.7f, 0f); check(runs(1000), "clear again");
+            PhoneMusic.play(this, first); PhoneMusic.pause(); rest(2500); check(PhoneMusic.state() == 3, "paused before it was ready"); PhoneMusic.resume(); check(runs(3000), "and goes on");
+            PhoneMusic.stop(this); rest(300); check(PhoneMusic.state() == 0, "stopped");
 
             // Android 15 and later refuse the sound focus to an app that is not in front: the answer to the permission question can fall into that moment.
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

@@ -6,8 +6,9 @@ sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 sm=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -1); av=$(dirname "$sm")/avdmanager
 image="system-images;android-36;google_apis;x86_64"
 (yes || true) | "$sm" --install emulator platform-tools "$image" > /tmp/sdk.txt 2>&1 || tail -5 /tmp/sdk.txt
+export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
 echo no | "$av" create avd -n phone -k "$image" --force > /dev/null
-ini=$HOME/.android/avd/phone.avd/config.ini; [ -f "$ini" ] || ini=$(find / -path '*phone.avd/config.ini' 2>/dev/null | head -1)
+ini=$ANDROID_AVD_HOME/phone.avd/config.ini; ls -la "$ini"
 cat >> "$ini" <<'I'
 hw.lcd.width=720
 hw.lcd.height=1600

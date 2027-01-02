@@ -22,6 +22,7 @@ jobs:
             Tools/ci
             Game/Assets/Plugins/Android
       - name: Start the phone
+        shell: bash
         run: |
           grep -q "^${{ matrix.what }}" Tools/ci/phone/request.txt || { echo "nothing to do"; exit 0; }
           mkdir -p "$RUNNER_TEMP/out"; bash Tools/ci/phone/start.sh 2>&1 | tee "$RUNNER_TEMP/out/start_${{ matrix.what }}.txt"
@@ -44,6 +45,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [ -d "$RUNNER_TEMP/out" ] || exit 0
-          cd "$RUNNER_TEMP" && cp /tmp/emulator.txt out/emulator_${{ matrix.what }}.txt 2>/dev/null; tar czf phone_${{ matrix.what }}.tgz out; ls -la *.tgz
+          cd "$RUNNER_TEMP" && cp /tmp/emulator.txt out/emulator_${{ matrix.what }}.txt || true; tar czf phone_${{ matrix.what }}.tgz out; ls -la *.tgz
           gh release view build-1-tests --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || { [ "${{ matrix.what }}" = game ] && sleep 20; gh release view build-1-tests --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create build-1-tests --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Pretend phone" --notes "Results of Tools/ci/phone"; }
           gh release upload build-1-tests phone_${{ matrix.what }}.tgz --clobber --repo "$GITHUB_REPOSITORY"
