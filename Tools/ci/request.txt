@@ -1,2 +1,2 @@
-cars scene apk | hover newcars test | play
-0.3.17: the F-35 goes straight up, stands in the air and comes straight down; back doors of the Deepal S07 and the Zeekr cut like the real ones
+cars scene apk | hybrid fuel test | play play2
+0.3.18: hybrids drive on electricity and a generator charges them; who fills stands still, fuel cap and socket of every car where the real one has them

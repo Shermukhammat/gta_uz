@@ -6,7 +6,7 @@ public class Hose : MonoBehaviour
     /// Set by the scene (ShopDoors). Without it nothing is drawn.
     public static Material Rubber;
 
-    const int Along = 22, Round = 6;
+    const int Along = 27, Round = 6;
 
     /// From the pump beside the car to its filler cap.
     public static Hose Pump(Stations.Station s, ICar c)
@@ -14,43 +14,39 @@ public class Hose : MonoBehaviour
         var q = Quaternion.Euler(0f, s.yaw, 0f);
         Vector3 p = Quaternion.Inverse(q) * (c.transform.position - s.at);
         float island = p.x < 0f ? -Stations.PumpX : Stations.PumpX, face = Mathf.Sign(p.x - island);
-        Vector3 cap = Cap(c, s.at + q * new Vector3(island, 0f, Stations.PumpZ), -0.30f, 0.86f, out var outCap);
+        Vector3 cap = Cap(c, false, s.at + q * new Vector3(island, 0f, Stations.PumpZ), -0.30f, 0.86f, out var outCap);
         float z = (Quaternion.Inverse(q) * (cap - s.at)).z;
         z = Mathf.Abs(z - Stations.PumpZ + Stations.PumpApart) < Mathf.Abs(z - Stations.PumpZ - Stations.PumpApart) ? Stations.PumpZ - Stations.PumpApart : Stations.PumpZ + Stations.PumpApart;
-        return Make(s.at + q * new Vector3(island + face * 0.33f, 1.30f, z), q * new Vector3(face, 0f, 0f), cap, outCap, 0.016f, s.at.y);
+        return Make(s.at + q * new Vector3(island + face * 0.33f, 1.30f, z), q * new Vector3(face, 0f, 0f), cap, outCap, 0.016f, s.at.y + Stations.Yard, c);
     }
 
-    /// From the post in front of the place to the socket in the wing.
+    /// From the post in front of the place to the socket.
     public static Hose Plug(Stations.Bay b, ICar c)
     {
         var q = Quaternion.Euler(0f, b.yaw, 0f);
         Vector3 post = b.pos + q * new Vector3(Stations.PostX, Stations.PlugHeight, Stations.PostZ - Stations.PlugOut);
-        bool nose = Vector3.Dot(post - c.transform.position, c.transform.forward) > 0f;
-        Vector3 cap = Cap(c, post, nose ? 0.27f : -0.30f, 0.80f, out var outCap);
-        return Make(post, q * Vector3.back, cap, outCap, 0.014f, b.pos.y);
+        Vector3 cap = Cap(c, true, post, 0.27f, 0.80f, out var outCap);
+        return Make(post, q * Vector3.back, cap, outCap, 0.014f, b.pos.y, c);
     }
 
-    /// In the side of the car that looks at p. along: part of its length, + = in front.
-    static Vector3 Cap(ICar c, Vector3 p, float along, float height, out Vector3 away)
+    /// Where this car has its fuel cap or its socket. Nobody has looked for it: in the side of the car that looks at p; along: part of its length, + = in front.
+    static Vector3 Cap(ICar c, bool socket, Vector3 p, float along, float height, out Vector3 away)
     {
-        var t = c.transform; var size = c.Spec.size; float side = Vector3.Dot(p - t.position, t.right) < 0f ? -1f : 1f;
+        var t = c.transform; var r = c.Rig; Vector3 known = !r ? Vector3.zero : socket ? r.plug : r.fill;
+        if (known != Vector3.zero) { away = t.TransformDirection(socket ? r.plugOut : r.fillOut); return t.TransformPoint(known); }
+         var size = c.Spec.size; float side = Vector3.Dot(p - t.position, t.right) < 0f ? -1f : 1f;
         away = t.right * side;
         return t.TransformPoint(new Vector3(side * size.x * 0.455f, Mathf.Min(height, size.y * 0.56f), along * size.z));
     }
 
-    static Hose Make(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, float radius, float ground)
+    static Hose Make(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, float radius, float ground, ICar c)
     {
         if (!Rubber) return null;
-        float far = Vector3.Distance(a, b), bow = 0.35f + far * 0.25f;
-        Vector3 a1 = a + outA * bow * 0.7f + Vector3.down * bow, b1 = b + outB * bow * 0.7f + Vector3.down * bow * 0.8f;
-        float floor = ground + radius + 0.005f;                    // what hangs too low lies on the ground
-        var line = new Vector3[Along + 1];
-        for (int i = 0; i <= Along; i++)
-        {
-            float t = i / (float)Along, u = 1f - t;
-            line[i] = u * u * u * a + 3f * u * u * t * a1 + 3f * u * t * t * b1 + t * t * t * b;
-            line[i].y = Mathf.Max(line[i].y, floor);
-        }
+        // It hangs as a hose does, and lies round the car when that is in between.
+        var size = c.Rig ? c.Rig.bounds : new Bounds(Vector3.zero, c.Spec.size); var car = new WalkWay.Block(c.transform.TransformPoint(size.center), c.transform.eulerAngles.y, size.extents.x, size.extents.z);
+        var bends = new Vector3[2]; int n = FuelPlan.Bends(car, 0f, a, b, ground, bends); float far = FuelPlan.Far(car, 0f, a, b, ground);
+        var rope = new Rope(Along + 1) { length = far * 1.12f + 0.6f, radius = radius, floor = ground, block = car, blockTop = ground + 1f, solid = n > 0 };
+        rope.Lay(a, outA, b, (outB + Vector3.down).normalized, bends, n); var line = rope.at;
         var v = new Vector3[(Along + 1) * Round]; var tri = new int[Along * Round * 6];
         for (int i = 0; i <= Along; i++)
         {

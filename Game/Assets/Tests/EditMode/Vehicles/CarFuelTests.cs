@@ -30,6 +30,29 @@ public class CarFuelTests
     }
 
     [Test]
+    public void TheGeneratorOfAHybridStartsAnEmptyCarAndChargesIt([Values("chazor", "l07h", "s07h", "l9")] string id)
+    {
+        using var b = new DriveBench(id); b.Place(Vector3.zero); Player(b); var f = Full(b);
+        StringAssert.Contains("to‘la", f.Toggle()); Assert.IsFalse(f.Generator, "a full battery needs none");
+        f.sheet.power = b.spec.battery; Run(b, f, 0.5f); Assert.IsTrue(b.car.Dry); Assert.IsFalse(b.car.EngineOn); Run(b, f, 2f, () => Pedals(1f, 0f)); Assert.Less(b.Kmh, 1f, "a full tank alone does not move it"); Assert.AreEqual(0f, f.sheet.petrol);
+        Pedals(0f, 0f); f.Toggle(); Assert.IsTrue(f.Generator); Run(b, f, 2f); Assert.IsFalse(b.car.Dry); Assert.IsTrue(b.car.EngineOn); Assert.Greater(f.Rpm, 1200f, "its engine turns while the car stands"); Assert.Less(b.Kmh, 1f);
+        Run(b, f, 8f, () => Pedals(1f, 0f)); Assert.Greater(b.Kmh, 40f, "and it pulls"); float rpm = f.Rpm; Assert.That(rpm, Is.InRange(1500f, 3000f), "at its own speed, not with the wheels");
+        Assert.Greater(f.sheet.petrol, 0.02f); Assert.Less(f.sheet.power, b.spec.battery, "the battery gains while driving");
+        f.Toggle(); Assert.IsFalse(f.Generator); float petrol = f.sheet.petrol, power = f.sheet.power; Run(b, f, 2f, () => Pedals(0.5f, 0f)); Assert.AreEqual(petrol, f.sheet.petrol); Assert.Greater(f.sheet.power, power); Assert.Less(f.Rpm, 50f);
+        f.sheet.power = b.spec.battery * 0.5f; f.Toggle(); b.car.Ignition = false; Run(b, f, 0.1f); Assert.IsFalse(f.Generator, "the key switches it off too");
+        f.Toggle(); Assert.IsTrue(b.car.Ignition, "the button turns the key"); Assert.IsTrue(f.Generator); b.car.Driver = null; Run(b, f, 0.1f); Assert.IsFalse(f.Generator, "nobody inside");
+    }
+
+    [Test]
+    public void TheGeneratorStopsByItself()
+    {
+        using var b = new DriveBench("chazor"); b.Place(Vector3.zero); Player(b); var f = Full(b);
+        f.sheet.power = 0.4f; f.Toggle(); Assert.IsTrue(f.Generator); Run(b, f, 30f); Assert.IsFalse(f.Generator); Assert.AreEqual(CarFuel.Halt.Full, f.Stopped); f.Stopped = CarFuel.Halt.None;
+        f.sheet.power = 6f; f.sheet.petrol = b.spec.tank - 0.05f; f.Toggle(); Run(b, f, 10f); Assert.IsFalse(f.Generator); Assert.AreEqual(CarFuel.Halt.Empty, f.Stopped);
+        StringAssert.Contains("Benzin", f.Toggle()); Assert.IsFalse(f.Generator, "without petrol it does not start");
+    }
+
+    [Test]
     public void OnlyThePlayerUsesFuel()
     {
         using var b = new DriveBench("cobalt"); b.Place(Vector3.zero); var f = Full(b);

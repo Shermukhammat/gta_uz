@@ -39,7 +39,7 @@ public partial class PlayerOnFoot
         float way = traffic.DriveTo(Car, station);
         if (way < 0f && (tries += nextTry) < Patience) return;
         trapped = kicks = 0f; told = 0; denied = false;
-        if (way >= 0f) Autopilot.Drive(station, way); else Halt();
+        if (way >= 0f) Autopilot.Drive(station, way); else GiveUp();
         if (Car is CarController c) c.Signal.Off();
         HandsOff();
         Sfx.Play("car_lock", Car.transform.position + Vector3.up, 1f); CarAlarm.Hush(Car);
@@ -64,7 +64,7 @@ public partial class PlayerOnFoot
     // ------------------------------------------------------------------------ on its way
     void Ride()
     {
-        var traffic = TrafficManager.Instance; var police = PoliceForce.Instance; if (!traffic || traffic.Stuck(Car)) { Halt(); return; }
+        var traffic = TrafficManager.Instance; var police = PoliceForce.Instance; if (!traffic || traffic.Stuck(Car)) { GiveUp(); return; }
         if (traffic.Arrived(Car)) { Arrive(traffic, police); return; }
         float left = traffic.WayLeft(Car); Autopilot.Drive(station, left);
         if (Autopilot.Hurried) { Autopilot.Hurried = false; if (Autopilot.CanHurry) ShortFade.Run(() => { if (Autopilot.Now == Autopilot.Stage.Drives && Car.Alive() && TrafficManager.Instance) TrafficManager.Instance.Hurry(Car, Skip); }); }
@@ -72,7 +72,7 @@ public partial class PlayerOnFoot
     }
 
     /// It can't go on. Then they come to him.
-    void Halt()
+    void GiveUp()
     {
         var c = Car; Autopilot.Stand(); if (TrafficManager.Instance) TrafficManager.Instance.Adopt(c);
         c.Driver = stopper ??= new StopDriver(); c.Ignition = false;

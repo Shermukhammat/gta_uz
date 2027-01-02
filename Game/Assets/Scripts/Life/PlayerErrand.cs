@@ -126,4 +126,6 @@ public partial class PlayerOnFoot : IFiller
         if (person) person.Walk(v, dt);
         Steps(v);
     }
+
+    public void Halt() { speed = 0f; if (person) person.Halt(); }
 }

@@ -1,13 +1,15 @@
-"""Looks for the places where a car is filled: the fuel cap in the rear quarter, the charging socket in the front wing, the gas valve under the front edge
-of the bonnet. Flat painted sheet of the body, no door, no lamp, no gap in it.
+"""Looks for the places where a car is filled: fuel cap and charging socket on the side and at the end where the real car has them (table SIDE), the gas valve
+under the front edge of the bonnet. Flat painted sheet of the body, no door, no lamp, no gap in it.
    python3 filler.py <Assets> <id> [<id> ...]      writes "fill, fillOut, plug, plugOut, valve" into Cars/Models/<id>.json (read by CarAssembler)
-All of them on the left side; the game mirrors them when the pump stands on the other side."""
+x below 0 = left. Cars without a fuel cap or without a socket do not get one."""
 import bpy,sys,json,numpy as np
 from doors import U
 A=sys.argv[1]+'/Cars/Models/'
 REST=(0,15)
+# Real cars, from photos (docs/superpowers/plans/2027-01-02-filler-sides.md): L left, R right, r rear quarter, f front wing. First the fuel cap, then the charging socket.
+SIDE=dict(tico='Lr -',matiz='Rr -',spark='Rr -',damas='Rr -',nexia1='Rr -',nexia2='Rr -',nexia3='Rr -',cobalt='Rr -',lacetti='Rr -',gentra='Rr -',onix='Lr -',tracker='Lr -',equinox='Lr -',malibu1='Rr -',malibu2='Lr -',
+    k5='Lr -',e34='Rr -',x5='Rr -',f90='Rr -',gklass='Rr -',tesla='- Lr',zeekr='- Lr',yuanup='- Rf',han='- Rr',chazor='Lr Rr',s07='Rr Lr',l07='Lr Rr',l9='Rr Lr')
 FLAP=dict(l9=(1.04,-1.685),f90=(.87,-1.68),e34=(.69,-1.845),chazor=(.90,-1.54),s07=(1.025,-1.55),l07=(.95,-1.607),zeekr=(.93,-1.73))      # the model has a flap of its own: y, z
-PLUG=dict(zeekr=(.82,1.106))      # the same for the charging socket in the front wing
 
 def sheet(i):
     """corners of the near body in Unity axes, part number and "is it paint" of every triangle"""
@@ -42,11 +44,15 @@ def place(P,part,paint,y0,z0,dy,dz,half=.075,any=False):
 v3=lambda v:dict(zip('xyz',(round(float(c),4) for c in v)))
 for i in sys.argv[2:]:
     J=json.load(open(A+i+'.json'));P,part,paint=sheet(i);lo,hi=P.reshape(-1,3).min(0),P.reshape(-1,3).max(0);L,H=hi[2]-lo[2],hi[1];wf,wr=J['wheels'][0]['z'],J['wheels'][2]['z'];out=[]
-    for name,y0,z0,dy,dz in (('fill',min(1.02,max(.80,.57*H)),wr-.02,.20,.42),('plug',min(1.0,max(.78,.54*H)),wf-.12,.20,.34)):
-        own=(FLAP if name=='fill' else PLUG).get(i)
-        b=(place(P,part,paint,*own,.008,.008,.06,True) if own else None) or place(P,part,paint,y0,z0,dy,dz) or place(P,part,paint,y0,z0,dy,dz,.045)
-        if b:J[name]=v3(b[0]);J[name+'Out']=v3(b[1]);out.append(f'{name} {np.round(b[0],3)} out {np.round(b[1],2)} uneven {b[2]*1000:.1f} mm')
-        else:J.pop(name,None);J.pop(name+'Out',None);out.append(name+' NOT FOUND')
+    mirror=P*np.array([-1,1,1])
+    for name,where in zip(('fill','plug'),SIDE[i].split()):
+        J.pop(name,None);J.pop(name+'Out',None)
+        if where=='-':continue
+        right,rear=where[0]=='R',where[1]=='r';Q=mirror if right else P;own=FLAP.get(i) if rear else None
+        y0,z0,dy,dz=(min(1.02,max(.80,.57*H)),wr-.12,.20,.42) if rear else (min(1.0,max(.78,.54*H)),wf-.12,.20,.34)
+        b=(place(Q,part,paint,*own,.008,.008,.06,True) if own else None) or place(Q,part,paint,y0,z0,dy,dz) or place(Q,part,paint,y0,z0,dy,dz,.045)
+        if not b:out.append(name+' NOT FOUND');continue
+        f=np.array([-1 if right else 1,1,1]);J[name]=v3(b[0]*f);J[name+'Out']=v3(b[1]*f);out.append(f'{name} {where} {np.round(b[0]*f,3)} out {np.round(b[1]*f,2)} uneven {b[2]*1000:.1f} mm')
     h=P[part==3].reshape(-1,3);J.pop('valve',None)
     if len(h):
         z=h[:,2].max()-.13;m=(np.abs(np.abs(h[:,0])-.35)<.16)&(np.abs(h[:,2]-z)<.09)

@@ -35,7 +35,7 @@ public class Stroll
             s = Mathf.Min(whole, s + pace * dt);
             if (s < whole - 1e-4f || Mathf.Abs(Mathf.DeltaAngle(yaw, goalYaw)) >= 0.3f) { who.Stand(Along(s), yaw, left > 1e-4f ? pace : 0f, dt); return false; }
         }
-        pace = 0f; s = whole; who.Stand(goal, goalYaw, 0f, dt); return true;
+        pace = 0f; s = whole; who.Stand(goal, goalYaw, 0f, dt); who.Halt(); return true;
     }
 
     /// The place so many metres along the way. Corners are rounded: it is the middle of a piece of the way, and that piece ends where the way ends.

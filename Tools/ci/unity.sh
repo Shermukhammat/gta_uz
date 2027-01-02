@@ -4,7 +4,8 @@
 #   scene  makes the game scene again (UZ Drive > 1. Rebuild game scene)     cars  car prefabs and showroom
 #   shots  pictures of the cars (Tools/ci/cars.json)
 #   test   edit mode tests                                                   apk   the app
-#   play   play mode tests: traffic, people and crashes with the real physics
+#   play   play mode tests: traffic, people and crashes with the real physics; play2 = those of planes, races and the night (together they take more than 25 minutes)
+#   hybrid films the GENERATOR button of a hybrid car, standing and driving (Tools/ci/hybrid.json), with sound
 #   probe  how many seconds each part of a picture of the city takes here (Tools/ci/probe.json, [PROBE] lines in the log)
 #   doors  films getting out of and into every car (Tools/ci/doors.json)
 #   crash  films a crash with airbags from the seat and one without, where the driver flies out (Tools/ci/crash.json)
@@ -103,6 +104,9 @@ app() {
   return 1
 }
 
+# The test classes in these folders of Tests/PlayMode, as Unity wants to have them.
+names() { for d in "$@"; do ls $P/Assets/Tests/PlayMode/$d/*Tests.cs; done | xargs -n1 basename | sed 's/\.cs$//' | paste -sd';'; }
+
 bad=0
 for job in "$@"; do
   case $job in
@@ -110,7 +114,9 @@ for job in "$@"; do
     shots) run 30 shots -executeMethod CarShots.Run -shots /repo/Tools/ci/cars.json || bad=1 ;;
     scene) run 45 scene -quit -executeMethod GameBuilder.BuildScene || { bad=1; echo "stopped: no scene" >> $OUT/status.txt; break; } ;;
     test)  run 30 test -runTests -testPlatform EditMode -testResults $OUT/tests.xml || bad=1 ;;
-    play)  run 25 play -runTests -testPlatform PlayMode -testResults $OUT/play.xml || bad=1 ;;
+    play)  run 35 play -runTests -testPlatform PlayMode -testFilter "$(names Life)" -testResults $OUT/play.xml || bad=1 ;;
+    play2) run 35 play2 -runTests -testPlatform PlayMode -testFilter "$(names Planes Races World)" -testResults $OUT/play2.xml || bad=1 ;;
+    hybrid) run 25 hybrid -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hybrid.json || bad=1 ;;
     probe) run 40 probe -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/probe.json || bad=1 ;;
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;

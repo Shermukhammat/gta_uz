@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 /// The fuel beside the speed: eight cells that go out one after the other, and the number. The thin bar is the other store on board (the petrol of
 /// a hybrid or of a car with gas). A tap shows the way to the nearest place that has something for this car. A car with gas has a button above it
-/// that changes between gas and petrol.
+/// that changes between gas and petrol, a hybrid one that starts its generator.
 public class FuelGauge : MonoBehaviour
 {
     static readonly Color Out = new Color(1f, 1f, 1f, 0.13f), Filling = new Color(0.10f, 0.83f, 0.77f);
@@ -12,7 +12,8 @@ public class FuelGauge : MonoBehaviour
     Image icon;
     Text amount, kind;
     RectTransform thin;
-    GameObject second, change;
+    GameObject second, change, generator;
+    Image plate, sign; Text word;                                 // of the generator's button
     ICar car; CarFuel fuel;
     Fuel shown; int lit = -1, number = -1; float beside = -1f, quiet;
     Color colour;
@@ -43,7 +44,13 @@ public class FuelGauge : MonoBehaviour
         Ui.Icon(chip, "swap", new Vector2(-37, 0), 26, Ui.Dim);
         kind = Ui.Label(Ui.Fill(chip, "Text", 34, 0, 6, 0), "", 26, Color.white, TextAnchor.MiddleCenter);
         change = chip.gameObject;
+        var key = Ui.Box(box, "Generator", Ui.TopRight, new Vector2(0, 8), new Vector2(262, 66), new Vector2(1f, 0));
+        plate = Ui.Pic(key, "chip", Dark, true); var tap = key.gameObject.AddComponent<TapButton>(); tap.Tapped = Generate; tap.sound = null;
+        sign = Ui.Icon(key, "engine", new Vector2(-98, 0), 40, Ui.White);
+        word = Ui.Label(Ui.Fill(key, "Text", 62, 0, 10, 0), "GENERATOR", 28, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title); tap.label = word;
+        generator = key.gameObject; generator.SetActive(false);
     }
+    static readonly Color Dark = new Color(0.02f, 0.035f, 0.05f, 0.62f), Ink = new Color(0.02f, 0.10f, 0.11f), Amber = new Color(1f, 0.66f, 0.16f);
 
     /// Every frame, for the car the player drives.
     public void Show(ICar c)
@@ -62,9 +69,9 @@ public class FuelGauge : MonoBehaviour
             icon.sprite = Ui.Skin.Get(f == Fuel.Power ? "bolt" : f == Fuel.Petrol ? "poi_fuel" : "gas_bottle");
             amount.fontSize = f == Fuel.Methane ? 31 : 38;              // its unit is longer
         }
-        if (Time.unscaledTime > quiet) Tell(watch.Step(fuel.Rest), f == Fuel.Power);
+        if (Time.unscaledTime > quiet) Tell(watch.Step(FuelWatch.Until(s, t)));
 
-        bool fills = Chargers.Fills(c);
+        bool hybrid = Fuels.Hybrid(s), fills = Chargers.Fills(c) || hybrid && fuel.Generator;
         var now = fills ? Filling : watch.Low ? Ui.Red : Ui.White;
         if (fills || watch.VeryLow) now.a = 0.62f + 0.38f * Mathf.Sin(Time.unscaledTime * (fills ? 4f : 9f));
         int n = FuelWatch.Lit(Fuels.Share(s, t, f));
@@ -82,17 +89,25 @@ public class FuelGauge : MonoBehaviour
         if (change.activeSelf != gas) change.SetActive(gas);
         if (gas) { string word = f == Fuel.Petrol ? "Benzin" : Fuels.Name(s, f); if (kind.text != word) kind.text = word; }
 
+        if (generator.activeSelf != hybrid) generator.SetActive(hybrid);
+        if (hybrid)
+        {
+            // Lit while it runs; it asks to be pressed when the battery is low.
+            bool on = fuel.Generator, asks = !on && watch.Low && Fuels.Left(s, t, Fuel.Petrol) > 0f && Mathf.Repeat(Time.unscaledTime, 0.9f) < 0.5f;
+            plate.color = on ? Filling : asks ? Amber : Dark; sign.color = word.color = on || asks ? Ink : Ui.White;
+            if (fuel.Stopped != CarFuel.Halt.None) { Toast.Say(fuel.Stopped == CarFuel.Halt.Full ? "Batareya to‘ldi, generator o‘chdi" : "Benzin tugadi, generator o‘chdi"); fuel.Stopped = CarFuel.Halt.None; }
+        }
+
         if (way != null && Radar.Gps.Active && (way.at - c.transform.position).sqrMagnitude < 22f * 22f) { Radar.Gps.Clear(); way = null; }      // the taxi sets its own way again
     }
 
-    static void Tell(FuelWatch.Note what, bool power)
+    void Tell(FuelWatch.Note what) { string say = FuelWatch.Words(what, car.Spec, fuel.sheet); if (say != null) Toast.Say(say); }
+
+    void Generate()
     {
-        switch (what)
-        {
-            case FuelWatch.Note.Low: Toast.Say(power ? "Quvvat kam. Ko‘rsatkichni bosing: zaryadga yo‘l" : "Yoqilg‘i kam. Ko‘rsatkichni bosing: AYOQSHga yo‘l"); break;
-            case FuelWatch.Note.VeryLow: Toast.Say(power ? "Quvvat bir daqiqaga yetadi" : "Yoqilg‘i bir daqiqaga yetadi"); break;
-            case FuelWatch.Note.Empty: Toast.Say(power ? "Batareya tugadi. Evakuator chaqiring" : "Yoqilg‘i tugadi. Evakuator chaqiring"); break;
-        }
+        if (!fuel) return;
+        string say = fuel.Toggle(); if (say == null) return;
+        Sfx.Play2D(fuel.Generator ? "ui_ok" : "ui_back"); Toast.Say(say);
     }
 
     void ShowWay()

@@ -13,7 +13,7 @@ public static class Evacuator
     {
         if (!c.Alive() || c != Game.PlayerCar || c.SpeedKmh > 3f || Wanted.Stars > 0 || Health.Down || Autopilot.On) return false;
         var f = CarFuel.Of(c); var harm = CarDamage.Of(c);
-        return f.Now == Fuel.None && !(harm && (harm.Burning || harm.Exploded)) && !Chargers.Fills(c);
+        return Fuels.Stuck(c.Spec, f.sheet) && !(harm && (harm.Burning || harm.Exploded)) && !Chargers.Fills(c);
     }
 
     /// The car it is called for: the one he sits in, or his own one that stands beside him.

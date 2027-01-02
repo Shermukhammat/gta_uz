@@ -6,14 +6,15 @@ using UnityEngine.Rendering;
 public class FillShow
 {
     public const int Points = 20, Round = 6, Fine = (Points - 1) * 2 + 1;       // of the hose: links that swing, corners round, rings that are drawn
+    const int Long = 34;                                                       // links of one that goes round the car
     const float Half = 0.078f, Open = 100f;                                    // m, half the flap; degrees it opens
     static readonly int PaintId = Shader.PropertyToID("_PaintColor");
 
     public FuelPlan plan { get; private set; }
     public readonly ICar car;
     readonly Transform tool, hose; readonly MeshFilter shape; readonly Mesh tube;
-    readonly Rope rope = new Rope(Points);
-    readonly Vector3[] skin = new Vector3[Fine * Round];
+    Rope rope; Vector3[] skin;
+    static readonly Vector3[] bends = new Vector3[2];
     readonly Material metal;
     Transform flap, lid; float turn; bool drawn;
 
@@ -21,17 +22,19 @@ public class FillShow
     {
         this.car = car; this.metal = metal;
         tool = Thing("Tool", null, metal, out shape); hose = Thing("Hose", null, Hose.Rubber, out var f);
-        tube = new Mesh { name = "Hose" }; tube.MarkDynamic(); tube.vertices = skin; tube.triangles = Skin(Fine); f.sharedMesh = tube;
+        tube = new Mesh { name = "Hose" }; tube.MarkDynamic(); f.sharedMesh = tube;
         Take(p, at);
     }
 
     /// The same car, but another tool: the one that is given is where it is now.
     public void Take(FuelPlan p, FuelPlan.Grip at)
     {
+        int links = p.round ? Long : Points;
+        if (rope == null || rope.at.Length != links) { int rings = (links - 1) * 2 + 1; rope = new Rope(links); skin = new Vector3[rings * Round]; tube.Clear(); tube.vertices = skin; tube.triangles = Skin(rings); }
         plan = p; shape.sharedMesh = ToolMesh.Of(Kind(p)); rope.floor = p.ground; rope.radius = Thick(p.kind); rope.block = p.blocks[0]; rope.step = p.kerb; rope.stepTop = p.kerbTop;
-        rope.blockTop = p.underBonnet ? p.lid.y - 0.05f : p.ground + 1f;
-        rope.length = Length(Vector3.Distance(p.root, at.P(FuelPlan.Tail)), p.hose);
-        rope.Lay(p.root, p.rootOut, at.P(FuelPlan.Tail), at.turn * FuelPlan.TailOut); drawn = false;
+        rope.solid = p.round; rope.blockTop = p.underBonnet ? p.lid.y - 0.05f : p.ground + 1f;
+        Vector3 tail = at.P(FuelPlan.Tail); rope.length = Length(p.Far(tail), p.hose);
+        rope.Lay(p.root, p.rootOut, tail, at.turn * FuelPlan.TailOut, bends, FuelPlan.Bends(p.blocks[0], p.end, p.root, tail, p.ground, bends)); drawn = false;
         Place(at);
     }
 
@@ -45,12 +48,12 @@ public class FillShow
     public void Step(FuelPlan.Grip at, float open, float dt)
     {
         Place(at); Turn(open);
-        Vector3 tail = at.P(FuelPlan.Tail); float far = Vector3.Distance(plan.root, tail), want = Length(far, plan.hose), was = rope.length;
+        Vector3 tail = at.P(FuelPlan.Tail); float far = plan.Far(tail), want = Length(far, plan.hose), was = rope.length;
         rope.length = Mathf.Max(far * 1.02f, Mathf.MoveTowards(was, want, 2.4f * dt)); if (Mathf.Abs(rope.length - was) > 1e-4f) rope.Wake();
         bool calm = rope.Calm; rope.Step(plan.root, plan.rootOut, tail, at.turn * FuelPlan.TailOut, dt);
         if (calm && rope.Calm && drawn) return;
         Draw(rope.at, rope.radius, skin); tube.vertices = skin; drawn = true;
-        Vector3 low = rope.at[0], high = low; for (int i = 1; i < Points; i++) { low = Vector3.Min(low, rope.at[i]); high = Vector3.Max(high, rope.at[i]); }
+        Vector3 low = rope.at[0], high = low; for (int i = 1; i < rope.at.Length; i++) { low = Vector3.Min(low, rope.at[i]); high = Vector3.Max(high, rope.at[i]); }
         tube.bounds = new Bounds((low + high) * 0.5f, high - low + Vector3.one * 0.1f);
     }
 

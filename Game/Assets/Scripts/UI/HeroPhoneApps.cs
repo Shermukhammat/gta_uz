@@ -110,12 +110,12 @@ public partial class HeroPhone
         if (there)
         {
             var f = CarFuel.Of(c); var now = f.Now; var harm = CarDamage.Of(c);
-            towState.text = (now == Fuel.None ? "Yoqilg‘i tugagan" : Fuels.Name(c.Spec, now) + " " + Mathf.RoundToInt(100f * Fuels.Level(c.Spec, f.sheet)) + "%") + (harm && harm.Pieces && harm.Pieces.Any ? ", shikastlangan" : "");
+            towState.text = (now == Fuel.None ? Fuels.Stuck(c.Spec, f.sheet) ? "Yoqilg‘i tugagan" : "Batareya tugagan, generatorni yoqing" : Fuels.Name(c.Spec, now) + " " + Mathf.RoundToInt(100f * Fuels.Level(c.Spec, f.sheet)) + "%") + (harm && harm.Pieces && harm.Pieces.Any ? ", shikastlangan" : "");
             var shop = Evacuator.Shop(c.transform.position); var fill = Evacuator.Where(c);
             string price = Evacuator.Cost > 0 ? Wallet.Som(Evacuator.Cost) : "bepul";
             towShopNote.text = shop != null ? Far(Vector3.Distance(shop.pos, c.transform.position)) + ", " + price : "";
             towFuelNote.text = fill != null ? Far(Vector3.Distance(fill.at, c.transform.position)) + ", " + price : "";
-            bool dry = now == Fuel.None || Fuels.Level(c.Spec, f.sheet) < 0.12f;
+            bool dry = Fuels.Stuck(c.Spec, f.sheet) || Fuels.Level(c.Spec, f.sheet) < 0.12f && !(Fuels.Hybrid(c.Spec) && Fuels.Left(c.Spec, f.sheet, Fuel.Petrol) > 0f);
             Need(towFuel, towFuelNote, dry); Need(towShop, towShopNote, !dry && harm && harm.Hurt);
             towFuel.label.text = fill != null && fill.charges ? "Zaryadlashga" : "Yoqilg‘i quyishga"; towFuel.icon.sprite = Ui.Skin.Get(fill != null && fill.charges ? "poi_charge" : "poi_fuel");
         }

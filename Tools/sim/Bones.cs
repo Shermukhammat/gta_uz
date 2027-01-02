@@ -17,15 +17,16 @@ public class Person : MonoBehaviour
     public Transform head, model; public Transform[] armL, armR; public float scale = 1f, height = 1.75f, pace = 1.3f, walkSpeed = 1.35f, seatHip = 0.46f, share = 1f; public CapsuleCollider capsule; public bool child, female; public Animator animator; public Renderer[] renderers = new Renderer[0]; public Vector3 eye = new Vector3(0f, 1.62f, 0.1f);
     public Vector3 EyeNow() => head ? head.position + head.rotation * (new Vector3(0f, 0.075f, 0.085f) * scale) : transform.TransformPoint(eye); public float StepPhase => Action == PersonAction.Move ? Mathf.Repeat(clock, 1f) : 0f;
     public PersonAction Action { get; private set; } public string who; public Transform[] bones;
-    public float clock; float rate = 1f;
+    public float clock; float rate = 1f, shown;       // as in the real one: he slows down over several pictures
     public bool seen = true; public void SetLook(int i) { } public void SetVisible(bool on) => seen = on; public bool Visible => seen; public void ShowHead(bool on) { }
     public void Do(PersonAction a, float fade = 0.2f, float startAt = 0f) { Action = a; clock = startAt; rate = 1f; }
     public void Walk(float speed, float dt)
     {
-        float v = speed / Mathf.Max(0.3f, scale); bool moving = Mathf.Abs(v) > (Action == PersonAction.Move ? 0.12f : 0.25f);
+        shown = Mathf.Lerp(shown, speed / Mathf.Max(0.3f, scale), 1f - Mathf.Exp(-12f * dt)); float v = shown; bool moving = Mathf.Abs(v) > (Action == PersonAction.Move ? 0.12f : 0.25f);
         if (moving && Action != PersonAction.Move) Do(PersonAction.Move); else if (!moving && Action != PersonAction.Idle) Do(PersonAction.Idle);
         rate = moving ? v / walkSpeed : 1f;
     }
+    public void Halt() { shown = 0f; if (Action == PersonAction.Move) Do(PersonAction.Idle); }
     void LateUpdate() { if (model is null) return; clock += Time.deltaTime * rate; Bones.Pose(this); }
 }
 

@@ -63,12 +63,34 @@ public class FuelTests
     }
 
     [Test]
-    public void AHybridGoesOnWithPetrol()
+    public void AHybridDrivesOnlyWithItsBatteryAndPetrolOnlyChargesIt()
     {
-        var s = Spec("l07h"); var t = new FuelSheet();
-        float power = Until(s, t, () => Fuels.Now(s, t) != Fuel.Power); Assert.AreEqual(Fuel.Petrol, Fuels.Now(s, t)); Assert.AreEqual(0f, t.petrol, 0.05f, "the petrol was not touched before");
-        float petrol = Until(s, t, () => Fuels.Now(s, t) == Fuel.None); Assert.Greater(petrol, power);
-        Fuels.Fill(s, t, Fuel.Power, 3f); Assert.AreEqual(Fuel.Power, Fuels.Now(s, t)); Assert.AreEqual(3f, Fuels.Left(s, t, Fuel.Power), 1e-3f);
+        foreach (string id in Hybrids)
+        {
+            var s = Spec(id); var t = new FuelSheet(); Assert.IsTrue(Fuels.Hybrid(s), id);
+            float power = Until(s, t, () => Fuels.Now(s, t) != Fuel.Power);
+            Assert.AreEqual(Fuel.None, Fuels.Now(s, t), id + " stands: petrol does not turn its wheels"); Assert.AreEqual(0f, t.petrol, id + ": the petrol was not touched"); Assert.IsFalse(Fuels.Stuck(s, t), id + " can still charge itself");
+            t.generator = true; Assert.AreEqual(Fuel.Power, Fuels.Now(s, t), id);
+            float more = Until(s, t, () => { if (t.petrol < s.tank && Fuels.Share(s, t, Fuel.Power) < 0.5f) t.generator = true; Fuels.Generate(s, t, 0.5f); return Fuels.Now(s, t) == Fuel.None; });      // he presses again when it was full
+            Assert.Greater(more, power * 0.8f, id); Assert.That(power + more, Is.InRange(13f, 21f), id + " goes as long as before on both"); Assert.AreEqual(s.tank, t.petrol, 1e-3f); Assert.IsFalse(t.generator, "it went out without petrol"); Assert.IsTrue(Fuels.Stuck(s, t));
+        }
+        foreach (string id in new[] { "tesla", "nexia2", "bus" }) Assert.IsFalse(Fuels.Hybrid(Spec(id)), id);
+    }
+
+    [Test]
+    public void TheGeneratorChargesWhileDrivingAndStandingAndStopsWhenTheBatteryIsFull()
+    {
+        foreach (string id in Hybrids)
+        {
+            var s = Spec(id); var t = new FuelSheet { power = s.battery, generator = true };
+            for (float a = 0f; a < 60f; a += 0.5f) { Fuels.Generate(s, t, 0.5f); Fuels.Burn(s, t, 30f, 1f, 0.5f); }
+            float after = Fuels.Left(s, t, Fuel.Power); Assert.Greater(after, 0f, id + " gains even at full throttle"); Assert.Greater(t.petrol, 0.5f, id);
+            float time = 0f; while (t.generator && time < 1200f) { Fuels.Generate(s, t, 0.5f); time += 0.5f; }
+            Assert.AreEqual(1f, Fuels.Share(s, t, Fuel.Power), 1e-4f, id + " is full"); Assert.That(time, Is.InRange(60f, 300f), id + " fills in some minutes, standing"); Assert.Less(t.petrol, s.tank * 0.8f, id + " has petrol left"); Debug.Log($"{id}: battery {Fuels.Minutes(s, null, Fuel.Power):F1} min, tank {Fuels.Minutes(s, null, Fuel.Petrol):F1} min, fills in {time:F0} s");
+            float petrol = t.petrol; Fuels.Generate(s, t, 10f); Assert.AreEqual(petrol, t.petrol, "switched off it burns nothing");
+        }
+        var n = Spec("nexia2"); var q = new FuelSheet { petrol = 5f, generator = true }; Fuels.Generate(n, q, 10f); Assert.AreEqual(5f, q.petrol, "a car without a battery has none"); Assert.IsFalse(q.generator);
+        Assert.IsFalse(JsonUtility.ToJson(new FuelSheet { generator = true }).Contains("generator"), "a parked car's generator is off after a restart");
     }
 
     [Test]

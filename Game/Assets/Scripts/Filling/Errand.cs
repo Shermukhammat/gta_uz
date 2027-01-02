@@ -13,6 +13,8 @@ public interface IFiller
     bool Out(float dt);
     bool In(float dt);
     void Stand(Vector3 at, float yaw, float speed, float dt);
+    /// He has arrived: no more steps, whatever speed he came with. Nobody calls Stand while he works or waits.
+    void Halt();
 }
 
 /// One filling as somebody does it: he walks to the tool, takes it from its holder, opens the flap, pushes it into the car, waits, and brings all of it back.

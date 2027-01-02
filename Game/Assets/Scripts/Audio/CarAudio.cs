@@ -14,6 +14,7 @@ public class CarAudio : MonoBehaviour
     ICar car;
     EngineSpeaker speaker; readonly EngineShelf shelf = new EngineShelf();
     SoundBank.EngineSet engine; bool motor, change; float trim = 1f;       // the engine this car needs; change: another one is still heard
+    EngineSpeaker charger; SoundBank.EngineSet petrol; CarFuel fuel;       // the engine of a hybrid that only charges its battery
     AudioSource oneShot, skid, skidLoose, roll, rollLoose, wind, horn, scrape;
     float loudness = 1f, wheelHit, scrapeAmount;
     bool blinkPhase;
@@ -28,6 +29,7 @@ public class CarAudio : MonoBehaviour
         roll = Src("Roll", "roll_asphalt", true); rollLoose = Src("RollLoose", "roll_loose", true);
         wind = Src("Wind", "wind", true); horn = Src("Horn", "horn_car", true); scrape = Src("Scrape", "scrape", true);
         speaker = Src("Engine", null, true).gameObject.AddComponent<EngineSpeaker>();
+        charger = Src("Generator", null, true).gameObject.AddComponent<EngineSpeaker>();
     }
 
     AudioSource Src(string name, string id, bool loop)
@@ -53,6 +55,7 @@ public class CarAudio : MonoBehaviour
             rollLoose.clip = bank.Pick("roll_loose"); wind.clip = bank.Pick("wind"); scrape.clip = bank.Pick("scrape");
         }
         var spec = car.Spec;
+        fuel = spec && Fuels.Hybrid(spec) ? CarFuel.Of(car) : null;
         Need(spec); loudness = spec ? spec.EngineLoudness : 1f; trim = spec ? spec.enginePitch : 1f;
         string hornId = spec && spec.id == "bus" ? "horn_bus" : spec && spec.size.x < 1.5f ? "horn_small" : "horn_car";
         horn.clip = bank ? bank.Pick(hornId) : null;
@@ -76,7 +79,8 @@ public class CarAudio : MonoBehaviour
     }
 
     void Read(SoundBank.EngineSet e) { if (!shelf.Has(e.id)) shelf.Want(e.id, (int)e.turns.dataSize, room => Unity.Collections.NativeArray<byte>.Copy(e.turns.GetData<byte>(), room, (int)e.turns.dataSize), Heard); }
-    bool Heard(EngineVoice.Bank b) => b == speaker.player.voice.Current || speaker.Playing && b == speaker.player.voice.Heard;
+    bool Heard(EngineVoice.Bank b) => Plays(speaker, b) || Plays(charger, b);
+    static bool Plays(EngineSpeaker s, EngineVoice.Bank b) => b == s.player.voice.Current || s.Playing && b == s.player.voice.Heard;
 
     void Update()
     {
@@ -85,6 +89,7 @@ public class CarAudio : MonoBehaviour
         bool active = CarRegistry.Alive(car);
         if (active) transform.position = car.transform.position;
         Engine(active, dt);
+        Generator(active && fuel, dt);
         Tyres(active, dt);
         if (active) Blinker();
         Set(horn, active && car.Input.horn ? 0.55f : 0f, 1f, dt * 14f);
@@ -112,6 +117,24 @@ public class CarAudio : MonoBehaviour
         p.Step(run, active ? car.Rpm : 0f, active ? car.Load : 0f, active ? car.SpeedKmh : 0f, engineVolume * loudness * duck, inside, dt);
         speaker.Gate(run, dt);
     }
+
+    /// The generator of a hybrid: a petrol engine at its own speed under the floor, quieter than one that drives.
+    void Generator(bool active, float dt)
+    {
+        var p = charger.player; bool on = active && fuel.Generator;
+        if (active && petrol == null && bank) petrol = bank.Engine(GeneratorSound);
+        if (active && petrol != null && petrol.turns && p.voice.Current == null)
+        {
+            Read(petrol); string fault = shelf.Fault(); if (fault != null) Debug.LogError("[Audio] generator " + fault);
+            var b = shelf.Get(petrol.id); if (b == null) return;                // read while he gets in, ready before he presses the button
+            p.voice.Use(b); p.voice.Size = 1.06f;
+        }
+        if (p.voice.Current == null) { charger.Gate(false, dt); return; }
+        if (!active && p.Silent) { p.voice.Use(null); return; }      // its room on the shelf is free for the next car
+        p.Step(on, active ? fuel.Rpm : 0f, active ? fuel.Work : 0f, 0f, 0.42f * engineVolume * duck, inside, dt);
+        charger.Gate(on, dt);
+    }
+    const string GeneratorSound = "i4_new";
 
     void Tyres(bool active, float dt)
     {

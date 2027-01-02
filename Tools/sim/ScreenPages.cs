@@ -173,6 +173,7 @@ public static class ScreenPages
         if (Is("parts")) { car.Rig.pieces = new[] { CarPart.Hood, CarPart.Boot, CarPart.DoorR }.Select(x => new CarPiece { part = x }).ToArray(); car.Rig.door = new GameObject("Door").transform; car.Rig.door.SetParent(car.transform, false); if (walks) hero.position = car.transform.TransformPoint(new Vector3(-1.5f, 0f, 1f)); Frames(30); }
         if (Is("eyes")) { chase.remember = false; chase.SetView(CameraView.Driver); chase.Follow(car.transform, false); Frames(40); if (!chase.FirstPerson) throw new Exception("not in the driver's view"); }
         if (Is("propane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Propane; if (Is("methane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Methane;
+        if (Is("battery") || Is("generator")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 12f; tank.power = car.Spec.battery * 0.86f; if (Is("generator")) CarFuel.Of(car).Toggle(); Frames(10); }
         if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
         if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
 

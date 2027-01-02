@@ -10,6 +10,8 @@ public class Rope
     public float radius = 0.014f, floor;
     /// Something it must not go through, up to this height.
     public WalkWay.Block block; public float blockTop;
+    /// It may not lie under that thing either: it goes round it.
+    public bool solid;
     /// A kerb it may lie on (none when it has no width), and the height of its top.
     public WalkWay.Block step; public float stepTop;
     /// Nothing moves: no need to draw it anew.
@@ -37,8 +39,28 @@ public class Rope
             at[i] = u * u * u * a + 3f * u * u * t * a1 + 3f * u * t * t * b1 + t * t * t * b;
             at[i].y = Mathf.Max(at[i].y, Low(at[i])); was[i] = at[i];
         }
+        Settle(a, outA, b, outB);
+    }
+
+    void Settle(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB)
+    {
         endA = a; endB = b; Wake();
         for (int i = 0; i < 90; i++) Beats(a, outA, b, outB);
+    }
+
+    /// The same, but round these corners (the first so many of them). It lies on the ground between them.
+    public void Lay(Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, Vector3[] bends, int count)
+    {
+        if (count == 0) { Lay(a, outA, b, outB); return; }
+        int n = at.Length - 1; float whole = 0f; Vector3 p = a; for (int i = 0; i <= count; i++) { Vector3 q = i < count ? bends[i] : b; whole += Vector3.Distance(p, q); p = q; }
+        int leg = 0; float done = 0f; p = a; Vector3 to = bends[0];
+        for (int i = 0; i <= n; i++)
+        {
+            float want = whole * i / n, far = Vector3.Distance(p, to);
+            while (leg < count && want > done + far) { done += far; p = to; leg++; to = leg < count ? bends[leg] : b; far = Vector3.Distance(p, to); }
+            at[i] = Vector3.Lerp(p, to, far < 1e-4f ? 1f : (want - done) / far); at[i].y = Mathf.Max(at[i].y, Low(at[i])); was[i] = at[i];
+        }
+        Settle(a, outA, b, outB);
     }
 
     public void Wake() { Calm = false; rest = 0f; }
@@ -90,7 +112,7 @@ public class Rope
 
     void Out(ref Vector3 p)
     {
-        if (p.y > blockTop || p.y < floor + 0.12f) return;                        // what lies on the ground may lie under the car
+        if (p.y > blockTop || p.y < floor + 0.12f && !solid) return;              // what lies on the ground may lie under the car
         var q = block.In(new Vector2(p.x, p.z)); float x = block.wide + radius - Mathf.Abs(q.x), y = block.half + radius - Mathf.Abs(q.y);
         if (x <= 0f || y <= 0f) return;
         if (x < y) q.x += x * (q.x < 0f ? -1f : 1f); else q.y += y * (q.y < 0f ? -1f : 1f);

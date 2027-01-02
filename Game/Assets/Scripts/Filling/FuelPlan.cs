@@ -13,7 +13,7 @@ public class FuelPlan
     public struct Grip { public Vector3 at; public Quaternion turn; public Vector3 P(Vector3 p) => at + turn * p; }
     public struct View { public Vector3 at, look; public View(Vector3 a, Vector3 l) { at = a; look = l; } }
 
-    /// What counts of a car. Points in its own space; those on its skin lie on its left side and are mirrored when the pump stands on the other.
+    /// What counts of a car. Points in its own space, where the real car has them: left or right, in front or behind (x below 0 = left).
     public struct Shape
     {
         public Vector3 at; public Quaternion turn; public float half, front, back;
@@ -21,7 +21,7 @@ public class FuelPlan
         public bool bonnet;
         public Vector3 W(Vector3 p) => at + turn * p;
         public Vector3 Ahead => turn * Vector3.forward;
-        /// A point of the left side on the side where it is wanted.
+        /// A point on the side where it is wanted, for what both sides have.
         public static Vector3 On(Vector3 p, float side) => new Vector3(Mathf.Abs(p.x) * side, p.y, p.z);
 
         /// A car that stands there. min and max are its sides, edge is the rear edge of the driver's door: behind it he stands when he has got out (CarEntry).
@@ -53,6 +53,8 @@ public class FuelPlan
     public Vector3 lid, lidOut;                // the hole in the skin
     public Vector3 root, rootOut;              // where the hose comes out
     public float hose;                         // m, when it is pulled out
+    public bool round;                         // the hole is on the other side of the car: the hose goes round it
+    public float end;                          // round which end of the car he carries it: 1 its nose, -1 its tail
     public int pump, hook; public float face;  // which tool: box 0-3 (left island near, far, right island near, far), place on its face, side of the box
     public bool underBonnet;                   // somebody has to open it first
     public WalkWay.Block kerb; public float kerbTop;      // what the pumps stand on, 0 = nothing
@@ -112,7 +114,8 @@ public class FuelPlan
     /// Where the hose of a holder comes out of the pump.
     public static Vector3 Root(Vector3 hook, Vector3 into, float face, bool gas) => new Vector3(hook.x, 0.60f, hook.z) - into * 0.015f + (gas ? Vector3.right * (face * 0.06f) : Vector3.forward * (face * 0.05f));
 
-    /// Petrol or diesel: he takes the nozzle on the face of the nearest box that looks at his car and puts it into the rear quarter on that side.
+    /// Petrol or diesel: he takes the nozzle on the face of the nearest box that looks at his car and puts it into the fuel cap. When that is on the other
+    /// side, he pulls the hose round the car.
     /// others = cars that stand near.
     public static FuelPlan Petrol(Stations.Station s, Shape c, int kind, List<WalkWay.Block> others = null) { var p = new FuelPlan { kind = Kind.Petrol, car = c, hook = Mathf.Clamp(kind, 0, 2), near = others }; p.ok = p.Make(s, false); return p; }
     /// Propane or methane: a worker brings the hose from the end of the box to the valve under the bonnet. Cars without a bonnet have it in the rear quarter.
@@ -123,16 +126,17 @@ public class FuelPlan
         var q = Quaternion.Euler(0f, s.yaw, 0f); var back = Quaternion.Inverse(q); ground = s.at.y + Stations.Yard;
         Vector3 me = back * (car.at - s.at), ahead = back * car.Ahead;
         float island = me.x < 0f ? -Stations.PumpX : Stations.PumpX; face = me.x < island ? -1f : 1f;
-        float side = ahead.z * face > 0f ? -1f : 1f;                                       // the side of the car that looks at the pumps: -1 its left
+        float facing = ahead.z * face > 0f ? -1f : 1f;                                     // the side of the car that looks at the pumps: -1 its left
+        float side = underBonnet ? facing : car.fill.x < 0f ? -1f : 1f; round = side != facing;
         Body(); Island(s, q); door = new Place(car.W(car.door), Yaw(car.Ahead)); door.at.y = ground;
         if (Mathf.Abs(ahead.z) < 0.80f) return No("stands across");
         // the hole
         Vector3 hole, away;
-        if (underBonnet) { hole = Shape.On(car.valve, side); away = Vector3.forward; } else { hole = Shape.On(car.fill, side); away = Shape.On(car.fillOut, side); }
+        if (underBonnet) { hole = Shape.On(car.valve, side); away = Vector3.forward; } else { hole = car.fill; away = car.fillOut; }
         lid = car.W(hole); lidOut = car.turn * away;
         Vector3 there = back * (lid - s.at);
         int box = there.z < Stations.PumpZ ? 0 : 1; pump = (island < 0f ? 0 : 2) + box;
-        float gap = Mathf.Abs((back * (car.W(Shape.On(car.fill, side)) - s.at)).x - island) - Face;       // between the car and the box
+        float gap = Mathf.Abs((back * (car.W(Shape.On(car.fill, facing)) - s.at)).x - island) - Face;       // between the car and the box
         if (gap < 0.60f) return No("too close to the pump"); if (gap > 2.2f) return No("too far from the pump");
 
         // the holder
@@ -151,11 +155,11 @@ public class FuelPlan
         else
         {
             // Beside the pumps he stands on the yard, not with half a foot on their kerb, when there is so much room.
-            sits = Into(lid, -lidOut, 14f, InCar); filler = Before(lid, -lidOut, Mathf.Clamp(gap + Face - KerbX - 0.08f, 0.40f, 0.54f), ground);
+            sits = Into(lid, -lidOut, 14f, InCar); filler = Before(lid, -lidOut, round ? 0.50f : Mathf.Clamp(gap + Face - KerbX - 0.08f, 0.40f, 0.54f), ground);
         }
         if (Near(holder.at) < 0.12f || Near(filler.at) < 0.12f) return No("too close to the pump");
-        float far = Vector3.Distance(root, sits.P(Tail)); hose = Mathf.Clamp(far * 1.15f + 0.95f, 1.7f, 4.6f);
-        if (far > 3.6f) return No("the hose is too short");
+        Turns(); float far = Far(sits.P(Tail)); hose = Mathf.Clamp(far * 1.15f + 0.95f, 1.7f, round ? 11f : 4.6f);
+        if (far > (round ? 9.2f : 3.6f)) return No("the hose is too short");
 
         // from where one sees it
         Vector3 f1 = Flat(car.Ahead), o = Flat(car.turn * new Vector3(side, 0f, 0f)), up = Vector3.up * ground, low = new Vector3(1f, 0f, 1f);
@@ -166,6 +170,7 @@ public class FuelPlan
             views.Add(new View(n + f1 * 2.5f - o * 2.1f + Vector3.up * 1.65f, n + Vector3.up * 0.95f)); views.Add(new View(n + f1 * 3.1f + o * 1.1f + Vector3.up * 1.75f, n + Vector3.up * 0.95f));
             views.Add(new View(n + f1 * 1.2f - o * 3.0f + Vector3.up * 1.8f, n + Vector3.up * 0.95f));
         }
+        else if (round) Beside(L(lid), o, -f1);
         else
         {
             Vector3 n = L(lid); float w = Mathf.Clamp(gap * 0.5f, 0.3f, 0.7f);
@@ -175,13 +180,54 @@ public class FuelPlan
         Clear(); return Ways();
     }
 
+    /// Views of a place on the side of the car where nothing else stands. on = along the car, to where it is nice to see more of it.
+    void Beside(Vector3 n, Vector3 o, Vector3 on)
+    {
+        views.Add(new View(n + o * 2.7f + on * 1.5f + Vector3.up * 1.62f, n + o * 0.35f + on * 0.5f + Vector3.up * 0.85f)); views.Add(new View(n + o * 2.5f - on * 2.0f + Vector3.up * 1.7f, n + o * 0.35f + on * 0.6f + Vector3.up * 0.85f));
+        views.Add(new View(n + o * 1.5f - on * 3.0f + Vector3.up * 2.4f, n + o * 0.3f + on * 0.9f + Vector3.up * 0.7f));
+    }
+
+    // ---------------------------------------------------------------- the hose round the car
+    const float Skin = 0.05f;                                                  // it stays so far from the sides
+    static readonly Vector3[] two = new Vector3[2];
+
+    /// Round which end of the car he walks with the tool.
+    void Turns()
+    {
+        end = 0f; if (!Way(holder.at, filler.at, way)) return;
+        foreach (var p in way) { float y = blocks[0].In(p).y; if (Mathf.Abs(y) > blocks[0].half) { end = Mathf.Sign(y); return; } }
+    }
+
+    /// The corners of the car round which a hose goes from a to b, on the ground. None when nothing is between them.
+    public static int Bends(WalkWay.Block car, float end, Vector3 a, Vector3 b, float ground, Vector3[] into)
+    {
+        Vector2 p = new Vector2(a.x, a.z), q = new Vector2(b.x, b.z); if (!WalkWay.Cuts(car, p, q, 0f)) return 0;
+        Vector2 from = car.In(p), to = car.In(q); if (end == 0f) end = to.y < 0f ? -1f : 1f;
+        Vector2 C(float side, float e) => car.Out(new Vector2((side < 0f ? -1f : 1f) * (car.wide + Skin), e * (car.half + Skin)));
+        if (WalkWay.Cuts(car, p, C(from.x, end), 0f)) end = -end;
+        Vector2 one = C(from.x, end), last = C(to.x, end);
+        Vector3 G(Vector2 v) => new Vector3(v.x, ground + 0.02f, v.y);
+        if (!WalkWay.Cuts(car, p, last, 0f)) { into[0] = G(last); return 1; }
+        into[0] = G(one); if (!WalkWay.Cuts(car, one, q, 0f)) return 1;
+        into[1] = G(last); return 2;
+    }
+
+    /// Metres of hose from where it comes out to a tool that is held there.
+    public float Far(Vector3 tail) => Far(blocks[0], end, root, tail, ground);
+    public static float Far(WalkWay.Block car, float end, Vector3 a, Vector3 b, float ground)
+    {
+        int n = Bends(car, end, a, b, ground, two); if (n == 0) return Vector3.Distance(a, b);
+        float sum = 0f; Vector3 p = a; for (int i = 0; i <= n; i++) { Vector3 q = i < n ? two[i] : b; float y = q.y - p.y; q.y = p.y; sum += Mathf.Max((q - p).magnitude, Mathf.Abs(y)); q.y += y; p = q; }
+        return Mathf.Max(sum, Vector3.Distance(a, b));
+    }
+
     /// Metres to the nearest thing.
     float Near(Vector3 p) { float least = 99f; foreach (var b in blocks) least = Mathf.Min(least, b.Away(new Vector2(p.x, p.z))); return least; }
 
     /// Nobody looks out of a pump or a car.
     void Clear() { for (int i = views.Count - 1; i >= 0; i--) if (Near(views[i].at) < 0.06f) views.RemoveAt(i); }
 
-    /// The charging post: he takes the plug out and puts it into the socket, always on the driver's side, where he gets out.
+    /// The charging post: he takes the plug out and puts it into the socket, wherever this car has it. The cable lies along or round the car.
     public static FuelPlan Charge(Stations.Bay b, Shape c, bool totem, List<WalkWay.Block> others = null)
     {
         var p = new FuelPlan { kind = Kind.Plug, car = c, ground = b.pos.y, near = others }; p.ok = p.Make(b, totem); return p;
@@ -198,7 +244,7 @@ public class FuelPlan
         blocks.Add(new WalkWay.Block(b.pos + q * new Vector3(Stations.PostX, 0f, Stations.PostZ), b.yaw, 0.30f, 0.21f));
         if (totem) blocks.Add(new WalkWay.Block(b.pos + q * new Vector3(-0.63f, 0f, 3.35f), b.yaw, 0.62f, 0.18f));
         if (Mathf.Abs(ahead.z) < 0.85f) return No("stands across");
-        Vector3 hole = nose ? car.plug : car.fill, away = nose ? car.plugOut : car.fillOut; lid = car.W(hole); lidOut = car.turn * away;
+        lid = car.W(car.plug); lidOut = car.turn * car.plugOut;
         Grip g = PlugHook; hangs = new Grip { at = b.pos + q * g.at, turn = q * g.turn };
         sits = Into(lid, -lidOut, 10f, InCar); filler = Before(lid, -lidOut, 0.46f, ground);
         root = b.pos + q * PlugRoot; rootOut = Flat(q * Vector3.left);
@@ -206,10 +252,9 @@ public class FuelPlan
         // In front of the post when the car leaves room there, otherwise beside it, on the side he comes from.
         float end = me.z + (nose ? car.front : -car.back) * Mathf.Abs(ahead.z), z = Mathf.Clamp(end + 0.31f, 2.52f, 2.90f), beside = z < 2.535f ? 0.42f : 0.45f; Vector3 hook = b.pos + q * new Vector3(Stations.PostX, Stations.PlugHeight, Stations.PostZ - Stations.PlugOut);
         var tries = new[] { new Vector3(Stations.PostX - Arm, 0f, Stations.PostZ - Stations.PlugOut - 0.52f), new Vector3(Stations.PostX + (nose ? -beside : beside), 0f, z), new Vector3(Stations.PostX + (nose ? beside : -beside), 0f, z) };
-        float far = Vector3.Distance(root, sits.P(Tail)); hose = Mathf.Clamp(far * 1.2f + 1.5f, 3f, 5.8f);
+        end = nose ? 1f : -1f; float far = Far(sits.P(Tail)); round = Bends(blocks[0], end, root, sits.P(Tail), ground, two) > 0; hose = Mathf.Clamp(far * 1.2f + 1.5f, 3f, 10f);
         Vector3 f1 = Flat(car.Ahead) * (nose ? 1f : -1f), o = Flat(lidOut), n = lid; n.y = ground;
-        views.Add(new View(n + o * 2.7f + f1 * 1.5f + Vector3.up * 1.62f, n + o * 0.35f + f1 * 0.5f + Vector3.up * 0.85f)); views.Add(new View(n + o * 2.5f - f1 * 2.0f + Vector3.up * 1.7f, n + o * 0.35f + f1 * 0.6f + Vector3.up * 0.85f));
-        views.Add(new View(n + o * 1.5f - f1 * 3.0f + Vector3.up * 2.4f, n + o * 0.3f + f1 * 0.9f + Vector3.up * 0.7f)); Clear();
+        Beside(n, o, f1); Clear();
         foreach (var t in tries)
         {
             Vector3 at = b.pos + q * t; if (Near(at) < 0.14f) continue;

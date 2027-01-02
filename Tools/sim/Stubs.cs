@@ -85,6 +85,7 @@ public class PlayerOnFoot : MonoBehaviour, IFiller
     }
     public bool In(float dt) { if ((door += dt) < 2.4f && dt < 1f) return false; door = 0f; Sit(); return true; }
     public void Stand(Vector3 at, float yaw, float v, float dt) { transform.SetPositionAndRotation(StationMan.OnGround(at, transform.position.y, dt, out _), Quaternion.Euler(0f, yaw, 0f)); if (person) person.Walk(v, dt); }
+    public void Halt() { if (person) person.Halt(); }
 }
 #endif
 /// The number plate of a car without its picture.

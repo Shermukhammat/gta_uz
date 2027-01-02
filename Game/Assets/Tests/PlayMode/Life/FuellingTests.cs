@@ -113,7 +113,7 @@ public class FuellingTests
             yield return Until(() => Fuelling.In(Fuel.Petrol), 14f, "the nozzle is in the car", () => { Assert.AreEqual(PlayerMode.Driving, Game.Mode, "a taxi ride must not end here"); Assert.AreSame(car, Game.PlayerCar); });
             Assert.IsFalse(Inside, "he is outside"); Assert.AreEqual(1, Things("Tool")); Assert.AreEqual(1, Things("Hose")); Assert.Less(Vector3.Distance(hero.transform.position, car.transform.TransformPoint(car.Rig.fill)), 1.25f, "he stands at it");
             Assert.IsFalse(car.Ignition); Assert.AreEqual(hung - 1, PumpTools.Shown, "its place at the pump is empty");
-            float came = took; yield return Wait(1.5f); Assert.IsTrue(Fuelling.In(Fuel.Petrol), "it stays there while it runs");
+            float came = took; yield return Wait(0.3f); yield return Calm(hero.person, 1.2f, id); Assert.IsTrue(Fuelling.In(Fuel.Petrol), "it stays there while it runs");
             Assert.IsTrue(Fuelling.Bring(Stations.All[0], car, Fuel.Petrol), "the same again"); yield return Wait(0.2f);
             Fuelling.Back(); Assert.IsFalse(Fuelling.In(Fuel.Petrol)); Assert.IsTrue(Fuelling.Playing, "one sees how he hangs it back");
             yield return Until(() => !Fuelling.Playing, 17f, "he sits again");
@@ -145,10 +145,21 @@ public class FuellingTests
         Fuelling.Paged = true; Assert.IsTrue(Fuelling.Bring(Stations.All[0], car, Fuel.Propane)); Assert.IsTrue(Fuelling.Playing); Assert.IsFalse(Fuelling.Comes(Fuel.Petrol));
         bool open = false; yield return Until(() => Fuelling.In(Fuel.Propane), 9f, "the gas is on", () => open |= CarDoors.Opened(car, CarPart.Hood));
         Debug.Log($"[FILL] gas after {took:F1} s");
-        Assert.IsTrue(open, "the kapot is open"); Assert.IsTrue(Inside, "the customer stays in his car"); yield return Wait(2f);
+        Assert.IsTrue(open, "the kapot is open"); Assert.IsTrue(Inside, "the customer stays in his car"); yield return Wait(0.3f); yield return Calm(man, 1.7f, "the man");
         Fuelling.Back(); Assert.IsTrue(car.Driver is PlayerDriver d && d.hold, "not with the man before his car");
         yield return Until(() => !Fuelling.Playing, 4f, "the kapot is shut"); Assert.IsFalse(CarDoors.Opened(car, CarPart.Hood)); Assert.IsTrue(car.Driver is PlayerDriver e && !e.hold); Assert.IsTrue(car.Ignition, "he can go");
         yield return Until(() => Things("Tool") == 0 && Vector3.Distance(post, man.transform.position) < 0.1f, 14f, "the man goes home");
+    }
+
+    /// While it runs in he stands still: no steps on the spot, and he does not slide.
+    static IEnumerator Calm(Person p, float seconds, string who)
+    {
+        Vector3 at = p.transform.position; float yaw = p.transform.eulerAngles.y;
+        for (float t = 0f; t < seconds; t += Time.deltaTime)
+        {
+            Assert.AreEqual(PersonAction.Idle, p.Action, who + " stands while it fills"); Assert.Less(Vector3.Distance(at, p.transform.position), 0.01f, who + " stays there"); Assert.Less(Mathf.Abs(Mathf.DeltaAngle(yaw, p.transform.eulerAngles.y)), 0.5f, who + " does not turn");
+            yield return null;
+        }
     }
 
     /// The one at the pumps: on the streets of the town walk others like him.

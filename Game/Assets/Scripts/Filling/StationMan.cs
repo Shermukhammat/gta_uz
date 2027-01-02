@@ -51,6 +51,8 @@ public class StationMan : IFiller
         person.Walk(speed, dt); wait = 0f;
     }
 
+    public void Halt() => person.Halt();
+
     /// A plan only knows flat ground: the kerb of the pumps is found here. now = the height he has, he steps up and down softly.
     public static Vector3 OnGround(Vector3 at, float now, float dt, out Collider on)
     {

@@ -12,6 +12,7 @@ public class FuelSheet
     public float petrol, power, gas;         // used up: litres, kWh, litres of propane or m3 of methane
     public int kit;                          // gas equipment: 0 = none, Fuel.Propane or Fuel.Methane
     public bool onPetrol;                    // the driver switched the gas off
+    [NonSerialized] public bool generator;   // a hybrid's petrol engine runs and charges its battery
 }
 
 /// Tanks, batteries and gas bottles: how much fits in, how fast it goes, what it costs. Real sizes and prices; only the driving is quicker
@@ -48,10 +49,16 @@ public static class Fuels
     public static float Room(CarSpec s, FuelSheet t, Fuel f) => Full(s, t, f) - Left(s, t, f);
     public static float Share(CarSpec s, FuelSheet t, Fuel f) { float full = Full(s, t, f); return full > 0f ? Left(s, t, f) / full : 0f; }
 
-    /// What it runs on now: the battery of a hybrid and the gas come first, then what is left. None = the car stands.
+    /// A car with a battery to drive with and a petrol engine that only charges it: petrol never turns its wheels.
+    public static bool Hybrid(CarSpec s) => s.battery > 0f && s.tank > 0f;
+    /// It stands and cannot help itself: somebody has to bring something.
+    public static bool Stuck(CarSpec s, FuelSheet t) => Now(s, t) == Fuel.None && !(Hybrid(s) && Left(s, t, Fuel.Petrol) > 0f);
+
+    /// What it runs on now: gas comes before petrol. None = the car stands. A hybrid goes on as long as its battery has something or its generator runs.
     public static Fuel Now(CarSpec s, FuelSheet t)
     {
         if (Left(s, t, Fuel.Power) > 0f) return Fuel.Power;
+        if (Hybrid(s)) return t != null && t.generator && Left(s, t, Fuel.Petrol) > 0f ? Fuel.Power : Fuel.None;
         var gas = Gas(t); bool any = Left(s, t, gas) > 0f, petrol = Left(s, t, Fuel.Petrol) > 0f;
         return any && !(t.onPetrol && petrol) ? gas : petrol ? Fuel.Petrol : Fuel.None;
     }
@@ -68,9 +75,9 @@ public static class Fuels
     {
         float full = Full(s, t, f); if (full <= 0f) return 0f;
         float per100 = f == Fuel.Power ? s.draw : f == Fuel.Propane ? s.thirst * PropaneMore : f == Fuel.Methane ? s.thirst * MethaneMore : s.thirst;
-        bool hybrid = s.battery > 0f && s.tank > 0f;
+        bool hybrid = Hybrid(s);
         if (hybrid && f == Fuel.Petrol) return Longest * 0.9f - Minutes(s, t, Fuel.Power);              // both together: the longest way, its motor drinks nothing while it stands
-        return Mathf.Clamp(Town * (hybrid ? 0.7f : 1f) * Mathf.Pow(full / per100 * 100f / Usual, 0.35f), Shortest, Longest);
+        return Mathf.Clamp(Town * (hybrid ? 0.5f : 1f) * Mathf.Pow(full / per100 * 100f / Usual, 0.35f), hybrid ? 4f : Shortest, Longest);      // most of its way is in the tank
     }
 
     /// Minutes of normal driving that are left in all stores.
@@ -96,8 +103,24 @@ public static class Fuels
         SetGone(t, f, Mathf.Min(full, Mathf.Max(0f, Gone(t, f)) + used));
     }
 
+    const float Makes = 2f;                  // times what normal driving needs: more than the motor takes at full throttle
+
+    /// Time passes with the generator of a hybrid on: petrol becomes power. It goes out when the battery is full or the tank is empty.
+    public static void Generate(CarSpec s, FuelSheet t, float dt)
+    {
+        if (!t.generator) return;
+        if (!Hybrid(s)) { t.generator = false; return; }
+        float petrol = s.tank * Makes * dt / (Minutes(s, t, Fuel.Petrol) * 60f), power = s.battery * Makes * dt / (Minutes(s, t, Fuel.Power) * 60f);
+        float share = Mathf.Min(1f, Mathf.Min(Left(s, t, Fuel.Petrol) / petrol, Room(s, t, Fuel.Power) / power));
+        t.petrol = Mathf.Min(s.tank, Mathf.Max(0f, t.petrol) + petrol * share); t.power = Mathf.Clamp(t.power, 0f, s.battery) - power * share;
+        if (share >= 1f) return;
+        t.generator = false; if (Left(s, t, Fuel.Petrol) < 0.001f) t.petrol = s.tank; if (Room(s, t, Fuel.Power) < 0.001f) t.power = 0f;
+    }
+
     /// Share of its power an engine gives on this.
     public static float Strength(Fuel f) => f == Fuel.Methane ? 0.9f : f == Fuel.Propane ? 0.97f : 1f;
+    /// The same for this car now: a hybrid with an empty battery has only what its generator makes.
+    public static float Strength(CarSpec s, FuelSheet t) => Hybrid(s) ? Mathf.Lerp(0.55f, 1f, Share(s, t, Fuel.Power) / 0.03f) : Strength(Now(s, t));
 
     // ------------------------------------------------------------------ what it costs
     /// so'm for one litre, kWh or m3.

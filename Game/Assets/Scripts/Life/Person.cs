@@ -116,6 +116,9 @@ public class Person : MonoBehaviour
         animator.SetFloat(RateId, Mathf.Clamp(pace / (metres / seconds), 0.45f, 1.7f) * Mathf.Sign(shownSpeed));
     }
 
+    /// Stands at once. Walk slows down over several pictures; who calls it only once more at the end would walk on the spot for ever.
+    public void Halt() { shownSpeed = 0f; if (action == PersonAction.Move) Do(PersonAction.Idle, 0.25f, Random.value * 4f); }
+
     /// Where the feet are in the step cycle, 0..1 (0 = left heel down, 0.5 = right heel down).
     public float StepPhase
     {

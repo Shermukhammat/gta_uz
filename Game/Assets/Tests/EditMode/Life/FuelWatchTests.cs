@@ -41,7 +41,7 @@ public class FuelWatchTests
         Assert.AreEqual(Fuel.Petrol, FuelWatch.Shown(Petrol(), new FuelSheet { petrol = 50f }));
         Assert.AreEqual(Fuel.Power, FuelWatch.Shown(Power(), new FuelSheet { power = 60f }));
         Assert.AreEqual(Fuel.Power, FuelWatch.Shown(Hybrid(), new FuelSheet()));
-        Assert.AreEqual(Fuel.Petrol, FuelWatch.Shown(Hybrid(), new FuelSheet { power = 20f }));
+        Assert.AreEqual(Fuel.Power, FuelWatch.Shown(Hybrid(), new FuelSheet { power = 20f }), "a hybrid drives with its battery, empty or not");
     }
 
     [Test]
@@ -50,7 +50,7 @@ public class FuelWatchTests
         Assert.AreEqual(Fuel.None, FuelWatch.Beside(Petrol(), new FuelSheet()));
         Assert.AreEqual(Fuel.None, FuelWatch.Beside(Power(), new FuelSheet()));
         Assert.AreEqual(Fuel.Petrol, FuelWatch.Beside(Hybrid(), new FuelSheet()));
-        Assert.AreEqual(Fuel.Power, FuelWatch.Beside(Hybrid(), new FuelSheet { power = 20f }), "its battery, empty, stays in sight");
+        Assert.AreEqual(Fuel.Petrol, FuelWatch.Beside(Hybrid(), new FuelSheet { power = 20f }));
         var gas = new FuelSheet { kit = (int)Fuel.Propane };
         Assert.AreEqual(Fuel.Petrol, FuelWatch.Beside(Petrol(), gas));
         gas.onPetrol = true;
@@ -71,6 +71,20 @@ public class FuelWatchTests
         Assert.AreEqual(FuelWatch.Note.VeryLow, w.Step(0.9f));
         Assert.AreEqual(FuelWatch.Note.None, w.Step(14f)); Assert.IsFalse(w.Low);
         Assert.AreEqual(FuelWatch.Note.Low, w.Step(2f));
+    }
+
+    [Test]
+    public void AHybridIsToldToStartItsGeneratorWhileThereIsPetrol()
+    {
+        var s = Hybrid(); var t = new FuelSheet(); var w = new FuelWatch(); float full = Fuels.Minutes(s, t, Fuel.Power);
+        Assert.AreEqual(FuelWatch.Note.None, w.Step(FuelWatch.Until(s, t)), "full");
+        t.power = s.battery * 0.5f; Assert.AreEqual(FuelWatch.Note.None, w.Step(FuelWatch.Until(s, t)), "half of it is not low");
+        t.power = s.battery * (1f - 1.3f / full); Assert.AreEqual(FuelWatch.Note.Low, w.Step(FuelWatch.Until(s, t))); StringAssert.Contains("GENERATOR", FuelWatch.Words(FuelWatch.Note.Low, s, t));
+        t.power = s.battery; Assert.AreEqual(FuelWatch.Note.Empty, w.Step(FuelWatch.Until(s, t))); StringAssert.Contains("GENERATOR", FuelWatch.Words(FuelWatch.Note.Empty, s, t)); Assert.IsFalse(FuelWatch.Words(FuelWatch.Note.Empty, s, t).Contains("vakuator"));
+        t.generator = true; Assert.AreEqual(FuelWatch.Note.None, w.Step(FuelWatch.Until(s, t))); Assert.IsFalse(w.Low, "it charges: nothing to say");
+        t.petrol = s.tank * 0.95f; Assert.AreNotEqual(FuelWatch.Note.None, w.Step(FuelWatch.Until(s, t))); StringAssert.Contains("Benzin", FuelWatch.Words(FuelWatch.Note.Low, s, t));
+        t.petrol = s.tank; t.generator = false; StringAssert.Contains("vakuator", FuelWatch.Words(FuelWatch.Note.Empty, s, t));
+        StringAssert.Contains("vakuator", FuelWatch.Words(FuelWatch.Note.Empty, Petrol(), new FuelSheet { petrol = 50f }));
     }
 
     [Test]

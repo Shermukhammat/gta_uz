@@ -68,6 +68,9 @@ public static class WalkWay
         return true;
     }
 
+    /// Does the line a-b go through this thing, when it were so much bigger on all sides?
+    public static bool Cuts(Block k, Vector2 a, Vector2 b, float grow) => Cuts(k.In(a), k.In(b), k.wide + grow, k.half + grow);
+
     /// Does the line a-b go through a box round the origin?
     static bool Cuts(Vector2 a, Vector2 b, float x, float y)
     {
