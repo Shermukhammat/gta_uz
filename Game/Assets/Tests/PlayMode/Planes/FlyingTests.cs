@@ -186,9 +186,44 @@ public class FlyingTests
     public IEnumerator AWingInAHouseIsTheEnd([Values("f22", "b787")] string id)
     {
         Make(); var j = Plane(id, A, 90f); yield return null; yield return GetIn(j);
-        float side = id == "b787" ? 15f : 5.5f;                                                        // in the way of half a wing, not of the nose
+        float side = id == "b787" ? 15f : 2f;                                                          // in the way of half a wing of the big one, and of the nose of the small one
         Box("House", Layers.Building, new Vector3(side, 60f, 500f), new Vector3(4f, 120f, 4f));
         Fly(j, new Vector3(0f, 80f, 0f), 0f); GameInput.Touch.move = Vector2.zero; yield return Until(() => j.Broken, 12f, "the crash"); Assert.Less(Health.Now, 1f); Assert.Less(j.transform.position.z, 530f);
+    }
+
+    /// Only the end of a wing caught on something: it breaks off, and he flies on.
+    [UnityTest, Timeout(120000)]
+    public IEnumerator AWingTipBreaksOffAndHeFliesOn([Values("j10", "su57", "f22", "f35")] string id)
+    {
+        Make(); var j = Plane(id, A, 90f); yield return null; yield return GetIn(j);
+        float tip = 0f; for (int k = 0; k < j.feelers.Length; k++) tip = Mathf.Max(tip, j.feelers[k].x);
+        Box("Mast", Layers.Building, new Vector3(tip, 60f, 500f), new Vector3(0.6f, 140f, 0.6f));
+        Fly(j, new Vector3(0f, 80f, 0f), 0f); GameInput.Touch.move = Vector2.zero; yield return Until(() => j.Harm.Hull < 1f, 12f, "the hit"); int k0 = j.surfaces.Find(JetSurfaces.Kind.Tip, 1);
+        Assert.IsTrue(j.surfaces.Lost(k0)); Assert.IsFalse(j.surfaces.Lost(j.surfaces.Find(JetSurfaces.Kind.Tip, -1))); Assert.IsFalse(j.Broken); Assert.AreEqual(1f, j.Flight.lame); Assert.IsTrue(Said("Qanot uchi"));
+        for (float t = 0f; t < 8f; t += Time.deltaTime) { GameInput.Touch.move = new Vector2(Mathf.Clamp(-j.Flight.bank / 30f, -1f, 1f), j.Height < 60f ? -0.6f : 0f); yield return null; }
+        Assert.IsFalse(j.Broken, "it can be held"); Assert.Greater(j.Height, 20f); Assert.Greater(Health.Now, 20f);
+        j.GoHome(); Assert.IsFalse(j.surfaces.Lost(k0)); Assert.IsTrue(j.Harm.Whole); Assert.AreEqual(0f, j.Flight.lame);
+    }
+
+    /// Rolling into something on the ground is a dent, not a fireball.
+    [UnityTest, Timeout(120000)]
+    public IEnumerator RollingIntoAWallIsNoExplosion([Values(5f, 14f)] float speed)
+    {
+        Make(); var j = Plane("f35", A, 90f); yield return null; yield return GetIn(j);
+        Box("Wall", Layers.Building, j.transform.position + new Vector3(j.feelers[0].z + 3f, 0f, 0f), new Vector3(1f, 20f, 60f)); GameInput.Touch.throttle = 0f; j.Flight.velocity = j.Flight.Forward * speed;
+        yield return Until(() => j.Harm.Hull < 1f, 9f, "the touch"); yield return Wait(3f);
+        Assert.IsFalse(j.Broken); Assert.IsFalse(j.Harm.Burning); Assert.Greater(Health.Now, 85f); Assert.Less(j.Flight.Speed, 2f); Assert.Less(j.transform.position.x, A.x + 30f, "it went through the wall");
+    }
+
+    /// Into a wall harder: the nose is crushed and it burns; after a while it explodes, and who got away in time lives.
+    [UnityTest, Timeout(120000)]
+    public IEnumerator ACrushedNoseBurnsFirstAndExplodesLater()
+    {
+        Make(); var j = Plane("j10", A, 90f); yield return null; yield return GetIn(j);
+        Box("Wall", Layers.Building, j.transform.position + new Vector3(j.feelers[0].z + 4f, 0f, 0f), new Vector3(1f, 20f, 60f)); GameInput.Touch.throttle = 0f; j.Flight.velocity = j.Flight.Forward * 27f;
+        yield return Until(() => j.Harm.Burning, 5f, "the fire"); Assert.IsFalse(j.Broken); Assert.Greater(Health.Now, 30f); yield return Wait(1f);
+        Press(); yield return Until(() => !pilot.Now, 3f, "getting out"); player.BeginOnFoot(A + new Vector3(-40f, 0f, 0f), 0f); yield return null; float left = Health.Now;
+        yield return Until(() => j.Broken, JetHarm.Burns + 2f, "the explosion"); Assert.AreEqual(left, Health.Now, 15f); Assert.Greater(Health.Now, 20f);
     }
 
     [UnityTest, Timeout(200000)]

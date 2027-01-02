@@ -11,6 +11,7 @@ public class JetPilot : MonoBehaviour
     public float reach = 5f;                   // metres to the body of the jet
     public float border = 2700f;               // the land ends at 3200 m
     public Material glow;                      // of the ring that shows where it comes down
+    public Material air;                       // mist, trails and wind round a fighter (JetAir)
 
     public static JetPilot Instance { get; private set; }
     public Jet Now { get; private set; }
@@ -46,6 +47,7 @@ public class JetPilot : MonoBehaviour
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
         entry = gameObject.AddComponent<JetEntry>(); entry.pilot = this;
         var wash = gameObject.AddComponent<JetWash>(); wash.pilot = this; wash.glow = glow;
+        var round = new GameObject("Air").AddComponent<JetAir>(); round.transform.SetParent(transform, false); round.pilot = this; round.air = air;
         Game.ModeChanged += OnMode;
     }
 
@@ -93,7 +95,7 @@ public class JetPilot : MonoBehaviour
     public void Sit(Jet j, float swing = 0f)
     {
         Vector3 seen = cam.transform.position; Quaternion seenTurn = cam.transform.rotation; float seenFov = cam.fieldOfView; if (eye.view == JetCamera.View.Seat) swing = 0f;
-        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null; stands = Sinking = false;
+        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; j.Shaken -= OnShaken; j.Shaken += OnShaken; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null; stands = Sinking = false;
         if (j.Flight.numbers.heavy) Sfx.Play("door_close", j.transform.position, 0.9f); else Sfx.Play2D("canopy", 0.8f);
         Arsenal.Away();
         if (j.roof) { j.roof.Want(false, false); player.RideIn(j.transform, j.roof.roof.seat, j.roof.ladder.stick, j.roof.ladder.lever); } else player.Hide();
@@ -204,7 +206,7 @@ public class JetPilot : MonoBehaviour
         var f = Now.Flight;
         if (!f.grounded) { Toast.Say("Avval qo‘ning"); return; }
         if (f.Speed > 2.5f) { Toast.Say("Avval to‘xtang"); return; }
-        var j = Now; if (entry.Out(j)) return;
+        var j = Now; if (!f.Lies && !j.Harm.Burning && entry.Out(j)) return;
         if (!f.numbers.heavy) Sfx.Play("canopy", j.eye.position, 0.9f);
         hud.Blink();
         Out(j.transform.position - j.transform.right * (j.wide + 3.4f) + j.transform.forward * j.length * (f.numbers.heavy ? 0.34f : 0.22f), j.transform.eulerAngles.y - 90f);
@@ -227,6 +229,8 @@ public class JetPilot : MonoBehaviour
         hud.Curtain("garage", "Samolyot angarga kiryapti", () => { if (Now == j && h.RollIn(j, out var beside, out float yaw)) Out(beside, yaw); });
     }
 
+    void OnShaken(float hard) { if (!Now) return; eye.Jolt(hard); float h = JetHarm.Hurts(hard); if (h > 0f) Health.Hurt(h); }
+
     void OnCrash(Vector3 at)
     {
         eye.Watch(at); player.Hide();
@@ -241,7 +245,7 @@ public class JetPilot : MonoBehaviour
         var j = Now; Now = null; Auto = null; Goal = null;
         screen.gameObject.SetActive(false); eye.enabled = false;
         cam.farClipPlane = wasFar; RenderSettings.fogDensity = wasFog;
-        j.Leave();
+        j.Crashed -= OnCrash; j.Shaken -= OnShaken; j.Leave();
         if (m == PlayerMode.Menu || !j.Flight.grounded && !j.Broken) j.GoHome();
     }
 }

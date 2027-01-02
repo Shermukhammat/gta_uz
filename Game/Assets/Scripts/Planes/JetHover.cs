@@ -27,6 +27,7 @@ public partial class JetFlight
     bool OnJets(float dt, JetInput i, float ground, float highest, float room)
     {
         if (!numbers.hovers) return false;
+        if (dead || spins || Lies) { Hover = false; Jets = Mathf.Max(0f, Jets - dt * 1.5f); return false; }
         if (i.burner) Hover = false;
         // Too slow for its wings: before it falls it stands on its jets.
         else if (!Hover && Jets <= 0f && !grounded && Lift < 0.7f && HeightOver(ground) > 8f && !i.stunt) Hover = true;

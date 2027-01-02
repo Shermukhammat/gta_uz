@@ -83,10 +83,30 @@ public class JetFlightTests
     }
 
     /// Only the stunt mode lets him do it: in normal flight the jet pulls out by itself.
-    [Test] public void BreaksWhenItDivesIntoTheGroundOrHasNoWheels()
+    [Test] public void BreaksWhenItDivesIntoTheGround() => Assert.IsFalse(Run(Flying(200f), 10f, new JetInput { throttle = 1f, pitch = -1f, stunt = true }));
+
+    [Test] public void WithoutWheelsItSlidesOnItsBellyUntilItStops()
     {
-        Assert.IsFalse(Run(Flying(200f), 10f, new JetInput { throttle = 1f, pitch = -1f, stunt = true }));
-        var f = Flying(5f, 75f); Assert.IsFalse(Run(f, 20f, new JetInput { throttle = 0.3f, pitch = -0.1f, stunt = true }));
+        var f = Flying(5f, 75f); Assert.IsTrue(Run(f, 3f, new JetInput { throttle = 0.3f, pitch = -0.1f, stunt = true })); Assert.IsTrue(f.Lies); Assert.IsTrue(f.grounded); Assert.Greater(f.Speed, 25f);
+        Vector3 at = f.position; Assert.IsTrue(Run(f, 20f, new JetInput { throttle = 1f, burner = true, pitch = 1f })); Assert.Less(f.Speed, 0.1f, "its engine is broken"); Assert.AreEqual(f.belly, f.position.y, 0.05f);
+        Assert.That((f.position - at).magnitude, Is.InRange(60f, 500f));
+    }
+
+    [Test] public void AHardLandingBreaksTheLegsAndAVeryHardOneEverything([Values(13f, 20f, 34f)] float down)
+    {
+        var f = Flying(3f, 75f); f.gearDown = true; f.velocity = new Vector3(0f, -down, 75f); f.pitch = -Mathf.Atan2(down, 75f) * Mathf.Rad2Deg; bool ok = Run(f, 0.5f, new JetInput { stunt = true });
+        Assert.AreEqual(down < 30f, ok); if (!ok) return; Assert.AreEqual(down > 16f, f.Lies); Assert.Greater(f.Bump, 5f);
+    }
+
+    [Test] public void WithoutAWingTipItLeansButCanBeHeld([Values(-1f, 1f)] float side)
+    {
+        var f = Flying(400f); f.lame = side; for (float t = 0f; t < 3f; t += Dt) f.Step(Dt, new JetInput { throttle = 0.8f }, 0f); Assert.Greater(f.bank * side, 3f, "it pulls to the side without a tip");
+        for (float t = 0f; t < 4f; t += Dt) f.Step(Dt, new JetInput { throttle = 0.8f, roll = -side }, 0f); Assert.Less(f.bank * side, -5f, "the stick is stronger");
+    }
+
+    [Test] public void WithHalfAWingItFalls()
+    {
+        var f = Flying(300f); f.lame = 1f; f.spins = true; float t = 0f; while (t < 30f && f.Step(Dt, new JetInput { throttle = 1f, pitch = 1f }, 0f)) t += Dt; Assert.That(t, Is.InRange(3f, 20f));
     }
 
     [Test] public void FliesOnLowWhenTheStickIsHeldDown([Values(-0.33f, -1f)] float stick, [Values(60f, 150f, 600f)] float from, [Values(70f, 120f, 200f)] float speed)

@@ -167,11 +167,12 @@ namespace UnityEngine
         /// A plane with its numbers, its feelers, its boxes, its folding wheels and its roof, without its picture: what PlaneBuilder makes of the same files.
         static void Plane(GameObject g, string id)
         {
-            var i = PlaneInfo.Read(id); var j = g.AddComponent<Jet>(); if (!shapes.TryGetValue(id, out var points)) shapes[id] = points = Points(Application.dataPath + $"/Planes/Models/{id}.kmesh");
+            var i = PlaneInfo.Read(id); var j = g.AddComponent<Jet>(); if (!shapes.TryGetValue(id, out var points)) { points = Points(Application.dataPath + $"/Planes/Models/{id}.kmesh"); if (i.moves.Length > 0) points = points.Concat(Points(Application.dataPath + $"/Planes/Models/{id}_move.kmesh")).ToArray(); shapes[id] = points; }
             j.id = i.id; j.title = i.title; j.length = i.Length; j.wide = i.wide; j.numbers = i.Numbers(); j.feelers = i.Feelers(points); j.views = new Renderer[] { g.AddComponent<MeshRenderer>() };
             Transform Child(Transform under, string name) { var c = new GameObject(name); c.transform.SetParent(under, false); return c.transform; }
             j.eye = Child(g.transform, "Eye"); j.eye.localPosition = i.eye; j.nozzles = i.nozzles.Select(n => { var t = Child(g.transform, "Nozzle"); t.localPosition = n; return t; }).ToArray();
             if (i.lift.leaves.Length > 0) { var l = j.lift = Child(g.transform, "Lift").gameObject.AddComponent<JetLift>(); l.plan = i.lift; l.Joints(Child); l.Carry(j.nozzles[0]); }
+            j.belly = i.Belly; if (i.moves.Length > 0) { var m = j.surfaces = Child(g.transform, "Surfaces").gameObject.AddComponent<JetSurfaces>(); m.parts = i.moves; m.Joints(Child); m.rest = Child(m.transform, "Rest").gameObject; m.moving.SetActive(false); }
             var gear = j.gear = Child(g.transform, "Gear").gameObject.AddComponent<JetGear>(); gear.time = i.foldTime; gear.standing = Child(gear.transform, "Standing").gameObject; gear.moving = Child(gear.transform, "Folding").gameObject;
             gear.parts = i.fold; foreach (var p in gear.parts) p.pivot = Child(gear.moving.transform, "Hinge"); gear.moving.SetActive(false);
             if (!shapes.TryGetValue(id + "_gear", out var wheels)) shapes[id + "_gear"] = wheels = Points(Application.dataPath + $"/Planes/Models/{id}_gear.kmesh");

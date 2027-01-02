@@ -37,17 +37,17 @@ public static class PlaneBuilder
         var root = new GameObject(i.id) { layer = Layers.Prop };
         try
         {
-            var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos;
+            var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos; var loose = i.moves.Length > 0 ? KitMeshFile.Read($"{Dir}/Models/{i.id}_move.kmesh") : null; if (loose != null) points = points.Concat(loose[0].pos).ToArray();
             var body = levels.Select((d, l) => (Renderer)View(root.transform, $"{i.id}_{l}", d, paint, glass)).ToList();
             var gear = Gear(root.transform, i, paint, out var near, out var far, out var moving, out var wheels);
-            var roof = Roof(root.transform, i, paint, glass, near); var lift = Lift(root.transform, i, paint, near);
+            var roof = Roof(root.transform, i, paint, glass, near); var lift = Lift(root.transform, i, paint, near); var surfaces = Surfaces(root.transform, i, loose, paint, glass, near);
             Distances(root, i.heavy, body, near, far, moving);
             body.AddRange(near); body.AddRange(far); body.AddRange(moving);
             var size = Solids(root.transform, i, points, wheels);
             if (i.jet)
             {
                 var j = root.AddComponent<Jet>();
-                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.flame = flame; j.length = i.Length;
+                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.surfaces = surfaces; j.belly = i.Belly; j.flame = flame; j.length = i.Length;
                 j.numbers = i.Numbers(); j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
                 j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
@@ -121,6 +121,17 @@ public static class PlaneBuilder
         var l = Child(root, "Lift").AddComponent<JetLift>(); l.plan = i.lift; l.Joints((under, name) => Child(under, name).transform);
         for (int k = 0; k < shapes.Length; k++) near.Add(View(k == i.lift.fan ? l.fan : l.joints[k], $"{i.id}_lift{k}", shapes[k], paint, paint));
         return l;
+    }
+
+    /// What moves on the wings and the tail: one mesh of all of it for the plane that stands, and every part at its hinge for the one that flies. Only the nearest shape has them.
+    static JetSurfaces Surfaces(Transform root, PlaneInfo i, KitMeshFile.Lod[] shapes, Material paint, Material glass, List<Renderer> near)
+    {
+        if (shapes == null) return null;
+        if (shapes.Length != i.moves.Length + 1) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of moving parts, {i.moves.Length} hinges. Run Blender/planes/surfaces.py again"); return null; }
+        var s = Child(root, "Surfaces").AddComponent<JetSurfaces>(); s.parts = i.moves; s.Joints((under, name) => Child(under, name).transform);
+        var rest = View(s.transform, i.id + "_rest", shapes[0], paint, glass); s.rest = rest.gameObject; near.Add(rest);
+        for (int k = 0; k < s.joints.Length; k++) near.Add(View(s.joints[k], $"{i.id}_move{k}", shapes[k + 1], paint, glass));
+        s.moving.SetActive(false); return s;
     }
 
     static MeshRenderer View(Transform root, string name, KitMeshFile.Lod d, Material paint, Material glass)

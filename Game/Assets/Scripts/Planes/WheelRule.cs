@@ -5,7 +5,7 @@ using UnityEngine;
 public class WheelRule
 {
     public const float Hold = 20f;                          // s that his own choice stays
-    const float Up = 10f, Low = 85f, LowBig = 115f;         // m over the ground: above Up they go in, below Low they may come out. Those of an airliner need twice the time
+    const float Up = 10f, Low = 102f, LowBig = 128f;         // m over the ground: above Up they go in, below Low they may come out. Those of an airliner need twice the time
 
     /// Where the lever is. The legs follow in their own time.
     public bool Down { get; private set; } = true;
@@ -38,7 +38,7 @@ public class WheelRule
         bool sinks = height < (f.numbers.heavy ? LowBig : Low) && (i.pitch < -0.08f || rise < -2f) && Mathf.Abs(f.bank) < 50f && f.pitch > -35f && f.pitch < 12f;
         pushing = sinks && !Down && v > lift * 1.55f ? pushing + dt : 0f; TooFast = pushing > 1.5f;
         if (hand > 0f) return;
-        bool change = Down ? height > Up && rise > 2.5f || v > lift * 1.9f : sinks && v < lift * 1.55f;
+        bool change = Down ? height > Up && rise > Mathf.Max(2.5f, v * 0.045f) || v > lift * 1.9f : sinks && v < lift * 1.55f;
         since = change ? since + dt : 0f;
         if (since > (Down ? 0.25f : 0.5f)) { Down = !Down; since = 0f; }
     }

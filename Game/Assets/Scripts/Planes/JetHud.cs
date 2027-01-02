@@ -122,7 +122,7 @@ public class JetHud : MonoBehaviour
         ShowRunway(f);
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
-        string s = pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Stalling ? "TEZLIK PAST! Gaz bering"
+        string s = pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Slow ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
             : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!"
             : j.TooFast ? "Qo‘nish uchun gazni kamaytiring" : "";

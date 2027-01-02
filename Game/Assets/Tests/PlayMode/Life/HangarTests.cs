@@ -161,13 +161,13 @@ public class HangarTests
         Stands(second, 1);
         // into the ground
         j = hangar.Of(second); j.Take(); Game.Fly(j.transform);
-        j.Flight.Place(field, 0f); j.Flight.position += Vector3.up * 40f; j.Flight.grounded = false; j.Flight.velocity = new Vector3(0f, -45f, 60f);
+        j.Flight.Place(field, 0f); j.Flight.position += Vector3.up * 60f; j.Flight.grounded = false; j.Flight.velocity = new Vector3(0f, -90f, 60f);
         for (int i = 0; i < 200 && !j.Broken; i++) { j.Fly(0.04f, new JetInput { pitch = -1f, stunt = true }); yield return null; }
         Assert.IsTrue(j.Broken); Assert.AreEqual(1, MyJets.All.Count); Assert.AreEqual(MyJets.First, MyJets.All[0].jet);
         Game.Walk(hero); j.Leave();
         yield return Wait(0.5f);
         Assert.IsTrue(said.Exists(s => s.Contains("halokatga uchradi")), string.Join(" | ", said));
-        yield return Wait(10f);
+        yield return Wait(15f);
         Assert.AreEqual(1, Jet.All.Count, "the wreck is gone and no new one stands anywhere");
         Assert.AreEqual(MyJets.Deal.Done, MyJets.Buy("f22", out var third)); yield return Wait(0.6f); Stands(third, 1);
     }

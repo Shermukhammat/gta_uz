@@ -118,6 +118,12 @@ public class CrashEffects : MonoBehaviour
         if (Near(at) && Wake()) instance.Emit(instance.smoke, at, speed, size, life, c);
     }
 
+    /// One tongue of fire.
+    public static void Flames(Vector3 at, Vector3 speed, float size, float life)
+    {
+        if (Near(at) && Wake()) instance.Emit(instance.fire, at, speed, size, life, new Color(1f, R(0.34f, 0.62f), 0.12f, 0.8f));
+    }
+
     /// Metal on the road: a few sparks that fly along with the speed.
     public static void Sparks(Vector3 at, Vector3 speed, int count)
     {

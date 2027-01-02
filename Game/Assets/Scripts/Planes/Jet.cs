@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// A plane the player can fly, jet fighter or airliner. Stands at its place until JetPilot takes it, then moves by JetFlight.
 /// Made by PlaneBuilder: pivot in the middle of the plane, wheels numbers.stand below it.
-public class Jet : MonoBehaviour
+public partial class Jet : MonoBehaviour
 {
     public string id, title;
     public JetNumbers numbers = new JetNumbers();
@@ -12,6 +12,7 @@ public class Jet : MonoBehaviour
     public JetGear gear;                      // wheels that fold in
     public JetRoof roof;                      // the glass roof that opens, and the ladder; an airliner has none
     public JetLift lift;                      // the doors, the fan and the nozzle of one that can stand on its jets
+    public JetSurfaces surfaces;              // ailerons, rudders and what else moves; an airliner has none
     public Transform[] nozzles = new Transform[0];
     public Collider[] solids = new Collider[0];
     public Renderer[] views = new Renderer[0];
@@ -19,6 +20,7 @@ public class Jet : MonoBehaviour
     [Tooltip("Points that must not touch anything: nose, wing tips, tail. In the jet's own space.")]
     public Vector3[] feelers = new Vector3[0];
     public float length = 15f;
+    public float belly = 1.1f;                // metres from its middle down to its belly
     public float wide;                        // half of the body's width, as far as it matters for people beside it
     [Tooltip("An airliner stands with its nose to the terminal: from its place it is towed to the start of the runway.")]
     public bool towed;
@@ -55,7 +57,7 @@ public class Jet : MonoBehaviour
 
     void Awake()
     {
-        Flight = new JetFlight(numbers);
+        Flight = new JetFlight(numbers) { belly = belly }; levels = GetComponent<LODGroup>();
         home = transform.position - Vector3.up * numbers.stand; homeYaw = transform.eulerAngles.y;
         was = new Vector3[feelers.Length];
         Flight.Place(home, homeYaw); Ground = home.y;
@@ -72,7 +74,7 @@ public class Jet : MonoBehaviour
 
     public void Take()
     {
-        Flown = true;
+        Flown = true; if (surfaces) surfaces.Wake(true);
         foreach (var c in solids) if (c) c.enabled = false;
         Remember();
     }
@@ -86,7 +88,7 @@ public class Jet : MonoBehaviour
     /// The pilot got out here, on the ground.
     public void Leave()
     {
-        Flown = false; Flight.velocity = Vector3.zero; Burn(0f);
+        Flown = false; Flight.velocity = Vector3.zero; Burn(0f); if (surfaces) surfaces.Wake(false);
         foreach (var c in solids) if (c) c.enabled = true;
     }
 
@@ -98,6 +100,7 @@ public class Jet : MonoBehaviour
     {
         Broken = false; Flight.Place(home, homeYaw); Ground = home.y;
         foreach (var r in views) if (r) r.enabled = true;
+        Mend();
         if (roof) roof.Put(false, false);
         LegsAtOnce();
         Leave(); Show(); Lift(0f);
@@ -121,10 +124,12 @@ public class Jet : MonoBehaviour
         for (int k = 0; k < n; k++)
         {
             Ground = Look(Flight.position);
-            if (!Flight.Step(dt / n, input, Ground, Mathf.Max(ahead[0], ahead[1]), free)) { Show(); Break(Flight.position); return; }
+            if (!Flight.Step(dt / n, input, Ground, Mathf.Max(ahead[0], ahead[1]), free)) { Show(); Break(Flight.position, Mathf.Max(40f, -Flight.velocity.y)); return; }
         }
-        Show(); Lift(dt);
-        if (Hits(out var at)) { Break(at); return; }
+        Show(); Lift(dt); Surfaces(dt, input);
+        if (Flight.Bump > 0f) { float b = Flight.Bump; Flight.Bump = 0f; Landed(b); }
+        if (Hits(dt)) return;
+        Slide(dt); if (Burns(dt)) { Break(transform.position); return; }
         Burn(Mathf.MoveTowards(Fire, input.burner ? 1f : Mathf.Max(input.throttle, Flight.Jets * Flight.Power) * 0.12f, dt * 4f));
     }
 
@@ -138,6 +143,7 @@ public class Jet : MonoBehaviour
     /// Up after the start, down again before a landing (WheelRule). The player never has to think of them.
     void Legs(float dt, JetInput input, bool? order)
     {
+        if (Flight.Lies) { if (gear && !gear.In) gear.Put(false); return; }                  // broken off, or never out
         bool was = wheels.Down;
         if (!order.HasValue) wheels.Step(dt, Flight, Height, input); else if (order.Value != was) wheels.Put(order.Value);
         Flight.gearDown = wheels.Down;
@@ -223,48 +229,24 @@ public class Jet : MonoBehaviour
 
     void Remember() { for (int i = 0; i < feelers.Length; i++) was[i] = transform.TransformPoint(feelers[i]); }
 
-    /// Did a wing tip, the nose or the tail go through something since the last frame?
-    bool Hits(out Vector3 at)
-    {
-        for (int i = 0; i < feelers.Length; i++)
-        {
-            Vector3 to = transform.TransformPoint(feelers[i]), d = to - was[i]; float far = d.magnitude;
-            if (far < 0.001f) continue;
-            int n = Physics.SphereCastNonAlloc(was[i], 0.35f, d / far, hits, far, Flight.grounded ? Against & ~(1 << Layers.Ground) : Against, QueryTriggerInteraction.Ignore);
-            for (int k = 0; k < n; k++)
-            {
-                if (hits[k].collider.name == Border || hits[k].distance <= 0f) continue;
-                at = hits[k].point;
-                if (Flight.Speed > (Flight.Jets > 0.5f ? 20f : 9f)) return true;
-                Flight.velocity = Vector3.zero; Touched = Time.time;             // rolled gently against a wall: it stops there
-                Flight.position -= d; Show();
-                return false;
-            }
-        }
-        at = default;
-        return false;
-    }
+    void Show() => transform.SetPositionAndRotation(Flight.position, Flight.Attitude);
 
-    void Show() => transform.SetPositionAndRotation(Flight.position, Flight.Rotation);
+    /// Ailerons, rudders and flaps follow the stick.
+    void Surfaces(float dt, JetInput i)
+    {
+        if (!surfaces) return;
+        float slow = Flight.Jets > 0.5f ? 0.6f : Mathf.InverseLerp(numbers.liftOff * 1.75f, numbers.liftOff * 1.25f, Flight.Speed) * (Flight.gearDown ? 1f : 0.5f); bool still = Flight.grounded && Flight.Speed < 1f;
+        surfaces.Show(Flight.Aileron, Flight.Elevator, Mathf.Clamp(Flight.Aileron * 0.5f + (Flight.grounded ? i.roll * 0.5f : 0f), -1f, 1f), still ? 0f : slow, i.brake && !still ? 1f : 0f, Flight.grounded, dt);
+    }
 
     /// The doors and the nozzle as far as they are, and the fan.
     void Lift(float dt) { if (lift) lift.Show(Flight.Jets, Flight.Jets, dt); }
 
-    void Break(Vector3 at)
-    {
-        Broken = true; Flight.velocity = Vector3.zero; Burn(0f);
-        CrashEffects.Explosion(at); CrashEffects.Explosion(transform.position);
-        foreach (var r in views) if (r) r.enabled = false;
-        LegsAtOnce();
-        mend = 9f;
-        Crashed?.Invoke(at);
-    }
-
     void Update()
     {
         if (Flown || Game.Paused) return;
-        if (!Broken) { if (Flight.Jets > 0f) { Flight.Close(Time.deltaTime); Lift(Time.deltaTime); } Forgotten(); return; }
-        mend -= Time.deltaTime;
+        if (!Broken) { if (Burns(Time.deltaTime)) { Break(transform.position); return; } if (Flight.Jets > 0f) { Flight.Close(Time.deltaTime); Lift(Time.deltaTime); } Forgotten(); return; }
+        mend -= Time.deltaTime; Fall(Time.deltaTime); Burns(Time.deltaTime);
         if (mend > 0f) return;
         if (Gone != null) { var g = Gone; Gone = null; g(); } else GoHome();
     }

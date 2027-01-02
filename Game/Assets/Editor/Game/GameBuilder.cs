@@ -131,7 +131,7 @@ public static class GameBuilder
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         flow.race = New<StreetRace>(game, "StreetRace"); flow.race.catalog = catalog; flow.race.glow = glow;
         PoliceBuilder.Add(game);
-        var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam; pilot.glow = glow;
+        var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam; pilot.glow = glow; pilot.air = AirMaterial();
         home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
         CityBuilder.AddStations(game, roads);
         CityBuilder.AddThieves(game);
@@ -163,6 +163,16 @@ public static class GameBuilder
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.SetOverrideTag("RenderType", "Transparent");
         m.renderQueue = (int)RenderQueue.Transparent;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    /// Mist, trails and wind round the fighters.
+    static Material AirMaterial()
+    {
+        const string path = "Assets/Planes/Materials/Air.mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (!m) { m = new Material(Shader.Find("UZ/Air")); AssetDatabase.CreateAsset(m, path); }
         EditorUtility.SetDirty(m);
         return m;
     }

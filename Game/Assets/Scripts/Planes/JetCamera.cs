@@ -59,6 +59,9 @@ public class JetCamera : MonoBehaviour
         looked.Touch();
     }
 
+    /// It hit something.
+    public void Jolt(float hard) => shake = Mathf.Max(shake, Mathf.Clamp(hard * 0.06f, 0.15f, 1.6f));
+
     /// The jet is gone: stay and look at the fire.
     public void Watch(Vector3 at) { watching = true; watch = at; }
 
@@ -80,7 +83,7 @@ public class JetCamera : MonoBehaviour
         bool lands = f.Hover && !f.grounded && (pilot.Sinking || pilot.Input.rise < -0.05f);                    // it comes down: he sees the ring on the ground
         down = Mathf.Lerp(down, lands ? Mathf.InverseLerp(0.5f, 5f, j.Height) : 0f, 1f - Mathf.Exp(-(lands ? 1.5f : 1.1f) * dt));
         back = Mathf.Lerp(back, burn, 1f - Mathf.Exp(-2.2f * dt));
-        shake = Mathf.Lerp(shake, burn * 0.6f + (f.grounded ? Mathf.Clamp01(f.Speed / 70f) * 0.5f : 0f) + (f.Stalling ? 0.7f : 0f), 1f - Mathf.Exp(-5f * dt));
+        shake = Mathf.Lerp(shake, Tremble(f, burn), 1f - Mathf.Exp(-5f * dt));
         Vector3 jolt = new Vector3(Mathf.PerlinNoise(Time.time * 17f, 0f) - 0.5f, Mathf.PerlinNoise(0f, Time.time * 19f) - 0.5f, 0f) * shake;
 
         if (view == View.Seat)
@@ -107,6 +110,10 @@ public class JetCamera : MonoBehaviour
         }
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, fov, 1f - Mathf.Exp(-4f * dt));
     }
+
+    /// Slow flight is calm. Only when the wings really let go it trembles a little, and a very little with the afterburner, in the hardest turns and on the runway.
+    public static float Tremble(JetFlight f, float burner) =>
+        0.1f * burner + (f.grounded ? Mathf.Clamp01(f.Speed / 70f) * 0.18f : 0.2f * Mathf.Clamp01((0.8f - f.Carried) / 0.25f) + 0.12f * Mathf.InverseLerp(5.5f, 8f, f.Load));
 
     /// On an arc round the plane, always with the plane in the picture.
     void Swing(Transform plane, Vector3 middle, ref Vector3 at, ref Quaternion q, float dt)
