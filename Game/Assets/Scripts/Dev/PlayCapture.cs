@@ -279,6 +279,12 @@ public class PlayCapture : MonoBehaviour
                 case "dent": CarDamage.Of(Game.PlayerCar)?.Damage(30f); break;
                 case "confiscate": Arsenal.Confiscate(); break;
                 case "caught": Arrest.Set(1f); break;
+                case "officer":                          // one star, a police car on the nearest lane and an officer 4 m behind him
+                    var oh = Game.Focus; int ol = Game.Roads.NearestLane(oh.position, 30f, out float os); var nearLane = Game.Roads.lanes[ol]; nearLane.Sample(Mathf.Clamp(os + 3f, 2f, nearLane.length - 2f), out Vector3 kerb, out Vector3 laneWay);
+                    TrafficManager.Instance.ClearAround(kerb, 5f, true); var op = PoliceForce.Instance.Park(kerb + Vector3.up * 0.05f, laneWay); PoliceForce.Instance.Post(null, oh.position - oh.forward * 4f, null).home = op; other = op.gameObject; Wanted.Set(1); break;
+                case "officerdoor":                      // the same beside the door of the car he sits in
+                    var dt2 = Game.PlayerCar.transform; PoliceForce.Instance.Post(null, dt2.position - dt2.right * 4f - dt2.forward * 2f, null); Wanted.Set(1); break;
+                case string s when s.StartsWith("resist_"): resistUntil = whole + float.Parse(s.Substring(7), System.Globalization.CultureInfo.InvariantCulture); break;      // quick fingers for so many seconds
                 case "die": Health.Hurt(1000f); break;
                 case string s when s.StartsWith("jet_"):    // on foot beside this jet
                     foreach (var j in Jet.All) if (j.id == s.Substring(4)) FindAnyObjectByType<PlayerOnFoot>().BeginOnFoot(j.transform.position - j.transform.right * 3.6f + j.transform.forward * 4f - Vector3.up * j.numbers.stand, j.transform.eulerAngles.y + 90f); break;
@@ -354,6 +360,7 @@ public class PlayCapture : MonoBehaviour
         GameInput.Touch.clutch = now.clutch; GameInput.Touch.handbrake = now.handbrake; GameInput.Touch.horn = now.horn;
         GameInput.Touch.aim = now.aim; GameInput.Touch.fire = now.fire;
         GameInput.Touch.run = now.run; GameInput.Touch.move = new Vector2(now.moveX, now.moveY);
+        if (whole < resistUntil && whole >= nextTap) { nextTap = whole + 0.13f; GameInput.Touch.resist = true; }
         if (now.tap && whole >= nextTap) { nextTap = whole + 0.16f; GameInput.Touch.enterExit = true; }
     }
 
@@ -366,9 +373,10 @@ public class PlayCapture : MonoBehaviour
         "drives" => Autopilot.Now == Autopilot.Stage.Drives, "there" => Autopilot.Now == Autopilot.Stage.There,
         "driving" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Driving, "foot" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Walking, "down" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Down,
         "stares" => Witness.On, "phones" => Witness.Phones, "stars" => Wanted.Stars > 0, "police" => NearPolice(), "read" => HotPlates.Look > 0.3f, "work" => Work.On,
+        "held" => Arrest.Held, "cuffed" => PoliceForce.Instance.Custody.Cuffed, "inside" => PoliceForce.Instance.Custody.Now >= Custody.Stage.Shut, "pulls" => Arrest.Struggles,
         "engine" => Game.PlayerCar != null && Game.PlayerCar.EngineOn, _ => throw new ArgumentException("until_" + untilWhat)
     };
-    float nextTap;
+    float nextTap, resistUntil;
 
     static Transform NearPolice()
     {

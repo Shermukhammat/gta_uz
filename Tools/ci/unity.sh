@@ -25,6 +25,7 @@
 #   crime  films owners who defend their cars, a witness who phones, locked cars, a patrol that reads plates, the thieves' garage (Tools/ci/crime.json), with sound;
 #          both are written by Tools/ci/crime.py
 #   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json), with sound
+#   arrest films an arrest from the grip to the back seat, one who frees himself, two drivers who hold on, and an arrest out of the car (Tools/ci/arrest.json, written by arrest.py), with sound
 #   sound  five cars start, pull and roll on the runway, only for the ears: play.wav (Tools/ci/sound.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
 OUT=/out; P=/repo/Game; mkdir -p $OUT $P/Logs; cd /repo
@@ -118,6 +119,7 @@ for job in "$@"; do
     play)  run 35 play -runTests -testPlatform PlayMode -testFilter "$(names Life)" -testResults $OUT/play.xml || bad=1 ;;
     play2) run 35 play2 -runTests -testPlatform PlayMode -testFilter "$(names Planes Races World)" -testResults $OUT/play2.xml || bad=1 ;;
     hybrid) run 25 hybrid -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/hybrid.json || bad=1 ;;
+    arrest) run 25 arrest -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/arrest.json || bad=1 ;;
     probe) run 40 probe -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/probe.json || bad=1 ;;
     tour)  run 25 tour -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/tour.json || bad=1 ;;
     doors) run 40 doors -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/doors.json || bad=1 ;;

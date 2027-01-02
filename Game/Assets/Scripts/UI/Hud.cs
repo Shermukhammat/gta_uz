@@ -189,7 +189,7 @@ public class Hud : MonoBehaviour
         doorText = Ui.Label(Ui.Box(doorButton.transform, "Name", Ui.Bottom, new Vector2(0, -34), new Vector2(600, 44)), "", 36, Color.white);
         seatButton = Ui.Round(t, "seat", Ui.BottomRight, new Vector2(-600, 90), 130, () => { if (Benches.Instance) Benches.Instance.Sit(); }, 0.62f);
         seatButton.gameObject.SetActive(false);
-        lootButton = Ui.Round(t, "gun_pistol", Ui.BottomRight, new Vector2(-620, 90), 140, () => Loot.Take?.Invoke(), 0.66f); lootButton.on = true;
+        lootButton = Ui.Round(t, "gun_pistol", Ui.BottomRight, new Vector2(-620, 150), 140, () => Loot.Take?.Invoke(), 0.66f); lootButton.on = true;
         Ui.Label(Ui.Box(lootButton.transform, "Name", Ui.Bottom, new Vector2(0, -22), new Vector2(360, 40)), "Qurolni olish", 32, Ui.White);
         lootButton.gameObject.SetActive(false);
         ShowDoor(null, null);

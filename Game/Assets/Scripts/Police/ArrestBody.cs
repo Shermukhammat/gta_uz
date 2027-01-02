@@ -21,6 +21,21 @@ public class ArrestBody
         GunBody.Palm(true, out palmL, out _, out _); GunBody.Palm(false, out palmR, out _, out _);
     }
 
+    Transform Foot(string side) => hips.Find("Thigh" + side).Find("Shin" + side).Find("Foot" + side);
+
+    /// A long step this way, without leaving the place: the left foot goes there, the right one stays behind.
+    public void Step(Vector3 way)
+    {
+        if (way.sqrMagnitude < 1e-5f) return;
+        Transform l = Foot("L"), r = Foot("R"); Vector3 a = l.position, b = r.position; Quaternion p = l.rotation, q = r.rotation; Vector3 f = who.transform.forward;
+        hips.position += way * 0.8f - Vector3.up * (way.magnitude * 0.13f);
+        legL.Solve(a + way * 1.15f, p, f, 1f, size, 0f); legR.Solve(b + way * 0.2f, q, f, 1f, size, 0f);
+    }
+
+    /// How far this place is from his shoulder.
+    public float Far(bool left, Vector3 at) => Vector3.Distance((left ? armL : armR).Shoulder, at);
+    public float Size => size;
+
     Limb Leg(string side) { Transform thigh = hips.Find("Thigh" + side), shin = thigh.Find("Shin" + side); return new Limb(thigh, shin, shin.Find("Foot" + side)); }
 
     public Transform Wrist(bool left) => left ? who.armL[2] : who.armR[2];
@@ -59,7 +74,7 @@ public class ArrestBody
         Vector3 along = to - down * Vector3.Dot(to, down); if (along.sqrMagnitude < 1e-4f) along = t.forward;
         along = (along.normalized + t.forward * 0.4f).normalized;
         Quaternion hand = Quaternion.LookRotation(along, down) * Quaternion.Inverse(left ? palmL : palmR);
-        arm.Solve(at - (along * 0.074f + down * 0.03f) * size, hand, t.rotation * new Vector3(0.6f * s, -0.75f, -0.2f), weight, size);
+        arm.Solve(at - (along * 0.074f + down * 0.03f) * size, hand, t.rotation * new Vector3(0.3f * s, -0.95f, -0.25f), weight, size);
     }
 
     /// 0..1: on his right knee, the left one on whoever lies across before him.

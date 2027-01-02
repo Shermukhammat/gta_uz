@@ -1,0 +1,227 @@
+{
+ "scene": "Assets/Scenes/City.unity",
+ "out": "/out/arrest",
+ "width": 1218,
+ "height": 540,
+ "ui": true,
+ "wav": true,
+ "seconds": 57.5,
+ "step": 0.03333333333333333,
+ "car": "nexia2",
+ "keys": [
+  {
+   "t": 0.4,
+   "press": "start"
+  },
+  {
+   "t": 0.8,
+   "press": "hour_15"
+  },
+  {
+   "t": 1,
+   "press": "foot_255.3_-64.4_-90"
+  },
+  {
+   "t": 3,
+   "press": "officer"
+  },
+  {
+   "t": 3.1,
+   "press": "bind_him"
+  },
+  {
+   "t": 3.7,
+   "press": "until_held"
+  },
+  {
+   "t": 4.0,
+   "press": "side_-2.9_1.5_0.6_0_0.8_0.2"
+  },
+  {
+   "t": 8.05,
+   "press": "until_cuffed"
+  },
+  {
+   "t": 8.2,
+   "press": "unwatch"
+  },
+  {
+   "t": 13.1,
+   "press": "bind_other"
+  },
+  {
+   "t": 13.2,
+   "press": "side_-4.2_1.7_-2.6_-0.7_0.8_-0.6"
+  },
+  {
+   "t": 13.3,
+   "press": "until_inside"
+  },
+  {
+   "t": 14.5,
+   "press": "side_-2.1_1.2_-1.9_-0.3_0.8_-0.9"
+  },
+  {
+   "t": 14.9,
+   "press": "unwatch"
+  },
+  {
+   "t": 22.6,
+   "press": "hour_15"
+  },
+  {
+   "t": 22.8,
+   "press": "stars0"
+  },
+  {
+   "t": 23,
+   "press": "foot_255.3_-64.4_-90"
+  },
+  {
+   "t": 24.5,
+   "press": "officer"
+  },
+  {
+   "t": 24.6,
+   "press": "until_held"
+  },
+  {
+   "t": 24.7,
+   "press": "resist_6"
+  },
+  {
+   "t": 30,
+   "press": "stars0"
+  },
+  {
+   "t": 31,
+   "press": "steal_Fights"
+  },
+  {
+   "t": 31.5,
+   "press": "enterExit"
+  },
+  {
+   "t": 31.6,
+   "press": "until_pulls"
+  },
+  {
+   "t": 31.7,
+   "press": "resist_7"
+  },
+  {
+   "t": 32.7,
+   "press": "bind_other"
+  },
+  {
+   "t": 32.8,
+   "press": "side_-3.9_1.6_1.6_-0.7_0.85_0.1"
+  },
+  {
+   "t": 38.1,
+   "press": "bind_car"
+  },
+  {
+   "t": 38.2,
+   "press": "unwatch"
+  },
+  {
+   "t": 38.4,
+   "press": "stars0"
+  },
+  {
+   "t": 39,
+   "press": "foot_255.3_-64.4_-90"
+  },
+  {
+   "t": 40.5,
+   "press": "steal_Fights"
+  },
+  {
+   "t": 41,
+   "press": "enterExit"
+  },
+  {
+   "t": 41.1,
+   "press": "until_pulls"
+  },
+  {
+   "t": 49,
+   "press": "stars0"
+  },
+  {
+   "t": 49.2,
+   "press": "in_nexia2"
+  },
+  {
+   "t": 49.6,
+   "press": "road"
+  },
+  {
+   "t": 51,
+   "press": "officerdoor"
+  },
+  {
+   "t": 51.1,
+   "press": "until_held"
+  },
+  {
+   "t": 52.7,
+   "press": "eyecar_-3.9_1.7_-2.2_-0.9_0.7_0.2"
+  }
+ ],
+ "shots": [
+  3.6,
+  3.9,
+  4.5,
+  5.1,
+  5.6,
+  6.0,
+  6.4,
+  7.0,
+  8.0,
+  8.6,
+  9.6,
+  10.6,
+  11.6,
+  13,
+  13.6,
+  14.4,
+  14.8,
+  16,
+  17.5,
+  19,
+  20.5,
+  22,
+  25.2,
+  26,
+  27,
+  28,
+  28.6,
+  29.4,
+  32,
+  32.6,
+  33.2,
+  33.8,
+  34.4,
+  35.0,
+  35.6,
+  36.2,
+  37,
+  38,
+  42,
+  43.5,
+  45,
+  46,
+  47,
+  48.5,
+  51.6,
+  52.6,
+  53.2,
+  53.8,
+  54.4,
+  55,
+  55.8,
+  57
+ ]
+}

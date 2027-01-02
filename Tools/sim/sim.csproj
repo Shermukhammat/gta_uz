@@ -27,7 +27,7 @@
     <Compile Remove="$(A)Tests/**/*.cs" />
     <Compile Remove="ScreenTests.cs" />
     <Compile Include="$(A)Scripts/Life/*.cs;$(A)Scripts/Life/Testing/*.cs" Exclude="$(A)Scripts/Life/Person.cs;$(A)Scripts/Life/Testing/LifeFilm.cs;$(A)Scripts/Life/Testing/TestTown.cs" />
-    <Compile Include="$(A)Scripts/Police/*.cs;$(A)Scripts/Guns/Bullets.cs;$(A)Scripts/Guns/CarSkin.cs;$(A)Scripts/Guns/AimHelp.cs;$(A)Scripts/Guns/GunHold.cs;$(A)Scripts/Guns/Limb.cs" />
+    <Compile Include="$(A)Scripts/Police/*.cs;$(A)Scripts/Guns/Bullets.cs;$(A)Scripts/Guns/CarSkin.cs;$(A)Scripts/Guns/AimHelp.cs;$(A)Scripts/Guns/GunHold.cs;$(A)Scripts/Guns/Limb.cs;$(A)Scripts/Guns/GunBody.cs;street/*.cs" />
     <Compile Include="$(A)Tests/PlayMode/Life/StreetBench.cs;$(A)Tests/PlayMode/Life/CrimeTests.cs;$(A)Tests/PlayMode/Life/OwnerTests.cs;$(A)Tests/PlayMode/Life/LockedCarTests.cs;$(A)Tests/PlayMode/Life/HotCarTests.cs;$(A)Tests/PlayMode/Life/SmartCarTests.cs;$(A)Tests/PlayMode/Life/ArrestTests.cs;$(A)Tests/PlayMode/Life/TussleTests.cs;$(A)Tests/PlayMode/Life/LifePlayTests.cs;$(A)Tests/EditMode/Life/LifeLogicTests.cs;$(A)Tests/EditMode/Life/WayTests.cs;$(A)Tests/EditMode/Vehicles/DriveBench.cs" />
   </ItemGroup>
 </Project>

@@ -28,5 +28,9 @@ public class Tussle
     /// Somebody tears at him while he holds on to the steering wheel.
     public void Clings(float mine, float theirs) => Begin(0.5f, 0.085f * mine, 0.26f * theirs);
     /// He pulls a driver out: that goes by itself when he is the stronger one, tapping helps. willing = how much the other one gives in.
-    public void Tears(float mine, float theirs, float willing) => Begin(0.35f + 0.35f * willing, 0.075f * mine, 0.30f * theirs - 0.36f * mine);
+    public void Tears(float mine, float theirs, float willing)
+    {
+        float against = 0.32f * theirs - 0.36f * mine + 0.07f * (1f - willing); if (Mathf.Abs(against) < 0.07f) against = against < 0f ? -0.07f : 0.07f;      // two equal ones do not stand there for ever
+        Begin(0.35f + 0.35f * willing, 0.075f * mine, against);
+    }
 }

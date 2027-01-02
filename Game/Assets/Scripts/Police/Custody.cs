@@ -86,7 +86,7 @@ public class Custody
         if (!dark) { if (!entry.Busy) { Shake(0f); return; } entry.Step(dt); if (entry.Now != CarEntry.Phase.Wait) return; }
         else if (t < 0.7f) { Cop.Face(seat.transform.position, dt); return; }
         if (!Scuffle.Is(this)) { Scuffle.Begin(this, "Mashinadan tortyapti: tez-tez bosing").Clings(Mine, Might.Officer); Cop.Shout(Say.Leave); }
-        pose.pull = 0.6f;
+        TugPose.Show(Cop.person, hero.person, 1f - Scuffle.Bar);
         int end = Scuffle.Step(this, dt, 0.10f * Helpers);
         if (end > 0) { Shake(2.6f); return; }
         if (end == 0) return;
@@ -169,7 +169,7 @@ public class Custody
             case Stage.Raise:
             {
                 float k = Ease(0.25f, 1.6f, t); pose.lies = 1f - Ease(0.3f, 1f, t); pose.kneel = 1f - Ease(0f, 0.55f, t); pose.holds = 1f - Ease(0.1f, 0.6f, t); pose.arm = Ease(0.35f, 0.8f, t);
-                Cop.Put(Vector3.Lerp(copFrom, Beside(me, yaw, -0.44f, -0.20f), k), copYawFrom + Mathf.DeltaAngle(copYawFrom, yaw) * k, dt);
+                Cop.Put(Vector3.Lerp(copFrom, Beside(me, yaw, -0.50f, -0.36f), k), copYawFrom + Mathf.DeltaAngle(copYawFrom, yaw) * k, dt);
                 if (t >= RiseTime) { hero.Halt(); leg = 0; Go(Stage.Lead); }
                 break;
             }
@@ -258,7 +258,7 @@ public class Custody
         if (Car && left < 0.14f) { if (++leg >= path.Count) { Go(Stage.Door); return true; } return true; }
         float y = hero.transform.eulerAngles.y, want = Quaternion.LookRotation(to).eulerAngles.y, turn = Mathf.DeltaAngle(y, want); y += Mathf.Clamp(turn, -210f * dt, 210f * dt);
         float v = Pace * Ease(0f, 0.5f, t) * Mathf.Lerp(1f, 0.15f, Mathf.InverseLerp(20f, 90f, Mathf.Abs(turn))); Vector3 p = me + to / Mathf.Max(left, 1e-4f) * Mathf.Min(left, v * dt);
-        hero.Stand(p, y, v, dt); Cop.Put(Beside(p, y, -0.44f, -0.20f), y, dt); yaw = y;
+        hero.Stand(p, y, v, dt); Cop.Put(Beside(p, y, -0.50f, -0.36f), y, dt); yaw = y;
         return true;
     }
 
@@ -269,9 +269,9 @@ public class Custody
         var c = Car.car; Vector3 door = CustodyCar.Doorway(c, size); float to = c.transform.eulerAngles.y;
         if (walks)
         {
-            float k = Ease(0f, 0.6f, t); Vector3 a = Ground(c, door); hero.Stand(Vector3.Lerp(from, a, k), yawFrom + Mathf.DeltaAngle(yawFrom, to + 55f) * k, (a - from).magnitude / 0.6f, dt);
-            Cop.Put(Vector3.Lerp(copFrom, Ground(c, door + new Vector3(-0.42f, 0f, -0.34f)), k), copYawFrom + Mathf.DeltaAngle(copYawFrom, to + 60f) * k, dt); pose.crown = Ease(0.25f, 0.6f, t);
-            if (t < 0.6f) return;
+            float k = Ease(0.12f, 0.72f, t), aside = Ease(0f, 0.5f, t); Vector3 a = Ground(c, door); hero.Stand(Vector3.Lerp(from, a, k), yawFrom + Mathf.DeltaAngle(yawFrom, to + 55f) * k, (a - from).magnitude / 0.6f, dt);
+            Cop.Put(Vector3.Lerp(copFrom, Ground(c, door + new Vector3(-0.42f, 0f, -0.34f)), k) - c.transform.right * (0.45f * Mathf.Sin(Mathf.PI * aside)), copYawFrom + Mathf.DeltaAngle(copYawFrom, to + 60f) * k, dt);      // he steps aside and lets him pass pose.crown = Ease(0.4f, 0.72f, t);
+            if (t < 0.74f) return;
             walks = false; Go(Stage.In); copFrom = Cop.transform.position; hero.person.Do(PersonAction.GetIn, 0.1f); return;
         }
         float n = t / InTime, move = Ease(0.10f, 0.70f, n); Vector3 low = c.transform.InverseTransformPoint(from), sit = Seat(c, size);

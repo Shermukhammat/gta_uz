@@ -116,12 +116,19 @@ public static class PlaneBuilder
     static JetCockpit Cockpit(Transform root, PlaneInfo i, List<Renderer> near)
     {
         string file = $"{Dir}/Models/{i.id}_cockpit.kmesh"; if (!i.cockpit.There || !File.Exists(file)) return null;
-        var shapes = KitMeshFile.Read(file); if (shapes.Length != 4) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of the cockpit. Run Blender/planes/cockpit.py again"); return null; }
+        var shapes = KitMeshFile.Read(file).Select(NoWindows).ToArray(); if (shapes.Length != 4) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of the cockpit. Run Blender/planes/cockpit.py again"); return null; }
         var props = AssetDatabase.LoadAssetAtPath<Material>("Assets/Kit/Materials/Kit_props.mat"); if (!props) { Debug.LogError("[Planes] Assets/Kit/Materials/Kit_props.mat is missing"); return null; }
         var c = Child(root, "Cockpit").AddComponent<JetCockpit>(); c.plan = i.cockpit; near.Add(View(c.transform, i.id + "_cockpit", shapes[0], props, props));
         c.chair = Child(c.transform, "Chair").transform; c.chair.localPosition = i.roof.seat; c.stick = Child(c.transform, "Stick").transform; c.lever = Child(c.transform, "Lever").transform; c.Rest();
         near.Add(View(c.chair, i.id + "_chair", shapes[1], props, props)); near.Add(View(c.stick, i.id + "_stick", shapes[2], props, props)); near.Add(View(c.lever, i.id + "_lever", shapes[3], props, props));
         c.screens = c.gameObject.AddComponent<JetScreens>(); c.screens.cockpit = c; c.screens.ink = Ink(); return c;
+    }
+
+    /// The material of the town reads the three lowest bits of a colour as "this is a window, it is lit at night" (Blender/kit/windows.py): nothing in a cockpit is one.
+    public static KitMeshFile.Lod NoWindows(KitMeshFile.Lod d)
+    {
+        d.col = d.col.Select(c => new Color32((byte)(c.r & 0xF8), (byte)(c.g & 0xF8), (byte)(c.b & 0xF8), c.a)).ToArray();
+        return d;
     }
 
     /// The light of the screens: a saved asset, so that its shader is in the app.

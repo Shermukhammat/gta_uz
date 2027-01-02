@@ -276,8 +276,9 @@ public class FlyingTests
     public IEnumerator TheF35GoesStraightUpAndStraightDown()
     {
         Make(); Vector3 at = new Vector3(400f, Ground, 300f); var j = Plane("f35", at, 30f); yield return null; yield return GetIn(j);
-        Assert.IsTrue(Key("hover").gameObject.activeInHierarchy, "no button for it"); Key("hover").Tapped(); Assert.IsTrue(j.Flight.Hover); Assert.IsTrue(Said("Vertikal"), string.Join(" | ", said)); yield return null; yield return null;
-        Assert.IsTrue(Key("hover").on); Key("hover").Tapped(); Assert.IsFalse(j.Flight.Hover); yield return Wait(0.5f);
+        Assert.IsTrue(Key("hover").gameObject.activeInHierarchy, "no button for it"); Key("hover").Tapped(); Assert.IsTrue(j.Flight.Hover); Assert.IsTrue(Said("Vertikal"), string.Join(" | ", said));
+        yield return Until(() => Key("hover").on, 1f, "the button shines");      // it blinks while the nozzle turns
+        Key("hover").Tapped(); Assert.IsFalse(j.Flight.Hover); yield return Wait(0.5f);
         yield return Rise(j, 15f); Assert.Less(Vector3.Angle(-j.nozzles[0].forward, Vector3.down), 10f, "the nozzle looks down"); var fan = j.lift.fan.localRotation; yield return null; Assert.Greater(Quaternion.Angle(fan, j.lift.fan.localRotation), 2f, "the fan stands still");
         Assert.Less(Flat(at, j.transform.position), 0.5f, "not straight up"); Assert.IsTrue(j.gear.Out); Assert.IsFalse(Key("legs").gameObject.activeInHierarchy, "the wheels stay out"); Assert.IsFalse(Key("reset").gameObject.activeInHierarchy, "no stunts here");
         Press(); yield return null; yield return null; Assert.AreSame(j, pilot.Now, "he got out in the air");

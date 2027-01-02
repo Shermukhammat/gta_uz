@@ -105,6 +105,20 @@ public class CityNightTests
         Assert.AreEqual(0, count[NightCode.Merged], "only the far meshes of the city have merged houses"); Assert.Greater(homes.Count, 55, "all windows would go on together");
     }
 
+    /// What is no house must not have a "lit window" in its colours by chance: the cockpits and the fuel truck shone white at night.
+    [Test]
+    public void CockpitsAndTrucksAreNoWindows()
+    {
+        int n = 0;
+        foreach (var j in Object.FindObjectsByType<JetCockpit>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(x => x.gameObject).Concat(Object.FindObjectsByType<FuelTruck>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(x => x.gameObject)))
+        foreach (var f in j.GetComponentsInChildren<MeshFilter>(true))
+        {
+            var r = f.GetComponent<MeshRenderer>(); if (!f.sharedMesh || !r || !r.sharedMaterial || !r.sharedMaterial.HasProperty("_Windows") || r.sharedMaterial.GetFloat("_Windows") < 0.5f) continue;
+            n++; Assert.AreEqual(0, f.sharedMesh.colors32.Count(c => (c.b & 7) != 0), j.name + " " + f.name);
+        }
+        Assert.Greater(n, 5);
+    }
+
     [Test]
     public void FarHousesKnowWhoTheyAre()
     {

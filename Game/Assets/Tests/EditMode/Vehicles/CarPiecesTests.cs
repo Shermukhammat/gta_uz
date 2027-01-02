@@ -38,6 +38,7 @@ public class CarPiecesTests
             {
                 var within = box; if (p.part == CarPart.MirrorL || p.part == CarPart.MirrorR) within.Expand(new Vector3(0.14f, 0f, 0f));      // the box is the body without its mirrors
                 Assert.IsTrue(within.Contains(p.center), $"{p.part} inside the car: {p.center}");
+                if (p.part == CarPart.WindL && p.mesh) { Assert.AreEqual("malibu2", id, "only the police car has a back door that opens"); Assert.AreEqual(1f, p.axis.magnitude, 0.01f); Assert.Less(Mathf.Sqrt(p.Box.SqrDistance(p.hinge)), 0.25f, "hangs on its own edge"); continue; }
                 if (p.part >= CarPart.WindB && p.part <= CarPart.WindDR) { Assert.IsFalse(p.mesh || p.glass, "tempered windows burst"); continue; }
                 Assert.IsTrue(p.mesh || p.glass, p.part + " has a shape");
                 foreach (var m in new[] { p.mesh, p.glass, p.lining }) if (m) { triangles += m.GetIndexCount(0) / 3; Assert.IsFalse(m.isReadable, "one copy in memory"); }
@@ -45,6 +46,16 @@ public class CarPiecesTests
                 if (p.part <= CarPart.DoorR) Assert.Less(Mathf.Sqrt(p.Box.SqrDistance(p.hinge)), 0.25f, p.part + " hangs on its own edge");
             }
             Assert.That(triangles, Is.InRange(1500, 36000), "loose parts, triangles");      // all of them at once; the Han has 32,800, folded door edges included
+        }
+    }
+
+    [Test]
+    public void ThePoliceCarHasABackDoorAndASeatBehindIt()
+    {
+        using (var b = Bench("malibu2"))
+        {
+            var d = On(b); Assert.IsTrue(d.Pieces.RearDoor); var rig = b.car.Rig; var door = rig.pieces.First(p => p.part == CarPart.WindL);
+            Assert.Less(door.hinge.x, -0.5f, "on the driver's side"); Assert.Less(Mathf.Abs(rig.backSeat.z - door.center.z), 0.7f, "the seat is behind this door"); Assert.Less(rig.backSeat.x, 0f);
         }
     }
 

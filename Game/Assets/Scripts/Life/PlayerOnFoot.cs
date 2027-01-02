@@ -276,7 +276,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         if (shown && Kicks && !Game.Paused) KickPose(dt);
         if (!person || !shown || Now == State.Driving) return;
         Vector3 feet = visual ? visual.position : transform.position, head = person.EyeNow();
-        bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down || Now == State.Sitting;
+        bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down || Now == State.Sitting || (Now == State.Scene && Arrest.Held);
         eyeInHead = Mathf.MoveTowards(eyeInHead, climbing ? 1f : 0f, dt * 5f);
         eyeBob = Mathf.Lerp(eyeBob, Mathf.Clamp(head.y - feet.y - person.eye.y, -0.12f, 0.08f), 1f - Mathf.Exp(-12f * dt));
         Vector3 calm = feet + new Vector3(0f, person.eye.y + eyeBob * 0.5f, 0f);

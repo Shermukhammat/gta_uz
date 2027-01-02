@@ -152,7 +152,10 @@ namespace UnityEngine
             return null;
         }
 
-        [Serializable] class Numbers { public Vector3 boundsMin, boundsMax, driverSeat, fill, fillOut, plug, plugOut, valve; public Piece[] parts; } [Serializable] class Piece { public int part; }
+        [Serializable] class Numbers { public Vector3 boundsMin, boundsMax, driverSeat, fill, fillOut, plug, plugOut, valve, backSeat, doorPivot, wheelHub; public float wheelTilt; public Piece[] parts; } [Serializable] class Piece { public int part; }
+
+        /// For films of people at real cars: their driver's door and steering wheel move too.
+        public static bool Doors;
 
         /// What CarAssembler gives the real car out of its file: how big it is, where its driver sits, where it is filled, which parts can come off.
         static GameObject Dress(CarController c, string id)
@@ -160,7 +163,12 @@ namespace UnityEngine
             string file = Application.dataPath + $"/Cars/Models/{CarSpecLibrary.ModelOf(id)}.json"; if (!System.IO.File.Exists(file)) return c.gameObject;
             var n = JsonUtility.FromJson<Numbers>(System.IO.File.ReadAllText(file)); var r = c.Rig; var was = r.bounds; r.bounds = new Bounds((n.boundsMin + n.boundsMax) * 0.5f, n.boundsMax - n.boundsMin);
             foreach (var b in c.GetComponentsInChildren<BoxCollider>(true)) { b.center = new Vector3(b.center.x, b.center.y, r.bounds.center.z + b.center.z * (r.bounds.size.z / was.size.z)); b.size = new Vector3(b.size.x * (r.bounds.size.x / was.size.x), b.size.y, b.size.z * (r.bounds.size.z / was.size.z)); }      // what it runs into ends where the car ends
-            r.driverSeat = n.driverSeat;
+            r.driverSeat = n.driverSeat; r.backSeat = n.backSeat;
+            if (Doors && n.doorPivot != Vector3.zero)
+            {
+                Transform At(string name, Vector3 p, float tilt) { var t = new GameObject(name).transform; t.SetParent(r.body ? r.body : r.transform, false); t.position = r.transform.TransformPoint(p); t.localRotation = Quaternion.Euler(tilt, 0f, 0f); return t; }
+                if (!r.door) r.door = At("Door", n.doorPivot, 0f); if (!r.steeringWheel) r.steeringWheel = At("SteeringWheel", n.wheelHub, n.wheelTilt);
+            }
             r.fill = n.fill; r.fillOut = n.fillOut; r.plug = n.plug; r.plugOut = n.plugOut; r.valve = n.valve; if (n.parts != null) r.pieces = n.parts.Select(p => new CarPiece { part = (CarPart)p.part }).ToArray(); return c.gameObject;
         }
 

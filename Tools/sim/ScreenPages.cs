@@ -175,6 +175,8 @@ public static class ScreenPages
         if (Is("propane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Propane; if (Is("methane")) CarFuel.Of(car).sheet.kit = (int)Fuel.Methane;
         if (Is("battery") || Is("generator")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 12f; tank.power = car.Spec.battery * 0.86f; if (Is("generator")) CarFuel.Of(car).Toggle(); Frames(10); }
         if (Is("hurt")) CarDamage.Of(car)?.Damage(40f); if (Is("dry")) { var tank = CarFuel.Of(car).sheet; tank.petrol = 99f; tank.gas = 99f; tank.power = 99f; Frames(30); }
+        if (Is("struggle")) { Scuffle.Begin(w, walks ? "Politsiyachi ushladi: tez-tez bosing" : "Mashinadan tortyapti: tez-tez bosing").Clings(1f, 0.1f); Scuffle.Step(w, 0.01f); Frames(5); }
+        if (Is("loot")) { Loot.Near = true; Frames(5); }
         if (Is("song")) { Songs.Open(); Frames(2); Songs.Pick(2); Frames(200); }
 
         string page = w[0]; object o = page.StartsWith("phone") ? (object)phone : menus;

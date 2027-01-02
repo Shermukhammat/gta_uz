@@ -54,6 +54,9 @@ public class ArrestPose : MonoBehaviour
     /// A little above the wrist.
     Vector3 Grip(bool l) => Vector3.Lerp(him.Wrist(l).position, him.Forearm(l).position, 0.3f);
 
+    /// They close around the end of the sleeve.
+    const float Wide = 1.45f;
+
     void Cuffs()
     {
         if (!cuffed || !metal) return;
@@ -70,9 +73,9 @@ public class ArrestPose : MonoBehaviour
         for (int i = 0; i < 2; i++)
         {
             Transform w = him.Wrist(i == 0), f = him.Forearm(i == 0); Vector3 along = (w.position - f.position).normalized;
-            rings[i].SetPositionAndRotation(w.position - along * (0.018f * size), Quaternion.LookRotation(along, him.who.transform.up)); rings[i].localScale = Vector3.one * size;
+            rings[i].SetPositionAndRotation(w.position + along * (0.006f * size), Quaternion.LookRotation(along, him.who.transform.up)); rings[i].localScale = new Vector3(Wide, Wide, 1.2f) * size;
         }
         Vector3 p = rings[0].position, q = rings[1].position, way = q - p; if (way.sqrMagnitude < 1e-6f) return;
-        rings[2].SetPositionAndRotation((p + q) * 0.5f, Quaternion.LookRotation(way)); rings[2].localScale = new Vector3(size, size, Mathf.Max(0.02f, way.magnitude - 0.07f * size));
+        rings[2].SetPositionAndRotation((p + q) * 0.5f, Quaternion.LookRotation(way)); rings[2].localScale = new Vector3(size, size, Mathf.Max(0.02f, way.magnitude - 0.07f * Wide * size));
     }
 }

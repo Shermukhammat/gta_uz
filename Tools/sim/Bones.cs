@@ -81,7 +81,7 @@ public static class Bones
     /// Puts the bones where his move has them now.
     public static void Pose(Person p)
     {
-        string name = p.Action == PersonAction.Move ? "Walk" : p.Action.ToString(); var c = Load(name); bool once = p.Action == PersonAction.GetIn || p.Action == PersonAction.GetOut || p.Action == PersonAction.Jump || p.Action == PersonAction.Land;
+        string name = p.Action == PersonAction.Move ? "Walk" : p.Action.ToString(); var c = Load(name); bool once = p.Action >= PersonAction.Fall && p.Action != PersonAction.Sit;      // like m_LoopTime in the files
         float t = once ? Mathf.Min(p.clock, c.length) : Mathf.Repeat(p.clock, c.length);
         Transform Find(string path) { var r = p.model; foreach (var n in path.Split('/')) { r = r.Find(n); if (r is null) return null; } return r; }
         foreach (var k in c.rot) { var b = Find(k.Key); if (b is null) continue; var v = At(k.Value, t); b.localRotation = new Quaternion(v[0], v[1], v[2], v[3]).normalized; }

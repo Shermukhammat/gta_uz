@@ -50,6 +50,7 @@ public class TussleTests
     public void DriversArePulledOutByTheStronger()
     {
         Assert.Greater(Play(Make(t => t.Tears(1.12f, 0.7f, 0.5f)), 0f), 0f, "a weak one without a tap"); Assert.Less(Play(Make(t => t.Tears(0.92f, 1.28f, 0f)), 0f), 0f, "a strong one holds on");
+        Assert.Less(Play(Make(t => t.Tears(1.04f, 1.25f, 0f)), 0f), 0f, "and nobody stands there for ever");
         Assert.That(Play(Make(t => t.Tears(1.12f, 1.28f, 0f)), 6f), Is.InRange(0.8f, 3f), "with taps he comes out too");
     }
 }

@@ -56,7 +56,7 @@ k(t + 7, 'fly_1420_500_-300_0_1150', run=True); k(t + 7.1, 'side_-20_3_6_0_0_-2'
 t = 60; k(t, 'fly_1420_300_-900_0_600'); k(t + .3, 'side_-14_3_10_0_1_2'); k(t + .9, 'eject'); s(t + 1.0, t + 1.25, t + 1.5); k(t + 1.6, 'unwatch'); s(t + 2.2, t + 3.2, t + 5); k(t + 5.1, moveX=1); s(t + 8); k(t + 8.2); s(t + 12)
 t = 76; jet(t, 'su57'); k(t + 1.6, 'press_TRYUK'); k(t + 1.7, 'fly_1420_16_-500_0_330'); k(t + 1.8, 'press_G‘ILDIRAK'); k(t + 1.9, 'side_-15_2_12_0_0_0', brake=1); s(t + 2.6, t + 4, t + 5.5, t + 7.5); k(t + 7.6, 'unwatch', brake=1); s(t + 9.5)
 # inside: screens, glass, the stick and the lever with his hands on them
-for n, i in enumerate(('f35', 'f22', 'su57', 'j10')):
+for n, i in enumerate(('f35', 'su57', 'f22', 'j10')):
     t = 87 + 9 * n; jet(t, i); k(t + 1.6, 'fly_1420_320_-300_0_520', run=True)
     if n == 0: k(t + 1.7, 'camera', run=True); k(t + 1.8, 'camera', run=True)          # the seat; the view stays for the next ones
     s(t + 2.6); k(t + 2.7, moveX=1, run=True); s(t + 3.6); k(t + 3.7, moveX=-1, moveY=1, run=True); s(t + 5.2); k(t + 5.3, throttle=0, brake=1); s(t + 7)

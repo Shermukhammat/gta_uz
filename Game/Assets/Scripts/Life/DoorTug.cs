@@ -92,6 +92,7 @@ public partial class DoorLife
             Scuffle.Begin(s, "Egasi sizni tortyapti: tez-tez bosing").Clings(Might.Hero(hero.person), Might.Of(s.body.person, s.look)); people.Shout(s.body, Say.Out);
             var a = hero.person ? hero.person.armL : null; if (a != null && a.Length > 1 && a[1]) { var h = HandReach.Of(s.body.person); h.Hold(0, a[1], Vector3.zero, 0.2f); h.Hold(1, a[1], new Vector3(0f, 0.08f, 0f), 0.2f); }
         }
+        TugPose.Show(s.body.person, hero.person, 1f - Scuffle.Bar);
         int end = Scuffle.Step(s, dt); if (end != 0) HandReach.Of(s.body.person).LetAll(0.1f);
         return end;
     }
@@ -144,7 +145,7 @@ public partial class DoorLife
         {
             var him = Holder(s.car);
             if (him == null) { if (!Hold(s.car, s.victim)) s.victim = -1; else { him = Holder(s.car); s.free = 1.1f + 1.2f * (float)rnd.NextDouble(); s.pulled = Might.Of(s.body.person, s.look) * (0.85f + 0.5f * (float)rnd.NextDouble()) > Might.Of(him.person, s.victim); } }
-            else if ((s.free -= dt) > 0f) { Gives(s.car, 0.5f + 0.4f * Mathf.Sin(s.t * 7f)); if (s.next == 0f && s.free < 1f) { s.next = 1f; people.Shout(him, Say.Fight); } }
+            else if ((s.free -= dt) > 0f) { Gives(s.car, 0.5f + 0.4f * Mathf.Sin(s.t * 7f)); TugPose.Show(s.body.person, him.person, 0.5f); if (s.next == 0f && s.free < 1f) { s.next = 1f; people.Shout(him, Say.Fight); } }
             else if (!s.pulled && Keeps(s.car)) { s.entry.Abort(); s.next = 0f; Kept++; Throw(s, true); return true; }
             else
             {

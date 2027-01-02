@@ -32,7 +32,7 @@ public partial class PlayerOnFoot
         if (timer > 0.6f && !cried) cried = PedestrianManager.Instance.Shout(him, Say.Fight) > 0f;
         if (hitAt > 0f && timer > hitAt + 1f && doors.Fights(Car)) { hitAt = timer; Health.Hurt(4f); Sfx.Play("hit_soft", transform.position + Vector3.up * 1.4f, 0.7f); if (chaseCamera) chaseCamera.Kick(0.4f, 0.12f); }       // he kicks
         Vector3 away = transform.position - Car.transform.position; letsGo = GameInput.Move.magnitude > 0.7f && Against(-away) ? letsGo + dt : 0f;
-        doors.Gives(Car, Scuffle.Bar);
+        doors.Gives(Car, Scuffle.Bar); TugPose.Show(person, him.person, Scuffle.Bar);
         int end = letsGo > 0.35f ? -1 : Scuffle.Step(this, dt, 0f, GameInput.EnterExitDown);
         if (end > 0) Torn(doors, true); else if (end < 0) Pushed(doors, letsGo > 0.35f);
     }

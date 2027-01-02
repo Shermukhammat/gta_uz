@@ -92,7 +92,7 @@ public class LifePlayTests : StreetBench
         float widest = 0f, entered = 0f;
         int people = Around(target.car.transform.position, 7f), most = 0;
         yield return Press(() => GameInput.Touch.enterExit = true);
-        t = 0f; while (Game.Mode != PlayerMode.Driving && t < 9f) { t += Time.deltaTime; widest = Mathf.Max(widest, door.DoorOpen); most = Mathf.Max(most, Around(target.car.transform.position, 7f)); if (entered == 0f && player.Now == PlayerOnFoot.State.GettingIn) entered = t; yield return null; }
+        t = 0f; while (Game.Mode != PlayerMode.Driving && t < 9f) { t += Time.deltaTime; if (Arrest.Struggles && Time.frameCount % 5 == 0) GameInput.Touch.resist = true; /* he may hold on */ widest = Mathf.Max(widest, door.DoorOpen); most = Mathf.Max(most, Around(target.car.transform.position, 7f)); if (entered == 0f && player.Now == PlayerOnFoot.State.GettingIn) entered = t; yield return null; }
         Debug.Log($"[Life] at the door after {entered:F2} s, in the driver's seat after {t:F2} s, door opened to {widest:F2}, people beside the car {people} -> {most}");
         Assert.Greater(widest, 0.98f, "the door must open");
         Assert.AreEqual(PlayerMode.Driving, Game.Mode); Assert.AreSame(target.car, Game.PlayerCar); Assert.IsTrue(target.car.Simulated); Assert.IsNull(traffic.Find(target.car));

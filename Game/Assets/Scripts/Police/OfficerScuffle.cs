@@ -64,8 +64,11 @@ public partial class Officer
         person.Do(front ? PersonAction.Fall : PersonAction.FallBack, 0.06f);
     }
 
+    Vector3 flies;                // what is left of the way he is thrown back while he falls
+
     void Lie(float dt)
     {
+        if (flies != Vector3.zero) { Vector3 step = Vector3.MoveTowards(flies, Vector3.zero, 2.3f * dt); transform.position += flies - step; flies = step; }
         if (wakes <= 0f || Time.time < wakes) return;
         if (!rises) { rises = true; wakes = Time.time + 2.2f; person.Do(onBack ? PersonAction.GetUpBack : PersonAction.GetUp, 0.15f); return; }
         rises = IsDown = false; wakes = 0f; health = Mathf.Max(health, 60f); body.enabled = true; nextGrab = Time.time + 1.2f; nextShot = Time.time + 1f; person.Do(PersonAction.Idle, 0.15f);
@@ -75,7 +78,9 @@ public partial class Officer
     public void Loses(float lies)
     {
         Acts(false); nextGrab = Time.time + lies + 3f; nextLunge = Time.time + lies + 4f;
-        if (lies > 0f) Fall(false, lies); else Reel(-transform.forward);
+        if (lies <= 0f) { Reel(-transform.forward); return; }
+        Vector3 back = -transform.forward; float free = Physics.SphereCast(transform.position + Vector3.up * 0.8f, 0.2f, back, out var hit, 2.4f, (1 << Layers.Building) | (1 << Layers.Prop) | (1 << Layers.Car), QueryTriggerInteraction.Ignore) ? Mathf.Max(0f, hit.distance - 1.3f) : 1.1f;
+        Fall(false, lies); flies = back * free;
     }
 
     // ------------------------------------------------------------------ the gun of somebody who lies there
