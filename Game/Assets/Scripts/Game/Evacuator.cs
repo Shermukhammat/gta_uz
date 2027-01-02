@@ -11,7 +11,7 @@ public static class Evacuator
     /// He stands somewhere with an empty car.
     public static bool Needed(ICar c)
     {
-        if (!c.Alive() || c != Game.PlayerCar || c.SpeedKmh > 3f || Wanted.Stars > 0 || Health.Down) return false;
+        if (!c.Alive() || c != Game.PlayerCar || c.SpeedKmh > 3f || Wanted.Stars > 0 || Health.Down || Autopilot.On) return false;
         var f = CarFuel.Of(c); var harm = CarDamage.Of(c);
         return f.Now == Fuel.None && !(harm && (harm.Burning || harm.Exploded)) && !Chargers.Fills(c);
     }
@@ -37,6 +37,7 @@ public static class Evacuator
     {
         if (!c.Alive()) return "Yoningizda mashinangiz yo‘q";
         if (Wanted.Stars > 0) return "Sizni qidirishyapti, evakuator kelmaydi";
+        if (Autopilot.On) return "Avval mashinadan chiqing";
         var harm = CarDamage.Of(c);
         if (harm && (harm.Burning || harm.Exploded)) return "Yonayotgan mashinani olib bo‘lmaydi";
         if (Chargers.Fills(c)) return "Mashina zaryadlanmoqda";

@@ -39,9 +39,12 @@ public class TrafficAgent
     /// Lanes along which a driver goes who knows where he wants to be (TrafficSim.Send). Empty = wherever he likes. wayAt = where on it he is.
     public readonly List<int> way = new List<int>();
     public int wayAt;
+    /// Where on the last lane of its way the front bumper stops, metres. -1 = it does not stop there, it drives on.
+    public float endS = -1f;
     public float v, a, wantA;
     public float offset, offsetSpeed, swerve;   // metres to the right of the lane centre
     public int oldLane = -1;            // lane that is being left during a lane change
+    public float slide, slideFrom, slid; // a car with physics changes lanes: how far right of the new lane it is now meant to be, was at first, and 0..1 of the way over
     public Vector3 front, dir;          // front axle on the road, unit heading of the body
     public float rearY;                 // road height under the rear axle
     public float steer;                 // front wheels against the body, degrees, + right
@@ -81,7 +84,7 @@ public class TrafficAgent
     public void Clear()
     {
         active = false; physical = false;
-        lane = 0; from = oldLane = connector = committed = -1; s = 0f; routeCount = 0; way.Clear(); wayAt = 0;
+        lane = 0; from = oldLane = connector = committed = -1; s = 0f; routeCount = 0; way.Clear(); wayAt = 0; endS = -1f; slide = slideFrom = slid = 0f;
         v = a = wantA = offset = offsetSpeed = swerve = u = 0f;
         entered = held = atRoadEnd = false; arrive = goDelay = stopped = blocked = nextHonk = changeCheck = 0f;
         turn = 0; why = HoldReason.None; steer = hold = 0f; kerb = KerbMove.None; kerbLane = -1; kerbS = kerbX = kerbTime = kerbFrom = 0f;

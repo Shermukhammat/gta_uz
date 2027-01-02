@@ -71,7 +71,7 @@ public class GameFlow : MonoBehaviour
             menus.RaceStarts = Race; menus.RaceLeft = LeaveRace; menus.NightWanted = Evening;
         }
         walks = menuCamera.speed; menus.ThievesBuy = SellToThieves; menus.ThievesMask = NewNumber; menus.ThievesLeft = LeaveYard;
-        if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
+        if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); LoseCar(); };
         home.Rested = () => { Health.Restore(); DayClock.Skip(DayClock.Sleep(DayClock.Hour)); hud.Blink(); Toast.Say($"Uxladingiz, soat {DayClock.Text}. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;
@@ -170,6 +170,13 @@ public class GameFlow : MonoBehaviour
         home.Refresh(menuSpot.position);
         OpenPage();
         menus.ShowHome();
+    }
+
+    /// They caught him or brought him to the hospital: the car stays where it is, one from the street belongs to the city again.
+    void LoseCar()
+    {
+        var c = Game.Mode == PlayerMode.Driving ? Game.PlayerCar : null; if (!c.Alive()) return;
+        c.Driver = null; if (home.Own(c) == null && TrafficManager.Instance) TrafficManager.Instance.Adopt(c);
     }
 
     /// He is out of sight. His own car waits where it stands, one from the street belongs to the city again.
@@ -362,7 +369,7 @@ public class GameFlow : MonoBehaviour
         bool flipped = c.transform.up.y < 0.35f && c.SpeedKmh < 6f;
         bool fell = Game.Roads && c.transform.position.y < Game.Roads.bounds.min.y - 12f;
         helpless = flipped ? helpless + Time.deltaTime : 0f;
-        if (GameInput.ResetDown || fell || helpless > 3.5f) Rescue(c);
+        if (GameInput.ResetDown && !Autopilot.On || fell || helpless > 3.5f) Rescue(c);
     }
 
     /// Puts the car back on the nearest street, facing along it.

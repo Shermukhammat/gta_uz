@@ -80,7 +80,7 @@ public class PartsPanel : MonoBehaviour
     /// The car he sits in, or his own one beside him. null = nothing to open here.
     ICar Mine()
     {
-        if (away || StreetRace.Busy) return null;
+        if (away || StreetRace.Busy || Autopilot.On) return null;
         if (Game.Mode == PlayerMode.Driving)
         {
             var c = Game.PlayerCar; if (!c.Alive()) return null;

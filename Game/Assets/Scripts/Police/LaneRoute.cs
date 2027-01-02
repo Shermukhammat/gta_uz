@@ -21,12 +21,19 @@ public class LaneRoute
     }
 
     /// Fills way with lanes from start to goal, both included; each one follows the lane before it or a lane beside that one.
+    /// When the goal lies on a lane beside the start and far enough ahead for a driver who keeps to the rules, the way is only the goal's lane.
     /// Returns the metres driven, or -1 when there is no way.
     public float Find(int start, float startS, int goal, float goalS, List<int> way)
     {
         way.Clear();
         if (start < 0 || goal < 0) return -1f;
         if (start == goal && goalS >= startS) { way.Add(start); return goalS - startS; }
+        if (room > 0f && net.SideBySide(start, goal))
+        {
+            net.lanes[start].Sample(startS, out var here, out _); net.lanes[goal].Project(here, out float beside);
+            int k = 1; for (int side = 0; side < 2; side++) { int m = start, n = 0; while (m >= 0 && m != goal && n < 8) { m = side == 0 ? net.lanes[m].left : net.lanes[m].right; n++; } if (m == goal) k = n; }
+            if (goalS - beside >= room * k + 20f) { way.Add(goal); return goalS - beside + k * Change; }
+        }
         round++; heap.Clear();
         // The start lane is left at once, so that a goal behind the car on the same lane is reached by going around.
         Onwards(start, net.lanes[start].length - startS, net.lanes[start].length - startS);

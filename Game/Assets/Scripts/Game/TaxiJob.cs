@@ -24,11 +24,11 @@ public class TaxiJob : MonoBehaviour
     GameObject person;
     ICar car;
 
-    public void Toggle() { if (On) End("Taksi rejimi o‘chirildi"); else Begin(); }
+    public void Toggle() { if (On) End("Taksi rejimi o‘chirildi"); else if (Autopilot.On) Toast.Say("Avval mashinadan chiqing"); else Begin(); }
 
     void Begin()
     {
-        if (Game.Mode != PlayerMode.Driving || !Game.Roads) return;
+        if (Game.Mode != PlayerMode.Driving || !Game.Roads || Autopilot.On) return;
         car = Game.PlayerCar;
         car.Impact += OnHit;
         Radar.Gps.arrive = 0f;
@@ -123,7 +123,7 @@ public class TaxiJob : MonoBehaviour
     void Update()
     {
         if (!On || Game.Paused) return;
-        if (Game.Mode != PlayerMode.Driving || Game.PlayerCar != car)
+        if (Game.Mode != PlayerMode.Driving || Game.PlayerCar != car || Autopilot.On)
         {
             End(Game.Mode == PlayerMode.Menu ? null : "Buyurtma bekor qilindi");
             return;

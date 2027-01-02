@@ -43,6 +43,7 @@ public static class PhoneOrders
         if (Coming == o) return "Mashina yo‘lda";
         if (Coming != null) return "Boshqa mashinangiz yo‘lda";
         if (Wanted.Stars > 0) return "Sizni qidirishyapti, haydovchi kelmaydi";
+        if (Autopilot.On) return "Avval mashinadan chiqing";
         if (there.Alive() && there == Game.PlayerCar) return "Siz shu mashinadasiz";
         if (there.Alive() && Chargers.Holds(there)) return "Mashina zaryadlanmoqda";
         return Wallet.Money < Fetch ? "Hisobingizda pul yetmaydi" : null;

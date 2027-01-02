@@ -367,7 +367,7 @@ public class HomeGarage : MonoBehaviour
     /// Places where the car he drives can stay get a ring of light.
     void Rings(Vector3 me)
     {
-        var c = Game.PlayerCar;
+        var c = Autopilot.On ? null : Game.PlayerCar;
         bool may = c != null && (!MyCars.Full || Own(c) != null);
         for (int i = 0; i < marks.Length; i++)
         {
@@ -382,7 +382,7 @@ public class HomeGarage : MonoBehaviour
 
     void Park(Vector3 me)
     {
-        var c = Game.PlayerCar;
+        var c = Autopilot.On ? null : Game.PlayerCar;
         int here = -1;
         if (c != null) for (int i = 0; i < at.Length && here < 0; i++) if (Usable(i) && Flat(c.transform.position, at[i]) < Reach) here = i;
         if (here < 0) { done = -1; still = 0f; return; }

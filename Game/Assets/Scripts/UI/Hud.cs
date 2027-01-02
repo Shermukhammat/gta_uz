@@ -161,21 +161,20 @@ public class Hud : MonoBehaviour
     void BuildDrive()
     {
         var t = drive.transform;
-        SteerControl.Create(t);
-        PedalControl.Create(t);
-        SignalKeys.Create(t);
+        Component steer = SteerControl.Create(t), pedals = PedalControl.Create(t), signals = SignalKeys.Create(t);
         shifter = ShifterControl.Create(t).gameObject;
         clutch = ClutchControl.Create(t).gameObject;
-        Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
+        var exit = Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
         lightsButton = Ui.Round(t, "lights", Ui.TopRight, new Vector2(-196, -206), 96, () => GameInput.Touch.lights = true);
         engineButton = Ui.Round(t, "engine", Ui.TopRight, new Vector2(-308, -206), 96, () => GameInput.Touch.engine = true);
-        Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
+        var reset = Ui.Round(t, "reset", Ui.TopRight, new Vector2(-196, -84), 88, () => GameInput.Touch.reset = true);
         RadioStrip.Create(t, new Vector2(498, -200), 104).ListPressed = () => MusicPressed?.Invoke();
         RaceHud.Create(t);
         var horn = Ui.Round(t, "horn", Ui.TopRight, new Vector2(-202, -322), 96, null);
         horn.sound = null;
         horn.gameObject.AddComponent<HoldTouch>().Held = on => GameInput.Touch.horn = on;
+        TrapKeys.Create(t, steer, pedals, signals, exit, lightsButton, engineButton, reset, horn);
         driveDoor = Ui.Slant(t, "", Ui.Bottom, new Vector2(0, 346), new Vector2(680, 104), () => DoorPressed?.Invoke(), true, "poi_service", 44);
     }
 
@@ -266,7 +265,7 @@ public class Hud : MonoBehaviour
         if (tipAt > 0f && Time.unscaledTime > tipAt && canvas.enabled && toastTime <= 0f) { tipAt = 0f; PlayerPrefs.SetInt("tip_phone", 1); ShowToast("Telefoningiz radar yonida: musiqa, bank, taksi, evakuator"); }
         Street(dt);
         Clock();
-        int g = Radar.Gps.Active ? Mathf.RoundToInt(Radar.Gps.Remaining / 10f) : -1;
+        int g = Radar.Gps.Active && !Autopilot.On ? Mathf.RoundToInt(Radar.Gps.Remaining / 10f) : -1;      // a car that drives itself says it in its own words (TrapKeys)
         if (g != lastGps) { lastGps = g; gpsText.text = g <= 0 ? "" : g >= 100 ? (g / 100f).ToString("0.0") + " km" : g * 10 + " m"; }
     }
 
@@ -300,7 +299,7 @@ public class Hud : MonoBehaviour
         bool lit = car.Rig && (car.Rig.LampState & Lamps.Head) != 0;
         lightsButton.on = lit;
         bool key = car.Ignition;
-        if (keyWas && !key && car.Driver != null && canvas.enabled) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
+        if (keyWas && !key && car.Driver != null && canvas.enabled && !Autopilot.On) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
         keyWas = key; engineButton.on = car.EngineOn;
         gauge.Show(car);
         if (chaseCamera && chaseCamera.free && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }

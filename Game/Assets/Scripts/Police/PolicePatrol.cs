@@ -50,7 +50,7 @@ public partial class PoliceForce
     void Beat(float dt, bool hunt)
     {
         var mine = Game.Mode == PlayerMode.Driving ? Game.PlayerCar : null; string number = mine.Alive() ? CarPapers.Number(mine) : null;
-        bool hot = number != null && HotPlates.Hot(number);
+        bool hot = number != null && HotPlates.Hot(number) && !Autopilot.On;                 // it brings him to them anyway
         HotPlates.Here = hot ? number : null;
         if (hot && !hunt && warned != number) { warned = number; Toast.Say("Mashina raqami qidiruvda: yashirin garajga boring"); }
 

@@ -118,10 +118,10 @@ public static class ScreenPages
 
     static void Forget()
     {
-        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); HotPlates.Forget(); Thieves.Forget(); Squad.Cars.Clear(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
+        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); HotPlates.Forget(); Thieves.Forget(); Autopilot.End(); Squad.Cars.Clear(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
     }
 
-    static void Frames(int n) { for (int i = 0; i < n; i++) Play.Frame(); }
+    public static void Frames(int n) { for (int i = 0; i < n; i++) Play.Frame(); }
 
     /// A phone that gives no songs: it was not allowed, there are none, it still looks or it still asks. The word stands last in the name of the page.
     class NoMusic : IMusicBox
@@ -201,6 +201,12 @@ public static class ScreenPages
         if (Is("hot") || Is("reads")) { HotPlates.Here = CarLook.Of(car).Number; HotPlates.Look = Is("reads") ? 0.62f : 0f; Frames(30); }
         if (Is("police")) { var me = Game.Focus; foreach (float away in new[] { 45f, -120f, 330f }) { var t = new GameObject("Police car").transform; t.position = me.position + me.forward * away + me.right * 20f; Squad.Cars.Add(t); } Frames(10); }
         if (Is("wires") || Is("system")) { Work.Show("bolt", Is("wires") ? "Simlarni ulayapti" : "Tizimga ulanyapti", 0.62f); Frames(30); }
+        var trap = w.FirstOrDefault(x => x.StartsWith("trap_"));                                             // the stolen car drives him to the police
+        if (trap != null)
+        {
+            var station = new Vector3(201.3f, -0.8f, 360.9f); int metres = int.TryParse(trap.Substring(5), out int n) ? n : 420; Autopilot.Drive(station, metres * 1.6f); Frames(4); Autopilot.Drive(station, metres); Frames(60);
+            if (trap == "trap_stands") Autopilot.Stand(); if (trap == "trap_there") Autopilot.Arrive(); if (Is("kicks")) Work.Show("kick", "Eshikni tepyapti", 0.45f); Frames(40);
+        }
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }
         // what the driver has switched on

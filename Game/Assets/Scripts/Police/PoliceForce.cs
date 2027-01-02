@@ -165,7 +165,7 @@ public partial class PoliceForce : MonoBehaviour
         Seize(dt); Listen(dt);
         if (Time.time < nextThink) return;
         float since = 0.2f + Mathf.Min(0.2f, Time.time - nextThink); nextThink = Time.time + 0.2f;
-        Watch(since);
+        Watch(since); Dismiss();
 
         bool hunt = Wanted.Stars > 0;
         int coming = 0;
@@ -176,6 +176,7 @@ public partial class PoliceForce : MonoBehaviour
             var hurt = CarDamage.Of(c.car);
             if (c.car == Game.PlayerCar) { LetGo(c, false); continue; }                // the player took it
             if (hurt && hurt.Exploded) { LetGo(c, true); continue; }
+            if (c.waits) { AtTheWheel(c, c.aboard == 2); c.Wail(false); continue; }
             c.goingHome = !hunt && c.aboard > 0 && Outside(c) == 0;
             AtTheWheel(c, c.aboard == 2 || c.goingHome);
             c.Wail(hunt);
@@ -192,6 +193,7 @@ public partial class PoliceForce : MonoBehaviour
             if (!o) { officers.RemoveAt(i); continue; }
             float d = Flat(o.transform.position - Game.Focus.position);
             if (o.Back && o.home && cars.Contains(o.home)) { o.home.aboard++; Sfx.Play("door_close", o.transform.position + Vector3.up, 0.7f); Store(o); continue; }
+            if (o.home && o.home.waits && !o.IsDown) continue;
             if (o.IsDown ? o.DownFor > 60f || (o.DownFor > 15f && !Seen(o.transform.position, d)) : d > 130f || (d > 40f && (!hunt || !o.home) && !Seen(o.transform.position, d))) Store(o);
         }
         if (hunt && coming < WantedCarsNow && cars.Count < MostCars + 1 && Time.time > nextCar) { nextCar = Time.time + (SendCar() ? 5f : 0.6f); }

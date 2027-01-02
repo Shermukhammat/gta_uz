@@ -65,6 +65,42 @@ public class ScreenTests
         foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(ring, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
     }
 
+    static readonly string[] HisKeys = { "pedal_gas", "pedal_brake", "ParkingBrake", "Wheel", "Bar", "exit_car", "lights", "engine", "reset", "horn", "turn_left", "turn_right", "hazard" };
+
+    /// A stolen car drives him to the police by itself: his own keys are gone, and where they were are the way that is left and the button for the door.
+    [Test]
+    public void WhileItDrivesHimOnlyTheDoorIsLeft([Values("drive", "drive/eyes", "drive/wheel", "drive/tilt")] string page, [Values("trap_1640", "trap_120", "trap_stands", "trap_there")] string how, [Values("whole", "notch", "notchright", "narrow")] string hole)
+    {
+        ScreenPages.Open(page + "/" + how + "/kicks/say_d_tesla_1/" + hole); bool drives = how == "trap_1640" || how == "trap_120";
+        foreach (var n in HisKeys) CollectionAssert.IsEmpty(All(n).Select(r => n + " " + Say(Place(r))).ToArray(), n + " does nothing now");
+        CollectionAssert.IsEmpty(All("left").Concat(All("right")).Where(r => r.rect.width > 150f).ToArray(), "the arrows of the wheel");
+        var kick = The("TrapKick"); var way = The("TrapWay"); Assert.Greater(kick.width, 220f, "a button for a quick thumb"); Assert.Greater(kick.center.x, Screen.width * 1080f / Screen.height * 0.8f);
+        var mine = new List<(string n, Rect at)> { ("TrapKick", kick), ("TrapAct", The("TrapAct")), ("TrapWay", way) }; if (how == "trap_1640") mine.Add(("TEZROQ", The("TEZROQ"))); else CollectionAssert.IsEmpty(All("TEZROQ").ToArray());
+        foreach (var m in mine)
+        {
+            Assert.IsTrue(m.at.xMin >= 0f && m.at.yMin >= 0f && m.at.yMax < 1080f, m.n + " is on the screen " + Say(m.at));
+            foreach (var n in new[] { "Speed", "Fuel", "Change", "WorkRing", "Ground", "Said", "Radar", "Health", "camera", "pause", "GpsText", "Radio" }) foreach (var o in All(n).Where(r => r.rect.width > 1f && r.rect.width < 1500f)) Assert.GreaterOrEqual(Gap(m.at, Place(o)), 6f, $"{m.n} {Say(m.at)} and {n} {Say(Place(o))}");
+            foreach (var o in mine) if (o.n != m.n && !(o.n.StartsWith("TrapK") || m.n.StartsWith("TrapK"))) Assert.GreaterOrEqual(Gap(m.at, o.at), 6f, m.n + " and " + o.n);
+        }
+        UnityEngine.UI.Text T(string n) => All(n).Single().GetComponentInChildren<UnityEngine.UI.Text>();
+        var words = T("TrapWords"); Assert.LessOrEqual(words.preferredWidth, words.rectTransform.rect.width, words.text); Assert.AreEqual(how == "trap_there" ? "CHIQISH" : "TEPISH", T("TrapAct").text);
+        Assert.AreEqual(drives, Radar.Gps.Active, "the small map shows where it goes"); if (!drives) { CollectionAssert.IsEmpty(All("TrapMetres").ToArray()); return; }
+        var metres = T("TrapMetres"); Assert.AreEqual(how == "trap_120" ? "120 m" : "1.6 km", metres.text); Assert.GreaterOrEqual(Gap(Ink(words), Ink(metres)), 12f, Say(Ink(words)) + " " + Say(Ink(metres)));
+    }
+
+    /// Every touch is a kick, also when the finger stays; and when it is over everything is as before.
+    [Test]
+    public void HisKeysComeBackWhenItIsOver([Values("drive", "drive/wheel", "drive/tilt")] string page, [Values(false, true)] bool looks)
+    {
+        ScreenPages.Open(page); var before = HisKeys.ToDictionary(n => n, n => All(n).Count()); ScreenPages.Close();
+        ScreenPages.Open(page + "/trap_640"); All("TrapKick").Single().GetComponent<HoldTouch>().Held(true); Assert.IsTrue(GameInput.Touch.enterExit); GameInput.Touch.enterExit = false;
+        All("TrapKick").Single().GetComponent<HoldTouch>().Held(false); Assert.IsFalse(GameInput.Touch.enterExit);
+        All("TEZROQ").Single().GetComponent<TapButton>().Tapped(); Assert.IsTrue(Autopilot.Hurried);
+        var his = new Vector3(-120f, 0f, 420f); if (looks) Radar.Gps.SetTarget(his);                              // meanwhile he has chosen a place on the big map
+        Autopilot.End(); ScreenPages.Frames(3); foreach (var n in HisKeys) Assert.AreEqual(before[n], All(n).Count(), n);
+        CollectionAssert.IsEmpty(All("TrapKick").Concat(All("TrapWay")).Concat(All("TEZROQ")).ToArray()); Assert.AreEqual(looks, Radar.Gps.Active, "his own line stays, the one to the police goes");
+    }
+
     /// The police look for the number of the car he sits in: his plate hangs under the small map, where the police cars are seen as dots.
     [Test]
     public void TheNumberTheyLookForHasItsPlace([Values("drive", "drive/eyes", "drive/wheel/gps", "drive/tilt/hurt", "drive/job/left", "drive/racing", "phone")] string page, [Values("hot", "reads")] string how, [Values("whole", "notch", "notchright", "narrow")] string hole)

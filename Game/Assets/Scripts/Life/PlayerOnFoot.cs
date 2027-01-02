@@ -60,7 +60,7 @@ public partial class PlayerOnFoot : MonoBehaviour
     ICarDriver stopper;
     ChaseCamera heard;
     Vector3 flight; bool mustFly, flying, stopped;    // thrown out through the windscreen
-    float roll, rollTo, dip, spin;
+    float roll, rollTo, dip, spin, turns;             // turns = degrees that he still rolls over the road
     Collider[] shell; float shellEnd; Transform shellOf;
 
     void Awake()
@@ -185,9 +185,11 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void LeaveSeat()
     {
+        if (Autopilot.On && Car.Alive() && TrafficManager.Instance) TrafficManager.Instance.Adopt(Car);
+        EndTrap();
         scene = null; part = 0; StopEntry(); dragged = false;
         if (hands) hands.LetAll(0f);
-        LeaveShell(); mustFly = flying = false; roll = dip = spin = 0f;
+        LeaveShell(); mustFly = flying = false; roll = dip = spin = turns = 0f;
         leaver = null; leaverLook = -1;
         if (transform.parent) transform.SetParent(null, true);
         transform.localScale = Vector3.one;
@@ -270,6 +272,7 @@ public partial class PlayerOnFoot : MonoBehaviour
     {
         float dt = Time.deltaTime;
         if (shown && (wiring || bow > 0f) && !Game.Paused) Bow(dt);
+        if (shown && Kicks && !Game.Paused) KickPose(dt);
         if (!person || !shown || Now == State.Driving) return;
         Vector3 feet = visual ? visual.position : transform.position, head = person.EyeNow();
         bool climbing = Now == State.GettingIn || Now == State.GettingOut || Now == State.Down || Now == State.Sitting;
@@ -500,8 +503,9 @@ public partial class PlayerOnFoot : MonoBehaviour
     void Tumble(float dt)
     {
         if (!visual) return;
+        if (turns != 0f) { float t = Mathf.MoveTowards(turns, 0f, Mathf.Max(150f, Mathf.Abs(turns) * 1.9f) * dt); roll += turns - t; turns = t; }
         if (spin != 0f) { float s = Mathf.MoveTowards(spin, 0f, 260f * dt); transform.Rotate(0f, spin - s, 0f); spin = s; }
-        if (!flying) { roll = Mathf.MoveTowards(roll, Mathf.Round(roll / 360f) * 360f, 700f * dt); dip = Mathf.MoveTowards(dip, 0f, 260f * dt); }
+        if (!flying && turns == 0f) { roll = Mathf.MoveTowards(roll, Mathf.Round(roll / 360f) * 360f, 700f * dt); dip = Mathf.MoveTowards(dip, 0f, 260f * dt); }
         Vector3 middle = new Vector3(0f, 0.16f, 0.8f); Quaternion q = Quaternion.Euler(dip, 0f, roll);
         visual.localRotation = q; visual.localPosition = middle - q * middle;
     }
@@ -520,13 +524,14 @@ public partial class PlayerOnFoot : MonoBehaviour
         if (push.sqrMagnitude > 0.5f) transform.rotation = Quaternion.LookRotation(front ? push : -push, Vector3.up);
         right = front;                                     // which way it fell, for getting up
         if (person) person.Do(front ? PersonAction.Fall : PersonAction.FallBack, 0.06f);
-        flying = false; roll = dip = spin = 0f;
+        flying = false; roll = dip = spin = turns = 0f;
     }
 
     void LieDown(float dt)
     {
-        if (roll != 0f || dip != 0f || spin != 0f || flying) Tumble(dt);
+        if (roll != 0f || dip != 0f || spin != 0f || turns != 0f || flying) Tumble(dt);
         if (flying) { Fly(dt); return; }
+        if (shell != null && (!shellOf || (shellOf.position - transform.position).sqrMagnitude > 36f || timer < 1.9f)) LeaveShell();        // the car he rolled out of is gone
         if (Health.Down) timer = Mathf.Max(timer, 2.2f);                  // stays down until the screen is dark (Downfall)
         slide = Vector3.MoveTowards(slide, Vector3.zero, 7.5f * dt);
         fall = Mathf.Max(fall - gravity * dt, -20f);
@@ -721,7 +726,7 @@ public partial class PlayerOnFoot : MonoBehaviour
     {
         if (!CarStillThere()) return;
         Wire(dt);
-        if (!GameInput.EnterExitDown) return;
+        if (Trapped(dt) || !GameInput.EnterExitDown) return;
         if (Car.SpeedKmh > exitLimitKmh) { Toast.Say("Avval sekinlang"); return; }
         Car.Driver = stopper ??= new StopDriver();
         Now = State.Stopping; timer = 0f;
@@ -763,12 +768,13 @@ public partial class PlayerOnFoot : MonoBehaviour
         old.Driver = null;
         if (hands) hands.LetAll(0.12f);
         if (TrafficManager.Instance) TrafficManager.Instance.Adopt(old);
+        EndTrap();
     }
 
     /// Its owner has torn the door open and pulls him out. Returns the scene, so that the other one sees when the doorway is free; null = he does not sit there.
     public CarEntry DragOut(ICar car)
     {
-        if (Now != State.Driving || Car != car || !car.Alive() || Health.Down) return null;
+        if (Now != State.Driving || Car != car || !car.Alive() || Health.Down || Autopilot.Locked) return null;
         SwitchOff(car);
         transform.SetParent(null, true);
         Now = State.GettingOut; body.enabled = false; dragged = true;

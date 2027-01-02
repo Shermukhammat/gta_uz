@@ -389,8 +389,8 @@ public static class CarSpecLibrary
                 s.engineSound = "i4_big"; s.enginePitch = 0.98f;
                 break;
             case "tesla":
-                s.brand = "TOK"; s.displayName = "Chaqmoq"; s.blurb = "Elektromotor, 283 ot kuchi. Tovushsiz uchadi, gaz qo‘yib yuborilsa o‘zi sekinlaydi.";
-                s.paints = new[] { White, Black, Grey, Red, Blue, Silver }; s.trafficShare = 0.03f; s.drive = DriveType.RearWheel; s.electric = true;
+                s.brand = "TOK"; s.displayName = "Chaqmoq"; s.blurb = "Elektromotor, 283 ot kuchi. Tovushsiz uchadi. O‘g‘rini o‘zi politsiyaga olib boradi.";
+                s.paints = new[] { White, Black, Grey, Red, Blue, Silver }; s.trafficShare = 0.08f; s.drive = DriveType.RearWheel; s.electric = true;
                 s.mass = 1790; s.size = new Vector3(1.849f, 1.443f, 4.694f); s.wheelbase = 2.875f; s.trackFront = 1.580f; s.trackRear = 1.580f;
                 s.cogHeight = 0.47f; s.frontWeight = 0.48f; s.dragCd = 0.23f; s.frontalArea = 2.22f; s.efficiency = 0.93f;
                 s.idleRpm = 0; s.redlineRpm = 16500; s.engineInertia = 0.045f; s.engineBrake = 92;

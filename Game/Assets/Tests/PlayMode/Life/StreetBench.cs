@@ -29,12 +29,18 @@ public abstract class StreetBench
         {
             var g = new GameObject("Player"); g.transform.SetParent(world.transform);
             var cc = g.AddComponent<CharacterController>(); cc.height = 1.76f; cc.radius = 0.27f; cc.center = new Vector3(0f, 0.9f, 0f); cc.stepOffset = 0.32f; cc.minMoveDistance = 0f;
-            player = g.AddComponent<PlayerOnFoot>(); player.person = MakePerson("player"); player.person.transform.SetParent(g.transform, false); player.visual = player.person.transform; player.person.gameObject.SetActive(true);
+            player = g.AddComponent<PlayerOnFoot>(); player.person = real ? real : MakePerson("player"); player.person.transform.SetParent(g.transform, false); player.visual = player.person.transform; player.person.gameObject.SetActive(true);
             player.BeginOnFoot(start, 0f);
         }
         before?.Invoke();
         yield return null;
     }
+
+    /// A hero with a body and bones instead of the empty one. Before Make.
+    protected Person real;
+#if UNITY_EDITOR
+    protected void RealHero(string who = "bolta") { real = Object.Instantiate(UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/People/Prefabs/{who}.prefab")).GetComponent<Person>(); real.gameObject.name = "player"; }
+#endif
 
     protected Person MakePerson(string name)
     {

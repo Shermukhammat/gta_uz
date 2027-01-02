@@ -39,7 +39,7 @@ public class SeatedDrivers : MonoBehaviour
         return false;
     }
 
-    static bool HasDriver(TrafficCar c) => c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck;
+    static bool HasDriver(TrafficCar c) => !c.nobody && (c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck);
 
     void Update()
     {

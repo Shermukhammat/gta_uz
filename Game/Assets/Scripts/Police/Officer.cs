@@ -45,7 +45,7 @@ public class Officer : MonoBehaviour, IHittable
         if (dt <= 0f) return;
         Vector3 me = transform.position, chest = PlayerChest, to = chest - me; to.y = 0f;
         float d = to.magnitude;
-        bool hunting = Wanted.Stars > 0 && Game.Mode != PlayerMode.Menu && !Health.Down;
+        bool hunting = Wanted.Stars > 0 && Game.Mode != PlayerMode.Menu && !Health.Down, waiting = !hunting && home && home.waits;      // he is brought to them
         if (Time.time >= nextSee)
         {
             nextSee = Time.time + 0.2f;
@@ -58,13 +58,14 @@ public class Officer : MonoBehaviour, IHittable
         Back = false;
         Vector3 goal; float stopAt, pace = run;
         if (hunting) { goal = chest; stopAt = shoot ? 1000f : 1.5f; if (d > 60f && home) goal = home.transform.position; }
+        else if (waiting) { goal = me; stopAt = 1000f; }
         else if (home) { goal = Door(home.car, transform.position); stopAt = 0.9f; pace = 1.9f; }
         else { goal = me; stopAt = 1000f; }
 
         Vector3 way = goal - me; way.y = 0f; float left = way.magnitude;
-        if (!hunting && home && left < 1.1f) Back = true;
+        if (!hunting && !waiting && home && left < 1.1f) Back = true;
         float want = left > stopAt ? pace : 0f;
-        Vector3 dir = want > 0f ? Free(way / Mathf.Max(0.01f, left)) : shoot || hunting ? to / Mathf.Max(0.01f, d) : transform.forward;
+        Vector3 dir = want > 0f ? Free(way / Mathf.Max(0.01f, left)) : shoot || hunting || waiting && d > 1f ? to / Mathf.Max(0.01f, d) : transform.forward;
         speed = Mathf.MoveTowards(speed, want, 9f * dt);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 480f * dt);
         fall = body.isGrounded ? -2f : fall - 14f * dt;

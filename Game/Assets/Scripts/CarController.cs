@@ -599,6 +599,7 @@ public partial class CarController : MonoBehaviour, ICar, IRoad
         bool dark = DayClock.Dark;
         if (dark != evening) { evening = dark; headLamps = dark; }               // in the evening the lamps go on by themselves, in the morning off
         if (GameInput.LightsDown) headLamps = !headLamps;
+        if (Autopilot.On) return;                                                // it drives by itself: his keys do nothing
         if (GameInput.EngineDown && CarPapers.Of(this).wires <= 0f) Ignition = !Ignition;            // without the key there is nothing to turn
         if (GameInput.SignalLeftDown) Signal.Left();
         if (GameInput.SignalRightDown) Signal.Right();

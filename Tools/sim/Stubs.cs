@@ -23,7 +23,7 @@ public class PedestrianManager : MonoBehaviour
     public void Release(Body b) => b.held = false;
     public void Vanish(Body b) { b.held = false; if (b.person) Object.Destroy(b.person.gameObject); b.person = null; }
 }
-public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } public float EdgeZ; } 
+public class DoorMover : MonoBehaviour { public static DoorMover Of(ICar c) => null; public static bool Has(ICar c) => false; public void ShutNow() { } public void Move(float goal, float seconds) { } public bool Opens; public float Open, EdgeZ; } 
 public static class CarDoorway { public static bool Alive(this ICar c) => CarRegistry.Alive(c); public static bool DoorCanOpen(ICar c) => true; }
 #endif
 /// The damage of a car without its pictures: only what is saved.

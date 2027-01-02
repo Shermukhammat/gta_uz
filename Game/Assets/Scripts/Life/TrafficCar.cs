@@ -41,10 +41,17 @@ public class TrafficCar : ICarDriver
     public float pushed;               // seconds somebody has been pushing it
     public float nextHorn;
 
+    // ---- it drives to a certain place by itself (TrafficErrand)
+    public bool errand, nobody;        // it has a goal; nobody sits in it
+    public bool goesOn;                // ... and as soon as he is out of the way it drives on
+    public Vector3 goal;
+    public int astray;                 // how often it has looked for a way from here and found none
+    public float shutAt;               // when its door falls shut
+
     /// 0 = shocked by everything, 1 = nothing upsets this driver.
     public float Nerve => (driverLook % 100) / 100f;
 
-    internal TrafficSim sim;
+    public TrafficSim sim;
     float steerHelp;
 
     public Vector3 Position => go.transform.position;
@@ -93,7 +100,7 @@ public class TrafficCar : ICarDriver
 
     public void Fresh()
     {
-        spin = UnityEngine.Random.value * 360f; lean = pitch = groundFix = shock = calm = lost = steerHelp = nextGround = hit = pushed = nextHorn = 0f; hazard = touched = false;
+        spin = UnityEngine.Random.value * 360f; lean = pitch = groundFix = shock = calm = lost = steerHelp = nextGround = hit = pushed = nextHorn = shutAt = 0f; hazard = touched = errand = nobody = goesOn = false; astray = 0;
         if (rig.body) rig.body.localRotation = bodyRest;
     }
 

@@ -42,7 +42,7 @@ public class TrafficSim
     int[] nextAtJunction = new int[64];
     int tick;
 
-    const float Far = 1e6f;
+    public const float Far = 1e6f;
     const float StopGap = 0.6f;           // bumper to stop line
     const float HardBrake = 7.5f;
 
@@ -186,16 +186,27 @@ public class TrafficSim
         int i = WayIndex(g, lane); if (i < 0 || i + 1 >= g.way.Count) return -1;
         var next = net.lanes[lane].next;
         foreach (int n in next) if (n == g.way[i + 1]) return n;
+        if (i + 2 < g.way.Count) foreach (int n in next) if (Fits(g, n, i + 1) && Ends(n, g.way[i + 2])) return n;
         foreach (int n in next) if (Fits(g, n, i + 1)) return n;
         return -1;
     }
+
+    /// Is this the way across a junction that ends in exactly that lane?
+    bool Ends(int connector, int lane) { var l = net.lanes[connector]; return l.IsConnector && l.next.Length > 0 && l.next[0] == lane; }
 
     /// Its way leaves from another lane of the street: the lane beside this one that is nearer to it. -1 = it is right here.
     int Wish(TrafficAgent g)
     {
         if (g.way.Count == 0) return -1;
-        int i = WayIndex(g, g.lane); if (i < 0 || i + 1 >= g.way.Count || Leads(g, g.lane, i)) return -1;
+        int i = WayIndex(g, g.lane), end = g.way.Count - 1; if (i < 0) return -1;
         var l = net.lanes[g.lane];
+        // It stops at the end of its way, at the kerb: then it has to be exactly that lane.
+        if (g.endS >= 0f && i >= end - 2 && g.lane != g.way[i] && !l.IsConnector && System.Array.FindIndex(l.next, n => Ends(n, g.way[end])) < 0)
+        {
+            for (int m = l.right, k = 0; m >= 0 && k < 8; m = net.lanes[m].right, k++) if (m == g.way[i]) return l.right;
+            return l.left;
+        }
+        if (i >= end || Leads(g, g.lane, i)) return -1;
         for (int m = l.left, k = 0; m >= 0 && k < 8; m = net.lanes[m].left, k++) if (Leads(g, m, i)) return l.left;
         for (int m = l.right, k = 0; m >= 0 && k < 8; m = net.lanes[m].right, k++) if (Leads(g, m, i)) return l.right;
         return -1;
@@ -392,6 +403,7 @@ public class TrafficSim
         AtZebras(g, look);
         AtObstacles(g, look, dt);
         AtRoadEnd(g, look);
+        AtGoal(g, look);
         g.free = limitA > 0.5f; if (g.rush > 0f) g.rush -= dt;
         if (g.hold > 0f) { g.hold -= dt; Limit(-6f, HoldReason.Obstacle); }
 
@@ -769,12 +781,37 @@ public class TrafficSim
         g.atRoadEnd = d < 6f;
     }
 
+    /// The place on its way where it was told to stop.
+    void AtGoal(TrafficAgent g, float look)
+    {
+        if (g.endS < 0f) return;
+        float d = ToGoal(g); if (d < look) Limit(StopIn(g, d), HoldReason.RoadEnd);
+    }
+
+    /// Metres that the front bumper still has to go to the place where this car was told to stop (TrafficAgent.endS). A big number when it is not on its way.
+    public float ToGoal(TrafficAgent g)
+    {
+        float d = WayLeft(g); if (g.endS < 0f || d >= Far) return Far;
+        int last = g.way[g.way.Count - 1];
+        if (g.lane == last || !net.SideBySide(g.lane, last)) return d - (net.lanes[last].length - g.endS) - g.nose;
+        net.lanes[last].Sample(g.endS, out var p, out _); net.lanes[g.lane].Project(p, out float s);              // beside it: in a bend the lanes are not equally long
+        return s - g.s - g.nose;
+    }
+
     // ------------------------------------------------------------------------ lane changes
+    const float Across = 2.9f;                    // s, a car with physics moves over to the next lane
+
     void LaneChange(TrafficAgent g, float dt)
     {
         if (g.kerb != KerbMove.None) return;
         if (g.oldLane >= 0)
         {
+            if (g.physical)
+            {
+                g.slid = Mathf.Min(1f, g.slid + dt / Across * Mathf.Clamp01(g.v / 5f));
+                g.slide = Mathf.Lerp(g.slideFrom, g.bias, g.slid * g.slid * g.slid * (g.slid * (g.slid * 6f - 15f) + 10f));
+                if (g.slid < 1f) return;
+            }
             // The tail leaves the old lane last.
             net.lanes[g.lane].Sample(g.s, out _, out var along);
             float tailX = g.offset - Vector3.Dot(g.dir, Right(along)) * g.tail;
@@ -782,7 +819,7 @@ public class TrafficSim
             return;
         }
         g.changeCheck -= dt;
-        if (g.changeCheck > 0f || g.physical || g.Length > 6.5f) return;
+        if (g.changeCheck > 0f || g.physical && g.way.Count == 0 || g.Length > 6.5f) return;         // after a push it only wants its own lane back
         var l = net.lanes[g.lane];
         int wish = l.IsConnector ? -1 : Wish(g);
         g.changeCheck = wish >= 0 ? 0.3f : Rnd(0.7f, 1.6f);
@@ -799,6 +836,7 @@ public class TrafficSim
         float now = g.wantA, best = stuck ? -1f : now + 0.45f;
         int to = -1, on = WayIndex(g, g.lane); if (on + 1 >= g.way.Count) on = -1;
         if (wish >= 0) { if (Try(g, wish) > -2.5f) to = wish; }
+        else if (g.endS >= 0f && on < 0 && ToGoal(g) < Far) return;                       // it brakes for the place where it stops: no reason to pass anybody
         else
         {
             if (l.left >= 0 && (on < 0 || Leads(g, l.left, on))) { float a = Try(g, l.left); if (a > best) { best = a; to = l.left; } }
@@ -810,6 +848,7 @@ public class TrafficSim
         net.lanes[to].Sample(s, out var c, out var dir);
         g.oldLane = g.lane; g.lane = to; g.s = s; g.from = -1; g.routeCount = 0;
         g.offset = Vector3.Dot(g.front - c, Right(dir)); g.offsetSpeed = 0f; g.swerve = 0f;
+        g.slide = g.slideFrom = g.offset; g.slid = 0f;
         g.connector = -1; g.committed = -1;
         OnLane(g); FillRoute(g, 60f);
         g.changeCheck = wish >= 0 ? 0.3f : Rnd(6f, 14f);
@@ -1012,8 +1051,8 @@ public class TrafficSim
         g.s = s;
         l.Sample(s, out var c, out var dir);
         g.offset = Vector3.Dot(frontAxle - c, Right(dir)); g.offsetSpeed = 0f;
-        g.oldLane = -1;
         Vector3 off = frontAxle - c; off.y = 0f;
+        if (g.oldLane >= 0) off -= Right(dir) * g.slide;                                     // on its way over to this lane
         return off.magnitude;
     }
 
@@ -1034,6 +1073,6 @@ public class TrafficSim
     public Vector3 AimPoint(TrafficAgent g, float d)
     {
         PathPoint(g, d, out var p, out var dir);
-        return p + Right(new Vector3(dir.x, 0f, dir.z).normalized) * (g.swerve != 0f ? g.swerve : g.bias);
+        return p + Right(new Vector3(dir.x, 0f, dir.z).normalized) * (g.oldLane >= 0 ? g.slide : g.swerve != 0f ? g.swerve : g.bias);
     }
 }

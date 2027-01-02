@@ -168,7 +168,7 @@ public class ShopDoors : MonoBehaviour
         foreach (var d in doors)
         {
             float away = Game.Focus ? (Game.Focus.position - d.at).sqrMagnitude : 1e9f;
-            bool near = Game.Mode != PlayerMode.Menu && !StreetRace.Busy && !Fuelling.Playing && away < (d.poi.type == PoiType.Race ? 22500f : 4900f);
+            bool near = Game.Mode != PlayerMode.Menu && !StreetRace.Busy && !Fuelling.Playing && !Autopilot.On && away < (d.poi.type == PoiType.Race ? 22500f : 4900f);
             var w = near ? Offer(d) : TownHelp.What.None;
             if (w != TownHelp.What.None && d.station != null)
             {

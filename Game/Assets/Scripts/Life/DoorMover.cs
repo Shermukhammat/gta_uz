@@ -4,7 +4,7 @@ using UnityEngine;
 public class DoorMover : MonoBehaviour
 {
     CarRig rig;
-    float from, to, t = 1f, seconds = 1f;
+    float from, to, t = 1f, seconds = 1f, give;
     bool measured;
 
     /// Closed door in the space of the car: rear edge, side of the body, and points a hand can hold (in the space of the door).
@@ -19,7 +19,7 @@ public class DoorMover : MonoBehaviour
     public bool Busy => t < 1f;
     public float Open => rig ? rig.DoorOpen : 0f;
     /// It is open or on its way there.
-    public bool Opens => t < 1f ? to > 0f : Open > 0.02f;
+    public bool Opens => t < 1f ? to > 0f : Open > 0.02f && give <= 0f;
 
     public static DoorMover Of(ICar car)
     {
@@ -73,14 +73,21 @@ public class DoorMover : MonoBehaviour
         enabled = true;
     }
 
-    public void ShutNow() { t = 1f; to = 0f; if (rig && rig.door) rig.SetDoor(0f); enabled = false; }
+    /// Somebody kicks it from inside while it is locked: it gives a little and springs back.
+    public void Give(float most) { if (!rig || !rig.door || Busy || Opens) return; give = Mathf.Max(give, most); rig.SetDoor(give); enabled = true; }
+
+    public void ShutNow() { t = 1f; to = give = 0f; if (rig && rig.door) rig.SetDoor(0f); enabled = false; }
 
     Vector3 Where() => rig.door ? rig.door.position : rig.transform.TransformPoint(new Vector3(SideX, 0.8f, 0f));
 
     void Update()
     {
-        if (t >= 1f) { enabled = false; return; }
-        t = Mathf.Min(1f, t + Time.deltaTime / seconds);
+        if (t >= 1f)
+        {
+            if (give > 0f) { give = Mathf.MoveTowards(give, 0f, Time.deltaTime * 0.55f); rig.SetDoor(give); }
+            enabled = give > 0f; return;
+        }
+        give = 0f; t = Mathf.Min(1f, t + Time.deltaTime / seconds);
         // Opening slows down at the stop, closing gets faster and ends with a clap.
         float k = to > from ? 1f - (1f - t) * (1f - t) * (1f - 0.35f * (1f - t)) : t * t * (3f - 2f * t) * 0.55f + t * t * 0.45f;
         rig.SetDoor(Mathf.Lerp(from, to, k));

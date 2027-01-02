@@ -59,6 +59,18 @@ public static partial class Speech
         return takes;
     }
 
+    /// One certain line, from no place in the street: what a machine says has its order.
+    public static float Tell(string id, float volume = 1f)
+    {
+        foreach (var l in Lines)
+        {
+            if (l.id != id) continue;
+            until[(int)l.voice] = Time.time + l.seconds; Sfx.Play2D(l.id, volume); Said?.Invoke(l, Game.Focus ? Game.Focus.position : Vector3.zero);
+            return l.seconds;
+        }
+        return 0f;
+    }
+
     /// From no place in the street: the radio, a voice inside the car.
     public static float Tell(Say say, Voice voice, float volume = 1f)
     {

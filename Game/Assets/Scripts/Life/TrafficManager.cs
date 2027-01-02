@@ -6,7 +6,7 @@ using UnityEngine;
 /// Calm traffic is moved without physics. Just before a bump a car gets its real physics back, and when it has
 /// calmed down it returns to its lane.
 [DefaultExecutionOrder(-100)]
-public class TrafficManager : MonoBehaviour
+public partial class TrafficManager : MonoBehaviour
 {
     public static TrafficManager Instance { get; private set; }
 
@@ -116,6 +116,7 @@ public class TrafficManager : MonoBehaviour
         if (c == null) { c = new TrafficCar(car, car.Spec); cars.Add(c); }
         if (c.agent != null) { Sim.Remove(c.agent); c.agent = null; }
         c.use = TrafficCar.Use.Left; c.spot = -1; c.calm = 0f; c.hazard = false; c.busy = false;
+        c.errand = c.nobody = c.goesOn = false; c.shutAt = 0f;
         c.ShowFullModel(true);
     }
 
@@ -142,7 +143,7 @@ public class TrafficManager : MonoBehaviour
     {
         var c = Find(car);
         if (c == null) return -1;
-        bool driver = c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck;
+        bool driver = !c.nobody && (c.use == TrafficCar.Use.Lane || c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck);
         if (c.use == TrafficCar.Use.Parked && c.spot >= 0) emptied.Add(c.spot);
         float speed = c.agent != null ? c.agent.v : 0f;
         Forget(c); c.busy = false;
@@ -176,7 +177,7 @@ public class TrafficManager : MonoBehaviour
     public bool DrivesOff(ICar car)
     {
         var c = Find(car);
-        if (c == null || c.use != TrafficCar.Use.Lane || c.agent == null || !c.agent.free || !OwnerRules.Quick(c.driverLook)) return false;
+        if (c == null || c.nobody || c.use != TrafficCar.Use.Lane || c.agent == null || !c.agent.free || !OwnerRules.Quick(c.driverLook)) return false;
         c.shock = c.agent.hold = 0f; c.agent.rush = 6f;
         Sfx.Play("horn", c.Position + Vector3.up, 0.8f, c.hornPitch);
         var p = PedestrianManager.Instance ? PedestrianManager.Instance.KindOf(c.driverLook) : null;
@@ -242,7 +243,7 @@ public class TrafficManager : MonoBehaviour
             foreach (var c in cars)
             {
                 var g = c.agent;
-                if (c.use != TrafficCar.Use.Lane || c.home != null || g.kerb != KerbMove.None || c.Length > 5.8f || !DoorMover.Has(c.car)) continue;
+                if (c.use != TrafficCar.Use.Lane || c.home != null || c.errand || g.kerb != KerbMove.None || c.Length > 5.8f || !DoorMover.Has(c.car)) continue;
                 float s = k.s + c.frontZ - c.rig.bounds.center.z, way = Sim.WayTo(g, k.lane, s);
                 if (way < TrafficSim.ParkDistance(g.v) || way > 75f || s > Sim.roads.stopLine[k.lane] - 4f || !StripFree(i, -9.5f, 5f, c)) continue;
                 Sim.Park(g, k.lane, s, k.x - 0.02f);
@@ -437,7 +438,7 @@ public class TrafficManager : MonoBehaviour
         bool useless = c.agent != null && (c.agent.atRoadEnd || (c.agent.stopped > 45f && c.agent.why != HoldReason.Light && c.agent.why != HoldReason.Obstacle));
         bool broken = c.use == TrafficCar.Use.Wreck && c.lost > 12f;
         int extra = 0;
-        if (d > nearest && c.home == null) foreach (var x in cars) if (x.use == TrafficCar.Use.Lane) extra++;        // a guest takes the place of one of ours
+        if (d > nearest && c.home == null && !c.errand) foreach (var x in cars) if (x.use == TrafficCar.Use.Lane) extra++;        // a guest takes the place of one of ours
         if (d < limit && !useless && !broken && extra <= WantedCars) return false;
         return !Seen(p, d);
     }
@@ -577,13 +578,16 @@ public class TrafficManager : MonoBehaviour
         for (int i = cars.Count - 1; i >= 0; i--) if (!cars[i].go) { Forget(cars[i]); cars.RemoveAt(i); }     // destroyed by somebody else
         focus = Game.Focus ? Game.Focus.position : cam ? cam.transform.position : Vector3.zero;
         Sim.focus = focus; Sim.useFocus = true;
-        if (fixedTick++ % 10 == 0) Manage();
+        if (fixedTick++ % 10 == 0) { Manage(); Errands(); }
 
         // Who is in the way of the traffic?
         Sim.obstacles.Clear(); Sim.crossers.Clear();
         if (PedestrianManager.Instance) PedestrianManager.Instance.Report(Sim);
+        LeaveHimBehind();
         var mine = Game.PlayerCar;
-        if (mine.Alive()) AddObstacle(mine.transform, mine.Body, mine.Rig ? mine.Rig.bounds : new Bounds(Vector3.up * 0.7f, new Vector3(1.7f, 1.4f, 4.4f)));
+        var self = mine.Alive() ? Find(mine) : null;                                // the car he sits in drives by itself: it is traffic like the others
+        if (mine.Alive() && !(self != null && self.use == TrafficCar.Use.Physics && self.lost <= 0f))
+            AddObstacle(mine.transform, mine.Body, mine.Rig ? mine.Rig.bounds : new Bounds(Vector3.up * 0.7f, new Vector3(1.7f, 1.4f, 4.4f)), self != null && self.agent != null ? self.agent.index + 1 : 0);
         for (int i = 0; i < CarRegistry.All.Count; i++)                             // cars nobody drives (left, garage, others)
         {
             var c = CarRegistry.All[i];
@@ -694,7 +698,7 @@ public class TrafficManager : MonoBehaviour
         if (c.use == TrafficCar.Use.Parked) { c.use = TrafficCar.Use.Left; c.spot = -1; }                 // nobody inside
         if (c.use != TrafficCar.Use.Lane) return;
         c.use = TrafficCar.Use.Physics;
-        c.agent.physical = true;
+        var g = c.agent; g.physical = true; g.slide = g.slideFrom = g.offset; g.slid = 0f;            // in the middle of a lane change: on from where it is
         c.car.Driver = c;
     }
 
@@ -762,17 +766,18 @@ public class TrafficManager : MonoBehaviour
             Sim.Remove(c.agent); c.agent = null; c.use = TrafficCar.Use.Wreck; c.hazard = true; c.car.Driver = c;
             return;
         }
-        if (!good || c.calm < 2.5f || c.shock > 0f) return;
+        if (!good || c.calm < 2.5f || c.shock > 0f || c.car == mine) return;
         if (mine.Alive() && mine.Body)
         {
             // Not onto the rails with somebody at his bumper: he would be a wall again.
             if ((mine.transform.position - t.position).sqrMagnitude < 49f && mine.SpeedKmh > 8f) return;
             if (BumpRules.Meets(BumpRules.Shape.Of(mine.transform, mine.Rig), BumpRules.Shape.Of(t, c.rig), Flat2(mine.Body.linearVelocity) * 4f, Pressing(mine) * 8f)) return;
         }
+        float v = Mathf.Max(0f, c.car.ForwardSpeed);                                 // without physics it says nothing about its speed
         SetPhysics(c, false, 0f);
         c.agent.physical = false; c.use = TrafficCar.Use.Lane; c.hazard = false; c.groundFix = 0f;
         c.agent.rearY = c.agent.front.y;
-        if (Sim.Rejoin(c.agent)) Sim.Follow(c.agent, axle, t.forward, Mathf.Max(0f, c.car.ForwardSpeed));
+        if (Sim.Rejoin(c.agent)) Sim.Follow(c.agent, axle, t.forward, v);
     }
 
     // ======================================================================== every frame: what can be seen
@@ -837,7 +842,7 @@ public class TrafficManager : MonoBehaviour
         for (int i = 0; i < cars.Count; i++)
         {
             var c = cars[i];
-            if (c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck || c.use == TrafficCar.Use.Left)
+            if (c.car != p && (c.use == TrafficCar.Use.Physics || c.use == TrafficCar.Use.Wreck || c.use == TrafficCar.Use.Left))
                 if (c.car.Simulated && c.body.linearVelocity.sqrMagnitude > 1f) AddThreat(to, c.go.transform, c.body.linearVelocity, c.rig);
         }
     }

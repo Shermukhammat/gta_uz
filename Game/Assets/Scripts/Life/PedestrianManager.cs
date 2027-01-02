@@ -563,7 +563,7 @@ public class PedestrianManager : MonoBehaviour
         if (c.Alive() && c.Body && !c.Body.isKinematic && (c.transform.position - h.who.pos).sqrMagnitude < 25f)
         {
             c.Body.AddForce(-c.Body.linearVelocity.normalized * (60f * Mathf.Min(h.speed, 20f)), ForceMode.Impulse);
-            if (h.speed > 6f) Crime.Report(CrimeKind.HurtPerson, h.who.pos, c);
+            if (h.speed > 6f && !Autopilot.On) Crime.Report(CrimeKind.HurtPerson, h.who.pos, c);           // not his fault when it drives by itself
         }
     }
 }

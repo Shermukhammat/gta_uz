@@ -101,4 +101,48 @@ public class WayTests
         Assert.IsTrue(passed); Assert.Greater(driven, 300f); Assert.IsFalse(sim.OnWay(me), "its way is over");
         sim.Remove(me); var next = sim.Add(a, 8f, 0.83f, 2.5f, 0.85f, 3.6f); Assert.AreSame(me, next); Assert.IsFalse(sim.OnWay(next), "the next car does not inherit it");
     }
+
+    // ------------------------------------------------------------------------ a car with real physics that drives itself
+    struct Ride { public bool there, left; public float worst, missed, seconds, side; public int changes, lane; }
+
+    /// From lane a to a place on lane b, where its front bumper is to stop.
+    static Ride Self(RoadNetwork net, string id, int a, int b, float place, int seed, float limit)
+    {
+        net.Prepare(); var clock = new SignalClock(net); var sim = new TrafficSim(net, clock, seed); var finder = new LaneRoute(net) { room = 45f }; var way = new List<int>(); var r = new Ride();
+        Assert.Greater(finder.Find(a, 8f, b, place, way), 0f, $"no way from {a} to {b}");
+        net.lanes[a].Sample(8f, out var p, out var d); const float dt = 0.02f; var bench = new DriveBench(id);
+        try
+        {
+            var me = new TrafficCar(bench.car, bench.spec) { use = TrafficCar.Use.Physics }; var t = bench.car.transform;
+            bench.Place(p - d * me.frontZ, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg); bench.SetSpeed(20f);
+            var g = sim.Add(a, 8f, me.halfWidth, me.frontZ - me.rearZ, me.nose, me.tail, 5.5f); g.physical = true; g.speedFactor = 1.2f; g.accel = 2.6f; g.brake = 2.7f;
+            me.agent = g; me.sim = sim; bench.car.Driver = me; sim.Send(g, way); g.endS = place; int lane = a; float still = 0f;
+            for (int k = 0; k * dt < limit && still < 1f; k++)
+            {
+                clock.Step(dt); r.seconds = k * dt; r.worst = Mathf.Max(r.worst, sim.Follow(g, t.TransformPoint(new Vector3(0f, 0f, me.frontZ)), t.forward, bench.car.ForwardSpeed));
+                sim.Step(dt, 2); bench.car.Tick(dt); Physics.Simulate(dt); r.side = Mathf.Max(r.side, Mathf.Abs(bench.YawRate * bench.Forward));
+                if (g.lane != lane) { if (g.oldLane == lane) r.changes++; lane = g.lane; }
+                if (!sim.OnWay(g) && sim.ToGoal(g) >= TrafficSim.Far && !net.lanes[g.lane].IsConnector) { r.left = true; break; }
+                still = sim.ToGoal(g) < 3f && Mathf.Abs(bench.Forward) < 0.1f ? still + dt : 0f;
+            }
+            r.there = still >= 1f; net.lanes[b].Project(t.TransformPoint(new Vector3(0f, 0f, me.frontZ + me.nose)), out float s); r.missed = s - place; r.lane = g.lane;
+        }
+        finally { bench.Dispose(); }
+        return r;
+    }
+
+    [Test]
+    public void ARealCarChangesLanesAndStopsAtItsPlace([Values("tesla", "damas", "malibu2")] string id)
+    {
+        var net = TestTown.Build(); net.Prepare(); var all = Streets(net).ToList(); var rnd = new System.Random(id.Length); int trips = 0, changes = 0; string log = "";
+        while (trips < 6)
+        {
+            int a = all[rnd.Next(all.Count)], b = all[rnd.Next(all.Count)]; if (net.SideBySide(a, b) || !Enters(net, b)) continue;
+            var r = Self(net, id, a, b, net.lanes[b].length * 0.5f, 7 * trips + 3, 140f); trips++; changes += r.changes;
+            log += $"{a}-{b}: {r.seconds:F0} s, {r.changes} lane changes, at most {r.worst:F2} m beside its line, sideways {r.side:F1} m/s2, stops {r.missed:F2} m too far on lane {r.lane}\n";
+            Assert.IsFalse(r.left, $"{a} to {b}: a wrong turn\n{log}"); Assert.IsTrue(r.there, $"{a} to {b}: does not stand at its place\n{log}");
+            Assert.Less(r.worst, 2.2f, log); Assert.Less(r.side, 6.5f, log); Assert.Less(Mathf.Abs(r.missed), 1.2f, log); Assert.AreEqual(b, r.lane, log);
+        }
+        Debug.Log("[Self] " + id + "\n" + log); Assert.Greater(changes, 1, "some ways leave from the other lane");
+    }
 }
