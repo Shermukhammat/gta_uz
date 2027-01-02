@@ -4,7 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-/// Getting into a fighter so that one can watch it, and out again, with the real planes and a hero with real bones: the glass roof opens, he goes to the ladder, climbs in
+/// Getting into a fighter so that one can watch it, and out again, with the real planes and a hero with real bones: the glass roof opens, he goes there, climbs in
 /// and the roof shuts over him. Runs without Unity too (Tools/sim).
 public class JetEntryTests
 {
@@ -94,13 +94,13 @@ public class JetEntryTests
         yield return Until(() => Game.Mode == PlayerMode.Flying, 12f, "he never sits in it", () =>
         {
             Vector3 at = hero.transform.position; moved = Mathf.Max(moved, (at - was).magnitude / Mathf.Max(0.001f, Time.deltaTime)); was = at; top = Mathf.Max(top, Here.y); high |= Here.y > -jet.numbers.stand + 0.6f;
-            if (took > 0.2f) Seen($"{took:F1} s"); if (high) { Assert.AreEqual(1f, jet.roof.Open, 0.01f, "he climbs in through a shut roof"); Assert.AreEqual(1f, jet.roof.Down, 0.01f, "without a ladder"); }
+            if (took > 0.2f) Seen($"{took:F1} s"); if (high) { Assert.AreEqual(1f, jet.roof.Open, 0.01f, "he climbs in through a shut roof"); Assert.IsTrue(jet.roof.Stands, "before the ladder stands"); }
         });
         Assert.IsTrue(high, "he never climbed"); Assert.Less(moved, 5.6f, "he jumps"); Assert.Less(took, 10f, "it takes too long");
         Assert.AreSame(jet, pilot.Now); Assert.IsTrue(jet.Flown); Assert.IsFalse(JetEntry.Playing); Assert.IsTrue(Rides, "he is not in the plane");
         Assert.IsTrue(Near(Here + Vector3.up * (hero.person.seatHip * hero.person.scale), jet.roof.roof.seat, 0.03f), $"he does not sit in the seat: {Here}"); Assert.AreEqual(PersonAction.Sit, hero.person.Action);
         Assert.Greater(Vector3.Dot(hero.transform.forward, jet.transform.forward), 0.99f, "he looks the wrong way");
-        Assert.IsTrue(said.Contains(jet.title)); yield return Until(() => jet.roof.Shut, 2.2f, "the roof stays open"); Assert.IsFalse(jet.roof.steps[0].gameObject.activeSelf, "the ladder stays out");
+        Assert.IsTrue(said.Contains(jet.title)); yield return Until(() => jet.roof.Shut, 2.2f, "the roof stays open"); Assert.AreEqual(id == "f35", jet.roof.steps.Length > 0, "a ladder"); foreach (var s in jet.roof.steps) Assert.IsFalse(s.gameObject.activeSelf, "the ladder stays out");
         yield return Wait(2f); Assert.Less(Vector3.Dot(cam.transform.position - jet.transform.position, jet.transform.forward), -jet.length * 0.8f, "the view is not behind the plane"); Assert.AreEqual(0f, jet.Flight.Speed, 0.01f);
     }
 
@@ -111,7 +111,7 @@ public class JetEntryTests
         Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); Assert.AreEqual(PlayerMode.OnFoot, Game.Mode); Assert.IsFalse(jet.Flown); Assert.IsNull(pilot.Now);
         float low = 99f; yield return Until(() => !JetEntry.Playing, 9f, "he never gets out", () => { low = Mathf.Min(low, Here.y); if (jet.roof.Open < 0.5f) Assert.Less((Here - jet.roof.roof.seat).magnitude, 0.6f, "he leaves the seat through the glass"); Seen($"{took:F1} s"); });
         Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.AreEqual(0f, hero.transform.position.y, 0.1f, "he does not stand on the ground"); Assert.Greater(low, -jet.numbers.stand - 0.06f, "he sank into the ground");
-        Assert.That(new Vector2(Here.x, Here.z - jet.roof.ladder.foot.z).magnitude, Is.InRange(0.8f, 2.4f), "he is not at the foot of the ladder");
+        Assert.That(new Vector2(Here.x, Here.z - jet.roof.ladder.foot.z).magnitude, Is.InRange(0.8f, 2.4f), "he is not below the cockpit");
         yield return Wait(1.5f); Assert.IsTrue(jet.roof.Opens, "the roof shuts while he stands there"); Assert.IsTrue(hud.CanEnterCar(), "he cannot get in again"); Assert.AreEqual(1400f, cam.farClipPlane, 0.1f);
         hero.BeginOnFoot(jet.transform.position - Vector3.up * jet.numbers.stand - jet.transform.right * 16f, 0f); yield return Until(() => jet.roof.Shut, 3f, "the roof stays open behind him");
     }
@@ -153,7 +153,7 @@ public class JetEntryTests
         yield return Wait(0.5f); Press(); yield return Until(() => Game.Mode == PlayerMode.OnFoot, 0.3f, "he cannot get out"); Assert.IsFalse(JetEntry.Playing); Assert.AreEqual(PlayerOnFoot.State.Walking, hero.Now); Assert.That(jet.Away(hero.transform.position), Is.InRange(1.5f, 6f));
     }
 
-    /// A wall where the ladder would stand, or right beside the cockpit: the short way.
+    /// A wall where he would stand, or right beside the cockpit: the short way.
     [UnityTest, Timeout(300000)]
     public IEnumerator WithoutRoomForTheLadderHeGetsInTheShortWay()
     {

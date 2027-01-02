@@ -3,10 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// Getting into a fighter so that one can watch it: the glass roof opens, the ladder comes out, the hero walks there, climbs up, steps over the sill and sits down, and the
-/// roof shuts over him. Out of it is the same way backwards. When there is no time for it (the police are after him) or no room (a wall, another plane) it says no, and
+/// Getting into a fighter so that one can watch it: the glass roof opens, the hero walks there, climbs up (at the F-35 on its own ladder, which folds out of its side, at the
+/// others by himself over the edge of the hull), steps over the sill and sits down, and the roof shuts over him. Out of it is the same way backwards. When there is no time for it (the police are after him) or no room (a wall, another plane) it says no, and
 /// JetPilot does it the short way.
-/// Comes after the animation of the picture: it bends his body to the rungs and to the sill.
+/// Comes after the animation of the picture: it bends his body to what he holds and stands on.
 [DefaultExecutionOrder(119)]
 public class JetEntry : MonoBehaviour
 {
@@ -29,14 +29,14 @@ public class JetEntry : MonoBehaviour
     Func<float, bool> part;
     Jet jet; JetClimb way; ClimbBody body;
     bool into, climbs, sits, holds;                                            // on the way in; the table has his body; the animation below; his hands are at stick and lever
-    float q, step, level, next; int rung;                                      // s in the table; how much higher he stands than it thinks; and the ground
+    float q, step, level, next; int touched;                                   // s in the table; how much higher he stands than it thinks; and the ground; how often one heard him
     Vector3 foot, stood, eye, look; bool looks;
 
     void Awake() { Instance = this; part = Play; }
     void OnDestroy() { if (Instance == this) Instance = null; }
 
     // ======================================================================== what the pilot asks for
-    /// He goes to the ladder, climbs in and flies it then. false = do it the short way.
+    /// He goes there, climbs in and flies it then. false = do it the short way.
     public bool In(Jet j)
     {
         if (!Fits(j) || !Path(j) || !hero.Play(part)) return false;
@@ -49,7 +49,7 @@ public class JetEntry : MonoBehaviour
         if (!Fits(j)) return false;
         hero.BeginOnFoot(foot, j.transform.eulerAngles.y + 90f);
         if (!hero.Play(part)) return true;
-        Begin(j, false); q = way.time; step = level; climbs = sits = true; hero.person.Do(PersonAction.Sit, 0f); Hands(true, 0.02f); Pose();
+        Begin(j, false); q = way.time; step = level; touched = way.Touches(q); climbs = sits = true; hero.person.Do(PersonAction.Sit, 0f); Hands(true, 0.02f); Pose();
         acts.Begin(GoOut()); return true;
     }
 
@@ -70,7 +70,7 @@ public class JetEntry : MonoBehaviour
 
     static bool Own(Jet j, Collider c) => c && c.transform.IsChildOf(j.transform);
 
-    /// The ladder comes down on flat ground, and nothing stands there.
+    /// The ground below the cockpit is flat, and nothing stands there.
     bool Free(Jet j)
     {
         if (!Physics.Raycast(foot + Vector3.up, Vector3.down, out var ground, 1.6f, Walls, QueryTriggerInteraction.Ignore) || Mathf.Abs(level = ground.point.y - foot.y) > 0.3f) return false;
@@ -87,17 +87,17 @@ public class JetEntry : MonoBehaviour
         {
             if (!(c is BoxCollider b) || b.center.y - b.size.y * 0.5f >= low) continue;
             float back = b.center.z - b.size.z * 0.5f, front = b.center.z + b.size.z * 0.5f;
-            if (Mathf.Abs(f.x - b.center.x) < b.size.x * 0.5f + Room && f.z < front + Room) front = f.z - Room - 0.02f;      // the ladder stands before the air intake, in the corner of its box
+            if (Mathf.Abs(f.x - b.center.x) < b.size.x * 0.5f + Room && f.z < front + Room) front = f.z - Room - 0.02f;      // he goes up before the air intake, in the corner of its box
             if (front > back) blocks.Add(new WalkWay.Block(j.transform.TransformPoint(new Vector3(b.center.x, 0f, (back + front) * 0.5f)), yaw, b.size.x * 0.5f, (front - back) * 0.5f));
         }
         Fuelling.Cars(foot, null, blocks);
         Vector3 me = hero.At; return WalkWay.Find(new Vector2(me.x, me.z), new Vector2(foot.x, foot.z), blocks, Room, corners);
     }
 
-    // places for the camera: metres to the left of the sill, above it and ahead of the ladder
+    // places for the camera: metres to the left of the sill, above it and ahead of it
     static readonly Vector3[] Stands = { new Vector3(-4.4f, 0.8f, 3.5f), new Vector3(-3.6f, 1f, 2.4f), new Vector3(-4.2f, 1f, -3f), new Vector3(-2.2f, 1.3f, 4.6f), new Vector3(4.2f, 1.5f, 3.2f), new Vector3(0.6f, 1.7f, 4.8f) };
 
-    /// From there one sees the cockpit and the foot of the ladder.
+    /// From there one sees the cockpit and the ground below it.
     bool Stand(Jet j)
     {
         var l = j.roof.ladder; Vector3 top = j.transform.TransformPoint(l.edge + new Vector3(-0.15f, 0.45f, 0f)), low = foot + Vector3.up * 1.2f;
@@ -122,23 +122,23 @@ public class JetEntry : MonoBehaviour
     // ======================================================================== the play
     void Begin(Jet j, bool getsIn)
     {
-        jet = j; into = getsIn; climbs = sits = holds = looks = false; q = step = 0f; rung = 0; stood = j.transform.position; body = new ClimbBody(hero.person);
+        jet = j; into = getsIn; climbs = sits = holds = looks = false; q = step = 0f; touched = 0; stood = j.transform.position; body = new ClimbBody(hero.person);
         Move(j, true);
     }
 
-    /// Roof and ladder.
+    /// The roof, and the ladder of who has one.
     static void Move(Jet j, bool open)
     {
         var r = j.roof; Vector3 at = j.transform.TransformPoint(r.ladder.edge);
         if (r.Opens != open) Sfx.Play("canopy", at, 0.9f);
-        if (r.Falls != open) Sfx.Play(open ? "lever_down" : "lever_up", at, 0.7f, 0.72f);
+        if (r.ladder.There && r.Falls != open) Sfx.Play(open ? "lever_down" : "lever_up", at, 0.7f, 0.72f);
         r.Want(open, open);
     }
 
     bool Ready(float open)
     {
         if (acts.Hurry) jet.roof.Put(true, true);
-        return jet.roof.Open >= open && jet.roof.Down >= 1f;
+        return jet.roof.Open >= open && jet.roof.Stands;
     }
 
     IEnumerator GoIn()
@@ -172,9 +172,9 @@ public class JetEntry : MonoBehaviour
         bool low = into ? way.SitsIn(q) : way.SitsOut(q);
         if (low != sits) { sits = low; hero.person.Do(low ? PersonAction.Sit : PersonAction.Idle, way.Blend); }
         if (into && !holds && q >= way.Grab) Hands(true, 0.35f);
-        int now = q < JetClimb.Lead || q > way.climb ? rung : (int)((q - JetClimb.Lead) / JetClimb.PerRung);
-        if (now != rung && !acts.Hurry) Sfx.Play("step_hard", hero.At, 0.3f, 1.35f);
-        rung = now;
+        int now = way.Touches(q); if (now == touched) return;
+        if (!acts.Hurry) { if (way.free && now + touched == 1) Sfx.Play(into ? "jump" : "land", foot, 0.5f); else Sfx.Play("step_hard", hero.At, 0.3f, 1.35f); }
+        touched = now;
     }
 
     void Hands(bool hold, float seconds)
@@ -193,7 +193,7 @@ public class JetEntry : MonoBehaviour
         return false;
     }
 
-    /// Something came between: he stands at the foot of the ladder.
+    /// Something came between: he stands on the ground below the cockpit.
     void Drop() { if (climbs) hero.Put(foot, Quaternion.Euler(0f, jet.transform.eulerAngles.y + 90f, 0f)); Hands(false, 0.1f); End(); }
 
     void End() { jet = null; climbs = false; acts.Stop(); if (pilot.chase) pilot.chase.Unwatch(0.8f, true); }

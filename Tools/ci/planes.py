@@ -33,6 +33,6 @@ save('planes', 153)
 k(.4, 'start'); k(.7, 'hour_15'); k(.8, 'jet_f22'); s(1.3); k(1.4, 'enterExit'); s(2.0, 3.0, 4.2, 5.2, 6.0, 6.8, 7.6, 8.3, 9.0, 11.2)
 k(12.0, 'enterExit'); s(12.9, 14.0, 15.0, 16.2, 17.4, 19.2)
 for n, (i, who) in enumerate((('su57', 'bolta'), ('j10', 'aziza'), ('f35', 'aziza'))):
-    t = 20 + 10 * n; k(t, who); k(t + .1, 'jet_' + i); k(t + .6, 'enterExit'); s(t + 2.4, t + 4.6, t + 5.6, t + 6.4, t + 7.8, t + 8.6)
-k(50.0, 'enterExit'); s(51.6, 53.2, 55.0, 57.0)
-save('climb', 57.5)
+    t = 20 + 10 * n; k(t, who); k(t + .1, 'jet_' + i); k(t + .6, 'enterExit'); s(t + 1.5, t + 2.4, t + 3.2, t + 3.9, t + 4.6, t + 5.6, t + 6.4, t + 7.8)
+k(50.0, 'enterExit'); s(51.6, 53.2, 55.0, 57.0); k(57.1, moveY=-1, run=True); s(59.2, 60.6)          # he walks away: the ladder goes in, the roof shuts
+save('climb', 61)

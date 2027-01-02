@@ -26,7 +26,7 @@ public static class ClimbFilm
         Play.Enter(); Time.captureDeltaTime = 1f / 30f; var json = new StringBuilder($"{{\"jet\":\"{id}\",\"who\":\"{who}\",\"frames\":["); int shots = 0; bool good = true;
         void Shot(float t, string say, Jet j, Person p, Camera cam)
         {
-            if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]");
+            if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]{(j.roof.door ? ",\"door\":" + M(j.roof.door.localToWorldMatrix) : "")}");
             if (cam) json.Append($",\"eye\":{V(cam.transform.position)},\"at\":{V(cam.transform.position + cam.transform.forward)},\"fov\":{N(cam.fieldOfView)}");
             json.Append($",\"bones\":[{(p && p.seen ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
         }
@@ -42,7 +42,7 @@ public static class ClimbFilm
                 string far = string.Join(", ", names.Select((n, i) => (n, body.off[i])).Where(x => x.Item2 > 0.03f).Select(x => $"{x.n} {x.Item2 * 100f:F0} cm")); if (far != "") Console.WriteLine($"{t,6:F2} ({t - w.climb,5:F2})  {far}");
                 if (t >= shots * every - 0.01f) Shot(t, far, jet, p, null);
             }
-            Console.WriteLine($"{id} {who}: ladder {w.climb:F2} s, then {w.time - w.climb:F2} s");
+            Console.WriteLine($"{id} {who}: up {w.climb:F2} s, then {w.time - w.climb:F2} s");
         }
         else
         {

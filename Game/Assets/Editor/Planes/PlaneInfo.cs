@@ -17,8 +17,8 @@ public class PlaneInfo
     public JetRoof.Roof roof = new JetRoof.Roof();
     public JetRoof.Ladder ladder = new JetRoof.Ladder();
 
-    /// Its glass roof opens, and a ladder comes out (<id>_roof.kmesh, Blender/planes/roof.py).
-    public bool Opens => ladder.slides.Length > 0;
+    /// Its glass roof opens (<id>_roof.kmesh, Blender/planes/roof.py).
+    public bool Opens => roof.angle != 0f;
 
     public float Length => max.z - min.z;
 

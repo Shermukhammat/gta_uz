@@ -175,7 +175,7 @@ namespace UnityEngine
             gear.parts = i.fold; foreach (var p in gear.parts) p.pivot = Child(gear.moving.transform, "Hinge"); gear.moving.SetActive(false);
             if (!shapes.TryGetValue(id + "_gear", out var wheels)) shapes[id + "_gear"] = wheels = Points(Application.dataPath + $"/Planes/Models/{id}_gear.kmesh");
             var solid = Child(g.transform, "Solid").gameObject; solid.layer = Layers.Prop; j.solids = i.Boxes(points, wheels).Select(b => { var c = solid.AddComponent<BoxCollider>(); c.center = b.center; c.size = b.size; return (Collider)c; }).ToArray();
-            if (!i.Opens) return; var roof = j.roof = Child(g.transform, "Roof").gameObject.AddComponent<JetRoof>(); roof.roof = i.roof; roof.ladder = i.ladder; roof.lid = Child(roof.transform, "Lid"); roof.steps = i.ladder.slides.Select(_ => Child(roof.transform, "Steps")).ToArray(); roof.Put(false, false);
+            if (!i.Opens) return; var roof = j.roof = Child(g.transform, "Roof").gameObject.AddComponent<JetRoof>(); roof.roof = i.roof; roof.ladder = i.ladder; roof.lid = Child(roof.transform, "Lid"); roof.steps = i.ladder.slides.Select(_ => Child(roof.transform, "Steps")).ToArray(); if (i.ladder.There) roof.door = Child(roof.transform, "Door"); roof.Put(false, false);
         }
         static readonly Dictionary<string, Vector3[]> shapes = new Dictionary<string, Vector3[]>();
 

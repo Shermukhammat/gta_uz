@@ -95,16 +95,19 @@ public static class PlaneBuilder
         return gear;
     }
 
-    /// The glass roof of a fighter at its hinge and the three sections of its ladder, pushed into the hull. Only the nearest shape of the plane has them.
+    /// The glass roof of a fighter at its hinge; for who has one the sections of its ladder, pushed into the hull, and the door before them. Only the nearest shape of the plane has
+    /// them.
     static JetRoof Roof(Transform root, PlaneInfo i, Material paint, Material glass, List<Renderer> near)
     {
         string file = $"{Dir}/Models/{i.id}_roof.kmesh"; if (!i.Opens || !File.Exists(file)) return null;
         var shapes = KitMeshFile.Read(file);
-        if (shapes.Length != i.ladder.slides.Length + 1) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of roof and ladder. Run Blender/planes/roof.py again"); return null; }
+        int sections = i.ladder.slides.Length, doors = i.ladder.There ? 1 : 0;
+        if (shapes.Length != 1 + sections + doors) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of roof and ladder. Run Blender/planes/roof.py again"); return null; }
         var r = Child(root, "Roof").AddComponent<JetRoof>(); r.roof = i.roof; r.ladder = i.ladder;
         r.lid = Child(r.transform, "Lid").transform; near.Add(View(r.lid, i.id + "_roof", shapes[0], paint, glass));
-        r.steps = new Transform[shapes.Length - 1];
+        r.steps = new Transform[sections];
         for (int k = 0; k < r.steps.Length; k++) { r.steps[k] = Child(r.transform, "Ladder" + k).transform; near.Add(View(r.steps[k], $"{i.id}_ladder{k}", shapes[k + 1], paint, paint)); }
+        if (doors > 0) { r.door = Child(r.transform, "Door").transform; near.Add(View(r.door, i.id + "_door", shapes[sections + 1], paint, paint)); }
         r.Put(false, false); return r;
     }
 
