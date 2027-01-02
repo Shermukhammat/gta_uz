@@ -8,7 +8,8 @@ public static class CarWorth
 {
     public const long Least = 50000;                 // nobody lifts a hammer for less
     const float Used = 0.75f;                        // a buyer pays this share of the new price for a car without damage
-    const float Parts = 0.15f;                       // and this one for a car without papers
+    const long Cheap = 60000000;                     // thieves sell so much of a car in parts easily, the rest of a dear one hardly
+    const double Easy = 0.30, Hard = 0.08;           // the shares they pay for both
     const float Scrap = 0.05f;                       // what the worst wreck still brings
     const float Way = 1.2f;                          // a mechanic who comes home is dearer than the shop
 
@@ -106,11 +107,19 @@ public static class CarWorth
     /// The same when the mechanic comes to the garage.
     public static long Called(long repair) => Round(repair * (double)Way);
 
-    /// What a buyer pays. stolen = without papers, it is only good for parts.
-    public static long Value(long price, DamageSheet s, IReadOnlyList<CarPart> parts, bool stolen)
+    /// What a buyer pays. stolen = without papers: a dealer who comes for such a car gives half of what the thieves pay in their garage.
+    public static long Value(long price, DamageSheet s, IReadOnlyList<CarPart> parts, bool stolen) => Pay(price, stolen ? Hot(price) * 0.5 : price * (double)Used, s, parts);
+
+    /// What the thieves' garage pays for a car without papers.
+    public static long Street(long price, DamageSheet s, IReadOnlyList<CarPart> parts) => Pay(price, Hot(price), s, parts);
+
+    static double Hot(long price) => Math.Min(price, Cheap) * Easy + Math.Max(0, price - Cheap) * Hard;
+
+    /// full = what it brings without damage. The repair is taken off it, by as much as this buyer pays less than others.
+    static long Pay(long price, double full, DamageSheet s, IReadOnlyList<CarPart> parts)
     {
-        double full = price * (stolen ? Parts : Used), less = Repair(price, s, parts) * (stolen ? (double)Parts / Used : 1.0);
-        return Math.Max(10000, (long)(Math.Max(full - less, price * Scrap * (stolen ? Parts / Used : 1f)) / 10000.0) * 10000);
+        double k = full / Math.Max(1.0, price * (double)Used);
+        return Math.Max(10000, (long)(Math.Max(full - Repair(price, s, parts) * k, price * Scrap * k) / 10000.0 + 0.001) * 10000);
     }
 
     /// The parts of a car model in the order of its sheet.

@@ -118,7 +118,7 @@ public static class ScreenPages
 
     static void Forget()
     {
-        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); HotPlates.Forget(); Squad.Cars.Clear(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
+        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); HotPlates.Forget(); Thieves.Forget(); Squad.Cars.Clear(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
     }
 
     static void Frames(int n) { for (int i = 0; i < n; i++) Play.Frame(); }
@@ -186,11 +186,12 @@ public static class ScreenPages
             case "jet": Fly(w.Skip(1).FirstOrDefault(x => System.IO.File.Exists(Application.dataPath + $"/Planes/Models/{x}.json")) ?? "f35", Is, hud, chase, hero); break;
             case "phone": phone.Toggle(); break;
             case "home": menus.ShowHome(); break;
+            case "thieves": Caught(Is, car, shop, garage); menus.ShowThieves(car); break;
             case "cars": Call("GoCars"); break; case "shop": Call("GoShop"); break; case "settings": Call("GoSettings"); break; case "hero": Call("GoHero"); break;
             case "pause": menus.ShowPause(); break; case "map": menus.ShowMap(); foreach (var x in w.Skip(1)) if (x.StartsWith("pick_")) menus.PickOnMap(Enum.Parse<TownPlaces.Kind>(x.Substring(5))); break;
             default: if (page.StartsWith("phone.")) phone.Page(page.Substring(6)); else throw new Exception("no page " + page); break;
         }
-        if (page.StartsWith("race")) hud.Visible = false;                          // GameFlow does that behind every page
+        if (page.StartsWith("race") || page == "thieves") hud.Visible = false;                          // GameFlow does that behind every page
         Frames(40);
         if (Is("end")) { foreach (var l in UnityEngine.Object.FindObjectsByType<ScrollRect>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) l.verticalNormalizedPosition = 0f; Frames(3); }
         if (Is("parts") && !Is("shut")) { typeof(PartsPanel).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(UnityEngine.Object.FindAnyObjectByType<PartsPanel>(), null); Frames(3); }
@@ -207,6 +208,16 @@ public static class ScreenPages
         if (Is("parked")) { Hand(true, 6); Hand(false, 30); } if (Is("fights")) { Hand(true, 6); Hand(false, 30); GameInput.Scripted = () => GameInput.Touch.throttle = 0.8f; Frames(60); GameInput.Scripted = null; }
         if (Is("left") || Is("right") || Is("hazard")) for (int i = 0; i < 60 && !(i > 2 && car.Signal.Bright); i++) Frames(1);
         if (Is("job")) { hud.ShowJob("Mijoz kutmoqda", "Chorsu bozori, 340 m"); Frames(5); }
+    }
+
+    /// At the thieves' garage: thieves[/hot][/his][/full][/gone][/poor][/hurt][/in_<car>]
+    static void Caught(Func<string, bool> Is, CarController car, CarCatalog shop, HomeGarage garage)
+    {
+        var p = CarPapers.Of(car); p.mine = false; p.taken = true; car.spec = shop.Find(car.transform.name); car.Rig.SetPaint(car.spec.paints[car.spec.paints.Length - 2]);
+        if (Is("his")) { var o = MyCars.Keep(car.spec.id, CarPapers.Number(car), car.Rig.Paint, null, -1); garage.Take(o, car); }
+        if (Is("full")) for (int i = 0; i < 2; i++) MyCars.Keep("spark", Plates.New(), Color.white, null, -1);
+        if (Is("gone")) for (int i = 0; i < Thieves.Most; i++) Thieves.Took();
+        if (Is("hot")) HotPlates.Told(CarPapers.Number(car));
     }
 
     /// The thumb on the parking brake. PedalControl writes that every picture, so this comes after it.

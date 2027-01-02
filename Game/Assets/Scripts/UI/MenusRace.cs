@@ -88,7 +88,7 @@ public partial class Menus
         raceFlag.localScale = raceLight.localScale = Vector3.one / zoom; var start = raceCourse.Point(plan.laps > 0 ? RaceRun.Line : raceCourse.Length - RaceRun.RunOut); raceFlag.anchoredPosition = new Vector2(start.x, start.z); raceRun = RaceRun.Line; RunLight();
     }
 
-    void Update() { if (page == Page.Race) RunLight(); }
+    void Update() { if (page == Page.Race) RunLight(); else if (page == Page.Thieves) Press(); }
 
     /// The light shows which way round. The whole course in nine seconds.
     void RunLight()

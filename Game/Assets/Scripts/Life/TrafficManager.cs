@@ -119,6 +119,13 @@ public class TrafficManager : MonoBehaviour
         c.ShowFullModel(true);
     }
 
+    /// The player has sold a car of the street: it is not seen again. He must have got out.
+    public void Remove(ICar car)
+    {
+        if (!car.Alive() || car == Game.PlayerCar || CarRegistry.Kept.Contains(car)) return;
+        Adopt(car); Recycle(Find(car));
+    }
+
     /// A car of somebody else (TrafficCar.home) drives along in the traffic from here on: it stops at lights and lets people cross like every other
     /// car, and costs as little. Release() takes it out again. false = no room in this place.
     public bool Join(TrafficCar c, int lane, float s)

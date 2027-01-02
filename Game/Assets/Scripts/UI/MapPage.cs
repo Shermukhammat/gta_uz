@@ -60,16 +60,16 @@ public class MapPage : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, ID
         p.anchorMin = Vector2.zero; p.anchorMax = new Vector2(0, 1); p.sizeDelta = new Vector2(Panel + inset, 0); Ui.Pic(p, "white", Ground, true);
         Ui.Round(p, "back", Ui.TopLeft, new Vector2(92 + inset, -84), 104, back);
         Ui.Label(Ui.Box(p, "Title", Ui.TopLeft, new Vector2(172 + inset, -84), new Vector2(400, 90), new Vector2(0, 0.5f)), "XARITA", 68, Color.white, TextAnchor.MiddleLeft, Ui.Skin.title, false);
-        const float w = 168f, h = 166f, gap = 10f;
+        const float w = 168f, gap = 10f; int rows = ((int)TownPlaces.Kind.None + 2) / 3; float h = Mathf.Min(166f, 888f / rows - gap);      // all of them in the height of the screen
         for (int i = 0; i < (int)TownPlaces.Kind.None; i++)
         {
             var k = (TownPlaces.Kind)i; var look = TownPlaces.Of(k);
             var b = Ui.Box(p, look.name, Ui.TopLeft, new Vector2(38f + inset + w * 0.5f + (w + gap) * (i % 3), -166f - h * 0.5f - (h + gap) * (i / 3)), new Vector2(w, h));
             var tile = new Tile { kind = k, back = Ui.Pic(b, "panel", Field, true) };
             b.gameObject.AddComponent<TapButton>().Tapped = () => Pick(k);
-            Badge(Ui.Box(b, "Badge", Ui.Top, new Vector2(0, -50), new Vector2(76, 76)), look, 47);
-            tile.name = Ui.Label(Ui.Box(b, "Name", Ui.Bottom, new Vector2(0, 54), new Vector2(w - 8, 32)), look.name, 27, Ui.White, TextAnchor.MiddleCenter, null, false);
-            tile.far = Ui.Label(Ui.Box(b, "Far", Ui.Bottom, new Vector2(0, 24), new Vector2(w - 8, 28)), "", 24, Ui.Dim, TextAnchor.MiddleCenter, Ui.Skin.text, false);
+            Badge(Ui.Box(b, "Badge", Ui.Top, new Vector2(0, -41), new Vector2(66, 66)), look, 41);
+            tile.name = Ui.Label(Ui.Box(b, "Name", Ui.Bottom, new Vector2(0, 46), new Vector2(w - 8, 30)), look.name, 27, Ui.White, TextAnchor.MiddleCenter, null, false);
+            tile.far = Ui.Label(Ui.Box(b, "Far", Ui.Bottom, new Vector2(0, 18), new Vector2(w - 8, 26)), "", 24, Ui.Dim, TextAnchor.MiddleCenter, Ui.Skin.text, false);
             tiles.Add(tile);
         }
 

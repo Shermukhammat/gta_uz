@@ -8,6 +8,7 @@ public class CarPapers : MonoBehaviour
     public bool manual;          // gear lever instead of automatic: only the tests use it
     public bool mine;            // the player's own car (chosen in the menu, bought, or kept in the garage)
     public bool taken;           // not his, but he took it before: getting in again is no new theft
+    public bool police;          // a car of the police: everybody knows it, no paint hides it
     public bool locked;          // nobody opens it without its key: he has to break a window
     public float wires;          // seconds of work under the steering wheel until the engine runs without the key
     public Howl alarm;           // what howls when somebody breaks in or bumps into it
@@ -26,6 +27,7 @@ public class CarPapers : MonoBehaviour
         var look = CarLook.Of(car); if (look && !string.IsNullOrEmpty(look.Number)) return look.Number;
         var p = Of(car); return p.number ??= Plates.New();
     }
+    public static void SetNumber(ICar car, string n) { var look = CarLook.Of(car); if (look) look.Set(n); else Of(car).number = n; }
     [System.NonSerialized] string number;
 
     /// Papers of this car. A car seen for the first time is an automatic: the game has no gear levers any more.

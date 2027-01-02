@@ -134,6 +134,7 @@ public static class GameBuilder
         var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam;
         home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
         CityBuilder.AddStations(game, roads);
+        CityBuilder.AddThieves(game);
         CityBuilder.AddDay(game, scene, roads, cam);                                                                                    // after everything that has a lamp or throws a shadow
         New<PerfLog>(game, "PerfLog").gameObject.AddComponent<SmoothKeeper>();
 

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 /// Turns some of the city's shops into gun shops, car showrooms, repair shops and a police post and hangs a sign over their doors. The hospital
 /// exists already, it only gets its own type. The car parks one can buy get a point at their row of parking places, gas stations and charging
-/// places come from the table Stations, the starts of the street races from the table Races.
+/// places come from the table Stations, the starts of the street races from the table Races, the thieves' garages from Thieves.Places.
 /// Can run again and again; run it after the city was made new.
 public static class CityPlaces
 {
@@ -62,6 +62,8 @@ public static class CityPlaces
         foreach (var s in Stations.All) all.Add(new RoadNetwork.Poi { name = s.Title, type = s.charges ? PoiType.Charge : PoiType.Fuel, pos = s.at, yaw = s.yaw });
         all.RemoveAll(p => p.type == PoiType.Race); var starts = Races.Places(roads); all.AddRange(starts);
         if (starts.Count < Races.All.Length) Debug.LogError($"[Places] {starts.Count} of {Races.All.Length} street races have a way through these streets");
+        all.RemoveAll(p => p.type == PoiType.Thieves);
+        foreach (var y in Thieves.Places) all.Add(new RoadNetwork.Poi { name = Thieves.Name, type = PoiType.Thieves, pos = y.at, yaw = y.yaw });
         roads.pois = all.ToArray();
         foreach (var p in roads.pois) if (p.type == PoiType.Repair && RepairShop.Bay(roads, p) < 0) Debug.LogError($"[Places] no parking place in front of the repair shop at {p.pos}");
         EditorUtility.SetDirty(roads);

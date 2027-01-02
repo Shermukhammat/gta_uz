@@ -1,5 +1,6 @@
 """Windows and signs that shine at night: writes into every kit mesh which window is which, and the same for the houses of the distance.
    python3 windows.py <Assets folder>                            (needs numpy, Pillow, UnityPy; 15 seconds; running it again changes nothing)
+   python3 windows.py <Assets folder> only=<model>               (one new file of Planes/Hangar: nothing else is touched)
    After Kit Builder or the city builder have made their files again this has to run again (CityNightTests says so).
 
 Where the numbers live: in the three lowest bits of red, green and blue of the corner colours (the paint keeps the upper five, nobody sees it).
@@ -64,13 +65,15 @@ def names(path):
 def code(c,kind,num):
     """Paint to five bits, the numbers below it."""
     k=np.clip(np.round((c[...,:3].astype(float)-3.5)/8),0,31).astype(int)*8; num=np.asarray(num); c[...,0]=k[...,0]+(num&7); c[...,1]=k[...,1]+(num>>3&7); c[...,2]=k[...,2]+kind
-def main(A):
+def main(A,only=None):
     glass={}
     for n in SHEETS: N=np.asarray(Image.open(f'{A}/Kit/Textures/Kit_{n}_N.png').convert('RGBA'))[...,2]; glass[n]=N>190
     bary=np.array([[i+.5,j+.5,7.-i-j] for i in range(7) for j in range(7-i)],float)/8; bary/=bary.sum(1)[:,None]
     changed=0; models={}; count=np.zeros(8,int)
     for f in sorted(glob.glob(A+'/Kit/Models/*.bytes'))+sorted(glob.glob(A+'/Planes/Hangar/*.bytes')):
-        name=os.path.basename(f)[:-6]; first=[]; levels=[]; own='/Hangar/' in f; data=bytearray(open(f,'rb').read()); o=12
+        name=os.path.basename(f)[:-6]
+        if only and name!=only: continue
+        first=[]; levels=[]; own='/Hangar/' in f; data=bytearray(open(f,'rb').read()); o=12
         for l,sheets in enumerate(names(f)):
             p=f'{A}/Kit/Meshes/{name}_LOD{l}.asset'
             if not own and not os.path.exists(p): continue
@@ -116,6 +119,7 @@ def main(A):
         models[name]=(levels,first)
         if own: open(f,'wb').write(data)
     print('kit: %d files changed; windows of homes %d, offices %d, shops %d, signs %d, lamps %d'%(changed,*count[1:6]))
+    if only: return
     picture(A,models); merged(A,models); sys.stdout.flush(); os._exit(0)
 def code_(m,v,kind,num): c=m.c[v]; code(c,kind,num); m.raw[v,16:20]=c; m.c=m.raw[:,16:20]
 
@@ -194,4 +198,4 @@ def merged(A,models):
         j=data.find(raw,o.byte_start,o.byte_start+o.byte_size); assert j>=0,name; V[:,16:20]=C; data[j:j+len(raw)]=V.tobytes()
     if bytes(data)!=open(path,'rb').read(): open(path,'wb').write(data); print('far houses: changed,',end=' ')
     print('far houses:',good,'found,',bad,'corners without a house')
-if __name__=='__main__': main(sys.argv[1])
+if __name__=='__main__': main(sys.argv[1],*(a[5:] for a in sys.argv[2:] if a.startswith('only=')))

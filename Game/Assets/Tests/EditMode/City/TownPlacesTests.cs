@@ -62,6 +62,7 @@ public class TownPlacesTests
         Assert.IsFalse(On(TownPlaces.Kind.Pharmacy, nexia)); Assert.IsFalse(On(TownPlaces.Kind.Food, null));
         Assert.IsTrue(On(TownPlaces.Kind.Pharmacy, nexia, true)); Assert.IsTrue(On(TownPlaces.Kind.Food, null, true));
         foreach (var c in new[] { nexia, tesla, hybrid }) Object.DestroyImmediate(c);
+        Assert.IsFalse(On(TownPlaces.Kind.Thieves, nexia), "nobody tells an honest driver where that is"); Assert.IsTrue(TownPlaces.Now(TownPlaces.Kind.Thieves, nexia, false, 14f, true));
         Assert.IsTrue(TownPlaces.Now(TownPlaces.Kind.Race, null, false, 23f)); Assert.IsFalse(TownPlaces.Now(TownPlaces.Kind.Race, null, false, 14f), "nobody races by day");
     }
 

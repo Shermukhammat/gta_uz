@@ -1,7 +1,8 @@
 """Draws every HUD and menu picture into one 2048 atlas + a text file with the rectangles (read by UiSkin.cs)."""
-import cairocffi as C, math, numpy as np
+import cairocffi as C, math, numpy as np, os
 from PIL import Image
 from logo import mark, star, lin, rad, surf, TEAL, TEAL_L, TEAL_D, SUN, SUN_L, RED, INK
+FONTS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../Game/Assets/UI/Fonts/')
 P=math.pi; ITEMS=[]     # name, w, h, painter(c,w,h), border
 def item(name,w,h=None,b=0):
     def deco(f): ITEMS.append((name,w,h or w,f,b)); return f
@@ -210,6 +211,19 @@ def _(c):
     cut(c)
     for s in (-1,1): c.save(); c.translate(50+s*21,49); c.rotate(s*-.16); c.scale(1,.62); c.arc(0,0,11.5,0,2*P); c.restore(); c.fill()
     over(c)
+@icon('notes')                                                            # money that is paid out at once
+def _(c):
+    for x,y in ((21,16),(5,32)):
+        rr(c,x,y,74,46,6); cut(c); c.set_line_width(8); c.stroke_preserve(); over(c); c.fill()
+    cut(c); c.arc(42,55,11.5,0,2*P); c.fill()
+    for x in (17,67): c.arc(x,55,4,0,2*P); c.fill()
+    over(c)
+@icon('plates')                                                           # another number: the new one lies on the old one
+def _(c):
+    c.set_line_width(6); rr(c,24,20,70,28,6); c.stroke()
+    rr(c,4,38,80,42,8); cut(c); c.set_line_width(9); c.stroke_preserve(); over(c); c.fill(); cut(c); c.rectangle(25,42,4.5,34); c.fill()
+    for x,w in ((11,8),(36,9),(50,8),(61,8),(72,6)): rr(c,x,50,w,18,2); c.fill()
+    over(c)
 @icon('skip')
 def _(c): poly(c,(24,26),(24,74),(60,50)); c.fill_preserve(); c.stroke(); rr(c,68,22,10,56,4); c.fill()
 @icon('shuffle')
@@ -224,6 +238,26 @@ def _(c):
 @icon('give')
 def _(c):                                                                # a car comes to him: pin and car
     carfront(c,36,66,.88); c.new_sub_path(); c.arc(73,27,15,P*.80,P*2.20); c.line_to(73,56); c.close_path(); c.fill(); cut(c); c.arc(73,27,6,0,2*P); c.fill(); over(c)
+# ------------------------------------------------------------------ rubber stamps, white: the game gives them the colour of the ink
+def stamp(words,seed):
+    """A frame of two lines and a word, pressed on by hand: the ink is thin in places, missing in others and thick at one side."""
+    def f(c,w,h):
+        from PIL import ImageFont, ImageDraw
+        tall=h*.47; font=ImageFont.truetype(FONTS+'BarlowCondensed-SemiBold.ttf',round(tall/.70)); gap=tall*.085; cap=font.getbbox('H')
+        wide=[font.getlength(x) for x in words]; most=sum(wide)+gap*(len(words)-1); page=Image.new('L',(w,h)); d=ImageDraw.Draw(page); x=(w-most)/2
+        for l,a in zip(words,wide): d.text((x,h/2-(cap[1]+cap[3])/2),l,255,font,stroke_width=1); x+=a+gap
+        def mask(a,op):                                                    # paints or wipes through a picture of 0 to 255
+            st=C.ImageSurface.format_stride_for_width(C.FORMAT_A8,w); buf=np.zeros((h,st),np.uint8); buf[:,:w]=a
+            m=C.ImageSurface.create_for_data(bytearray(buf.tobytes()),C.FORMAT_A8,w,h,st); c.set_operator(op); c.set_source_rgb(1,1,1); c.mask_surface(m,0,0); over(c)
+        c.set_source_rgb(1,1,1); c.set_line_width(h*.060); rr(c,h*.06,h*.06,w-h*.12,h-h*.12,h*.13); c.stroke()
+        c.set_line_width(h*.022); rr(c,h*.145,h*.145,w-h*.29,h-h*.29,h*.07); c.stroke(); mask(np.array(page),C.OPERATOR_OVER)
+        r=np.random.default_rng(seed)                                     # what the rubber left out
+        def soft(n): q=r.random((h//n+3,w//n+3)).astype(np.float32); q=np.asarray(Image.fromarray(q).resize((q.shape[1]*n,q.shape[0]*n),Image.BICUBIC)); return q[n:n+h,n:n+w]
+        y,x=np.mgrid[0:h,0:w]; press=.5+.5*np.sin((x/w*1.1+y/h*.5+seed)*3.)                 # not pressed down evenly
+        worn=soft(26)*.55+soft(7)*.30+soft(2)*.25-.20*press; gone=np.clip((worn-.64)*6,0,1)*.9; thin=np.clip(.06+.26*soft(18)-.12*press,0,.4)
+        mask((np.clip(1-(1-gone)*(1-thin),0,1)*255).astype(np.uint8),C.OPERATOR_DEST_OUT)
+    return f
+item('stamp_hot',416,118)(stamp('QIDIRUVDA',4)); item('stamp_papers',416,118)(stamp('HUJJATSIZ',9))
 @item('tile',112,b=44)
 def _(c,w,h): rr(c,2,2,w-4,h-4,34); c.set_source_rgb(1,1,1); c.fill()
 @item('handset',168,b=78)

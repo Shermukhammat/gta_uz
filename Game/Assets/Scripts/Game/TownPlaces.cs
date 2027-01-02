@@ -6,7 +6,7 @@ using UnityEngine;
 public static class TownPlaces
 {
     /// In the order of the list on the map.
-    public enum Kind : byte { Home, Dealer, Guns, Fuel, Charge, Repair, Hospital, Pharmacy, Food, Police, Race, CarPark, Airport, Base, Hangar, None }
+    public enum Kind : byte { Home, Dealer, Guns, Fuel, Charge, Repair, Hospital, Pharmacy, Food, Police, Race, CarPark, Airport, Base, Hangar, Thieves, None }
 
     public class Look
     {
@@ -31,6 +31,7 @@ public static class TownPlaces
         L("Aeroport", "poi_jet", 0x1C93D6, 3),
         L("Harbiy baza", "star", 0x66803A, 3),
         L("Angar", "poi_hangar", 0x8C5A3C, 4),
+        L(global::Thieves.Name, "poi_thief", 0x5E3570, 4),
     };
     static Look L(string name, string icon, int rgb, int rank) => new Look { name = name, icon = icon, rank = rank, colour = new Color((rgb >> 16) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f) };
 
@@ -56,13 +57,15 @@ public static class TownPlaces
             case PoiType.Airport: return Kind.Airport;
             case PoiType.AirBase: return Kind.Base;
             case PoiType.Hangar: return Kind.Hangar;
+            case PoiType.Thieves: return Kind.Thieves;
             default: return Kind.None;
         }
     }
 
     /// Is it of use to him now? A charger is none for a Nexia, a gas station none for a Tesla, medicine none for somebody who is well, and nobody
     /// races by day. The list on the map shows those too when he asks for them. car = the one he sits in, null = on his feet.
-    public static bool Now(Kind k, CarSpec car, bool hurt, float hour = 22f)
+    /// shady = he has something for the thieves' garage.
+    public static bool Now(Kind k, CarSpec car, bool hurt, float hour = 22f, bool shady = false)
     {
         switch (k)
         {
@@ -70,12 +73,13 @@ public static class TownPlaces
             case Kind.Fuel: return !car || car.tank > 0f;
             case Kind.Charge: return !car || car.battery > 0f;
             case Kind.Pharmacy: case Kind.Food: return hurt;
+            case Kind.Thieves: return shady;
             case Kind.None: return false;
             default: return true;
         }
     }
 
-    public static bool Now(Kind k) => Now(k, Game.PlayerCar != null ? Game.PlayerCar.Spec : null, Health.Now < 99.5f, DayClock.Hour);
+    public static bool Now(Kind k) => Now(k, Game.PlayerCar != null ? Game.PlayerCar.Spec : null, Health.Now < 99.5f, DayClock.Hour, k == Kind.Thieves && Thieves.Calls);
 
     /// What the small map never loses: it stays on its edge and shows the direction. In the air those are the places where he can land.
     public static bool Stays(Kind k, bool flies) => k == Kind.Home || flies && (k == Kind.Airport || k == Kind.Base || k == Kind.Hangar);
@@ -150,6 +154,7 @@ public static class TownPlaces
             }
             case Kind.Airport: return "yo‘lovchi samolyotlari";
             case Kind.Base: return "qiruvchi samolyotlar";
+            case Kind.Thieves: return "hujjatsiz mashinani oladi, soxta raqam beradi";
             default: return "";
         }
     }

@@ -43,9 +43,7 @@ public partial class Menus
     void BuildCars()
     {
         var t = NewPage(Page.Cars).transform;
-        var bottom = Ui.Box(t, "Shade", Ui.Bottom, Vector2.zero, new Vector2(0, 520), new Vector2(0.5f, 0));
-        bottom.anchorMin = new Vector2(0, 0); bottom.anchorMax = new Vector2(1, 0); bottom.sizeDelta = new Vector2(0, 520);
-        var up = Ui.Pic(bottom, "fade_v", new Color(0.01f, 0.025f, 0.04f, 0.88f)); up.rectTransform.localScale = new Vector3(1, -1, 1); up.rectTransform.pivot = new Vector2(0.5f, 1);
+        BottomShade(t, 520f);
         Ui.TopShade(t, 300, 0.60f); t.GetChild(t.childCount - 1).SetAsFirstSibling();
         BackButton(t, LeaveCars);
         tabMine = NewTab(t, 180, 470, false); tabShop = NewTab(t, 690, 390, true); tabShop.text.text = "AVTOSALON";
@@ -77,6 +75,14 @@ public partial class Menus
         sell = Chip(t, "SOTISH", Ui.BottomRight, new Vector2(-94, 378), new Vector2(420, 78)); sell.Tapped = AskToSell;
         pick = Ui.Slant(t, "TANLASH", Ui.BottomRight, new Vector2(-90, 130), new Vector2(430, 124), PickCar, true, "check", 62);
         BuildPlate(t); BuildLots(t); BuildAsk(t);
+    }
+
+    /// Dark from below, so that words read well in front of the car.
+    static void BottomShade(Transform t, float high)
+    {
+        var bottom = Ui.Box(t, "Shade", Ui.Bottom, Vector2.zero, new Vector2(0, high), new Vector2(0.5f, 0));
+        bottom.anchorMin = new Vector2(0, 0); bottom.anchorMax = new Vector2(1, 0); bottom.sizeDelta = new Vector2(0, high);
+        var up = Ui.Pic(bottom, "fade_v", new Color(0.01f, 0.025f, 0.04f, 0.88f)); up.rectTransform.localScale = new Vector3(1, -1, 1); up.rectTransform.pivot = new Vector2(0.5f, 1);
     }
 
     Tab NewTab(Transform t, float x, float width, bool forShop)
@@ -234,9 +240,9 @@ public partial class Menus
     /// "Uyim, 2-joy"
     static string Where(OwnCar o)
     {
-        var l = Garages.Of(o.place);
-        return (l == null ? "Garajda joyi yo‘q" : $"{l.name}, {o.place - l.first + 1}-joy") + (o.stolen ? ". Hujjatsiz" : "");
+        return PlaceName(o.place) + (o.stolen ? HotPlates.Hot(o.plate) ? ". Hujjatsiz, qidiruvda" : ". Hujjatsiz" : "");
     }
+    static string PlaceName(int place) { var l = Garages.Of(place); return l == null ? "Garajda joyi yo‘q" : $"{l.name}, {place - l.first + 1}-joy"; }
 
     /// Bars compare the cars of the game with each other, from the real numbers in the specs.
     static float[] Stats(CarSpec s)
@@ -252,21 +258,23 @@ public partial class Menus
         };
     }
 
-    void MarkPaints(CarSpec s)
+    void MarkPaints(CarSpec s) => Spots(paintRow, s.paints, shop ? PaintOf(s) : mine.paint, k => { if (shop) Settings.SetPaint(s.id, k); else MyCars.SetPaint(mine, s.paints[k]); ShowCar(); });
+
+    /// The colours as round spots in this row, a ring around the one that is on the car now.
+    static void Spots(RectTransform row, IReadOnlyList<Color> paints, Color now, Action<int> tap)
     {
-        foreach (Transform c in paintRow) Destroy(c.gameObject);
-        Color now = shop ? PaintOf(s) : mine.paint;
+        foreach (Transform c in row) Destroy(c.gameObject);
         int chosen = -1; float off = 0.02f;
-        for (int i = 0; i < s.paints.Length; i++) { float d = Mathf.Abs(s.paints[i].r - now.r) + Mathf.Abs(s.paints[i].g - now.g) + Mathf.Abs(s.paints[i].b - now.b); if (d < off) { off = d; chosen = i; } }
-        for (int i = 0; i < s.paints.Length; i++)
+        for (int i = 0; i < paints.Count; i++) { float d = Mathf.Abs(paints[i].r - now.r) + Mathf.Abs(paints[i].g - now.g) + Mathf.Abs(paints[i].b - now.b); if (d < off) { off = d; chosen = i; } }
+        for (int i = 0; i < paints.Count; i++)
         {
             int k = i;
-            var b = Ui.Box(paintRow, "Paint", Ui.Left, new Vector2(42 + i * 92, 0), new Vector2(76, 76));
+            var b = Ui.Box(row, "Paint", Ui.Left, new Vector2(42 + i * 92, 0), new Vector2(76, 76));
             Ui.Pic(b, "disc", Color.white, true);
-            var dot = s.paints[i]; dot.a = 1f;
+            var dot = paints[i]; dot.a = 1f;
             Ui.Pic(Ui.Fill(b, "Colour", 5, 5, 5, 5), "disc", dot.gamma.maxColorComponent < 0.02f ? new Color(0.05f, 0.05f, 0.05f) : dot);
             if (i == chosen) Ui.Pic(Ui.Fill(b, "Chosen", -10, -10, -10, -10), "ring", Ui.Warm);
-            b.gameObject.AddComponent<TapButton>().Tapped = () => { if (shop) Settings.SetPaint(s.id, k); else MyCars.SetPaint(mine, s.paints[k]); ShowCar(); };
+            b.gameObject.AddComponent<TapButton>().Tapped = () => tap(k);
         }
     }
 

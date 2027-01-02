@@ -29,7 +29,7 @@ public static partial class CityBuilder
             for (int i = 0; i < world.data.copies.Length; i++) if (!gone.Contains(i)) { var c = world.data.copies[i]; map.Add(world.data.models[c.model].name, c.pos, c.yaw); }
             foreach (var l in world.landmarks) if (l) map.Add(l.name, l.transform.position, l.transform.eulerAngles.y);
         }
-        foreach (var t in game.GetComponentsInChildren<Transform>(true)) if (PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) map.Add(t.name, t.position, t.eulerAngles.y);
+        foreach (var t in game.GetComponentsInChildren<Transform>(true)) if (t.name == ThiefHouse || PrefabUtility.IsAnyPrefabInstanceRoot(t.gameObject)) map.Add(t.name, t.position, t.eulerAngles.y);
         int streets = map.heads.Count;
         foreach (var f in fields) FieldLamps(map, f);
         HallLamps(map, game.GetComponentInChildren<Hangar>(true));

@@ -269,6 +269,7 @@ public partial class PoliceForce : MonoBehaviour
         var go = Instantiate(carSpec.prefab); go.name = "Police car";
         var c = go.AddComponent<PoliceCar>();
         c.car = go.GetComponent<ICar>();
+        CarPapers.Of(c.car).police = true;
         c.car.Rig.SetPaint(paint);
         if (lightBar)
         {

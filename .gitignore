@@ -73,3 +73,7 @@ Game/Assets/World/Textures/LampMap.png
 Game/Assets/World/Textures/LampMap.png.meta
 Game/Assets/World/Textures/LampNear.png
 Game/Assets/World/Textures/LampNear.png.meta
+
+# made with the game scene (ThievesBuilder)
+Game/Assets/World/Meshes/Thieves.asset
+Game/Assets/World/Meshes/Thieves.asset.meta

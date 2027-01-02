@@ -15,7 +15,7 @@ public partial class Menus : MonoBehaviour
     public bool OnHeroPage => page == Page.Hero;
     public bool Covers => page != Page.None;     // the driving screen is hidden behind a page
 
-    enum Page { None, Home, Cars, Hero, Settings, Credits, Pause, Map, Guns, Pump, Shop, Hangar, Race, RaceEnd }
+    enum Page { None, Home, Cars, Hero, Settings, Credits, Pause, Map, Guns, Pump, Shop, Hangar, Race, RaceEnd, Thieves }
     Page page = Page.None, back = Page.Home;
     readonly Dictionary<Page, GameObject> pages = new Dictionary<Page, GameObject>();
     RectTransform root;
@@ -32,7 +32,7 @@ public partial class Menus : MonoBehaviour
         var canvas = Ui.RootCanvas("MenuCanvas", 10);
         canvas.transform.SetParent(transform, false);
         dim = Ui.Pic(Ui.Fill(canvas.transform, "Dim"), "white", new Color(0.01f, 0.02f, 0.03f, 0f), true);
-        dim.gameObject.AddComponent<DragArea>().Dragged = d => { if (page == Page.Home || page == Page.Cars || page == Page.Hero) Turned?.Invoke(d.x * 0.18f); };
+        dim.gameObject.AddComponent<DragArea>().Dragged = d => { if (page == Page.Home || page == Page.Cars || page == Page.Hero || page == Page.Thieves) Turned?.Invoke(d.x * 0.18f); };
         root = Ui.Fill(canvas.transform, "Pages");
         MyCars.Load(catalog); mine = MyCars.Now;
         Current = catalog ? catalog.Find(Settings.CarId) : null;
@@ -78,6 +78,7 @@ public partial class Menus : MonoBehaviour
             case Page.RaceEnd: LeaveRaceEnd(false); break;
             case Page.Pump: LeavePump(); break;
             case Page.Hangar: LeaveHangar(); break;
+            case Page.Thieves: LeaveThieves(); break;
             case Page.Settings: Go(back); break;
             default: Go(Page.Home); break;
         }

@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 /// The police look for the number of the car he sits in (HotPlates): his plate hangs under the small map as long as nobody is after him.
 /// While a patrol reads it, a light runs over the plate and a line grows under it: time to turn away or to get behind something.
+/// A tap shows the way to the thieves' garage, where he gets another number.
 public class HotPlateChip : MonoBehaviour
 {
     const float Wide = 256f, High = 104f, PlateWide = 240f, PlateHigh = 54f, Side = 8f;
@@ -15,14 +16,22 @@ public class HotPlateChip : MonoBehaviour
 
     void Build()
     {
-        box = Ui.Box(Ui.Layer(transform, "Layer", false).transform, "HotPlate", Ui.TopLeft, new Vector2(172, -452), new Vector2(Wide, High)); group = box.gameObject.AddComponent<CanvasGroup>(); group.blocksRaycasts = false;
-        edge = Ui.Pic(Ui.Fill(box, "Edge", -3, -3, -3, -3), "panel", Ui.Red); Ui.Pic(Ui.Fill(box, "Back"), "panel", Dark);
+        box = Ui.Box(Ui.Layer(transform, "Layer", true).transform, "HotPlate", Ui.TopLeft, new Vector2(172, -452), new Vector2(Wide, High)); group = box.gameObject.AddComponent<CanvasGroup>();
+        edge = Ui.Pic(Ui.Fill(box, "Edge", -3, -3, -3, -3), "panel", Ui.Red); Ui.Pic(Ui.Fill(box, "Back"), "panel", Dark, true); box.gameObject.AddComponent<TapButton>().Tapped = ShowWay;
         var p = Ui.Box(box, "Plate", Ui.Top, new Vector2(0, -Side), new Vector2(PlateWide, PlateHigh), Ui.Top); plate = new PlateView(p);
         var cut = Ui.Fill(p, "Cut", 3, 3, 3, 3); cut.gameObject.AddComponent<RectMask2D>();
         beam = Ui.Box(cut, "Beam", Ui.Left, Vector2.zero, new Vector2(34, PlateHigh)); Ui.Pic(beam, "white", Beam);
         words = Ui.Label(Ui.Box(box, "HotWords", Ui.Bottom, new Vector2(0, 21), new Vector2(PlateWide, 38)), "", 32, Ui.White, TextAnchor.MiddleCenter, Ui.Skin.bold);
+        Ui.Icon(Ui.Box(box, "Way", Ui.BottomRight, new Vector2(-28, 21), new Vector2(34, 34)), "pin", Vector2.zero, 32, Ui.Dim);
         line = Ui.Box(box, "Line", Ui.BottomLeft, new Vector2(Side, 40), new Vector2(PlateWide, 4), new Vector2(0, 0.5f)); Ui.Pic(line, "white", Blue);
         box.gameObject.SetActive(false);
+    }
+
+    static void ShowWay()
+    {
+        if (StreetRace.Busy) { Toast.Say("Avval poygani tugating"); return; }
+        if (!Game.Focus) return;
+        Radar.Gps.SetTarget(Thieves.Nearest(Game.Focus.position)); Toast.Say(Thieves.Name + "ga yo‘l");
     }
 
     void LateUpdate()

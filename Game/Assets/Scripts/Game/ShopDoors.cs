@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// The places one can use. On foot: gun shops, the car showroom, hospital, pharmacy, kiosks, the police station and the desk in his garage. In the car:
-/// repair shops, pumps and charging places, and the tow truck, which comes wherever he stands with an empty car. Both: the car parks that are for sale
+/// repair shops, the thieves' garage, pumps and charging places, and the tow truck, which comes wherever he stands with an empty car. Both: the car parks that are for sale
 /// and the hangar outside the city, and the starts of the street races. During a race all of them are shut.
 /// A ring of light shows where, a button with the price comes when he stands there. What they do for him: TownHelp, RepairShop, MyCars, Chargers, Evacuator.
 public class ShopDoors : MonoBehaviour
@@ -41,7 +41,8 @@ public class ShopDoors : MonoBehaviour
                            : TownPlaces.Icon(d.poi);
 
     static Color ColourOf(RoadNetwork.Poi p) => p.type == PoiType.Hospital || p.name == "Dorixona" ? new Color(0.30f, 0.95f, 0.55f, 0.75f)
-                                              : p.type == PoiType.Police ? new Color(0.35f, 0.60f, 1f, 0.80f) : p.type == PoiType.Race ? new Color(1f, 0.20f, 0.48f, 0.85f) : new Color(1f, 0.55f, 0.22f, 0.75f);
+                                              : p.type == PoiType.Police ? new Color(0.35f, 0.60f, 1f, 0.80f) : p.type == PoiType.Race ? new Color(1f, 0.20f, 0.48f, 0.85f)
+                                              : p.type == PoiType.Thieves ? new Color(0.66f, 0.36f, 1f, 0.85f) : new Color(1f, 0.55f, 0.22f, 0.75f);
 
     void Collect()
     {
@@ -67,6 +68,7 @@ public class ShopDoors : MonoBehaviour
         {
             if (TownPlaces.HasDoor(p)) doors.Add(new Door { poi = p, at = Place(p) });
             if (p.type == PoiType.Race) doors.Add(new Door { poi = p, at = p.pos, ring = 3.2f, foot = 3.4f, car = 4.5f });
+            if (p.type == PoiType.Thieves) doors.Add(new Door { poi = p, at = p.pos, ring = 1.9f, foot = 0f, car = 2.3f });
             if (p.type == PoiType.CarPark) foreach (var l in Garages.All) if (l.name == p.name) doors.Add(new Door { poi = p, lot = l, at = p.pos, ring = 1.6f, foot = 2.2f, car = 3f });
             int bay = p.type == PoiType.Repair ? RepairShop.Bay(from, p) : -1;
             if (bay < 0) continue;
@@ -83,6 +85,7 @@ public class ShopDoors : MonoBehaviour
         {
             case PoiType.Repair: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Workshop;
             case PoiType.Race: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Race;
+            case PoiType.Thieves: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Thieves;
             case PoiType.CarPark: return Wanted.Stars > 0 || MyCars.Owns(d.lot) ? TownHelp.What.None : TownHelp.What.Lot;
             case PoiType.Garage: return Wanted.Stars > 0 ? TownHelp.What.None : TownHelp.What.Garage;
             case PoiType.Hangar: return Wanted.Stars > 0 || d.own && !MyJets.Open ? TownHelp.What.None : TownHelp.What.Hangar;
@@ -123,6 +126,7 @@ public class ShopDoors : MonoBehaviour
             case TownHelp.What.Hangar: return MyJets.Open ? "Angar" : "Angar sotiladi: " + Wallet.Short(d.lot.price);
             case TownHelp.What.Workshop: return "Ustaxona";
             case TownHelp.What.Race: return "Poyga: " + d.poi.name;
+            case TownHelp.What.Thieves: return Thieves.Name;
             case TownHelp.What.Pump: return "Yoqilg‘i quyish";
             case TownHelp.What.Plug: long som = Chargers.Price(Game.PlayerCar, out int minutes); return som == 0 ? "Zaryadga pul yetmaydi" : $"Zaryadlash: {Wallet.Som(som)}, {minutes} daqiqa";
             case TownHelp.What.Unplug: return Chargers.Fills(plugged ?? Game.PlayerCar) ? $"Zaryad {Price(d, w)}%. To‘xtatish" : "Kabelni uzish";
@@ -199,7 +203,7 @@ public class ShopDoors : MonoBehaviour
     void Press()
     {
         if (here == null) return;
-        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop || does == TownHelp.What.Hangar || does == TownHelp.What.Race) { Opened?.Invoke(here.poi); return; }
+        if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop || does == TownHelp.What.Hangar || does == TownHelp.What.Race || does == TownHelp.What.Thieves) { Opened?.Invoke(here.poi); return; }
         next = 0f;
         var car = Game.PlayerCar;
         if (does == TownHelp.What.Tow) { if (Evacuator.Needed(car)) Tow(car); return; }

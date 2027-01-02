@@ -41,6 +41,8 @@ public sealed class LampMap
         else if (model.StartsWith("billboard")) Spot(At(0f, 3f), 5f, White * 0.28f);
         else if (model == "fuel_station") { foreach (float x in new[] { -10f, -5f, 0f, 5f, 10f }) foreach (float z in new[] { 0.6f, 3.6f, 6.6f }) Lamp(x, 5.28f, z, White, 0.3f); for (float x = -10f; x < 11f; x += 5f) for (float z = -1f; z < 9f; z += 4.5f) Spot(At(x, z), 7f, White * 0.42f); Front(8f, -2.6f, White, 0.35f); }
         else if (model == "home_garage") { foreach (float x in new[] { -8.1f, -4.375f }) { Lamp(x, 2.55f, -1.66f, Warm, 0.13f, true); Spot(At(x, 0.9f), 7.5f, Warm * 0.7f); } Lamp(3.1f, 2.72f, 1.1f, Warm, 0.12f, true); Spot(At(3.1f, 1.7f), 5.5f, Warm * 0.9f); }
+        // the thieves' garage (Blender/kit/thieves.py): one lamp burns inside, where the corners of the model say how much of it arrives, one on an arm
+        else if (model == "thieves") { Lamp(0.1f, 2.19f, -4.1f, Warm, 0.10f, true); Spot(At(0.1f, -3.6f), 5f, Warm * 0.25f); Lamp(-1.8f, 2.78f, 0.70f, Warm, 0.17f, true); Spot(At(-1.8f, 3.4f), 5.6f, Warm * 0.8f); }
         // planes must see them
         else if (model == "tv_tower") { Lamp(0f, 229.8f, 0f, Red, 0.9f, true); Lamp(0f, 187f, 1.2f, Red, 0.7f, true); Lamp(0f, 187f, -1.2f, Red, 0.7f, true); Ring(137.4f, 5.1f, 0.7f); Ring(82.6f, 5.9f, 0.7f); }
         else if (model == "nest_one") { Lamp(0f, 168f, 0f, Red, 0.8f, true); Ring(149.6f, 6.9f, 0.55f); Ring(110.6f, 13.6f, 0.55f); }

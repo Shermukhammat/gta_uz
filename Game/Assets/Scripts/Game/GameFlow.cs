@@ -28,6 +28,7 @@ public class GameFlow : MonoBehaviour
     ICar came; OwnCar cameOwn;                // the car he sat in when he opened the page in the city
     Vector3 backAt; float backYaw;            // where he stands again when he had none
     float helpless;
+    RoadNetwork.Poi yard; float walks;        // the thieves' yard while their page is open, and how fast the camera of the pages walks around elsewhere
 
     void Start()
     {
@@ -61,7 +62,7 @@ public class GameFlow : MonoBehaviour
         phone.PutHero = (at, yaw) => { player.BeginOnFoot(at, yaw); var q = Quaternion.Euler(0f, yaw, 0f); chase.Arrive(at + q * new Vector3(0f, 2.2f, -4f), Quaternion.Euler(12f, yaw, 0f), 0f); };
         if (doors)
         {
-            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else if (p.type == PoiType.Race) menus.ShowRace(Races.At(p)); else EnterShowroom(p); };
+            doors.Opened = p => { if (p.type == PoiType.GunShop) menus.ShowGuns(); else if (p.type == PoiType.Garage) EnterGarage(); else if (p.type == PoiType.Repair) menus.ShowWorkshop(Game.PlayerCar); else if (p.type == PoiType.Hangar) menus.ShowHangar(); else if (p.type == PoiType.Race) menus.ShowRace(Races.At(p)); else if (p.type == PoiType.Thieves) EnterThieves(p); else EnterShowroom(p); };
             doors.Pumps = s => menus.ShowPump(s, Game.PlayerCar);
         }
         if (race)
@@ -69,6 +70,7 @@ public class GameFlow : MonoBehaviour
             race.hands = driver; race.Arrived = o => { menus.ShowRaceEnd(o); chase.Present(155f, 4f, 2.6f); };
             menus.RaceStarts = Race; menus.RaceLeft = LeaveRace; menus.NightWanted = Evening;
         }
+        walks = menuCamera.speed; menus.ThievesBuy = SellToThieves; menus.ThievesMask = NewNumber; menus.ThievesLeft = LeaveYard;
         if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); if (Game.Mode == PlayerMode.Driving) Game.PlayerCar.Driver = null; };
         home.Rested = () => { Health.Restore(); DayClock.Skip(DayClock.Sleep(DayClock.Hour)); hud.Blink(); Toast.Say($"Uxladingiz, soat {DayClock.Text}. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
@@ -241,6 +243,59 @@ public class GameFlow : MonoBehaviour
         hud.Blink();
     }
 
+    // ------------------------------------------------------------------ thieves' garage
+    /// He stopped in their yard. The camera looks over his car into the open garage.
+    void EnterThieves(RoadNetwork.Poi p)
+    {
+        var c = Game.PlayerCar; var answer = Thieves.Takes(c);
+        if (answer != Thieves.Answer.Yes) { Sfx.Play2D("ui_back"); Toast.Say(Thieves.Words(answer)); return; }
+        yard = p; driver.hold = true;
+        chase.Release();
+        menuCamera.target = c.transform; menuCamera.distance = 3.6f + c.Spec.size.z * 0.62f; menuCamera.half = c.Spec.size.z * 0.45f;
+        menuCamera.angle = p.yaw + 205f - c.transform.eulerAngles.y; menuCamera.aside = 0f; menuCamera.speed = 0f; menuCamera.enabled = true;
+        menus.ShowThieves(c);
+    }
+
+    void LeaveYard()
+    {
+        yard = null; driver.hold = false; menuCamera.speed = walks;
+        if (Game.Mode == PlayerMode.Menu) return;
+        menuCamera.enabled = false;
+        if (Game.PlayerCar.Alive()) { chase.Follow(Game.PlayerCar.transform, false); chase.Behind(); }
+    }
+
+    bool StillThere(ICar c) => yard != null && c.Alive() && c == Game.PlayerCar && !Health.Down;
+
+    /// Dark for a moment: they drive it in, and he stands in the yard with the money.
+    void SellToThieves(ICar c) => hud.Curtain("poi_thief", "Mashina garajga kirdi", () =>
+    {
+        if (!StillThere(c)) { LeaveYard(); return; }
+        taxi.End(null);
+        string name = c.Spec.displayName; float yaw = yard.yaw; Vector3 at = CarDoorway.ExitPlace(c);
+        player.Hide(); phone.PutHero(at, yaw); LeaveYard();
+        long som = Thieves.Sell(c); if (som <= 0) return;
+        Sfx.Play2D("cash"); Toast.Say($"{name} sotildi: +{Wallet.Som(som)}");
+    });
+
+    /// Two hours of work on his car. It stands with its nose to the street afterwards.
+    void NewNumber(ICar c, Color paint) => hud.Curtain("poi_thief", "Raqam va rang almashtirilmoqda", () =>
+    {
+        if (!StillThere(c)) { LeaveYard(); return; }
+        taxi.End(null);
+        var deal = Thieves.Mask(c, paint); bool done = deal == Thieves.Deal.Kept || deal == Thieves.Deal.Done;
+        if (done && Alone(c, yard.pos)) c.Teleport(yard.pos, Quaternion.Euler(0f, yard.yaw, 0f));
+        LeaveYard(); if (!done) return;
+        DayClock.Skip(2f); Sfx.Play2D("wrench");
+        Toast.Say("Yangi raqam " + Plates.Pretty(CarPapers.Number(c)) + (deal == Thieves.Deal.Kept ? ". Mashina endi sizniki" : ". Garaj to‘la, mashina ko‘chada qoladi"));
+    });
+
+    /// No other car within a car's length of this place.
+    static bool Alone(ICar me, Vector3 at)
+    {
+        foreach (var c in CarRegistry.All) if (c != me && c.Alive() && (c.transform.position - at).sqrMagnitude < 36f) return false;
+        return true;
+    }
+
     // ------------------------------------------------------------------ street races
     /// Dark for a moment, and everybody stands at the line.
     void Race(RacePlan p)
@@ -294,8 +349,8 @@ public class GameFlow : MonoBehaviour
     void Update()
     {
         if (Health.Now < 100f && !Health.Down && Time.time - Health.LastHit > 7f) Health.Heal(TownHelp.Recovers(Health.Now, Time.deltaTime));
-        hud.Visible = !menus.Covers && !EndScene.Playing && !Fuelling.Playing && !JetEntry.Playing;
-        menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage ? 0f : 1.6f;
+        hud.Visible = !menus.Covers && yard == null && !EndScene.Playing && !Fuelling.Playing && !JetEntry.Playing;
+        menuCamera.aside = menus.OnCarsPage || menus.OnHeroPage || yard != null ? 0f : 1.6f;
         menuCamera.lookHeight = menus.OnHeroPage ? 1.02f : 0.62f;
         if (menus.OnHeroPage) { menuCamera.distance = 3.4f; menuCamera.half = 0.3f; }
         if (phone.Open && (menus.Covers || EndScene.Playing || Fuelling.Playing || JetEntry.Playing || Health.Down)) phone.Close(true);

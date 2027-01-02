@@ -148,14 +148,14 @@ public static class MyCars
     /// What the repair shop asks for it as it is now.
     public static long Bill(OwnCar o) { var s = Spec(o); return s ? CarWorth.Repair(s.price, o.damage, CarWorth.PartsOf(s)) : 0; }
 
-    /// Gives the money and returns how much it was.
-    public static long Sell(OwnCar o)
+    /// Gives the money and returns how much it was. som, why: another buyer than the dealer who comes home.
+    public static long Sell(OwnCar o, long som = -1, string why = "Sotildi: ")
     {
         if (!CanSell(o)) return 0;
-        long som = Worth(o);
+        if (som < 0) som = Worth(o);
         string name = Spec(o) ? Spec(o).displayName : o.car;
         Remove(o);
-        if (som > 0) Wallet.Add(som, "Sotildi: " + name);
+        if (som > 0) Wallet.Add(som, why + name);
         Say();
         return som;
     }

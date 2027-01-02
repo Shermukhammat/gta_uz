@@ -72,7 +72,7 @@ public class ScreenTests
         ScreenPages.Open(page + "/" + how + "/" + hole);
         var chip = The("HotPlate"); var map = The("Radar"); Assert.Greater(chip.width, 240f); Assert.AreEqual(map.center.x, chip.center.x, 1f, "under the map"); Assert.Less(chip.yMax, map.yMin); Assert.Less(map.yMin - chip.yMax, 120f);
         foreach (var n in new[] { "Job", "RaceBar", "Radar", "Rim", "Health", "GpsText", "Phone", "Clock", "Street", "PartsPanel", "Wheel", "Bar" }) foreach (var o in All(n).Where(r => r.rect.width < 1500f && r.rect.width > 1f && r.GetComponentInParent<Canvas>().enabled)) Assert.GreaterOrEqual(Gap(chip, Place(o)), 4f, $"{Say(chip)} and {n} {Say(Place(o))}");
-        foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(chip, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
+        foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f && b.gameObject.name != "HotPlate") Assert.Greater(Gap(chip, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
         var words = All("HotWords").Single().GetComponent<UnityEngine.UI.Text>(); Assert.AreEqual(how == "hot" ? "QIDIRUVDA" : "O‘QILYAPTI", words.text); Assert.LessOrEqual(words.preferredWidth, ((RectTransform)words.transform).rect.width + 0.5f, "the word has room");
         Assert.AreEqual("A 777 AA", All("Number").Single(r => r.parent.gameObject.name == "Plate").GetComponent<UnityEngine.UI.Text>().text, "his own number");
     }
@@ -80,6 +80,89 @@ public class ScreenTests
     /// As soon as they are after him the stars stand there, and nothing is said about a car nobody looks for.
     [Test]
     public void TheNumberIsSilentDuringAChase([Values("drive", "drive/hot/stars2", "walk/walk/stars1")] string page) { ScreenPages.Open(page); CollectionAssert.IsEmpty(All("HotPlate").ToArray()); }
+
+    /// A tap on that number shows the way to where he gets another one.
+    [Test]
+    public void ATapOnTheNumberShowsTheWayToTheThieves()
+    {
+        ScreenPages.Open("drive/hot"); Assert.IsFalse(Radar.Gps.Active); All("HotPlate").Single().GetComponent<TapButton>().Tapped();
+        Assert.IsTrue(Radar.Gps.Active); Assert.AreEqual(0f, Vector3.Distance(Thieves.Nearest(Game.Focus.position), Radar.Gps.Target), 0.01f); Radar.Gps.Clear();
+    }
+
+    // ------------------------------------------------------------------ the thieves' garage
+    static bool OnPage(Transform t) { for (; t; t = t.parent) if (t.gameObject.name == "Thieves") return true; return false; }
+    static RectTransform[] Here(string name) => All(name).Where(r => OnPage(r)).ToArray();
+    static UnityEngine.UI.Text Words(string name) => Here(name).Select(r => r.GetComponentInChildren<UnityEngine.UI.Text>()).Single(t => t);
+    static TapButton Key(string name) => Here(name).Select(r => r.GetComponent<TapButton>()).Single(b => b);
+
+    /// Where the letters stand, not the box around them.
+    static Rect Ink(UnityEngine.UI.Text t)
+    {
+        var r = Place((RectTransform)t.transform); float w = Mathf.Min(t.preferredWidth, r.width); int side = (int)t.alignment % 3;
+        float x = side == 0 ? r.xMin : side == 1 ? r.center.x - w * 0.5f : r.xMax - w; return Rect.MinMaxRect(x, r.center.y - t.fontSize * 0.5f, x + w, r.center.y + t.fontSize * 0.5f);
+    }
+
+    /// Every word of the page has room, and nothing lies on something else.
+    [Test]
+    public void ThePageOfTheThievesHasRoomForEverything([Values("thieves", "thieves/hot/hurt", "thieves/full/in_l07h", "thieves/his/in_l9", "thieves/gone/poor/in_damas", "thieves/rich/in_gklass")] string page, [Values("whole", "notch", "notchright", "narrow")] string hole)
+    {
+        ScreenPages.Open(page + "/" + hole); float wide = hole == "narrow" ? 1920f : 2436f;
+        var all = new List<(string n, Rect at)> { ("back", Place((RectTransform)Key("back").transform)), ("Plate", Place(Here("Plate").Single())), ("SOTISH", Place((RectTransform)Key("SOTISH").transform)), ("YANGI RAQAM VA RANG", Place((RectTransform)Key("YANGI RAQAM VA RANG").transform)) };
+        foreach (var n in new[] { "Title", "Says", "Money", "Brand", "Name", "SOTISH izoh", "YANGI RAQAM VA RANG izoh" }) { var t = Words(n); Assert.LessOrEqual(t.preferredWidth, Place((RectTransform)t.transform).width + 0.5f, $"{n}: {t.text}"); Assert.IsNotEmpty(t.text); all.Add((n, Ink(t))); }
+        foreach (var p in Here("Paint")) all.Add(("Paint", Place(p)));
+        foreach (var a in all) Assert.IsTrue(a.at.xMin >= (hole == "notch" ? 99f : 20f) || a.n == "back", $"{a.n} {Say(a.at)} lies free of the camera"); 
+        foreach (var a in all) Assert.IsTrue(a.at.xMax <= wide - 20f && a.at.yMin >= 12f && a.at.yMax <= 1070f, $"{a.n} {Say(a.at)} is on the screen");
+        for (int i = 0; i < all.Count; i++) for (int k = 0; k < i; k++) Assert.GreaterOrEqual(Gap(all[i].at, all[k].at), 3f, $"{all[i].n} {Say(all[i].at)} and {all[k].n} {Say(all[k].at)}");
+        var stamp = The("Stamp"); foreach (var a in all) if (a.n != "Plate") Assert.GreaterOrEqual(Gap(stamp, a.at), 3f, $"the stamp {Say(stamp)} and {a.n} {Say(a.at)}");
+        Assert.Greater(stamp.xMin, Ink(Words("Number")).xMax - 30f, "his number can be read"); Assert.Less(stamp.xMin, all[1].at.xMax, "but the stamp is on it");
+        foreach (var b in new[] { "SOTISH", "YANGI RAQAM VA RANG" }) { var som = Key(b).GetComponentsInChildren<UnityEngine.UI.Text>().Single(t => t.gameObject.name == "Som"); if (som.text != "") Assert.GreaterOrEqual(Ink(som).xMin - Ink(Key(b).label).xMax, 12f, $"{b}: {som.text}"); }
+    }
+
+    [Test]
+    public void ThePageOfTheThievesSaysWhatIsTrue()
+    {
+        ScreenPages.Open("thieves"); StringAssert.Contains("3 ta", Words("SOTISH izoh").text); StringAssert.Contains("Uyim, 2-joy", Words("YANGI RAQAM VA RANG izoh").text); Assert.AreEqual("stamp_papers", Stamped()); Close();
+        ScreenPages.Open("thieves/hot/hurt"); Assert.AreEqual("stamp_hot", Stamped()); StringAssert.Contains("Shikasti", Words("SOTISH izoh").text); Close();
+        ScreenPages.Open("thieves/full"); StringAssert.Contains("to‘la", Words("YANGI RAQAM VA RANG izoh").text); Close();
+        ScreenPages.Open("thieves/gone"); StringAssert.Contains("ertaga", Words("SOTISH izoh").text); Close();
+        ScreenPages.Open("thieves/his"); StringAssert.Contains("qoladi", Words("YANGI RAQAM VA RANG izoh").text);
+        string Stamped() => All("Stamp").Single().GetComponentInChildren<UnityEngine.UI.Image>().sprite.name;
+    }
+
+    /// A colour is seen on the car at once. Who leaves has his old one again, who pays gets the one he chose.
+    [Test]
+    public void ThePageOfTheThievesPaintsTheCar()
+    {
+        ScreenPages.Open("thieves"); var menus = Object.FindAnyObjectByType<Menus>(); var car = Game.PlayerCar; Color was = car.Rig.Paint, got = Color.clear; bool left = false; ICar who = null;
+        menus.ThievesLeft = () => left = true; menus.ThievesMask = (c, p) => { who = c; got = p; };
+        var all = Thieves.Paints(car.Spec); Assert.Greater(all.Count, car.Spec.paints.Distinct().Count()); Assert.AreEqual(all.Count, Here("Paint").Length, "a spot for every colour");
+        Paint(all.Count - 1); Assert.AreEqual(all[all.Count - 1], car.Rig.Paint); Assert.IsTrue(menus.OnThievesPage); Assert.IsTrue(Game.Paused);
+        menus.Back(); Assert.IsTrue(left); Assert.AreEqual(was, car.Rig.Paint); Assert.IsFalse(menus.Covers); Assert.IsFalse(Game.Paused);
+        menus.ShowThieves(car); Paint(0); Key("YANGI RAQAM VA RANG").Tapped(); Assert.AreSame(car, who); Assert.AreEqual(all[0], got); Assert.AreEqual(was, car.Rig.Paint, "not before the curtain"); Assert.IsFalse(menus.Covers);
+        void Paint(int i) => Here("Paint").OrderBy(r => Place(r).xMin).ElementAt(i).GetComponent<TapButton>().Tapped();
+    }
+
+    [Test]
+    public void TheThievesBuyAtOnceButAskForHisOwnCar()
+    {
+        int sold = Try("thieves", out var menus); Assert.AreEqual(1, sold, "sold at once"); Assert.IsFalse(menus.Covers); Close();
+        Assert.AreEqual(0, Try("thieves/gone", out menus), "no fourth car"); Assert.IsTrue(menus.OnThievesPage); Close();
+        int n = 0; ScreenPages.Open("thieves/his"); menus = Object.FindAnyObjectByType<Menus>(); menus.ThievesBuy = c => n++;
+        Key("SOTISH").Tapped(); Assert.AreEqual(0, n); Assert.AreEqual(1, Here("ORQAGA").Length, "he is asked"); menus.Back(); Assert.AreEqual(0, n); Assert.IsTrue(menus.OnThievesPage); Assert.AreEqual(0, Here("ORQAGA").Length);
+        Key("SOTISH").Tapped(); Key("HA").Tapped(); Assert.AreEqual(1, n); Assert.IsFalse(menus.Covers); Close();
+        ScreenPages.Open("thieves/poor/in_gklass"); menus = Object.FindAnyObjectByType<Menus>(); menus.ThievesMask = (c, p) => n = 9; Key("YANGI RAQAM VA RANG").Tapped(); Assert.AreEqual(1, n, "he can't pay"); Assert.IsTrue(menus.OnThievesPage);
+        static int Try(string page, out Menus m) { int k = 0; ScreenPages.Open(page); m = Object.FindAnyObjectByType<Menus>(); m.ThievesBuy = c => k++; Key("SOTISH").Tapped(); return k; }
+    }
+
+    /// The list beside the big map: every kind of place has its tile on the screen.
+    [Test]
+    public void EveryKindOfPlaceIsInTheListOfTheMap([Values("whole", "notch", "notchright", "narrow")] string hole)
+    {
+        ScreenPages.Open("map/" + hole); var tiles = new List<(string n, Rect at)>();
+        for (var k = TownPlaces.Kind.Home; k < TownPlaces.Kind.None; k++) { string n = TownPlaces.Of(k).name; var t = All(n).Where(r => r.GetComponent<TapButton>()).ToArray(); Assert.AreEqual(1, t.Length, n); tiles.Add((n, Place(t[0]))); }
+        foreach (var t in tiles) Assert.IsTrue(t.at.yMin >= 12f && t.at.yMax < 930f && t.at.xMin >= (hole == "notch" ? 99f : 20f), $"{t.n} {Say(t.at)}");
+        for (int i = 0; i < tiles.Count; i++) for (int k = 0; k < i; k++) Assert.GreaterOrEqual(Gap(tiles[i].at, tiles[k].at), 6f, tiles[i].n + " and " + tiles[k].n);
+    }
 
     /// Police cars on the small map: the near ones while his number is known, all of the neighbourhood while they are after him, none otherwise.
     [TestCase("drive/police", 0)]

@@ -102,7 +102,7 @@ public class TaxiJob : MonoBehaviour
         {
             var p = net.pois[Random.Range(0, net.pois.Length)];
             float d = (p.pos - car.transform.position).magnitude;
-            if (p.type == PoiType.BusStop || p.type == PoiType.Hangar || p.type == PoiType.Race || d < 380f || d > 1700f) continue;
+            if (p.type == PoiType.BusStop || p.type == PoiType.Hangar || p.type == PoiType.Race || p.type == PoiType.Thieves || d < 380f || d > 1700f) continue;
             int id = net.NearestLane(p.pos, 150f, out float s);
             if (id < 0 || net.lanes[id].IsConnector) continue;
             var l = net.lanes[id];
