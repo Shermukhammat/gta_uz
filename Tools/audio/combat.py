@@ -42,3 +42,9 @@ save('siren_wail',siren('wail',4.6),pk=.6); save('siren_yelp',siren('yelp',2.5),
 save('cash',seq((.0,clack(3100,.05,.5,.4)),(.07,clack(4150,.09,.7,.6)),(.10,slide(2500,7000,.2)*.15),s=.8),pk=.45)
 k=T(1.0); t=np.arange(k)/SR; save('wanted',sum(np.sin(2*np.pi*f*t)*np.exp(-np.clip(t-a,0,9)/.16)*(t>=a)*g for f,a,g in ((392,0,.8),(311,.16,1),(196,.16,.8),(98,.16,.7))),pk=.55)
 import glob; print(sorted(os.path.basename(f) for f in glob.glob(OUT+'/*.wav') if any(k in f for k in ('gun_','hit_','siren','bullet','cash','wanted'))))
+# ---- the gun of a fighter: seven blasts in a fifth of a second run together into one growl, two takes
+if 'jet' in __import__('sys').argv:
+    for i in (1,2):
+        R=np.random.default_rng(90+i); y=np.zeros(T(.62))
+        for k in range(7): put(y,shot(200+10*i+k,(.8,7,900),(1.2,64,30),(.9,430,20),.22,s=.34),max(0,k*.0286+R.uniform(-.0015,.0015)),R.uniform(.85,1.))
+        save(f'jet_gun_{i}',np.tanh(y*.8)*np.interp(np.arange(len(y))/SR,[0,.004,.24,.62],[0,1,.9,0]),pk=.9)

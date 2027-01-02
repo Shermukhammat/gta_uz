@@ -9,6 +9,7 @@ public partial class Jet : MonoBehaviour
     public string id, title;
     public JetNumbers numbers = new JetNumbers();
     public JetTank tank = new JetTank();
+    public readonly JetDrum drum = new JetDrum();     // rounds of its gun
     public Vector3 port, portOut = Vector3.left;      // where the fuel hose goes in, and which way that side looks; zero = nowhere
     public Transform eye;                     // of the pilot
     public JetGear gear;                      // wheels that fold in

@@ -1,2 +1,2 @@
 cars scene apk | jets planes test | play play2
-0.3.19: jets fly like real ones, moving wing parts, graded crashes, air one can see, eject, fuel with a truck in the hangar
+0.3.20: real cockpits with live screens, real paint of the fighters, a simple gun, the worker at the fuel truck

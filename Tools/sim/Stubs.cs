@@ -112,9 +112,12 @@ public class CarPieces : MonoBehaviour
 }
 /// Loads the signs of the city in the editor.
 public static class PoliceBuilder { public static Texture Picture(string path) => null; }
-#if STREET
 /// Shots without their light and smoke.
-public static class GunEffects { public static void Flash(Transform muzzle, float size) { } public static void Tracer(Vector3 from, Vector3 to) { } public static void Shell(Transform eject, GunKind kind, Vector3 speed) { } public static void Hit(HitKind kind, SurfaceType ground, Vector3 point, Vector3 normal, Vector3 dir, Transform moving) { } }
+public static class GunEffects { public static void Flash(Transform muzzle, float size, Vector3 carried = default) { } public static void Tracer(Vector3 from, Vector3 to) { } public static void Shell(Transform eject, GunKind kind, Vector3 speed) { } public static void Hit(HitKind kind, SurfaceType ground, Vector3 point, Vector3 normal, Vector3 dir, Transform moving) { } }
+#if !STREET
+public enum HitKind : byte { Stone, Earth, Metal, Wood, Person, Car, Tyre, Glass, Water }
+/// Bullets that only say where they went.
+public static class Bullets { public static event System.Action<Vector3, Vector3, bool> Flew; public static void Fire(Vector3 from, Vector3 dir, WeaponSpec w, GameObject shooter, bool byPlayer) => Flew?.Invoke(from, from + dir.normalized * w.range, byPlayer); }
 #endif
 #if STREET
 namespace UnityEngine { public static class QualitySettings { public static float lodBias = 1f; public static int maximumLODLevel = 0; } }

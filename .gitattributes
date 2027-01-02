@@ -99,3 +99,4 @@ Game/Assets/Planes/Models/f22_albedo.png -filter -diff -merge -text
 Game/Assets/Planes/Models/f22_mask.png -filter -diff -merge -text
 Game/Assets/Planes/Models/f35_albedo.png -filter -diff -merge -text
 Game/Assets/Planes/Models/f35_mask.png -filter -diff -merge -text
+Game/Assets/Audio/Sfx/jet_gun_*.wav -filter -diff -merge -text

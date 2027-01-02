@@ -4,7 +4,9 @@ using UnityEngine;
 /// made with the first shot. Five particle systems with ready materials, so at most five draw calls.
 public class GunEffects : MonoBehaviour
 {
-    const float Far = 120f;
+    /// From a plane one sees farther, and everything has to be larger.
+    static bool High => Game.Mode == PlayerMode.Flying;
+    static float Far => High ? 1400f : 120f;
     static GunEffects instance;
 
     ParticleSystem glow, puff, bits, trace, marks;
@@ -60,20 +62,22 @@ public class GunEffects : MonoBehaviour
         s.Emit(p, 1);
     }
 
-    public static void Flash(Transform muzzle, float size)
+    /// carried = how fast the gun itself moves
+    public static void Flash(Transform muzzle, float size, Vector3 carried = default)
     {
         if (!muzzle || !Near(muzzle.position) || !Wake()) return;
         Vector3 at = muzzle.position, f = muzzle.forward;
-        instance.Emit(instance.glow, at + f * 0.05f, Vector3.zero, 0.34f * size, 0.05f, new Color(1f, 0.85f, 0.55f, 1f));
-        for (int i = 1; i < 4; i++) instance.Emit(instance.glow, at + f * (0.07f * i * size), f * 1.5f, 0.2f * size / i, 0.045f, new Color(1f, 0.66f, 0.28f, 1f));
-        instance.Emit(instance.puff, at + f * 0.12f, f * R(0.6f, 1.2f) + Vector3.up * 0.3f, 0.4f * size, R(0.35f, 0.6f), new Color(0.75f, 0.75f, 0.75f, 0.22f));
+        instance.Emit(instance.glow, at + f * 0.05f, carried, 0.34f * size, 0.05f, new Color(1f, 0.85f, 0.55f, 1f));
+        for (int i = 1; i < 4; i++) instance.Emit(instance.glow, at + f * (0.07f * i * size), carried + f * 1.5f, 0.2f * size / i, 0.045f, new Color(1f, 0.66f, 0.28f, 1f));
+        instance.Emit(instance.puff, at + f * 0.12f, carried * 0.8f + f * R(0.6f, 1.2f) + Vector3.up * 0.3f, 0.4f * size, R(0.35f, 0.6f), new Color(0.75f, 0.75f, 0.75f, 0.22f));
     }
 
     public static void Tracer(Vector3 from, Vector3 to)
     {
         Vector3 way = to - from; float d = way.magnitude;
         if (d < 6f || !Near(from) || !Wake()) return;
-        instance.Emit(instance.trace, from + way / d * 2f, way / d * 260f, 0.035f, Mathf.Clamp((d - 2f) / 260f, 0.02f, 0.4f), new Color(1f, 0.85f, 0.5f, 0.7f));
+        float fast = High ? 1000f : 260f;
+        instance.Emit(instance.trace, from + way / d * 2f, way / d * fast, High ? 0.16f : 0.035f, Mathf.Clamp((d - 2f) / fast, 0.02f, High ? 1.2f : 0.4f), new Color(1f, 0.85f, 0.5f, 0.7f));
     }
 
     public static void Shell(Transform eject, GunKind kind, Vector3 speed)
@@ -89,18 +93,18 @@ public class GunEffects : MonoBehaviour
         bool soft = kind == HitKind.Person || kind == HitKind.Earth || kind == HitKind.Tyre, metal = kind == HitKind.Car || kind == HitKind.Metal;
         Sfx.Play(soft ? "hit_soft" : metal ? "hit_metal" : "hit_hard", point, 0.7f);
         if (!Near(point) || !Wake()) return;
-        var x = instance;
+        var x = instance; float k = High ? 6f : 1f;
         if (kind == HitKind.Person)
         {
             for (int i = 0; i < 5; i++) x.Emit(x.bits, point, normal * R(0.3f, 1f) + Random.insideUnitSphere * 0.7f, R(0.02f, 0.045f), R(0.25f, 0.45f), new Color(0.32f, 0.03f, 0.03f, 0.9f));
             return;
         }
         if (metal)
-            for (int i = 0; i < 6; i++) x.Emit(x.glow, point, normal * R(1f, 3f) + Random.insideUnitSphere * 2.5f, R(0.03f, 0.06f), R(0.08f, 0.22f), new Color(1f, 0.75f, 0.35f, 1f));
+            for (int i = 0; i < 6; i++) x.Emit(x.glow, point, normal * R(1f, 3f) + Random.insideUnitSphere * 2.5f, R(0.03f, 0.06f) * k, R(0.08f, 0.22f), new Color(1f, 0.75f, 0.35f, 1f));
         else
         {
             Color dust = kind == HitKind.Earth ? new Color(0.36f, 0.29f, 0.2f, 0.5f) : kind == HitKind.Water ? new Color(0.85f, 0.9f, 0.95f, 0.5f) : new Color(0.68f, 0.65f, 0.6f, 0.45f);
-            for (int i = 0; i < 2; i++) x.Emit(x.puff, point + normal * 0.05f, normal * R(0.5f, 1.3f) + Vector3.up * 0.2f, R(0.3f, 0.6f), R(0.4f, 0.8f), dust);
+            for (int i = 0; i < 2; i++) x.Emit(x.puff, point + normal * 0.05f, (normal * R(0.5f, 1.3f) + Vector3.up * 0.2f) * k, R(0.3f, 0.6f) * k, R(0.4f, 0.8f) * (High ? 2f : 1f), dust);
             for (int i = 0; i < 4; i++) x.Emit(x.bits, point, normal * R(1f, 2.5f) + Random.insideUnitSphere, R(0.02f, 0.05f), R(0.3f, 0.6f), new Color(dust.r * 0.7f, dust.g * 0.7f, dust.b * 0.7f, 1f));
         }
         if (moving || kind == HitKind.Water || kind == HitKind.Glass) return;                     // marks do not travel with cars

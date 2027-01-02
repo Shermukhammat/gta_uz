@@ -13,6 +13,7 @@ public class JetHud : MonoBehaviour
     public float Rise => throttle.Rise;
     public bool Burner { get; private set; }
     public bool Brake { get; private set; }
+    public bool Shoots { get; private set; }                       // the button of the gun is held
     public Action<Vector2> Swiped;
     /// A finger has come to or left the free part of the screen.
     public Action<bool> Touched;
@@ -20,9 +21,9 @@ public class JetHud : MonoBehaviour
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
-    TapButton burner, brake, stunt, exit, roll, wheels, land, hover, eject; float pulls; bool pulling;
+    TapButton burner, brake, stunt, exit, roll, wheels, land, hover, eject, gun; float pulls; bool pulling;
     Text speed, height, fuel, minutes, hint, far; RectTransform level; Image ink;
-    RectTransform all, horizon, mark, numbers;
+    RectTransform all, horizon, mark, numbers, cross; Text rounds; int lastRounds = -1;
     Camera cam;
     int lastSpeed = -1, lastHeight = -1, lastFar = -1, lastFuel = -1, lastMinutes = -1; string lastHint = "";
     Runway ahead; float looked;
@@ -45,6 +46,8 @@ public class JetHud : MonoBehaviour
         throttle = JetThrottle.Create(t);
         burner = Hold(t, "FORSAJ", new Vector2(-372, 150), 190, Ui.Accent, on => Burner = on);
         brake = Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) Throttle = 0f; });
+        gun = Hold(t, "OTISH", new Vector2(-748, 334), 168, Ui.Warm, on => Shoots = on);
+        rounds = Ui.Label(Ui.Box(gun.transform, "Rounds", Ui.Center, new Vector2(0, -42), new Vector2(120, 30)), "", 26, Ui.White);
         hover = Named(t, "hover", "VERTIKAL", () => pilot.Vertical()); Put(hover, -372, 532);          // the F-35 only
         stunt = Named(t, "reset", "TRYUK", () => { pilot.Stunt = !pilot.Stunt; Toast.Say(pilot.Stunt ? "Tryuk rejimi: aylana oling!" : "Oddiy parvoz"); });
         wheels = Named(t, "legs", "G‘ILDIRAK", () => { if (pilot.Now) pilot.Now.MoveWheels(); });
@@ -66,6 +69,9 @@ public class JetHud : MonoBehaviour
         // A thin line that stays level: shows how far the jet leans.
         horizon = Ui.Box(t, "Horizon", Ui.Center, new Vector2(0, 0), new Vector2(10, 10));
         foreach (float x in new[] { -150f, 150f }) Ui.Pic(Ui.Box(horizon, "Line", Ui.Center, new Vector2(x, 0), new Vector2(110, 4)), "white", new Color(1f, 1f, 1f, 0.5f));
+        // Straight ahead of the nose: where the gun fires.
+        cross = Ui.Box(t, "Cross", Ui.Center, Vector2.zero, new Vector2(54, 54)); cross.SetSiblingIndex(1);
+        for (int k = 0; k < 4; k++) { var arm = Ui.Box(cross, "Arm", Ui.Center, new Vector2(k == 0 ? -20 : k == 1 ? 20 : 0, k == 2 ? -20 : k == 3 ? 20 : 0), k < 2 ? new Vector2(14, 3) : new Vector2(3, 14)); Ui.Pic(arm, "white", new Color(1f, 1f, 1f, 0.8f)); }
         // Where the runway is that one can land on.
         all = (RectTransform)t; mark = Ui.Box(t, "Runway", Ui.Center, Vector2.zero, new Vector2(64, 64)); mark.SetSiblingIndex(1);
         Ui.Pic(Ui.Fill(mark, "Ring"), "ring_thin", new Color(1f, 1f, 1f, 0.75f)); Ui.Pic(Ui.Box(mark, "Strip", Ui.Center, Vector2.zero, new Vector2(7, 30)), "white", new Color(1f, 1f, 1f, 0.85f));
@@ -84,7 +90,7 @@ public class JetHud : MonoBehaviour
     void Arrange(bool heavy, bool hovers)
     {
         hover.gameObject.SetActive(hovers);
-        burner.gameObject.SetActive(!heavy); stunt.gameObject.SetActive(!heavy);
+        burner.gameObject.SetActive(!heavy); gun.gameObject.SetActive(!heavy); stunt.gameObject.SetActive(!heavy);
         Put(brake, -372, heavy ? 128 : 352); Put(stunt, -560, 104); Put(wheels, -560, heavy ? 104 : 254); Put(land, -560, heavy ? 254 : 404);
     }
 
@@ -111,8 +117,8 @@ public class JetHud : MonoBehaviour
         return b;
     }
 
-    public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = lastFuel = lastMinutes = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
-    void OnDisable() { Burner = Brake = pulling = false; pulls = 0f; }
+    public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = Shoots = false; lastRounds = -1; lastSpeed = lastHeight = lastFar = lastFuel = lastMinutes = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
+    void OnDisable() { Burner = Brake = Shoots = pulling = false; pulls = 0f; }
 
     /// Held for a moment, so that nobody falls out by accident.
     const float Pull = 0.7f;
@@ -135,7 +141,7 @@ public class JetHud : MonoBehaviour
         hover.on = f.Hover && (f.Jets >= 1f || Time.time % 0.5f < 0.25f);
         wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
         Show(wheels, !f.grounded && !f.Hover); Show(land, !f.grounded); if (!f.numbers.heavy) Show(stunt, !f.Hover);
-        ShowRunway(f);
+        ShowRunway(f); ShowGun(j);
         bool inside = pilot.Seated && j.cockpit; if (numbers.gameObject.activeSelf == inside) { numbers.gameObject.SetActive(!inside); horizon.gameObject.SetActive(!inside); }          // there the glass and the screens say it
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank); if (Ejects()) return;
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f && !eject.gameObject.activeSelf); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
@@ -154,6 +160,17 @@ public class JetHud : MonoBehaviour
         if (m != lastMinutes) { lastMinutes = m; minutes.text = m > 0 ? $"YOQILG‘I, {m} daqiqa" : "YOQILG‘I YO‘Q"; }
         Color c = t.Share > JetTank.Low ? Color.white : t.Share > JetTank.Last ? Ui.Warm : Ui.Red; if (t.Share <= JetTank.Last && Time.time % 0.8f > 0.5f) c.a = 0.45f;
         if (fuel.color != c) { fuel.color = c; ink.color = c; }
+    }
+
+    void ShowGun(Jet j)
+    {
+        bool can = pilot.Gun && pilot.Gun.Ready; Show(gun, can); if (!can) Shoots = false;
+        if (can && j.drum.Rounds != lastRounds) { lastRounds = j.drum.Rounds; rounds.text = lastRounds.ToString(); rounds.color = lastRounds > JetDrum.Full / 5 ? Ui.White : Ui.Red; }
+        gun.on = can && pilot.Gun.Fires;
+        if (!cam) cam = Camera.main;
+        Vector3 v = can && cam ? cam.WorldToViewportPoint(j.transform.TransformPoint(JetGun.Place(j.id)) + j.transform.forward * 600f) : Vector3.zero;
+        bool seen = v.z > 0f && v.x > 0.03f && v.x < 0.97f && v.y > 0.03f && v.y < 0.97f; if (cross.gameObject.activeSelf != seen) cross.gameObject.SetActive(seen);
+        if (seen && RectTransformUtility.ScreenPointToLocalPointInRectangle(all, new Vector2(v.x * Screen.width, v.y * Screen.height), null, out var at)) cross.anchoredPosition = at - all.rect.center;
     }
 
     static void Show(TapButton b, bool on) { if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on); }

@@ -49,6 +49,7 @@ public class JetPilot : MonoBehaviour
         entry = gameObject.AddComponent<JetEntry>(); entry.pilot = this;
         var wash = gameObject.AddComponent<JetWash>(); wash.pilot = this; wash.glow = glow;
         eject = gameObject.AddComponent<JetEject>(); eject.pilot = this; eject.cloth = cloth;
+        Gun = gameObject.AddComponent<JetGun>(); Gun.pilot = this;
         var round = new GameObject("Air").AddComponent<JetAir>(); round.transform.SetParent(transform, false); round.pilot = this; round.air = air;
         Game.ModeChanged += OnMode;
     }
@@ -134,6 +135,7 @@ public class JetPilot : MonoBehaviour
         if (!Now.Broken) Now.Fly(Time.deltaTime, i, legs);
         if (Now && Now.cockpit) Now.cockpit.Steer(i.roll, i.pitch, f.Hover ? f.Jets * (0.6f + 0.3f * i.rise) : i.throttle, i.burner ? 1f : 0f, Time.deltaTime);
         if (!Now) return;                                                         // broken in this very step
+        Gun.Step(Time.deltaTime, screen.Shoots || GameInput.Fire);
         string news = Now.tank.News(); if (news != null) { Toast.Say(news); Sfx.Play2D("ui_back"); }
         if (f.Hover != stands) Stands(f, !f.grounded && f.Hover ? "Tezlik past: vertikal rejim yoqildi" : "Oddiy parvoz");
         // High up one sees further.
@@ -236,6 +238,7 @@ public class JetPilot : MonoBehaviour
     }
 
     JetEject eject;
+    public JetGun Gun { get; private set; }
     /// The handle of the catapult seat. Also from the ground, from a burning plane.
     public void Eject() { if (Now && !Now.Broken && eject) eject.Fire(Now); }
     public JetEject Seat => eject;
