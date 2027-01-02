@@ -31,7 +31,8 @@ public class CustodyCar : MonoBehaviour
 
     void LateUpdate()
     {
-        bool see = near && near.enabled && near.gameObject.activeInHierarchy && near.isVisible;
+        var cam = Camera.main;      // near by always: whether the cabin was drawn is only known a picture later
+        bool see = near && near.enabled && near.gameObject.activeInHierarchy && (near.isVisible || cam && (cam.transform.position - near.transform.position).sqrMagnitude < 14f * 14f);
         if (back.enabled != see) back.enabled = lining.enabled = see;
         float a = pieces ? pieces.Angle(CarPart.WindL) : 0f; if (a == shown) return;
         shown = a; var r = Quaternion.AngleAxis(a, axis); door.localRotation = r; door.localPosition = hinge - r * hinge;

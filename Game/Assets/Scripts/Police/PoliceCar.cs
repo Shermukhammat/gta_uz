@@ -137,8 +137,9 @@ public class PoliceCar : MonoBehaviour, ICarDriver
         stuck = Mathf.Abs(v) < 0.7f ? stuck + dt : 0f;
         if (stuck > 1.6f) { stuck = 0f; backing = 1.7f; turn = angle > 0f ? -1f : 1f; }
 
+        bool calm = goingHome || carries && leaves; if (calm) want = Mathf.Min(want, 12f);           // nobody to catch: it pulls away without smoke
         float gap = want - v;
-        return new CarInput { steer = Mathf.Clamp(angle / Mathf.Max(8f, c.Spec.maxSteer * 0.8f), -1f, 1f), throttle = gap > 0f ? Mathf.Clamp(gap / 3f, 0.15f, 1f) : 0f, brake = gap < -1.5f ? Mathf.Clamp01(-gap / 6f) : 0f };
+        return new CarInput { steer = Mathf.Clamp(angle / Mathf.Max(8f, c.Spec.maxSteer * 0.8f), -1f, 1f), throttle = gap > 0f ? Mathf.Clamp(gap / 3f, 0.15f, calm ? 0.38f : 1f) : 0f, brake = gap < -1.5f ? Mathf.Clamp01(-gap / 6f) : 0f };
     }
 
     static CarInput Halt(float v) => new CarInput { brake = v > 0.6f ? 1f : 0f, throttle = v < -0.6f ? 0.5f : 0f, handbrake = Mathf.Abs(v) < 3f };

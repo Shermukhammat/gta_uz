@@ -8,8 +8,8 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
 {
     // Places inside the pictures, printed by Tools/ui/endwords.py.
     static readonly Vector3 Sun = new Vector3(0.6811f, 0.5f, 0.0826f * 0.6f);
-    static readonly Vector4 Red = new Vector4(0.0905f, 0.7514f, 0f, 0.0816f), Blue = new Vector4(0.2784f, 0.7514f, 0f, 1f);
-    const float GroundDown = 0.2514f, GroundCaught = 0.1307f, TurnsPerSecond = 1.3f;
+    static readonly Vector4 Red = new Vector4(0.078f, 0.7203f, 0f, 0.0703f), Blue = new Vector4(0.2398f, 0.7203f, 0f, 1f);
+    const float GroundDown = 0.2514f, GroundCaught = 0.1185f, TurnsPerSecond = 1.3f;
     static readonly Color Ink = new Color(0.09f, 0.04f, 0.2f), Cream = new Color(1f, 0.957f, 0.863f);
 
     RectTransform word;
@@ -48,7 +48,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
 
         var tex = Ui.Skin ? caught ? Ui.Skin.endCaught : Ui.Skin.endDown : null;
         float shape = tex ? (float)tex.width / tex.height : 4f, wide = Mathf.Max(1920f, 1080f * Screen.width / Mathf.Max(1, Screen.height));
-        float w = Mathf.Min(caught ? 1500f : 1860f, wide - 240f), edge = 120f + Ui.Free.x * wide;
+        float w = Mathf.Min(caught ? 1640f : 1860f, wide - 240f), edge = 120f + Ui.Free.x * wide;
         rest = new Vector2(edge, 158f);
         word = Ui.Box(root, "Word", Ui.BottomLeft, rest, new Vector2(w, w / shape), Ui.BottomLeft);
         // grows from its middle
@@ -86,7 +86,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
         {
             Alpha(night, on ? Mathf.Clamp01(t / 0.3f) : 0f);
             float turn = Mathf.Sin(t * TurnsPerSecond * 2f * Mathf.PI), r = on ? Mathf.Sqrt(Mathf.Max(0f, turn)) : 0f, b = on ? Mathf.Sqrt(Mathf.Max(0f, -turn)) : 0f;
-            Alpha(left, 0.55f * r); Alpha(right, 0.55f * b);
+            Alpha(left, 0.16f * r); Alpha(right, 0.16f * b);          // only a breath of the police lamps: the screen stays black
             if (look) { look.SetVector("_Red", new Vector4(Red.x, Red.y, r, Red.w)); look.SetVector("_Blue", new Vector4(Blue.x, Blue.y, b, 1f)); }
         }
         else if (look)

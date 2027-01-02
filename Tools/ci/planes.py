@@ -62,5 +62,5 @@ for n, i in enumerate(('f35', 'su57', 'f22', 'j10')):
     s(t + 2.6); k(t + 2.7, moveX=1, run=True); s(t + 3.6); k(t + 3.7, moveX=-1, moveY=1, run=True); s(t + 5.2); k(t + 5.3, throttle=0, brake=1); s(t + 7)
 k(123.2, 'hour_22'); s(124.5)
 # the gun: straight ahead, seen from behind, from the seat's side and where it hits
-k(125, 'hour_15'); jet(125.2, 'f22'); k(126.8, 'camera'); k(126.9, 'fly_1420_230_-900_0_480'); k(127.0, moveY=-.6); k(128.0, moveY=-.15, fire=True); s(128.5, 129.0); k(129.1, 'side_5_1.6_9_0.8_0.4_3', fire=True); s(129.5); k(129.7, 'unwatch', moveY=1); s(131.5)
+k(125, 'hour_15'); jet(125.2, 'f22'); s(126.6, 126.75); k(126.8, 'camera'); k(126.9, 'fly_1420_230_-900_0_480'); k(127.0, moveY=-.6); k(128.0, moveY=-.15, fire=True); s(128.5, 129.0); k(129.1, 'side_5_1.6_9_0.8_0.4_3', fire=True); s(129.5); k(129.7, 'unwatch', moveY=1); s(131.5)
 save('jets', 132)

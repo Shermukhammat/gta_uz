@@ -1,7 +1,7 @@
 """The big words of the end of a life: letters are windows, behind them the sun of the logo goes down over Tashkent.
-"TAMOM" (the player went down): the O is a round window, the sun in it is its hole. "QO‘LGA TUSHDI" (caught): Q and O are the two lamps of a
+"TAMOM" (the player went down): the O is a round window, the sun in it is its hole. "QO‘LGA OLINDINGIZ" (caught): Q and O are the two lamps of a
 police car. One picture per word for the shader UZ/EndWord: red = window, green = frame, blue = what stands in front (towers, trees, houses),
-alpha = hills (TAMOM) or lit windows (QO‘LGA TUSHDI).
+alpha = hills (TAMOM) or lit windows (QO‘LGA OLINDINGIZ).
 endwords.py <folder>     needs shapely and numpy, Pillow"""
 import sys,math,numpy as np
 from PIL import Image,ImageDraw
@@ -55,6 +55,10 @@ def _():
     return o.difference(i)
 @letter('I',118)
 def _(): return box(0,0,T,H)
+@letter('N',336)
+def _(): return box(0,0,T,H).union(box(336-T,0,336,H)).union(poly((0,0),(128,0),(336,H),(208,H)))
+@letter('Z',300)
+def _(): return box(6,0,294,B).union(box(0,H-B,300,H)).union(poly((166,B-1),(294,B-1),(134,H-B+1),(0,H-B+1)))
 def word(s,x,y,gap=33,kern={}):
     out=[];pos={}
     for i,ch in enumerate(s):
@@ -110,12 +114,13 @@ def tamom():
     k=unary_union(tiles)
     return win,f.union(k),back.difference(f.buffer(.5)).union(k),dict(sun=(o,150.),ground=g,o=o,end=end)
 def qolga():
-    a,p,e1=word('QO‘LGA',0,0,kern={'O‘':-24,'‘L':-4,'GA':-12}); b,q,e2=word('TUSHDI',0,350)
-    win=a.union(b); g=350+232.; rng=np.random.default_rng(5)
-    front=[tower(q[0][0]+94+59,g,372,.92)]; lit=[]
-    x=230.
+    a,p,e1=word('QO‘LGA',0,0,kern={'O‘':-24,'‘L':-4,'GA':-12}); b,q,e2=word('OLINDINGIZ',0,0,gap=36,kern={'LI':-6}); k=.76                 # the longer word is smaller
+    b=affinity.scale(b,k,k,origin=(0,0)); b=affinity.translate(b,0,346); q={i:(v[0]*k,v[1]*k) for i,v in q.items()}; e2*=k
+    win=a.union(b); g=346+232.*k; rng=np.random.default_rng(5)
+    front=[tower(q[1][0]+59*k,g,358,.74)]; lit=[]
+    x=330.
     while x<max(e1,e2)+40:
-        w=float(rng.choice([54,66,78,92])); h=float(rng.uniform(70,215)); front.append(box(x,g-h,x+w,g))
+        w=float(rng.choice([54,66,78,92])); h=float(rng.uniform(52,160)); front.append(box(x,g-h,x+w,g))
         for iy in range(int((h-16)//22)):
             for ix in range(int((w-12)//16)):
                 if rng.random()<.42: lit.append(box(x+8+ix*16,g-h+12+iy*22,x+8+ix*16+8,g-h+12+iy*22+11))
@@ -125,7 +130,7 @@ def qolga():
     return win,unary_union(front),unary_union(lit),dict(red=(p[0][0]+156,150.),blue=(p[1][0]+156,150.),ground=g)
 if __name__=='__main__':
     out=sys.argv[1]
-    for n,f,px in(('end_tamom',tamom,1536),('end_qolga',qolga,1280)):
+    for n,f,px in(('end_tamom',tamom,1536),('end_qolga',qolga,1536)):
         win,front,back,at=f(); r=save(f'{out}/{n}.png',win,front,back,None,px); x0,y0,x1,y1=r['box']
         uv=lambda p:(round((p[0]-x0)/(x1-x0),4),round(1-(p[1]-y0)/(y1-y0),4))
         print(n,r,{k:(uv(v) if isinstance(v,tuple) else v) for k,v in at.items()},'ground v',round(1-(at['ground']-y0)/(y1-y0),4),'radius O in u',round(156/(x1-x0),4))
