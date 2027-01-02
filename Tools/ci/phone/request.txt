@@ -1,5 +1,3 @@
 # What the pretend phone does: one line "music", and / or "game build-N"
-music
 game build-45
-# the music plugin as it was in 0.3.19 and the repaired one
-# second try
+# the whole game before the repair: does the note play a song?

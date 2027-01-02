@@ -1,10 +1,25 @@
-# wait <seconds> | shot <name> | tap <x> <y> [ms] | word <text> | key <code> | sound
-wait 45
+# wait <seconds> | shot <name> | tap <x> <y> [ms] | word <text> | key <code> | sound        the picture is 1600 x 720
+wait 40
 shot g01
-wait 45
+wait 30
 shot g02
-wait 60
+# BOSHLASH
+tap 230 258 1500
+wait 40
 shot g03
-wait 60
+wait 30
 shot g04
+# the button with the note
+tap 332 133 1500
+wait 12
+shot g05
+word Allow
+wait 15
+shot g06
 sound
+wait 15
+shot g07
+sound
+tap 332 133 1500
+wait 10
+shot g08
