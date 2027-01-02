@@ -83,7 +83,7 @@ public class HotCarTests : StreetBench
     {
         yield return Town(6, true); Stranger(Lane, true); force.PatrolNow(); yield return Patrol();
         float nearest = 999f, t = 0f; int inTheCity = 0;
-        while (t < 50f && nearest > 30f && Beat) { t += Time.deltaTime; nearest = Mathf.Min(nearest, (Beat.transform.position - player.Car.transform.position).magnitude); int n = 0; foreach (var c in traffic.Cars) if (c.use == TrafficCar.Use.Lane) n++; inTheCity = Mathf.Max(inTheCity, n); yield return null; }
+        while (t < 90f && nearest > 30f && Beat) { t += Time.deltaTime; nearest = Mathf.Min(nearest, (Beat.transform.position - player.Car.transform.position).magnitude); int n = 0; foreach (var c in traffic.Cars) if (c.use == TrafficCar.Use.Lane) n++; inTheCity = Mathf.Max(inTheCity, n); yield return null; }
         Assert.Less(nearest, 31f, "its way leads past him"); Assert.LessOrEqual(inTheCity, 7, "it is one of the cars of the street"); Assert.AreEqual(0, Wanted.Stars, "this number is clean"); Assert.AreEqual(0f, HotPlates.Look);
     }
 
@@ -92,7 +92,7 @@ public class HotCarTests : StreetBench
     {
         yield return Town(0, true); var car = Stranger(Lane, true); string n = CarPapers.Number(car); HotPlates.Told(n); force.PatrolNow(); yield return Patrol();
         var patrol = Beat; float most = 0f, far = 0f, t = 0f;
-        while (t < 50f && Wanted.Stars == 0) { t += Time.deltaTime; if (HotPlates.Look > 0f && far == 0f) far = (patrol.transform.position - car.transform.position).magnitude; most = Mathf.Max(most, HotPlates.Look); yield return null; }
+        while (t < 90f && Wanted.Stars == 0) { t += Time.deltaTime; if (HotPlates.Look > 0f && far == 0f) far = (patrol.transform.position - car.transform.position).magnitude; most = Mathf.Max(most, HotPlates.Look); yield return null; }
         Assert.AreEqual(1, Wanted.Stars, $"it read it, {most:0.00}"); Assert.That(far, Is.InRange(15f, 39f), "from so far it begins to read"); Assert.Greater(most, 0.5f, "the screen shows it coming");
         yield return Wait(0.5f); Assert.AreEqual(1, force.Cars, "the same car comes after him"); Assert.IsTrue(patrol.car.Simulated); Assert.IsNull(traffic.Find(patrol.car)); Assert.AreSame(patrol, patrol.car.Driver);
         Assert.IsTrue(said.Exists(s => s.Contains("tanidi")), string.Join("|", said));

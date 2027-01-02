@@ -152,6 +152,7 @@ public class PlayCapture : MonoBehaviour
                 case "hide": Menu.Hide(); break;
                 case string s when s.StartsWith("in_"): Sit(s.Substring(3), true); break;             // sits in a new car of this kind, in the place of the one he has now
                 // ---- crimes (Tools/ci/crime.py)
+                case string s when s.StartsWith("paint_"): if (ColorUtility.TryParseHtmlString("#" + s.Substring(6), out var coat)) Game.PlayerCar.Rig.SetPaint(coat); break;      // paint_16171A = black: every dent shows
                 case string s when s.StartsWith("taken_"): Sit(s.Substring(6), false); break;          // the same with a car that is not his; on foot: on the nearest lane
                 case string s when s.StartsWith("locked_"):  // a locked car on the nearest parking place, and he beside its door
                     var ls = Menu.catalog.Find(s.Substring(7)); int lk = -1; float lb = 1e9f;
@@ -211,7 +212,7 @@ public class PlayCapture : MonoBehaviour
                 case "nextcar": Menu.SendMessage("StepCar", 1); break;
                 case "pick": Menu.SendMessage("PickCar"); break;
                 case "leavecars": Menu.SendMessage("LeaveCars"); break;
-                case "stars0": case "stars1": case "stars2": case "stars3": case "stars4": case "stars5": Wanted.Set(now.press[5] - '0'); Wanted.See(true, 0f); break;
+                case "stars0": case "stars1": case "stars2": case "stars3": case "stars4": case "stars5": Wanted.Set(now.press[5] - '0'); Wanted.See(true, 0f); if (Wanted.Stars == 0 && PoliceForce.Instance) PoliceForce.Instance.Quiet(); break;
                 case "unseen": Wanted.See(false, 0.3f); break;
                 case "hurt": Health.Hurt(38f); break;
                 case "burn": CarDamage.Of(Game.PlayerCar)?.Damage(200f); break;

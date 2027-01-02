@@ -106,7 +106,9 @@ public partial class TrafficManager
             var l = net.lanes[g.way[i]]; if (s < c.tail + 3f || s > l.length - c.nose - 6f || i <= now) continue;
             l.Sample(s, out var p, out var dir); ClearAround(p, 16f); if (!Empty(p, 7f, car)) continue;
             dir.y = 0f; dir.Normalize(); Vector3 goal = c.goal; bool nobody = c.nobody;
-            car.Teleport(p - dir * c.frontZ, Quaternion.LookRotation(dir)); Physics.SyncTransforms(); FillNow();
+            car.Teleport(p - dir * c.frontZ, Quaternion.LookRotation(dir)); Physics.SyncTransforms();
+            if (car is CarController own) own.Roll(dir * Mathf.Min(11f, l.speedKmh * 0.2f));      // it was on its way all the time: no wheels that spin from a standstill
+            FillNow();
             return DriveTo(car, goal, nobody) >= 0f;
         }
         return false;

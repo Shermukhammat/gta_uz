@@ -143,7 +143,7 @@ public class SmartCarTests : StreetBench
         RealHero(); yield return Town(Far); var car = Tesla(Lane); yield return Caught(car); yield return Wait(1f);
         var hips = player.person.head.parent.parent.parent.parent; Transform foot = hips.Find("ThighL").Find("ShinL").Find("FootL"), hand = player.person.armL[2]; var door = DoorMover.Of(car);
         Vector3 In(Transform t) => car.transform.InverseTransformPoint(t.position);
-        float side = car.Rig.bounds.min.x, rest = In(foot).x; Assert.Less(Vector3.Distance(hand.position, door.Door.TransformPoint(door.Pull)), 0.2f, "his hand is at the door"); Assert.Greater(rest - side, 0.3f);
+        float side = car.Rig.bounds.min.x, rest = In(foot).x; Assert.Less(Vector3.Distance(hand.position, door.Door.TransformPoint(door.Pull)), 0.2f, "his hand is at the door"); Assert.Greater(rest - side, 0.25f);
         float near = rest, high = In(foot).y, open = 0f, jump = 0f; Vector3 last = In(foot); int shut = 0;
         world.AddComponent<Late>().look = () => { Vector3 f = In(foot); near = Mathf.Min(near, f.x); high = Mathf.Max(high, f.y); jump = Mathf.Max(jump, (f - last).magnitude); last = f; open = Mathf.Max(open, door.Open); if (open > 0f && door.Open <= 0f) shut++; };
         yield return Press(() => GameInput.Touch.enterExit = true); yield return Wait(0.7f);

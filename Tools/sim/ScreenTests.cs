@@ -65,6 +65,16 @@ public class ScreenTests
         foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(ring, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
     }
 
+    /// A car without a key: the button for the engine does nothing until the wires are joined, so nobody tells him to press it.
+    [Test]
+    public void NobodyTellsHimToStartAnEngineWithoutAKey([Values(true, false)] bool noKey)
+    {
+        ScreenPages.Open("drive"); ScreenPages.Frames(3); var car = Game.PlayerCar; Assert.IsTrue(car.Ignition, "it runs at first");
+        CarPapers.Of(car).wires = noKey ? 2f : 0f; car.Ignition = false; ScreenPages.Frames(3);
+        bool said = UnityEngine.Object.FindObjectsByType<UnityEngine.UI.Text>(FindObjectsInactive.Exclude, FindObjectsSortMode.None).Any(t => t.text != null && t.text.StartsWith("Dvigatel o"));
+        Assert.AreEqual(!noKey, said);
+    }
+
     static readonly string[] HisKeys = { "pedal_gas", "pedal_brake", "ParkingBrake", "Wheel", "Bar", "exit_car", "lights", "engine", "reset", "horn", "turn_left", "turn_right", "hazard" };
 
     /// A stolen car drives him to the police by itself: his own keys are gone, and where they were are the way that is left and the button for the door.

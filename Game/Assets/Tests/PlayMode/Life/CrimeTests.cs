@@ -44,6 +44,17 @@ public class CrimeTests : StreetBench
         yield return Until(() => b.w.state == WalkerState.Walk, 3f, "and goes on");
     }
 
+    /// He was at their station, or in the hospital: whoever still stood there with a phone is not listened to any more.
+    [UnityTest, Timeout(60000)]
+    public IEnumerator WhenItIsOverNobodyTellsOldThings()
+    {
+        yield return Town();
+        var b = Somebody(Place + new Vector3(12f, 0f, 0f), Place); Crime.Report(CrimeKind.StoleCar, Place); yield return Until(() => Witness.Phones, 3f, "he phones");
+        PoliceForce.Instance.Quiet(); Assert.IsFalse(Witness.On, "his sign is gone at once");
+        yield return Wait(9f); Assert.AreEqual(0, Wanted.Stars, "nobody knows it"); Assert.AreEqual(WalkerState.Walk, b.w.state, "he goes on");
+        Crime.Report(CrimeKind.StoleCar, b.t.position); yield return Until(() => Wanted.Stars > 0, 12f, "the next thing counts again");
+    }
+
     [UnityTest, Timeout(60000)]
     public IEnumerator NobodySeesItNobodyKnows()
     {

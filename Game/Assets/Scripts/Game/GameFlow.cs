@@ -71,7 +71,7 @@ public class GameFlow : MonoBehaviour
             menus.RaceStarts = Race; menus.RaceLeft = LeaveRace; menus.NightWanted = Evening;
         }
         walks = menuCamera.speed; menus.ThievesBuy = SellToThieves; menus.ThievesMask = NewNumber; menus.ThievesLeft = LeaveYard;
-        if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); LoseCar(); };
+        if (downfall) downfall.Before = () => { if (race) race.Clear(); if (menus.Covers) menus.Hide(); taxi.End(null); LoseCar(); if (PoliceForce.Instance) PoliceForce.Instance.Quiet(); };
         home.Rested = () => { Health.Restore(); DayClock.Skip(DayClock.Sleep(DayClock.Hour)); hud.Blink(); Toast.Say($"Uxladingiz, soat {DayClock.Text}. O‘yin saqlandi"); };
         chase.FirstPersonChanged += on => { if (sound) sound.Inside = on; };
         Quality.Changed += ApplyQuality;

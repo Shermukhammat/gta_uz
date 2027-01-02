@@ -42,6 +42,9 @@ public partial class PoliceForce : MonoBehaviour
     /// He has got his car back: he does not call them any more.
     public void Settled(PedestrianManager.Seer who) { if (who != null) call.Forget(who); }
 
+    /// It is over (he was at the station or in the hospital): nobody tells them old things any more.
+    public void Quiet() { call.Stop(); numbers.Clear(); rumour = trouble = 0f; scares = 0; Witness.Hide(); }
+
     // ======================================================================== the stars
     public static float Weight(CrimeKind k) => k switch { CrimeKind.ShotsFired => 3f, CrimeKind.HurtPerson => 14f, CrimeKind.StoleCar => 12f, CrimeKind.BrokeIn => 12f, CrimeKind.HitPoliceCar => 14f, CrimeKind.StreetRace => 42f, _ => 26f };
 
@@ -296,7 +299,7 @@ public partial class PoliceForce : MonoBehaviour
 
     void StepOut(PoliceCar c)
     {
-        nextOut = Time.time + 0.45f;
+        nextOut = Time.time + 0.45f; if (!officer) return;      // (a test street without officers)
         bool left = c.aboard == 2;
         Vector3 l = c.car.Rig.driverDoor; if (!left) l.x = -l.x;
         Vector3 at = c.transform.TransformPoint(l);

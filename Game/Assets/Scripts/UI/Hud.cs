@@ -299,7 +299,7 @@ public class Hud : MonoBehaviour
         bool lit = car.Rig && (car.Rig.LampState & Lamps.Head) != 0;
         lightsButton.on = lit;
         bool key = car.Ignition;
-        if (keyWas && !key && car.Driver != null && canvas.enabled && !Autopilot.On) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
+        if (keyWas && !key && car.Driver != null && canvas.enabled && !Autopilot.On && CarPapers.Of(car).wires <= 0f) ShowToast("Dvigatel o‘chdi. Yoqish: shu tugma yoki GAZ");      // at the pump it is off anyway
         keyWas = key; engineButton.on = car.EngineOn;
         gauge.Show(car);
         if (chaseCamera && chaseCamera.free && chaseCamera.Turned && PlayerPrefs.GetInt("tip_view", 0) == 0) { PlayerPrefs.SetInt("tip_view", 1); ShowToast("Orqaga qaytarish: ekranga ikki marta bosing"); }

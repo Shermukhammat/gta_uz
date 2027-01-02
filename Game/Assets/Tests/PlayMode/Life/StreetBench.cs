@@ -14,7 +14,7 @@ public abstract class StreetBench
     /// before = what has to stand there before the first car appears.
     protected IEnumerator Make(int cars, int people, Vector3 start, bool withPlayer = true, System.Action before = null)
     {
-        Time.captureDeltaTime = 1f / 30f;
+        Time.captureDeltaTime = 1f / 30f; Random.InitState(7);      // the same dice for every test, whatever ran before it
         world = new GameObject("World");
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.name = "Floor"; floor.layer = Layers.Ground; floor.transform.SetParent(world.transform);
         floor.transform.localScale = new Vector3(600f, 1f, 600f); floor.transform.position = new Vector3(0f, -0.5f, 0f);
