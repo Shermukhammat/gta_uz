@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The hero at a fighter, without Unity: glass roof, ladder with its door, his body and the game's own camera (Tools/sim, ClimbFilm.cs) drawn with the real shaders.
-   python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out|lift] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
+   python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out|lift|eject] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
    [start=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
 way=table: only the poses of JetClimb. lift: the F-35 straight up and down, with the ring on the ground. start: where he comes from. hurry: then somebody presses TEZROQ. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
 of them: eye=a/b."""
@@ -33,6 +33,10 @@ lift = G.read(P + jet + '_lift.kmesh') if os.path.exists(P + jet + '_lift.kmesh'
 a = np.arange(49) * np.pi / 24; c = np.stack([np.cos(a) * 8.45, 0 * a, np.sin(a) * 8.45], 1); hi = c + [0, .7, 0]; q = np.zeros(48 * 12, D); q['p'] = np.concatenate([np.stack([c[:-1], hi[:-1], c[1:], c[1:], hi[:-1], hi[1:]], 1).reshape(-1, 3), np.stack([c[:-1], c[1:], hi[:-1], c[1:], hi[1:], hi[:-1]], 1).reshape(-1, 3)])
 q['n'] = (0, 1, 0); q['t'] = .5; q['c'] = (255, 0, 0, 255); [store(n, [('R', q)], Image.new('RGB', (4, 4), rgb), Image.new('RGBA', (4, 4), (0, 0, 0, 20))) for n, rgb in (('Place', (60, 230, 110)), ('NoPlace', (235, 50, 30)))]
 for t in ('albedo', 'mask'): Image.new('RGBA' if t == 'mask' else 'RGB', (4, 4)).save(f'{tmp}/cabin_{t}.png')
+for n in ('Parachute', 'Seat'):                                                # what flies out (JetEject), with its own colours
+    if os.path.exists(f'{tmp}/{n}.json'):
+        c = json.load(open(f'{tmp}/{n}.json')); i = np.array(c['t']); q = np.zeros(len(i), D); q['p'] = np.array(c['p'])[i]; q['n'] = np.array(c['n'])[i]; col = np.array(c['c'])[i]; kinds = np.unique(col, axis=0); K = np.array([np.where((kinds == x).all(1))[0][0] for x in col])
+        q['t'] = np.stack([(K + .5) / len(kinds), 0 * K + .5], 1); q['c'] = (255, 0, 0, 255); im = Image.fromarray(kinds.astype(np.uint8)[None]).resize((len(kinds) * 8, 8), 0); store(n + 'Mesh', [('R', q)], im, Image.new('RGBA', (4, 4), (0, 0, 0, 30)))
 b = Body(who); m = mesh(b.file); W = m['W'] / m['W'].sum(1, keepdims=True); V = np.c_[m['V'], np.ones(len(m['V']))]; J = m['J'].astype(int); tri = m['F'][m['sub'][0][0]:m['sub'][-1][0] + m['sub'][-1][1]].ravel(); skins = []
 for k, f in enumerate(F):
     f['home'] = np.linalg.inv(m4(f['plane']))
@@ -49,7 +53,7 @@ for k, f in enumerate(F):
         M = lambda x: (f['home'] @ m4(x)).ravel().tolist()
         jobs.append(dict(name=f'{k:03d}_{e}', car='plane', eye=eye, at=at, fov=fov, size=size, near=.05, sun=[-.79, .9, .35], values=dict(_Dirt=0), glass=dict(_Cull=0), hide=['Lid', *more], move=dict(DoorGlass=M(f['lid'])),
             also=[dict(car='ground', show=['G'], matrix=M([1, 0, 0, 0, 0, 1, 0, stand, 0, 0, 1, 0]), values=dict(_Fill=1)), dict(car='plane', show=['Lid'], matrix=M(f['lid']), cull=0, values=dict(_Fill=1))] + [dict(car='plane', show=[f'Step{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f['steps'])] + ([dict(car='plane', show=['Door'], matrix=M(f['door']), values=dict(_Fill=1))] if door else [])
-            + [dict(car='lift', show=[f'Leaf{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f.get('lift', []))] + [dict(car=n, show=['R'], matrix=M([1, 0, 0, f[n][0], 0, 1, 0, f[n][1], 0, 0, 1, f[n][2]]), cull=0, values=dict(_Fill=1)) for n in ('Place', 'NoPlace') if n in f] + ([dict(car='hero', show=[f'P{k}'])] if f['bones'] else [])))
+            + [dict(car='lift', show=[f'Leaf{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f.get('lift', []))] + [dict(car=n, show=['R'], matrix=M([1, 0, 0, f[n][0], 0, 1, 0, f[n][1], 0, 0, 1, f[n][2]]), cull=0, values=dict(_Fill=1)) for n in ('Place', 'NoPlace') if n in f] + [dict(car=n + 'Mesh', show=['R'], matrix=M(f[n]), cull=2, values=dict(_Fill=1)) for n in ('Parachute', 'Seat') if n in f] + ([dict(car='hero', show=[f'P{k}'])] if f['bones'] else [])))
 ps = []
 for i in range(3):
     if jobs[i::3]: json.dump(jobs[i::3], open(f'{tmp}/j{i}.json', 'w')); ps.append(subprocess.Popen(['node', H + '/../shade/bench.js', f'{tmp}/j{i}.json', tmp, tmp], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))

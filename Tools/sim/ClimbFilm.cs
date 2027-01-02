@@ -1,4 +1,4 @@
-// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
+// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift|eject] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
 // The hero gets into a fighter or out of it, with the real plane numbers, people and the game's own camera, without pictures: writes film.json for
 // Tools/pose/jet.py, which draws it with the real shaders. table = only the poses of JetClimb, nothing of the scene. lift = the F-35 goes straight up, moves, comes down.
 using System;
@@ -28,6 +28,7 @@ public static class ClimbFilm
         {
             if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]{(j.roof.door ? ",\"door\":" + M(j.roof.door.localToWorldMatrix) : "")}{(j.lift ? ",\"lift\":[" + string.Join(",", j.lift.joints.Append(j.lift.fan).Select(x => M(x.localToWorldMatrix))) + "]" : "")}");
             foreach (var m in UnityEngine.Object.FindObjectsByType<Marker>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) json.Append($",\"{m.name}\":{V(m.transform.position)}");
+            foreach (var n in new[] { "Parachute", "Seat" }) foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (f.name == n && f.sharedMesh) json.Append($",\"{n}\":{M(f.transform.localToWorldMatrix)}");
             if (cam) json.Append($",\"eye\":{V(cam.transform.position)},\"at\":{V(cam.transform.position + cam.transform.forward)},\"fov\":{N(cam.fieldOfView)}");
             json.Append($",\"bones\":[{(p && p.seen ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
         }
@@ -52,7 +53,7 @@ public static class ClimbFilm
             var cam = new GameObject("Camera") { tag = "MainCamera" }.AddComponent<Camera>(); Camera.main = cam; cam.farClipPlane = 1400f; cam.fieldOfView = 55f; var chase = cam.gameObject.AddComponent<ChaseCamera>();
             var ui = new GameObject("UI"); ui.SetActive(false); var hud = ui.AddComponent<Hud>(); hud.chaseCamera = chase; ui.SetActive(true);
             var g = new GameObject("Player"); var hero = g.AddComponent<PlayerOnFoot>(); hero.person = Bones.Make(who); hero.person.transform.SetParent(g.transform, false);
-            var h = new GameObject("Pilot"); h.SetActive(false); var pilot = h.AddComponent<JetPilot>(); pilot.hud = hud; pilot.player = hero; pilot.chase = chase; pilot.cam = cam; h.SetActive(true); Toast.Show = said.Add;
+            var h = new GameObject("Pilot"); h.SetActive(false); var pilot = h.AddComponent<JetPilot>(); pilot.hud = hud; pilot.player = hero; pilot.chase = chase; pilot.cam = cam; pilot.cloth = new Material(Shader.Find("Sprites/Default")); h.SetActive(true); Toast.Show = said.Add;
             Game.ModeChanged += Walks; void Walks(PlayerMode m) { if (m == PlayerMode.OnFoot) chase.Follow(g.transform, true); }
             float side = jet.length * 0.5f; var from = Get("from", "left") switch { "right" => new Vector3(4f, 0f, 2f), "tail" => new Vector3(-1f, 0f, -side - 3f), "nose" => new Vector3(1f, 0f, side + 2f), "far" => new Vector3(-9f, 0f, 9f), _ => new Vector3(-4.5f, 0f, 1f) };
             hero.BeginOnFoot(from, Quaternion.LookRotation(-from).eulerAngles.y); float t0 = Time.time, next = 0f, hurry = float.Parse(Get("hurry", "99"), CultureInfo.InvariantCulture);
@@ -64,6 +65,12 @@ public static class ClimbFilm
             {
                 Then(0.6f, "stands there"); GameInput.Touch.enterExit = true;
                 if (Until(() => JetEntry.Playing, 0.5f, "the scene begins") && Until(() => jet.roof.Opens, 0.5f, "roof and ladder move")) { Until(() => Game.Mode == PlayerMode.Flying, 15f, "goes there and climbs in"); Until(() => jet.roof.Shut, 4f, "the roof shuts"); Then(1f, "at the controls"); }
+            }
+            else if (way == "eject")
+            {
+                foreach (var (n, m) in new[] { ("Parachute", JetEject.Dome()), ("Seat", JetEject.Chair()) }) File.WriteAllText($"{folder}/{n}.json", $"{{\"p\":[{string.Join(",", m.vertices.Select(V))}],\"n\":[{string.Join(",", m.normals.Select(V))}],\"c\":[{string.Join(",", m.colors32.Select(c => $"[{c.r},{c.g},{c.b}]"))}],\"t\":[{string.Join(",", m.triangles)}]}}");
+                while (Time.time < 0.3f) Play.Frame(); pilot.Sit(jet); jet.Flight.Place(Vector3.up * 120f, 0f); jet.Flight.grounded = false; jet.Flight.velocity = jet.Flight.Forward * jet.numbers.cruise * 0.9f; GameInput.Touch.throttle = 0.7f; for (int i = 0; i < 20; i++) Play.Frame(); t0 = Time.time; Then(0.3f, "flies"); pilot.Eject();
+                Until(() => pilot.Seat.Way.Open >= 1f, 5f, "the parachute is open"); Then(2f, "hangs"); GameInput.Touch.move = new Vector2(1f, 0.3f); Then(4f, "steers"); GameInput.Touch.move = Vector2.zero; Until(() => !pilot.Seat.Hangs, 80f, "comes down"); Then(3f, "stands");
             }
             else if (way == "lift")
             {

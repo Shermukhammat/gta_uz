@@ -47,7 +47,7 @@ public partial class Jet
         // Pushed back to where it touched, and it slides on along it.
         Flight.position -= face * Vector3.Dot(d * (1f - share), face) - face * 0.04f; float into = -Vector3.Dot(Flight.velocity, face);
         if (into > 0f) Flight.Bounce(Flight.velocity + face * (into * 1.15f)); if (Flight.Speed < 3f && Flight.grounded) Flight.velocity = Vector3.zero;
-        if (blow == JetHarm.Blow.Tear) { Flight.dead = true; Toast.Say("Dvigatel o‘chdi, samolyot yonmoqda!"); }
+        if (blow == JetHarm.Blow.Tear) { Flight.dead = true; Tell("Dvigatel o‘chdi, samolyot yonmoqda!"); }
         Show(); return false;
     }
 
@@ -65,10 +65,10 @@ public partial class Jet
     {
         Vector3 v = Flight.velocity * 0.75f; var s = surfaces;
         if (levels) levels.ForceLOD(0);                                    // only the near shape has loose parts
-        if (w == JetHarm.Where.Tail) { if (s) { int fin = s.Find(JetSurfaces.Kind.Fin, transform.InverseTransformPoint(at).x > 0f ? 1 : -1); s.Tear(fin < 0 ? s.Find(JetSurfaces.Kind.Fin, 0) : fin, v); } Toast.Say("Dum qanoti uzildi!"); return; }
+        if (w == JetHarm.Where.Tail) { if (s) { int fin = s.Find(JetSurfaces.Kind.Fin, transform.InverseTransformPoint(at).x > 0f ? 1 : -1); s.Tear(fin < 0 ? s.Find(JetSurfaces.Kind.Fin, 0) : fin, v); } Tell("Dum qanoti uzildi!"); return; }
         if (s) { s.Tear(s.Find(JetSurfaces.Kind.Tip, side), v); if (w == JetHarm.Where.Inner) s.Tear(s.Find(JetSurfaces.Kind.Flap, side), v); }
         bool second = Flight.lame != 0f && Mathf.Sign(Flight.lame) != side; Flight.lame = second ? 0.01f * side : side;
-        if (w == JetHarm.Where.Inner || second) { Flight.spins = true; Harm.Ignite(); Toast.Say("Qanot uzildi! Samolyot qulamoqda"); } else Toast.Say("Qanot uchi uzildi! Ehtiyot bo‘lib qo‘ning");
+        if (w == JetHarm.Where.Inner || second) { Flight.spins = true; Harm.Ignite(); Tell("Qanot uzildi! Samolyot qulamoqda"); } else Tell("Qanot uchi uzildi! Ehtiyot bo‘lib qo‘ning");
     }
 
     /// The ground took it hard, or it came down without wheels.
@@ -77,7 +77,7 @@ public partial class Jet
         Vector3 at = transform.position - transform.up * (Flight.belly - 0.1f); bool tears = hard > 20f;
         Harm.Take(JetHarm.Where.Belly, tears ? JetHarm.Blow.Tear : hard > 7f ? JetHarm.Blow.Dent : JetHarm.Blow.Scrape, hard); Feel(at, Vector3.up, hard, tears ? JetHarm.Blow.Tear : hard > 7f ? JetHarm.Blow.Dent : JetHarm.Blow.Scrape);
         if (tears) Lose(JetHarm.Where.Wing, Flight.bank > 0f ? 1 : -1, at);
-        if (Flight.Lies) Toast.Say(tears ? "Samolyot parchalanmoqda!" : "Qorni bilan qo‘ndi");
+        if (Flight.Lies) Tell(tears ? "Samolyot parchalanmoqda!" : "Qorni bilan qo‘ndi");
     }
 
     /// Sparks and dust under it while it slides on its belly.
@@ -125,11 +125,30 @@ public partial class Jet
         }
     }
 
+    // ------------------------------------------------------------------ without a pilot
+    /// He shot himself out: it flies on with nobody in it.
+    void Tell(string s) { if (!Empty) Toast.Say(s); }        // nobody sits in it: nobody has to know
+    public bool Empty { get; private set; }
+    float alone;
+
+    public void Abandon() { Empty = true; alone = 0f; Flight.forcedHeading = float.NaN; if (roof && roof.lid) roof.lid.gameObject.SetActive(false); }
+
+    /// It leans more and more to one side and comes down. On the ground it rolls until it stands.
+    void Alone(float dt)
+    {
+        alone += dt; bool low = Flight.grounded; if (Flight.Hover) Flight.SetHover(false);
+        Fly(dt, new JetInput { throttle = low ? 0f : 0.55f, brake = low, stunt = !low, roll = low ? 0f : Flight.bank >= 0f ? 0.07f : -0.07f, pitch = low ? 0f : Mathf.Lerp(-0.05f, -0.3f, alone / 12f) });
+        if (Broken) return;
+        if (alone > 50f) { Break(transform.position); return; }
+        if (Flight.grounded && Flight.Speed < 0.5f) { Empty = false; Leave(); }
+    }
+
     // ------------------------------------------------------------------ the end
     /// It explodes. What is left of it falls, burns out on the ground, and is gone after a while.
     void Break(Vector3 at, float hard = 40f)
     {
         if (Broken) return;
+        if (Empty) { Empty = false; Flown = false; if (surfaces) surfaces.Wake(false); }
         Broken = true; Vector3 v = Flight.velocity; if (hard > 1e3f) v = Vector3.zero; Burn(0f); charred = true; mend = 14f;
         CrashEffects.Explosion(at); CrashEffects.Explosion(transform.position, 1.6f);
         if (levels) levels.ForceLOD(0);
@@ -154,6 +173,6 @@ public partial class Jet
     void Mend()
     {
         Harm.Mend(); charred = wreck = false; dented = 0; for (int k = 0; k < 6; k++) dents[k] = pushes[k] = Vector4.zero; for (int k = 0; k < still.Length; k++) still[k] = 0f;
-        if (levels) levels.ForceLOD(-1); if (surfaces) surfaces.Whole(); Paint();
+        if (levels) levels.ForceLOD(-1); if (surfaces) surfaces.Whole(); if (roof && roof.lid) roof.lid.gameObject.SetActive(true); Paint();
     }
 }

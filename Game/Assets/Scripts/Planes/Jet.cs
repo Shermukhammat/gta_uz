@@ -98,7 +98,7 @@ public partial class Jet : MonoBehaviour
     /// Back to its own place, whole again.
     public void GoHome()
     {
-        Broken = false; Flight.Place(home, homeYaw); Ground = home.y;
+        Broken = Empty = false; Flight.Place(home, homeYaw); Ground = home.y;
         foreach (var r in views) if (r) r.enabled = true;
         Mend();
         if (roof) roof.Put(false, false);
@@ -244,7 +244,9 @@ public partial class Jet : MonoBehaviour
 
     void Update()
     {
-        if (Flown || Game.Paused) return;
+        if (Game.Paused) return;
+        if (Empty && !Broken) Alone(Time.deltaTime);
+        if (Flown) return;
         if (!Broken) { if (Burns(Time.deltaTime)) { Break(transform.position); return; } if (Flight.Jets > 0f) { Flight.Close(Time.deltaTime); Lift(Time.deltaTime); } Forgotten(); return; }
         mend -= Time.deltaTime; Fall(Time.deltaTime); Burns(Time.deltaTime);
         if (mend > 0f) return;

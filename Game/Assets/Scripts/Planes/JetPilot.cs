@@ -11,6 +11,7 @@ public class JetPilot : MonoBehaviour
     public float reach = 5f;                   // metres to the body of the jet
     public float border = 2700f;               // the land ends at 3200 m
     public Material glow;                      // of the ring that shows where it comes down
+    public Material cloth;                     // parachute and seat: colours in their corners
     public Material air;                       // mist, trails and wind round a fighter (JetAir)
 
     public static JetPilot Instance { get; private set; }
@@ -47,6 +48,7 @@ public class JetPilot : MonoBehaviour
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
         entry = gameObject.AddComponent<JetEntry>(); entry.pilot = this;
         var wash = gameObject.AddComponent<JetWash>(); wash.pilot = this; wash.glow = glow;
+        eject = gameObject.AddComponent<JetEject>(); eject.pilot = this; eject.cloth = cloth;
         var round = new GameObject("Air").AddComponent<JetAir>(); round.transform.SetParent(transform, false); round.pilot = this; round.air = air;
         Game.ModeChanged += OnMode;
     }
@@ -229,6 +231,13 @@ public class JetPilot : MonoBehaviour
         hud.Curtain("garage", "Samolyot angarga kiryapti", () => { if (Now == j && h.RollIn(j, out var beside, out float yaw)) Out(beside, yaw); });
     }
 
+    JetEject eject;
+    /// The handle of the catapult seat. Also from the ground, from a burning plane.
+    public void Eject() { if (Now && !Now.Broken && eject) eject.Fire(Now); }
+    public JetEject Seat => eject;
+    /// Away from a plane that stands still one simply walks.
+    public bool CanEject => Now && !Now.Broken && !Now.numbers.heavy && Now.roof && (!Now.Flight.grounded || Now.Flight.Speed > 12f || Now.Harm.Burning);
+
     void OnShaken(float hard) { if (!Now) return; eye.Jolt(hard); float h = JetHarm.Hurts(hard); if (h > 0f) Health.Hurt(h); }
 
     void OnCrash(Vector3 at)
@@ -245,7 +254,8 @@ public class JetPilot : MonoBehaviour
         var j = Now; Now = null; Auto = null; Goal = null;
         screen.gameObject.SetActive(false); eye.enabled = false;
         cam.farClipPlane = wasFar; RenderSettings.fogDensity = wasFog;
-        j.Crashed -= OnCrash; j.Shaken -= OnShaken; j.Leave();
+        j.Crashed -= OnCrash; j.Shaken -= OnShaken; if (j.Empty && m == PlayerMode.OnFoot) return;              // it flies on without him
+        j.Leave();
         if (m == PlayerMode.Menu || !j.Flight.grounded && !j.Broken) j.GoHome();
     }
 }

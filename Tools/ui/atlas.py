@@ -183,6 +183,12 @@ def _(c):
         poly(c,(X(0),33),(X(45),45),(X(45),50),(X(0),47)); c.fill_preserve(); c.stroke(); poly(c,(X(7),34),(X(20),9),(X(25),9),(X(15),38)); c.fill_preserve(); c.stroke()
     c.save(); c.translate(50,38); c.scale(13,12); c.arc(0,0,1,0,2*P); c.restore(); c.fill()
     for x in (33,67): c.rectangle(x-4.5,59,9,16); c.fill(); poly(c,(x-13,74),(x+13,74),(x,91)); c.fill_preserve(); c.stroke()
+@icon('eject')                    # a parachute with somebody below it
+def _(c):
+    c.move_to(8,46); c.curve_to(10,0,90,0,92,46); c.curve_to(85,37,71,37,64,46); c.curve_to(58,37,42,37,36,46); c.curve_to(29,37,15,37,8,46); c.close_path(); c.fill()
+    c.set_line_width(4)
+    for x,t in ((10,47),(36,49),(64,51),(90,53)): c.move_to(x,46); c.line_to(t,70); c.stroke()
+    c.arc(50,71,7,0,2*P); c.fill(); rr(c,42,79,16,17,6); c.fill()
 @icon('tow')                      # tow truck with its hook
 def _(c):
     poly(c,(56,34),(74,34),(84,52),(94,56),(94,74),(8,74),(8,60),(56,60)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); poly(c,(63,41),(71,41),(77,52),(63,52)); c.fill()

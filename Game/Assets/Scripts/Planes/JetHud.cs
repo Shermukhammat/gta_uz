@@ -20,7 +20,7 @@ public class JetHud : MonoBehaviour
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
-    TapButton burner, brake, stunt, exit, roll, wheels, land, hover;
+    TapButton burner, brake, stunt, exit, roll, wheels, land, hover, eject; float pulls; bool pulling;
     Text speed, height, hint, far;
     RectTransform all, horizon, mark;
     Camera cam;
@@ -50,6 +50,8 @@ public class JetHud : MonoBehaviour
         wheels = Named(t, "legs", "G‘ILDIRAK", () => { if (pilot.Now) pilot.Now.MoveWheels(); });
         land = Named(t, "landing", "QO‘NISH", () => pilot.Land());
         Ui.Round(t, "camera", Ui.TopRight, new Vector2(-84, -206), 96, () => GameInput.Touch.camera = true);
+        eject = Ui.Round(t, "eject", Ui.TopRight, new Vector2(-84, -330), 112, null, 0.66f); eject.sound = null; eject.gameObject.AddComponent<HoldTouch>().Held = on => { pulling = on; if (on) Sfx.Play2D("ui_click"); };      // where the way out is on the ground
+        eject.label = Ui.Label(Ui.Box(eject.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(190, 28)), "KATAPULTA", 24, Ui.White);
         exit = Ui.Round(t, "exit_car", Ui.TopRight, new Vector2(-84, -330), 112, () => GameInput.Touch.enterExit = true, 0.58f);
         roll = Ui.Round(t, "garage", Ui.TopRight, new Vector2(-222, -330), 112, pilot.RollIn, 0.58f); roll.on = true;          // on the apron of his hangar
         Ui.Label(Ui.Box(roll.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(180, 28)), "ANGARGA", 24, Ui.White);
@@ -106,7 +108,16 @@ public class JetHud : MonoBehaviour
     }
 
     public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
-    void OnDisable() { Burner = Brake = false; }
+    void OnDisable() { Burner = Brake = pulling = false; pulls = 0f; }
+
+    /// Held for a moment, so that nobody falls out by accident.
+    const float Pull = 0.7f;
+    bool Ejects()
+    {
+        bool can = pilot.CanEject; Show(eject, can); if (!can) { pulls = 0f; pulling = false; return false; }
+        pulls = pulling ? pulls + Time.deltaTime : 0f; eject.on = pulling && pulls % 0.2f < 0.12f; if (pulls < Pull) return false;
+        pulling = false; pulls = 0f; pilot.Eject(); return true;
+    }
 
     void Update()
     {
@@ -120,9 +131,9 @@ public class JetHud : MonoBehaviour
         wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
         Show(wheels, !f.grounded && !f.Hover); Show(land, !f.grounded); if (!f.numbers.heavy) Show(stunt, !f.Hover);
         ShowRunway(f);
-        horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
-        exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
-        string s = pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Slow ? "TEZLIK PAST! Gaz bering"
+        horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank); if (Ejects()) return;
+        exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f && !eject.gameObject.activeSelf); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
+        string s = pulling ? "Ushlab turing: katapulta" : j.Harm.Burning ? "YONMOQDA! Katapultani bosib turing yoki qo‘ning" : pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Slow ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
             : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!"
             : j.TooFast ? "Qo‘nish uchun gazni kamaytiring" : "";

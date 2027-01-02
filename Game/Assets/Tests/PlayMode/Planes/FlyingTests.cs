@@ -34,7 +34,7 @@ public class FlyingTests
         var body = g.AddComponent<CharacterController>(); body.height = 1.76f; body.radius = 0.27f; body.center = new Vector3(0f, 0.9f, 0f); body.stepOffset = 0.32f; body.minMoveDistance = 0f;
         player = g.AddComponent<PlayerOnFoot>();
         var p = new GameObject("Pilot"); p.SetActive(false); p.transform.SetParent(world.transform);
-        pilot = p.AddComponent<JetPilot>(); pilot.hud = hud; pilot.player = player; pilot.chase = chase; pilot.cam = cam; p.SetActive(true);
+        pilot = p.AddComponent<JetPilot>(); pilot.hud = hud; pilot.player = player; pilot.chase = chase; pilot.cam = cam; pilot.cloth = new Material(Shader.Find("Sprites/Default")); p.SetActive(true);
         said.Clear(); Toast.Show = said.Add;
         Health.Restore(); Wanted.Set(0);
     }
@@ -224,6 +224,27 @@ public class FlyingTests
         yield return Until(() => j.Harm.Burning, 5f, "the fire"); Assert.IsFalse(j.Broken); Assert.Greater(Health.Now, 30f); yield return Wait(1f);
         Press(); yield return Until(() => !pilot.Now, 3f, "getting out"); player.BeginOnFoot(A + new Vector3(-40f, 0f, 0f), 0f); yield return null; float left = Health.Now;
         yield return Until(() => j.Broken, JetHarm.Burns + 2f, "the explosion"); Assert.AreEqual(left, Health.Now, 15f); Assert.Greater(Health.Now, 20f);
+    }
+
+    /// The handle of the seat: out, parachute, on his feet. The plane flies on and crashes without him.
+    [UnityTest, Timeout(200000)]
+    public IEnumerator HeShootsHimselfOutAndLandsOnHisFeet([Values("j10", "f35")] string id)
+    {
+        Make(); var j = Plane(id, A, 90f); yield return null; yield return GetIn(j);
+        Fly(j, new Vector3(0f, 220f, 0f), 90f); yield return Wait(0.5f); Assert.IsTrue(pilot.CanEject); pilot.Eject(); yield return null;
+        Assert.IsNull(pilot.Now); Assert.AreEqual(PlayerMode.OnFoot, Game.Mode); Assert.IsTrue(j.Empty); Assert.IsFalse(j.roof.lid.gameObject.activeSelf); Assert.IsTrue(pilot.Seat.Hangs); float top = player.transform.position.y; yield return Wait(1f); Assert.Greater(player.transform.position.y, top + 8f);
+        yield return Until(() => pilot.Seat.Way.Open >= 1f, 5f, "the parachute"); Assert.IsTrue(Said("Parashyut")); Assert.Greater(Vector3.Distance(j.transform.position, player.transform.position), 60f);
+        yield return Until(() => !pilot.Seat.Hangs, 80f, "the ground"); yield return Wait(0.5f); Assert.AreEqual(PlayerOnFoot.State.Walking, player.Now); Assert.AreEqual(Ground, player.transform.position.y, 0.4f); Assert.Greater(Health.Now, 90f); Assert.AreEqual(3.1f, pilot.chase.walkDistance, 0.01f);
+        yield return Until(() => j.Broken || !j.Empty, 60f, "the end of the plane"); yield return Until(() => !j.Broken, 20f, "a new one"); Assert.IsTrue(j.roof.lid.gameObject.activeSelf); Assert.IsTrue(j.Harm.Whole);
+    }
+
+    /// Nobody falls out by accident: a short touch does nothing, and there is no handle in an airliner or while the plane stands.
+    [UnityTest, Timeout(120000)]
+    public IEnumerator TheHandleHasToBeHeld()
+    {
+        Make(); var j = Plane("f22", A, 90f); yield return null; yield return GetIn(j); Assert.IsFalse(pilot.CanEject, "it stands");
+        Fly(j, new Vector3(0f, 200f, 0f), 90f); yield return Wait(0.2f); var hold = Key("eject").GetComponent<HoldTouch>(); hold.Held(true); yield return Wait(0.3f); hold.Held(false); yield return Wait(1f); Assert.IsNotNull(pilot.Now, "a short touch is enough");
+        hold.Held(true); yield return Wait(0.9f); Assert.IsNull(pilot.Now); Assert.IsTrue(pilot.Seat.Hangs);
     }
 
     [UnityTest, Timeout(200000)]

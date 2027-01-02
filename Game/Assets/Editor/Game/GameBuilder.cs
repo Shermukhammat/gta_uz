@@ -131,7 +131,7 @@ public static class GameBuilder
         flow.downfall = New<Downfall>(game, "Downfall"); flow.downfall.player = flow.player; flow.downfall.hud = hud; flow.downfall.chase = chase; flow.downfall.home = spot;
         flow.race = New<StreetRace>(game, "StreetRace"); flow.race.catalog = catalog; flow.race.glow = glow;
         PoliceBuilder.Add(game);
-        var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam; pilot.glow = glow; pilot.air = AirMaterial();
+        var pilot = New<JetPilot>(game, "Jets"); pilot.hud = hud; pilot.player = flow.player; pilot.chase = chase; pilot.cam = cam; pilot.glow = glow; pilot.air = AirMaterial(); pilot.cloth = ToolMaterial();
         home.hangar = CityBuilder.AddAirfields(game, scene, roads, glow).cars;                                                          // six more places for his cars
         CityBuilder.AddStations(game, roads);
         CityBuilder.AddThieves(game);
