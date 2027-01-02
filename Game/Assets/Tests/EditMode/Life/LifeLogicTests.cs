@@ -71,4 +71,14 @@ public class LifeLogicTests
         }
         Assert.IsNull(bad);
     }
+
+    /// The man of the fuel truck works at the hangar, 300 m from the last pavement of the city: he was never there.
+    [Test]
+    public void SomebodyMayWorkFarFromEveryPavement()
+    {
+        var net = TestTown.Build(); net.Prepare(); var crowd = new CrowdSim(net, null, 3); Vector3 far = new Vector3(-900f, 1f, 420f);
+        var w = crowd.AddAt(far, Vector3.forward, 1.3f, 0f); Assert.IsNotNull(w, "nobody comes"); Assert.AreEqual(far, w.pos);
+        w.state = WalkerState.Errand; w.arrived = true; for (int i = 0; i < 90; i++) crowd.Step(w, 1f / 30f); Assert.Less((w.pos - far).magnitude, 0.01f, "he stays where he works");
+        crowd.Release(w); for (int i = 0; i < 300; i++) crowd.Step(w, 1f / 30f); Assert.Less(w.pos.magnitude, far.magnitude - 5f, "then he walks back to the town");
+    }
 }

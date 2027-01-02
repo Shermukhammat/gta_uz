@@ -91,3 +91,11 @@ Game/Assets/Planes/Hangar/*.bytes -filter -diff -merge -text
 Game/Assets/Kit/Textures/Kit_far_I.png -filter -diff -merge -text
 Game/Assets/World/Meshes/Far.asset -filter -diff -merge -text
 Game/Assets/Audio/Voices/*.wav -filter -diff -merge -text
+Game/Assets/Planes/Models/j10_albedo.png -filter -diff -merge -text
+Game/Assets/Planes/Models/j10_mask.png -filter -diff -merge -text
+Game/Assets/Planes/Models/su57_albedo.png -filter -diff -merge -text
+Game/Assets/Planes/Models/su57_mask.png -filter -diff -merge -text
+Game/Assets/Planes/Models/f22_albedo.png -filter -diff -merge -text
+Game/Assets/Planes/Models/f22_mask.png -filter -diff -merge -text
+Game/Assets/Planes/Models/f35_albedo.png -filter -diff -merge -text
+Game/Assets/Planes/Models/f35_mask.png -filter -diff -merge -text

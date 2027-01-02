@@ -22,6 +22,8 @@ plan with the job of every part: `docs/superpowers/plans/2026-12-23-open-world.m
 - City: `Editor/City/CityPlan*.cs` holds the streets and places, `CityBuilder.BuildAll` makes meshes, road data and radar from it (2 to 3 minutes),
   then the game scene must be rebuilt. Building kit: `Assets/Kit`, made by `Blender/kit`.
 - Cars: `Assets/Cars` + `Prefabs/Cars`, made by `Blender/cars` (one script per car). People: `Assets/People`.
+- Jets: `Assets/Planes`, made by `Blender/planes` in this order: gear, levels, roof, lift, surfaces, holes, cockpit (each cuts the model once; port, truck and paint can run any time).
+  A look from outside with the real paint shader: `Tools/shade/plane.py`.
 - `Tools/`: `unity.ps1` (Unity without a window), `audio/` (all sounds are calculated), `ui/` (logo, buttons).
 
 ## Workflow (what the user expects)

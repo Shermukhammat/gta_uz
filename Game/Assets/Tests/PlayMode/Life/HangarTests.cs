@@ -55,6 +55,8 @@ public class HangarTests
         var floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.name = "Floor"; floor.layer = Layers.Ground; floor.transform.SetParent(world.transform);
         floor.transform.localScale = new Vector3(3000f, 1f, 3000f); floor.transform.position = new Vector3(0f, Place.y - 0.5f, 0f);
         hero = new GameObject("Hero").transform; hero.SetParent(world.transform); hero.position = Place + new Vector3(60f, 0f, 0f);
+        // The town is far away, like in the game: the man of the fuel truck has to come all the same.
+        var root = new GameObject("GameRoot"); root.SetActive(false); root.transform.SetParent(world.transform); root.AddComponent<GameRoot>().roads = TestTown.Build(); root.SetActive(true);
         Game.Walk(hero);
         Open();
     }

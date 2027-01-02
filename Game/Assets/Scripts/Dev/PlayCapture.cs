@@ -579,14 +579,16 @@ public class PlayCapture : MonoBehaviour
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         Debug.Log($"[SHOT] {i} at {job.shots[i]:F1} s ...");
-        Canvas.ForceUpdateCanvases();
+        // The picture has another size than the screen, so the font draws all its letters anew: the words written first would show letters of the old sheet.
+        for (int n = 0; n < 2; n++) { foreach (var t in FindObjectsByType<UnityEngine.UI.Text>(FindObjectsSortMode.None)) t.SetAllDirty(); Canvas.ForceUpdateCanvases(); }
         // Bodies are skinned once per frame, after LateUpdate. A picture taken before that needs the bones of now.
         foreach (var skin in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) skin.forceMatrixRecalculationPerRender = true;
         int sees = cam.cullingMask, all = sees != 0 ? sees : seesAll;                 // nothing to see: the mask was put away in LateUpdate
         cam.cullingMask = job.ui ? all & ~(1 << 5) : all;
         if (job.ui) Over(cam, true);
         var req = new RenderPipeline.StandardRequest { destination = rt };          // with the camera of the interface on top
-        if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req); else cam.Render();
+        for (int n = i == 0 ? 2 : 1; n > 0; n--)                                     // the very first picture has no light from the sky yet
+            if (RenderPipeline.SupportsRenderRequest(cam, req)) RenderPipeline.SubmitRenderRequest(cam, req); else cam.Render();
         cam.cullingMask = sees;
         if (over) cam.GetUniversalAdditionalCameraData().cameraStack.Remove(over);
         var small = RenderTexture.GetTemporary(job.width, job.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);

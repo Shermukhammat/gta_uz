@@ -102,7 +102,7 @@ public class CrowdSim
     /// Somebody who appears at a place off the graph, for example a driver who was pulled out of a car.
     public Walker AddAt(Vector3 pos, Vector3 dir, float pace, float hurry)
     {
-        int n = NearestNode(pos, 60f);
+        int n = Closest(pos);
         if (n < 0) return null;
         var w = New(pace);
         w.from = n; w.to = n; w.pos = pos; w.dir = Flat(dir).normalized; w.hurry = hurry;
@@ -127,6 +127,15 @@ public class CrowdSim
             float d = (net.walk[i].pos - p).sqrMagnitude;
             if (d < bestD && ways[i].Length > 0) { bestD = d; best = i; }
         }
+        return best;
+    }
+
+    /// The closest one, however far it is: somebody may work outside the city (the man with the fuel truck at the hangar, 300 m from the last pavement).
+    int Closest(Vector3 p)
+    {
+        int best = NearestNode(p, 60f); if (best >= 0) return best;
+        float bestD = float.MaxValue;
+        for (int i = 0; i < ways.Length; i++) { float d = (net.walk[i].pos - p).sqrMagnitude; if (d < bestD && ways[i].Length > 0) { bestD = d; best = i; } }
         return best;
     }
 
@@ -378,7 +387,7 @@ public class CrowdSim
     public void Release(Walker w)
     {
         w.path.Clear(); w.arrived = false; w.crosswalk = -1; w.side = 0f;
-        int n = NearestNode(w.pos, 60f);
+        int n = Closest(w.pos);
         if (n >= 0) { w.from = w.to = n; }
         w.state = WalkerState.Walk;
     }

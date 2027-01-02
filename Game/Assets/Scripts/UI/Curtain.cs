@@ -51,7 +51,7 @@ public class Curtain : MonoBehaviour
     void Update()
     {
         if (!Down) return;
-        float before = t; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+        float before = t; t += Mathf.Min(Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime, 0.05f);          // films and tests run on their own clock
         if (before < Dark + 0.1f && t >= Dark + 0.1f) { var a = act; act = null; a?.Invoke(); }
         if (t > Dark + Rolls + Light) { t = -1f; gameObject.SetActive(false); return; }
         Place();
