@@ -17,6 +17,7 @@ public class Radar : MonoBehaviour
     readonly bool[] use = new bool[(int)TownPlaces.Kind.None], stays = new bool[(int)TownPlaces.Kind.None];      // of each kind
     float nextLook;
     readonly List<RectTransform> racers = new List<RectTransform>();      // the others in a street race
+    readonly List<RectTransform> police = new List<RectTransform>(); readonly List<Image> lamps = new List<Image>();
     float pxPerMetre = 0.95f;
     int version = -1;
     RoadNetwork builtFor;
@@ -119,7 +120,7 @@ public class Radar : MonoBehaviour
             b.rt.localRotation = back;
         }
 
-        Racers(p, rim);
+        Racers(p, rim); Police(p, rim);
         if (caller.gameObject.activeSelf != Witness.On) caller.gameObject.SetActive(Witness.On);
         if (Witness.On)
         {
@@ -157,4 +158,20 @@ public class Radar : MonoBehaviour
         }
         for (int i = 0; i < racers.Count; i++) if (racers[i].gameObject.activeSelf != i < n) racers[i].gameObject.SetActive(i < n);
     }
+
+    /// Police cars: the near ones while the number of his car is known, blue; all around him while they are after him, blue and red in turn.
+    void Police(Vector3 p, float rim)
+    {
+        bool chase = Wanted.Stars > 0; float far = chase ? 260f : HotPlates.Here != null ? 150f : 0f; int n = 0;
+        for (int i = 0; far > 0f && i < Squad.Cars.Count; i++)
+        {
+            var c = Squad.Cars[i]; if (!c) continue;
+            Vector3 off = c.position - p; off.y = 0f; if (off.sqrMagnitude > far * far) continue;
+            if (n == police.Count) { var rt = Ui.Box(turn, "Police", Ui.Center, Vector2.zero, new Vector2(26, 26)); Ui.Pic(rt, "disc", Color.white); lamps.Add(Ui.Pic(Ui.Fill(rt, "Lamp", 4, 4, 4, 4), "disc", Blue)); police.Add(rt); }
+            lamps[n].color = chase && Mathf.Repeat(Time.unscaledTime * 2.4f + n * 0.37f, 1f) < 0.5f ? Ui.Red : Blue;
+            police[n++].anchoredPosition = Vector2.ClampMagnitude(new Vector2(off.x, off.z) * pxPerMetre, rim - 13f);
+        }
+        for (int i = 0; i < police.Count; i++) if (police[i].gameObject.activeSelf != i < n) police[i].gameObject.SetActive(i < n);
+    }
+    static readonly Color Blue = new Color(0.14f, 0.40f, 0.95f);
 }

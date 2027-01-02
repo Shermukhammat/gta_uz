@@ -118,7 +118,7 @@ public static class ScreenPages
 
     static void Forget()
     {
-        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
+        PlayerPrefs.DeleteAll(); MyCars.Forget(); Ledger.Forget(); Songs.Reset(); PhoneOrders.Reset(); HotPlates.Forget(); Squad.Cars.Clear(); Wanted.Set(0); Health.Restore(); Radar.Gps.Clear(); CarRegistry.Kept.Clear(); Game.ShowMenu(null); Toast.Show = null; Ui.Skin = null;
     }
 
     static void Frames(int n) { for (int i = 0; i < n; i++) Play.Frame(); }
@@ -197,6 +197,8 @@ public static class ScreenPages
         foreach (var x in w) if (x.StartsWith("open_") || x.StartsWith("bent_") || x.StartsWith("gone_")) { var p = Enum.Parse<CarPart>(x.Substring(5)); if (x[0] == 'o') CarDoors.Set(car, p, true); else CarDamage.Of(car).Pieces.Break(p, x[0] == 'b' ? PieceState.Hanging : PieceState.Off); for (int i = 0; i < 40; i++) { CarDamage.Of(car).Pieces.Step(0.033f); Frames(1); } }
         if (Is("saw") || Is("calls")) { var eye = Camera.main.transform; var he = eye.position + eye.forward * 15f + eye.right * 2.2f - eye.up * 0.6f; for (int i = 0; i < 60; i++) { Witness.Show(Is("calls"), 0.62f, he); Frames(1); } }
         foreach (var x in w) if (x.StartsWith("say_")) { foreach (var l in Speech.Lines) if (l.id == x) { Sfx.Play(l.id, Game.Focus.position); ((Action<Speech.Line, Vector3>)typeof(Speech).GetField("Said", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).GetValue(null))?.Invoke(l, Game.Focus.position); } Frames(12); }
+        if (Is("hot") || Is("reads")) { HotPlates.Here = CarLook.Of(car).Number; HotPlates.Look = Is("reads") ? 0.62f : 0f; Frames(30); }
+        if (Is("police")) { var me = Game.Focus; foreach (float away in new[] { 45f, -120f, 330f }) { var t = new GameObject("Police car").transform; t.position = me.position + me.forward * away + me.right * 20f; Squad.Cars.Add(t); } Frames(10); }
         if (Is("wires") || Is("system")) { Work.Show("bolt", Is("wires") ? "Simlarni ulayapti" : "Tizimga ulanyapti", 0.62f); Frames(30); }
         if (Is("gps")) { Radar.Gps.SetTarget(new Vector3(-120f, 0f, 420f)); Frames(20); }
         if (Is("radio")) { ((TapButton)typeof(RadioStrip).GetField("note", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(UnityEngine.Object.FindAnyObjectByType<RadioStrip>())).Tapped(); Frames(30); }

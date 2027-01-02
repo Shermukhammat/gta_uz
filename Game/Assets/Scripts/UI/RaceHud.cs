@@ -19,7 +19,7 @@ public class RaceHud : MonoBehaviour
     void Build()
     {
         canvas = Ui.Layer(transform, "Layer", true); touch = canvas.GetComponent<GraphicRaycaster>(); var t = canvas.transform;       // its own layer: the dots move all the time
-        var top = Ui.Box(t, "Top", Ui.Top, new Vector2(-30, -47), new Vector2(Width, High)); Ui.Pic(Ui.Fill(top, "Back"), "panel", Dark);
+        var top = Ui.Box(t, "RaceBar", Ui.Top, new Vector2(-30, -47), new Vector2(Width, High)); Ui.Pic(Ui.Fill(top, "Back"), "panel", Dark);
         placeBox = Ui.Box(top, "Place", Ui.Left, new Vector2(54, 7), new Vector2(60, 64)); place = Ui.Label(placeBox, "", 68, Ui.Warm, TextAnchor.MiddleCenter, Ui.Skin.title);
         of = Ui.Label(Ui.Box(top, "Of", Ui.Left, new Vector2(78, 0), new Vector2(70, 50), new Vector2(0, 0.5f)), "", 36, Ui.Dim, TextAnchor.MiddleLeft, Ui.Skin.title);
         lap = Ui.Label(Ui.Box(top, "Lap", Ui.Center, new Vector2(0, 7), new Vector2(320, 50)), "", 38, Ui.White, TextAnchor.MiddleCenter);

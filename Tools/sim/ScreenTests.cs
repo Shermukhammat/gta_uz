@@ -64,4 +64,31 @@ public class ScreenTests
             foreach (var o in All(n)) foreach (var mine in new[] { ring, word }) Assert.GreaterOrEqual(Gap(mine, Place(o)), 6f, $"{Say(mine)} and {n} {Say(Place(o))}");
         foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(ring, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
     }
+
+    /// The police look for the number of the car he sits in: his plate hangs under the small map, where the police cars are seen as dots.
+    [Test]
+    public void TheNumberTheyLookForHasItsPlace([Values("drive", "drive/eyes", "drive/wheel/gps", "drive/tilt/hurt", "drive/job/left", "drive/racing", "phone")] string page, [Values("hot", "reads")] string how, [Values("whole", "notch", "notchright", "narrow")] string hole)
+    {
+        ScreenPages.Open(page + "/" + how + "/" + hole);
+        var chip = The("HotPlate"); var map = The("Radar"); Assert.Greater(chip.width, 240f); Assert.AreEqual(map.center.x, chip.center.x, 1f, "under the map"); Assert.Less(chip.yMax, map.yMin); Assert.Less(map.yMin - chip.yMax, 120f);
+        foreach (var n in new[] { "Job", "RaceBar", "Radar", "Rim", "Health", "GpsText", "Phone", "Clock", "Street", "PartsPanel", "Wheel", "Bar" }) foreach (var o in All(n).Where(r => r.rect.width < 1500f && r.rect.width > 1f && r.GetComponentInParent<Canvas>().enabled)) Assert.GreaterOrEqual(Gap(chip, Place(o)), 4f, $"{Say(chip)} and {n} {Say(Place(o))}");
+        foreach (var b in UnityEngine.Object.FindObjectsByType<TapButton>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) { var at = Place((RectTransform)b.transform); if (at.width < 1800f) Assert.Greater(Gap(chip, at), 0f, $"{b.name} {b.transform.parent.name} {b.label?.text} {Say(at)}"); }
+        var words = All("HotWords").Single().GetComponent<UnityEngine.UI.Text>(); Assert.AreEqual(how == "hot" ? "QIDIRUVDA" : "O‘QILYAPTI", words.text); Assert.LessOrEqual(words.preferredWidth, ((RectTransform)words.transform).rect.width + 0.5f, "the word has room");
+        Assert.AreEqual("A 777 AA", All("Number").Single(r => r.parent.gameObject.name == "Plate").GetComponent<UnityEngine.UI.Text>().text, "his own number");
+    }
+
+    /// As soon as they are after him the stars stand there, and nothing is said about a car nobody looks for.
+    [Test]
+    public void TheNumberIsSilentDuringAChase([Values("drive", "drive/hot/stars2", "walk/walk/stars1")] string page) { ScreenPages.Open(page); CollectionAssert.IsEmpty(All("HotPlate").ToArray()); }
+
+    /// Police cars on the small map: the near ones while his number is known, all of the neighbourhood while they are after him, none otherwise.
+    [TestCase("drive/police", 0)]
+    [TestCase("drive/police/hot", 2)]
+    [TestCase("drive/police/stars2", 2)]
+    [TestCase("walk/walk/police/stars1", 2)]
+    public void TheSmallMapShowsThePolice(string page, int dots)
+    {
+        ScreenPages.Open(page); var all = All("Police").ToArray(); Assert.AreEqual(dots, all.Length); var rim = The("Radar");
+        foreach (var d in all) Assert.Less(Vector2.Distance(Place(d).center, rim.center), 134f, "inside the ring");
+    }
 }
