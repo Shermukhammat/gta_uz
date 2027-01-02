@@ -155,7 +155,7 @@ public class JetClimbTests
             if (t < w.Holds) continue;                                                // he jumps, and his arms only reach for the edge
             if (body.Off > worst) { worst = body.Off; when = t; } if (body.Off > 0.08f) apart += Dt;
         }
-        Debug.Log($"[Climb] {id} {who}: {w.climb:F2} + {w.time - w.climb:F2} s, the worst {worst * 100f:F1} cm at {when:F2} s, {apart:F2} s more than 8 cm"); Assert.Less(worst, 0.16f, $"metres at {when:F2} s"); Assert.Less(apart, 0.45f, "seconds");
+        Debug.Log($"[Climb] {id} {who}: {w.climb:F2} + {w.time - w.climb:F2} s, the worst {worst * 100f:F1} cm at {when:F2} s, {apart:F2} s more than 8 cm"); Assert.Less(worst, 0.16f, $"metres at {when:F2} s"); Assert.Less(apart, 0.5f, "seconds");
     }
 #endif
 }

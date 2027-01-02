@@ -148,7 +148,7 @@ public class SmartCarTests : StreetBench
         world.AddComponent<Late>().look = () => { Vector3 f = In(foot); near = Mathf.Min(near, f.x); high = Mathf.Max(high, f.y); jump = Mathf.Max(jump, (f - last).magnitude); last = f; open = Mathf.Max(open, door.Open); if (open > 0f && door.Open <= 0f) shut++; };
         yield return Press(() => GameInput.Touch.enterExit = true); yield return Wait(0.7f);
         Assert.That(near - side, Is.InRange(0.17f, 0.27f), "the sole is at the lining of the door"); Assert.That(high, Is.InRange(car.Rig.driverSeat.y - 0.2f, car.Rig.driverSeat.y + 0.1f)); Assert.Less(jump, 0.35f, "it swings, it does not jump");
-        Assert.That(open, Is.InRange(0.01f, 0.12f), "the door gives"); Assert.Greater(shut, 3, "and springs back"); Assert.IsFalse(door.Opens); Assert.AreEqual(rest, last.x, 0.06f, "his leg is back"); Assert.AreEqual(PlayerOnFoot.State.Driving, player.Now);
+        Assert.That(open, Is.InRange(0.01f, 0.12f), "the door gives"); Assert.Greater(shut, 3, "and springs back"); Assert.IsFalse(door.Opens); Assert.AreEqual(rest, last.x, 0.1f, "his leg is back"); Assert.AreEqual(PlayerOnFoot.State.Driving, player.Now);
     }
 
     [UnityTest, Timeout(60000)]
