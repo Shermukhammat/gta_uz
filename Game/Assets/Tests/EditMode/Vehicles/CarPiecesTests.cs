@@ -44,7 +44,7 @@ public class CarPiecesTests
                 if (p.part <= CarPart.DoorR) Assert.AreEqual(1f, p.axis.magnitude, 0.01f, p.part + " axis");
                 if (p.part <= CarPart.DoorR) Assert.Less(Mathf.Sqrt(p.Box.SqrDistance(p.hinge)), 0.25f, p.part + " hangs on its own edge");
             }
-            Assert.That(triangles, Is.InRange(1500, 33000), "loose parts, triangles");      // all of them at once; the Yuan Up has 31,200
+            Assert.That(triangles, Is.InRange(1500, 36000), "loose parts, triangles");      // all of them at once; the Han has 32,800, folded door edges included
         }
     }
 

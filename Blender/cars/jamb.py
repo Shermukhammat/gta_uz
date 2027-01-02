@@ -3,7 +3,8 @@ Run after mirrors.py (it needs the part numbers), before lamps.py.
    python3 jamb.py <Assets> <id> [<id> ...]      changes Body_LOD0 and Door_LOD0 of the car and the linings of the doors in its inside
 strip: what lies inside of the door's outline on the skin goes with the door (a chrome strip under the window);
 trim: the lining of a door is cut along the same outline, so no corner of a pillar swings out with it;
-plate: a dark sheet behind the door's skin, so that no slit beside the lining lets the street through."""
+plate: a dark sheet behind the door's skin, so that no slit beside the lining lets the street through;
+rim: the folded edge of the door's skin, so that nobody looks through the gap beside the door into a bright inside."""
 import bpy,sys,os,json,numpy as np
 from scipy import ndimage
 from mathutils import Vector
@@ -34,15 +35,63 @@ def floor(S,f,zs):
 def bottom(f,z):
     """the lowest height of the door at this z"""
     q=np.stack([np.full(400,z),np.linspace(f.o[1],f.o[1]+1.2,400)],1); s=f.at(f.S,q); k=np.flatnonzero(s>0); return q[k[0],1] if len(k) else q[-1,1]
-def jamb(K,f,S,belt):
-    t=tree(S); said=[]
+def strips(T,px=.002,k=4,long=.05,wide=.006):
+    """narrow sheets beside the door's skin with a slit between them and it: the flange of the opening that was cut out with the door. They must not count for its outline, except where nothing of the skin stands behind them (the foot of a mirror)"""
+    q=T[...,[2,1]]/px; o=np.floor(q.reshape(-1,2).min(0))-12; q=q-o; C=np.zeros(np.ceil(q.reshape(-1,2).max(0)).astype(int)+12,bool)
+    for a,b,c in q:
+        d=(b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])
+        if abs(d)<1e-6: continue
+        lo=np.floor(np.minimum(np.minimum(a,b),c)).astype(int); hi=np.ceil(np.maximum(np.maximum(a,b),c)).astype(int)+1; x,y=np.mgrid[lo[0]:hi[0],lo[1]:hi[1]]
+        v=((x-a[0])*(c[1]-a[1])-(c[0]-a[0])*(y-a[1]))/d; t=((b[0]-a[0])*(y-a[1])-(x-a[0])*(b[1]-a[1]))/d; C[lo[0]:hi[0],lo[1]:hi[1]]|=(v>=0)&(t>=0)&(v+t<=1)
+    r=lambda k: np.hypot(*np.mgrid[-k:k+1,-k:k+1])<=k+.3; O=ndimage.binary_dilation(ndimage.binary_opening(C,r(k)),r(1)); l,m=ndimage.label(C&~O,np.ones((3,3))); out=np.zeros(m+1,bool)
+    for j,s in enumerate(ndimage.find_objects(l),1):
+        size=max(s[0].stop-s[0].start,s[1].stop-s[1].start)
+        if size*px<long: continue
+        a=tuple(slice(max(0,t.start-3),t.stop+3) for t in s); c=l[a]==j; out[j]=(ndimage.binary_dilation(c,r(1))&O[a]&C[a]).sum()<.35*size and c.sum()*px<wide*size
+    i=np.round(q.mean(1)).astype(int); far=ndimage.distance_transform_edt(~O)*px; return out[l[i[:,0],i[:,1]]]&(far[i[:,0],i[:,1]]<.012)
+def begins(t,q,g,h,steps):
+    """where the skin begins beside the outline: for every point how far from the outline there is skin everywhere, and its x there (-h where none is found)"""
+    n=len(q); w=np.arange(3*n)/3.; fine=lambda v: np.interp(w,np.arange(n),v,period=n); Q,G=(np.stack([fine(v[:,0]),fine(v[:,1])],1) for v in(q,g)); H=fine(h); X=np.full((3*n,len(steps)),np.nan)
+    for a in range(3*n):
+        for b,o in enumerate(steps):
+            z,y=Q[a]+G[a]*o; c=t.ray_cast(Vector((-H[a]-.05,y,z)),Vector((1,0,0)),.075)[0]
+            if c is not None and abs(c[0]+H[a])<.022: X[a,b]=c[0]
+    here=np.isfinite(X); some=here.any(1); first=ndimage.maximum_filter1d(np.where(some,here.argmax(1),0),5,mode='wrap')[::3]; top=np.array([X[3*k,b] for k,b in enumerate(first)]); return np.asarray(steps)[first],np.where(np.isfinite(top),top,-h)+.0002,some[::3]
+def outside(t,T,far=1.5,lean=.9):
+    """triangles that see the street while the doors are shut: at least three of five rays from their middle leave the car"""
+    n=np.cross(T[:,2]-T[:,0],T[:,1]-T[:,0]); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-12; out=np.zeros(len(T),bool)      # the side one sees
+    for k,(c,a) in enumerate(zip(T.mean(1),n)):
+        b=np.cross(a,[0,0,1.] if abs(a[2])<.8 else [1.,0,0]); b/=np.linalg.norm(b); e=np.cross(a,b)
+        out[k]=sum(t.ray_cast(Vector(c+a*.002),Vector(w/np.linalg.norm(w)),far)[0] is None for w in(a,a+b*lean,a-b*lean,a+e*lean,a-e*lean))>2
+    return out
+def rim(K,f,skin):
+    """the folded edge of the door's skin: whoever looks at the gap from ahead must not see past it into the car. It starts at the skin itself (a slit of one
+    millimetre is enough to see a white seat through it), and where the skin's own edge is ragged only so far inside that there is skin everywhere"""
+    t=tree(skin)
+    for q,g,h,_ in f.line(.015):
+        o,top,_=begins(t,q,g,h,np.arange(.002,.0321,.002)); low=ndimage.median_filter(top,5,mode='wrap'); at=lambda o,x: np.stack([x,q[:,1]+g[:,1]*o,q[:,0]+g[:,0]*o],1); A,I,C=at(o,top),at(o+.0015,low+.013),at(o+.005,low+.030)
+        for k in range(len(q)-1):
+            away=(A[k]+C[k+1])/2-np.array([0,g[k,1],g[k,0]]); K.quad([A[k],A[k+1],I[k+1],I[k]],'rubber',.15,face=away); K.quad([I[k],I[k+1],C[k+1],C[k]],'paint',(.20,.20,.4,.4),face=away)
+def lips(K,f,skin):
+    """the same at the skin beside the door, in front of it and behind it: down to the seal, which has fewer points and cannot follow every fold of the skin"""
+    t=tree(skin)
+    for q,g,h,_ in f.line(.015):
+        o,top,some=begins(t,q,g,h,-np.arange(.002,.0161,.002)); low=ndimage.median_filter(top,5,mode='wrap'); at=lambda o,x: np.stack([x,q[:,1]+g[:,1]*o,q[:,0]+g[:,0]*o],1); A,I=at(o,top),at(np.maximum(o+.002,-.004),low+.014)
+        for k in range(len(q)-1):
+            if min(abs(g[k,0]),abs(g[k+1,0]))>.55 and some[k] and some[k+1]: K.quad([A[k],A[k+1],I[k+1],I[k]],'rubber',.15,face=(A[k]+I[k+1])/2+np.array([0,g[k,1],g[k,0]]))
+def jamb(K,f,S,belt,skin):
+    t=tree(S); said=[]; near=tree(skin)
     for q,g,h,_ in f.line(.045):
+        # the seal begins close under the skin beside the door (measured three times as densely as the edge has points), so that no flat look slips in between
+        w=np.arange(3*len(q))/3.; o,v=q-g*.012,[]; fine=np.stack([np.interp(w,np.arange(len(q)),o[:,a],period=len(q)) for a in(0,1)],1)
+        for z,y in fine: a=near.ray_cast(Vector((-np.interp(y,q[np.argsort(q[:,1]),1],h[np.argsort(q[:,1])])-.06,y,z)),Vector((1,0,0)),.12)[0]; v.append(a[0] if a is not None else np.nan)
+        v=ndimage.maximum_filter1d(np.where(np.isfinite(v),v,-np.inf),3,mode='wrap')[::3]; lip=np.clip(np.where(np.isfinite(v),v+h+.002,.006),-.020,.014)
         deep=[]
         for (z,y),n,x in zip(q+g*.004,g,h):
             most=HIGH if y>belt else DEEP; a=t.ray_cast(Vector((-x+.012,y,z)),Vector((1,0,0)),most)[0]; deep.append(min(most,(a[0]+x-.004) if a is not None else most))
         d=np.maximum(soft(-ndimage.maximum_filter1d(-np.array(deep),3,mode='wrap')),.014); zs=np.arange(f.o[0]+.08,f.o[0]+.08+f.S.shape[0]*f.step-.16,.03); fl=floor(S,f,zs); far=fl[:,0].copy(); fl[:,0]=np.maximum(far,np.median(far)-.03); xf,yf=(np.interp(q[:,0],zs,fl[:,k]) for k in(0,1))
         low=(g[:,1]>.55)&(q[:,1]<belt-.3)&(q[:,1]<yf+.10); d=np.where(low,np.clip(h-xf+.004,.02,.22),d); at=lambda o,w: np.stack([-(h-w),q[:,1]+g[:,1]*o,q[:,0]+g[:,0]*o],1)
-        A,I,B=at(-.012,.006),at(0,.016),at(.004,d); C=at(.004+SEAL,d-.002); m=len(q)-1
+        A,I,B=at(-.012,lip),at(0,.016),at(.004,d); C=at(.004+SEAL,d-.002); m=len(q)-1
         for k in range(m):
             e=(A[k]+A[k+1]+B[k]+B[k+1])/4; inw=np.array([0,g[k,1],g[k,0]]); K.quad([A[k],A[k+1],I[k+1],I[k]],'rubber',.5,face=e+inw); K.quad([I[k],I[k+1],B[k+1],B[k]],'paint',(.60,.60,.42,.42),face=e+inw)
             if not(low[k] or low[k+1]):
@@ -81,7 +130,7 @@ def main(A,ids):
         for n in('Door_LOD0','Door_LOD1','DoorGlass'):
             if n in O and O[n].location.length<1e-4: O[n].location=(-pv['x'],-pv['z'],pv['y'])
         bpy.context.view_layer.update(); un=lambda n: (lambda Y:(U(Y[0]),U(Y[1]),Y[2],Y[3]))(read(O[n])); B,D,G=un('Body_LOD0'),un('Door_LOD0'),un('DoorGlass'); belt=G[0][...,1].min(); skin=of(D)!=MIRL
-        flat=lambda T: Flat(T,np.ones(len(T),bool),way=(-1.,0,0)); 
+        flat=lambda T: (lambda T: Flat(T,np.ones(len(T),bool),way=(-1.,0,0)))(T[~strips(T)]); 
         # a piece of the opening's own edge that was cut out with the door would stand out from the open door like a flap
         n=np.cross(D[0][:,1]-D[0][:,0],D[0][:,2]-D[0][:,0]); k=skin&(abs(n[:,1])>.75*np.linalg.norm(n,axis=1))&(np.ptp(D[0][...,0],axis=1)>.06)&(D[2].mean(1)<1/32).all(1); flap=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]]))
         d,h=f.where(D[0].mean(1)); n=np.cross(D[0][:,1]-D[0][:,0],D[0][:,2]-D[0][:,0]); k=skin&(h<-.03)&(h>-.3)&((abs(d)<.06)&(abs(n[:,0])<.5*np.linalg.norm(n,axis=1))|(D[2].mean(1)<1/32).all(1)); flap+=int(k.sum()); D=tuple(a[~k] for a in D); skin=skin[~k]; f=flat(np.concatenate([D[0][skin],G[0]])); glass=flat(G[0])
@@ -101,12 +150,15 @@ def main(A,ids):
         def even(Y,on,m):
             d,h=(v.reshape(-1,3) for v in f.where((Y[0]*m).reshape(-1,3))); k=on&(h<.035).all(1)&(h>-.30).all(1)&(d.min(1)<-.003)&~lamp(Y); Y,k=split(Y,k,d+.003,None,(k,)); k&=f.where(Y[0].mean(1)*m)[0]<-.003; return tuple(a[~k] for a in Y),int(k.sum())
         D,a=even(D,of(D)!=MIRL,1); B,b=even(B,of(B)==DOORR,FLIP); teeth=f'{teeth}+{a}+{b}'
-        # edges that came with the body lie in the shade of the opening
-        for m in(1,FLIP): d,h=f.where(B[0].mean(1)*m); k=(of(B)==ALWAYS)&(abs(d)<.07)&(h<-.03)&(h>-.26)&((B[0]*m)[...,0].max(1)<-.4)&~lamp(B); C=B[3].copy(); C[k,:,0]=np.minimum(C[k,:,0],.42); B=(B[0],B[1],B[2],C)
+        # edges that came with the body lie in the shade of the opening (not the skin of the pillar, which leans inwards as far as they do)
+        shut=tree(np.concatenate([B[0],D[0],G[0],X[0]]))
+        for m in(1,FLIP): d,h=f.where(B[0].mean(1)*m); k=(of(B)==ALWAYS)&(abs(d)<.07)&(h<-.03)&(h>-.26)&((B[0]*m)[...,0].max(1)<-.4)&~lamp(B); k[k]=~outside(shut,B[0][k]); C=B[3].copy(); C[k,:,0]=np.minimum(C[k,:,0],.42); B=(B[0],B[1],B[2],C)
         # the inside without what goes with the doors
         S=X[0][(of(X)!=DOORR)]; alb,msk=np.array(Image.open(f_[:-4]+'_albedo.png').convert('RGB')).astype(float),np.array(Image.open(f_[:-4]+'_mask.png').convert('RGBA')).astype(float)
-        K=Kit(dict(paint=0,rubber=3)); said=jamb(K,f,S,belt); Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); Z=turn((Y[0]*FLIP,Y[1]*FLIP,Y[2],Y[3])); new=tuple(np.concatenate([a,b]) for a,b in zip(Y,Z)); new=give(new,slice(None),ALWAYS)
-        B=tuple(np.concatenate([a,b]) for a,b in zip(B,new)); put=lambda n,X: write(O[n],(back(X[0]),back(X[1]),X[2],X[3])); put('Body_LOD0',B); D=tuple(np.concatenate([a,b]) for a,b in zip(D,plate(f,glass,belt,L[0] if L is not None else None))); put('Door_LOD0',D); fbx.save(f_)
+        K=Kit(dict(paint=0,rubber=3)); beside=B[0][(of(B)!=DOORR)&(B[0][...,0].max(1)<-.4)]; said=jamb(K,f,S,belt,beside); lips(K,f,beside); Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); Z=turn((Y[0]*FLIP,Y[1]*FLIP,Y[2],Y[3])); new=tuple(np.concatenate([a,b]) for a,b in zip(Y,Z)); new=give(new,slice(None),ALWAYS)
+        K=Kit(dict(paint=0,rubber=3)); rim(K,f,D[0][of(D)!=MIRL]); Y=K.out(); Y=(U(Y[0]),U(Y[1]),Y[2],Y[3]); Z=turn((Y[0]*FLIP,Y[1]*FLIP,Y[2],Y[3]))                 # the folded edges of both doors
+        B=tuple(np.concatenate(t) for t in zip(B,new,give(Z,slice(None),DOORR))); put=lambda n,X: write(O[n],(back(X[0]),back(X[1]),X[2],X[3])); put('Body_LOD0',B)
+        D=tuple(np.concatenate(t) for t in zip(D,plate(f,glass,belt,L[0] if L is not None else None),give(Y,slice(None),DOORL))); put('Door_LOD0',D); fbx.save(f_)
         # the linings
         r=of(X)==DOORR; cut=0
         def trim(Y,on,mirror):

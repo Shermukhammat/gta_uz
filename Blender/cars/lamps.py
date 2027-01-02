@@ -120,8 +120,10 @@ def where(X):
     def f(jobs,z):
         r=[]
         for s in(-1,1):
-            k=np.isin(j,jobs)&(c[:,2]*z>.3)&(c[:,0]*s>.12)&(g>0)&(n[:,2]*z>.3*a)&(a>1e-9)
-            if not k.any(): return None
+            for t in(.3,.05,-.5):                                                        # a small lamp at the corner may look more to the side than ahead (Cobalt)
+                k=np.isin(j,jobs)&(c[:,2]*z>.3)&(c[:,0]*s>.12)&(g>0)&(n[:,2]*z>t*a)&(a>1e-9)
+                if k.any(): break
+            else: return None
             k&=c[:,2]*z>(c[k,2]*z).max()-.45; w=(a*g**1.5)[k]; r.append((c[k]*w[:,None]).sum(0)/w.sum()+[0,0,.02*z])
         return [dict(x=round(float(p[0]),4),y=round(float(p[1]),4),z=round(float(p[2]),4)) for p in r]
     return f

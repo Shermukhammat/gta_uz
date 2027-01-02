@@ -30,7 +30,7 @@ CARS['malibu2']=dict(
  front=[L(LOW,only=(1,),level=1),L(HEAD,ball(.755,.69,.05),3,[((.755,.69),.035,11)]),L(HIGH,box(.55,.635,.62,.75),3,[((.595,.685),.04,10)]),L(LOW,box(.635,.706,.62,.75),2,[((.67,.69),.04,6)]),L(TURN,only=(7,8),level=12),L(DAY,box(.55,.95,.36,.52),4,only=(1,))],
  rear=[L(RED,only=(3,),level=10),L(BACK,only=(6,),level=11,look='white'),L(TURN,only=(7,8),level=12,look='white'),L(NO,box(.45,.85,.36,.46))])
 CARS['cobalt']=dict(
- front=[L(LOW,only=(1,),level=6,spots=[((.685,.75),.04,8)]),L(HIGH,only=(2,),level=6,spots=[((.61,.713),.03,8)]),L(TURN,only=(7,8),level=11)],
+ front=[L(LOW,only=(1,),level=6,spots=[((.685,.75),.04,8)]),L(HIGH,only=(2,),level=6,spots=[((.61,.713),.03,8)]),L(TURN,ball(.757,.838,.046),1,[((.760,.842),.022,13)],only='any'),L(TURN,only=(7,8),level=12)],      # the small amber slats look to the side: the reflector beside them lights up too
  rear=[L(RED,only=(3,),level=10),L(TAIL,only=(4,),level=8),L(STOP,only=(5,),level=12),L(BACK,only=(6,),level=12),L(TURN,only=(7,8),level=12)])
 for _ in('gentra','lacetti'): CARS[_]=dict(
  front=[L(HEAD,only=(9,),level=2,spots=[((.55,.675),(.05,.042),12)]),L(HIGH,ball(.69,.69,.062),3,[((.69,.69),.035,10)]),L(TURN,ball(.435,.635,.035),4,[((.435,.635),.022,10)]),L(NO,box(0,1,.2,.54),only=(1,9))],

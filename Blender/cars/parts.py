@@ -401,7 +401,7 @@ def mirrors(P,lab,part,mir,ci,glass,box=None):
     if not far.any(): return lab
     for k in np.unique(ci[near]):
         j=on&(ci==k)
-        if a[j].sum()>1e-6 and a[j&far].sum()>.45*a[j].sum() and a[j].sum()<.7: far|=j
+        if a[j].sum()>1e-6 and a[j&far].sum()>.34*a[j].sum() and a[j].sum()<.7: far|=j
     q=P[far].reshape(-1,3)
     if (s*q[:,0]).max()-skin<.06 and not(box and len(box)>2): return lab
     lab=lab.copy(); lab[far]=mir; lo,hi=q.min(0)-.012,q.max(0)+.012                       # and loose pieces that lie completely in its box
