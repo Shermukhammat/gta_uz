@@ -1,2 +1,2 @@
-cars scene apk | crime climb newcars test | play
-0.3.16, second build: smooth bodies of seven cars, fighters without a ladder that pops up, old calls are forgotten after an arrest
+cars scene apk | newcars test
+0.3.16 again: the opened hood and boot of four cars take nothing of the body along
