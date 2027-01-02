@@ -1,0 +1,4 @@
+# What the pretend phone does: one line "music", and / or "game build-N"
+music
+game build-45
+# first look at the music plugin as it was in 0.3.19

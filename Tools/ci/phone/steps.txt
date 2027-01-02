@@ -1,0 +1,10 @@
+# wait <seconds> | shot <name> | tap <x> <y> [ms] | word <text> | key <code> | sound
+wait 45
+shot g01
+wait 45
+shot g02
+wait 60
+shot g03
+wait 60
+shot g04
+sound

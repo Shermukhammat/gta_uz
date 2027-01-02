@@ -1,0 +1,49 @@
+# Tries things on a pretend Android phone: the music plugin alone, and the finished app. It starts when Tools/ci/phone/request.txt changes.
+# The results go into a draft release called build-1-tests (only people who may write here can see it; tidy.yml removes it with the older builds).
+name: Pretend phone
+on:
+  push:
+    branches: [open-world]
+    paths: [Tools/ci/phone/request.txt]
+permissions:
+  contents: write
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [music, game]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Tools/ci
+            Game/Assets/Plugins/Android
+      - name: Start the phone
+        run: |
+          grep -q "^${{ matrix.what }}" Tools/ci/phone/request.txt || { echo "nothing to do"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/out"; bash Tools/ci/phone/start.sh 2>&1 | tee "$RUNNER_TEMP/out/start_${{ matrix.what }}.txt"
+      - name: Try it
+        if: "!cancelled()"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          line=$(grep "^${{ matrix.what }}" Tools/ci/phone/request.txt | head -1); [ -n "$line" ] || exit 0
+          if [ "${{ matrix.what }}" = music ]; then
+            for f in Tools/ci/phone/old/*.java Game/Assets/Plugins/Android/PhoneMusic.java; do
+              [ -f "$f" ] || continue
+              n=new; case "$f" in *old*) n=old;; esac
+              bash Tools/ci/phone/music.sh "$f" $n
+            done
+          else bash Tools/ci/phone/game.sh ${line#game } 2>&1 | tee "$RUNNER_TEMP/out/game.txt"; fi
+      - name: Keep the results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d "$RUNNER_TEMP/out" ] || exit 0
+          cd "$RUNNER_TEMP" && cp /tmp/emulator.txt out/emulator_${{ matrix.what }}.txt 2>/dev/null; tar czf phone_${{ matrix.what }}.tgz out; ls -la *.tgz
+          gh release view build-1-tests --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || { [ "${{ matrix.what }}" = game ] && sleep 20; gh release view build-1-tests --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create build-1-tests --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Pretend phone" --notes "Results of Tools/ci/phone"; }
+          gh release upload build-1-tests phone_${{ matrix.what }}.tgz --clobber --repo "$GITHUB_REPOSITORY"
