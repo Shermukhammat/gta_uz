@@ -24,6 +24,7 @@ Shader "UZ/CarGlass"
         [HideInInspector] _Dead ("Not used by glass", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Crack ("Cracks of the windscreen: where they start, how far they go", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Cull ("2 = from outside only, 0 = the driver sees the cracks too", Float) = 2
+        [HideInInspector] _Back ("1 = the back is glass too (window of an opened lid)", Float) = 0
     }
     SubShader
     {
@@ -49,6 +50,7 @@ Shader "UZ/CarGlass"
                 half _Reflect;
                 half _Char;
                 half _Cull;
+                half _Back;
                 half4 _Dead;
                 float _Gone;
                 float4 _Fold;
@@ -102,8 +104,9 @@ Shader "UZ/CarGlass"
             {
                 half crack = 0.0h;
                 if (_Crack.w > 0.0) crack = Cracks(i.place.xyz) * half(step(0.5, i.place.w));
-                if (!IS_FRONT_VFACE(face, true, false)) { half3 white = (i.ambient + 0.25h) * 0.75h * crack; return half4(white, crack * 0.85h); }      // seen by the driver: only the cracks
-                half3 n = normalize(i.normalWS), v = half3(GetWorldSpaceNormalizeViewDir(i.positionWS.xyz));
+                half side = IS_FRONT_VFACE(face, 1.0h, -1.0h);
+                if (side < 0.0h && _Back < 0.5h) { half3 white = (i.ambient + 0.25h) * 0.75h * crack; return half4(white, crack * 0.85h); }      // seen by the driver: only the cracks
+                half3 n = normalize(i.normalWS) * side, v = half3(GetWorldSpaceNormalizeViewDir(i.positionWS.xyz));
                 half nv = saturate(dot(n, v)), f = 1.0h - nv; f = f * f * f * f * f;
                 half fres = 0.045h + 0.955h * f;
                 Light sun = GetMainLight();

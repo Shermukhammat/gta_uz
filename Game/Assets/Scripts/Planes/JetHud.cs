@@ -7,7 +7,10 @@ using UnityEngine.UI;
 public class JetHud : MonoBehaviour
 {
     public Vector2 Stick => stick.Value;
-    public float Throttle { get => throttle.Value; set => throttle.Value = value; }
+    public float Throttle { get => throttle.Lifts ? 0f : throttle.Value; set { if (!throttle.Lifts) throttle.Value = value; } }
+    /// The lever lifts the plane, which stands on its jets.
+    public bool Lifts { set => throttle.Lifts = value; }
+    public float Rise => throttle.Rise;
     public bool Burner { get; private set; }
     public bool Brake { get; private set; }
     public Action<Vector2> Swiped;
@@ -17,7 +20,7 @@ public class JetHud : MonoBehaviour
 
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
-    TapButton burner, brake, stunt, exit, roll, wheels, land;
+    TapButton burner, brake, stunt, exit, roll, wheels, land, hover;
     Text speed, height, hint, far;
     RectTransform all, horizon, mark;
     Camera cam;
@@ -41,7 +44,8 @@ public class JetHud : MonoBehaviour
         stick = JetStick.Create(t);
         throttle = JetThrottle.Create(t);
         burner = Hold(t, "FORSAJ", new Vector2(-372, 150), 190, Ui.Accent, on => Burner = on);
-        brake = Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) throttle.Value = 0f; });
+        brake = Hold(t, "TORMOZ", new Vector2(-372, 352), 146, Ui.Red, on => { Brake = on; if (on) Throttle = 0f; });
+        hover = Named(t, "hover", "VERTIKAL", () => pilot.Vertical()); Put(hover, -372, 532);          // the F-35 only
         stunt = Named(t, "reset", "TRYUK", () => { pilot.Stunt = !pilot.Stunt; Toast.Say(pilot.Stunt ? "Tryuk rejimi: aylana oling!" : "Oddiy parvoz"); });
         wheels = Named(t, "legs", "G‘ILDIRAK", () => { if (pilot.Now) pilot.Now.MoveWheels(); });
         land = Named(t, "landing", "QO‘NISH", () => pilot.Land());
@@ -73,8 +77,9 @@ public class JetHud : MonoBehaviour
     }
 
     /// An airliner has no afterburner and flies no loops: the other buttons move down.
-    void Arrange(bool heavy)
+    void Arrange(bool heavy, bool hovers)
     {
+        hover.gameObject.SetActive(hovers);
         burner.gameObject.SetActive(!heavy); stunt.gameObject.SetActive(!heavy);
         Put(brake, -372, heavy ? 128 : 352); Put(stunt, -560, 104); Put(wheels, -560, heavy ? 104 : 254); Put(land, -560, heavy ? 254 : 404);
     }
@@ -100,7 +105,7 @@ public class JetHud : MonoBehaviour
         return b;
     }
 
-    public void Reset() { throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy); }
+    public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
     void OnDisable() { Burner = Brake = false; }
 
     void Update()
@@ -110,17 +115,31 @@ public class JetHud : MonoBehaviour
         int v = Mathf.RoundToInt(f.Speed * 3.6f), h = Mathf.Max(0, Mathf.RoundToInt(j.Height));
         if (v != lastSpeed) { lastSpeed = v; speed.text = v.ToString(); }
         if (h != lastHeight) { lastHeight = h; height.text = h.ToString(); }
-        stunt.on = pilot.Stunt; burner.on = pilot.Input.burner; land.on = pilot.Auto != null;
+        stunt.on = pilot.Stunt; burner.on = pilot.Input.burner; land.on = pilot.Auto != null || pilot.Sinking;
+        hover.on = f.Hover && (f.Jets >= 1f || Time.time % 0.5f < 0.25f);
         wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
-        if (wheels.gameObject.activeSelf == f.grounded) { wheels.gameObject.SetActive(!f.grounded); land.gameObject.SetActive(!f.grounded); }
+        Show(wheels, !f.grounded && !f.Hover); Show(land, !f.grounded); if (!f.numbers.heavy) Show(stunt, !f.Hover);
         ShowRunway(f);
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank);
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
-        string s = pilot.Auto != null ? Auto() : f.Stalling ? "TEZLIK PAST! Gaz bering"
+        string s = pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Stalling ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
             : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!"
             : j.TooFast ? "Qo‘nish uchun gazni kamaytiring" : "";
         if (s != lastHint) { lastHint = s; hint.text = s; }
+    }
+
+    static void Show(TapButton b, bool on) { if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on); }
+
+    string OnJets(Jet j)
+    {
+        var f = j.Flight;
+        if (!f.Hover) return "Tezlik olyapti";
+        if (f.grounded) return f.Jets < 1f ? "Dvigatel pastga buriliyapti" : pilot.Input.rise > 0.1f ? "" : "Dastakni yuqoriga suring";
+        bool lands = pilot.Sinking || pilot.Input.rise < 0f;
+        if (!j.Clear && lands && j.Height < 12f) return "Joy band: bu yerga qo‘nib bo‘lmaydi";
+        if (Time.time - j.Touched < 0.6f) return lands ? "Joy tor: bu yerga qo‘nib bo‘lmaydi" : "Joy tor";
+        return pilot.Sinking ? "Pastga tushyapti" : f.Speed > 25f ? "Havoda to‘xtayapti" : "";
     }
 
     /// What the autopilot is doing. A new text only when the number on the screen changes.
@@ -213,14 +232,19 @@ public class JetStick : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, I
     void Release() { finger = -100; Value = Vector2.zero; if (knob) knob.anchoredPosition = Vector2.zero; if (ring) ring.anchoredPosition = home; }
 }
 
-/// Throttle lever: stays where the thumb leaves it.
-public class JetThrottle : MonoBehaviour, IPointerDownHandler, IDragHandler, IInitializePotentialDragHandler
+/// Throttle lever: stays where the thumb leaves it. While the plane stands on its jets the same lever lifts it: in the middle it keeps its height, and there the lever
+/// springs back to.
+public class JetThrottle : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IInitializePotentialDragHandler
 {
     const float Travel = 400f;
     RectTransform area, fill, grip;
-    Text percent;
-    float value;
+    Text percent, title; GameObject arrows;
+    float value; bool lifts;
     public float Value { get => value; set { this.value = Mathf.Clamp01(value); Show(); } }
+
+    public bool Lifts { get => lifts; set { lifts = value; title.text = value ? "BALANDLIK" : "GAZ"; arrows.SetActive(value); percent.enabled = !value; Value = value ? 0.5f : 0f; } }
+    /// -1 = down, 1 = up. Small movements stay small.
+    public float Rise { get { if (!lifts) return 0f; float x = value * 2f - 1f, a = Mathf.InverseLerp(0.1f, 0.95f, Mathf.Abs(x)); return Mathf.Sign(x) * (0.5f * a + 0.5f * a * a); } }
 
     public static JetThrottle Create(Transform parent)
     {
@@ -234,14 +258,18 @@ public class JetThrottle : MonoBehaviour, IPointerDownHandler, IDragHandler, IIn
         s.grip = Ui.Box(rt, "Grip", Ui.Center, Vector2.zero, new Vector2(150, 76));
         Ui.Pic(s.grip, "panel", new Color(0.92f, 0.95f, 0.97f, 0.95f));
         s.percent = Ui.Label(Ui.Fill(s.grip, "Text"), "", 38, new Color(0.05f, 0.08f, 0.1f), TextAnchor.MiddleCenter, Ui.Skin.title, false);
-        Ui.Label(Ui.Box(rt, "Name", Ui.Top, new Vector2(0, 14), new Vector2(200, 34)), "GAZ", 32, Ui.White, TextAnchor.MiddleCenter, Ui.Skin.title);
-        s.Value = 0f;
+        s.title = Ui.Label(Ui.Box(rt, "Name", Ui.Top, new Vector2(0, 14), new Vector2(200, 34)), "GAZ", 32, Ui.White, TextAnchor.MiddleCenter, Ui.Skin.title);
+        s.arrows = Ui.Fill(s.grip, "Arrows").gameObject;
+        for (int k = -1; k <= 1; k += 2) { var a = Ui.Icon(s.arrows.transform, "next", new Vector2(0, 17f * k), 30f, new Color(0.05f, 0.08f, 0.1f)); a.transform.localRotation = Quaternion.Euler(0f, 0f, 90f * k); }
+        s.Lifts = false;
         return s;
     }
 
     public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
     public void OnPointerDown(PointerEventData e) => Move(e);
     public void OnDrag(PointerEventData e) => Move(e);
+    public void OnPointerUp(PointerEventData e) { if (lifts) Value = 0.5f; }
+    void OnDisable() { if (lifts) Value = 0.5f; }
     void Move(PointerEventData e)
     {
         RectTransformUtility.ScreenPointToLocalPointInRectangle(area, e.position, e.pressEventCamera, out var p);
@@ -253,7 +281,8 @@ public class JetThrottle : MonoBehaviour, IPointerDownHandler, IDragHandler, IIn
     {
         if (!grip) return;
         grip.anchoredPosition = new Vector2(0, (value - 0.5f) * Travel);
-        fill.sizeDelta = new Vector2(46, 23f + value * Travel);
+        float from = lifts ? Mathf.Min(value, 0.5f) : 0f, to = lifts ? Mathf.Max(value, 0.5f) : value;
+        fill.anchoredPosition = new Vector2(0, 14f + (lifts ? 23f + from * Travel : 0f)); fill.sizeDelta = new Vector2(46, (lifts ? 0f : 23f) + (to - from) * Travel);
         percent.text = Mathf.RoundToInt(value * 100f) + "%";
     }
 }

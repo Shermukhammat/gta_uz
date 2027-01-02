@@ -258,13 +258,21 @@ public static class ScreenPages
 
     // ---------------------------------------------------------------- a plane
     /// The flying screen of this plane, seen from behind it. air = high over the city, auto = on its way to the runway by itself, late = nearly there, rolls = just landed.
+    /// The F-35 on its jets: turns = the doors are opening, ready = before it lifts, lifts = going up, stands = in the air, sinks = coming down by itself, leaves = flying away.
     static void Fly(string id, Func<string, bool> Is, Hud hud, ChaseCamera chase, Transform hero)
     {
         Vector3 a = new Vector3(-350f, 0f, -1320f), b = new Vector3(750f, 0f, -1320f); a.y = b.y = hero.position.y;
         var strip = new GameObject("Runway").AddComponent<Runway>(); strip.title = "Aeroport"; strip.a = a; strip.b = b;
         var jet = UnityEngine.Object.Instantiate((GameObject)Assets.Load($"Assets/Planes/Prefabs/{id}.prefab", typeof(GameObject)), a + Vector3.up * PlaneInfo.Read(id).stand, Quaternion.Euler(0f, 90f, 0f)).GetComponent<Jet>(); jet.gameObject.SetActive(true);
         var g = new GameObject("Pilot"); g.SetActive(false); var p = g.AddComponent<JetPilot>(); p.hud = hud; p.chase = chase; p.cam = Camera.main; p.player = hero.gameObject.AddComponent<PlayerOnFoot>(); g.SetActive(true); p.player.BeginOnFoot(a + new Vector3(0f, 0f, 20f), 180f); Frames(3);
-        p.Board(jet); Frames(10); if (!Is("air") && !Is("auto") && !Is("late") && !Is("rolls")) return;
+        p.Board(jet); Frames(10);
+        if (Is("turns") || Is("ready") || Is("lifts") || Is("stands") || Is("sinks") || Is("leaves"))
+        {
+            p.Vertical(); if (Is("turns")) { Frames(12); return; } Frames(100); if (Is("ready")) return;
+            var lever = UnityEngine.Object.FindAnyObjectByType<JetThrottle>(); lever.Value = 0.86f; Frames(Is("lifts") ? 60 : 130); if (Is("lifts")) return;
+            lever.Value = 0.5f; Frames(60); if (Is("sinks")) { p.Land(); Frames(30); } if (Is("leaves")) { p.Vertical(); Frames(40); } return;
+        }
+        if (!Is("air") && !Is("auto") && !Is("late") && !Is("rolls")) return;
         var f = jet.Flight; f.Place(new Vector3(900f, a.y + 260f, 500f), 250f); f.grounded = false; f.velocity = f.Forward * f.numbers.cruise * 0.9f; UnityEngine.Object.FindAnyObjectByType<JetHud>().Throttle = 0.7f; Frames(200);
         if (Is("air")) return;
         p.Land(); for (int i = 0; i < 12000 && p.Auto != null && !(Is("auto") && i > 250) && !(Is("late") && p.Auto.Left < 900f && p.Auto.Wheels) && !(Is("rolls") && p.Auto.Now == Landing.Phase.Roll); i++) Frames(1);

@@ -7,8 +7,8 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 /// Makes prefabs of the planes from Assets/Planes/Models/<id>.kmesh, .json and pictures (written by plane.py), with the wheels of <id>_gear.kmesh
-/// (Blender/planes/gear.py), and of the fighters the glass roof and the ladder of <id>_roof.kmesh (roof.py). Planes with "jet": true get the component
-/// Jet and can be flown, the others just stand there. "heavy" = an airliner.
+/// (Blender/planes/gear.py), of the fighters the glass roof and the ladder of <id>_roof.kmesh (roof.py), and of the F-35 the doors, the fan and the nozzle
+/// of <id>_lift.kmesh (lift.py). Planes with "jet": true get the component Jet and can be flown, the others just stand there. "heavy" = an airliner.
 public static class PlaneBuilder
 {
     public const string Dir = "Assets/Planes";
@@ -40,18 +40,19 @@ public static class PlaneBuilder
             var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos;
             var body = levels.Select((d, l) => (Renderer)View(root.transform, $"{i.id}_{l}", d, paint, glass)).ToList();
             var gear = Gear(root.transform, i, paint, out var near, out var far, out var moving, out var wheels);
-            var roof = Roof(root.transform, i, paint, glass, near);
+            var roof = Roof(root.transform, i, paint, glass, near); var lift = Lift(root.transform, i, paint, near);
             Distances(root, i.heavy, body, near, far, moving);
             body.AddRange(near); body.AddRange(far); body.AddRange(moving);
             var size = Solids(root.transform, i, points, wheels);
             if (i.jet)
             {
                 var j = root.AddComponent<Jet>();
-                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.flame = flame; j.length = i.Length;
+                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.flame = flame; j.length = i.Length;
                 j.numbers = i.Numbers(); j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
                 j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
                 j.nozzles = i.nozzles.Select((n, k) => { var t = Child(root.transform, "Nozzle" + k).transform; t.localPosition = n; t.localScale = new Vector3(i.nozzle / 0.5f, i.nozzle / 0.5f, 1f); return t; }).ToArray();
+                if (lift) lift.Carry(j.nozzles[0]);
                 j.feelers = i.Feelers(points);
             }
             return PrefabUtility.SaveAsPrefabAsset(root, $"{Dir}/Prefabs/{i.id}.prefab");
@@ -109,6 +110,17 @@ public static class PlaneBuilder
         for (int k = 0; k < r.steps.Length; k++) { r.steps[k] = Child(r.transform, "Ladder" + k).transform; near.Add(View(r.steps[k], $"{i.id}_ladder{k}", shapes[k + 1], paint, paint)); }
         if (doors > 0) { r.door = Child(r.transform, "Door").transform; near.Add(View(r.door, i.id + "_door", shapes[sections + 1], paint, paint)); }
         r.Put(false, false); return r;
+    }
+
+    /// The doors, the fan and the nozzle with which it stands in the air. Only the nearest shape of the plane has them.
+    static JetLift Lift(Transform root, PlaneInfo i, Material paint, List<Renderer> near)
+    {
+        int leaves = i.lift.leaves.Length; if (leaves == 0) return null;
+        string file = $"{Dir}/Models/{i.id}_lift.kmesh"; var shapes = File.Exists(file) ? KitMeshFile.Read(file) : new KitMeshFile.Lod[0];
+        if (shapes.Length != leaves + 1) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of doors and nozzle, {leaves} hinges. Run Blender/planes/lift.py again"); return null; }
+        var l = Child(root, "Lift").AddComponent<JetLift>(); l.plan = i.lift; l.Joints((under, name) => Child(under, name).transform);
+        for (int k = 0; k < shapes.Length; k++) near.Add(View(k == i.lift.fan ? l.fan : l.joints[k], $"{i.id}_lift{k}", shapes[k], paint, paint));
+        return l;
     }
 
     static MeshRenderer View(Transform root, string name, KitMeshFile.Lod d, Material paint, Material glass)

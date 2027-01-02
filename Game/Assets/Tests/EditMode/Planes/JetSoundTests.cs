@@ -5,7 +5,7 @@ using UnityEngine;
 public class JetSoundTests
 {
     /// All layers together, in dB. They are made equally loud, so their volumes can be added.
-    static float Loud(JetSound.Mix m) => 10f * Mathf.Log10(m.idle * m.idle + m.roar * m.roar + m.burn * m.burn + m.wind * m.wind + m.inside * m.inside + 1e-6f);
+    static float Loud(JetSound.Mix m) => 10f * Mathf.Log10(m.idle * m.idle + m.roar * m.roar + m.burn * m.burn + m.fan * m.fan + m.wind * m.wind + m.inside * m.inside + 1e-6f);
 
     [Test] public void MoreGasIsLouderWithoutAJump([Values(false, true)] bool heavy, [Values(false, true)] bool seat, [Values(0f, 0.6f)] float speed)
     {
@@ -22,6 +22,14 @@ public class JetSoundTests
     {
         var dry = JetSound.Of(false, 1f, 1f, 0f, 0.3f, false); var wet = JetSound.Of(false, 1f, 1f, 1f, 0.3f, false);
         Assert.That(Loud(wet) - Loud(dry), Is.InRange(1.5f, 5f));
+    }
+
+    /// The fan of the F-35: only while it stands on its jets, and louder than the engine alone, but not than the afterburner.
+    [Test] public void TheFanIsHeardWhileItStandsOnItsJets([Values(false, true)] bool seat)
+    {
+        var flies = JetSound.Of(false, 1f, 0.82f, 0f, 0f, seat); var stands = JetSound.Of(false, 1f, 0.82f, 0f, 0f, seat, 1f); Assert.That(flies.fan, Is.EqualTo(0f));
+        Assert.That(Loud(stands) - Loud(flies), Is.InRange(0.5f, 3f)); Assert.That(Loud(stands), Is.LessThan(Loud(JetSound.Of(false, 1f, 1f, 1f, 0f, seat))));
+        float last = 0f; for (int i = 0; i <= 10; i++) { var m = JetSound.Of(false, 1f, 0.5f, 0f, 0f, seat, i / 10f); Assert.That(m.fanPitch, Is.GreaterThan(last)); Assert.That(m.fan, Is.GreaterThanOrEqualTo(0f)); last = m.fanPitch; }
     }
 
     [Test] public void FromTheSeatTheEngineIsDuller([Values(false, true)] bool heavy, [Values(0f, 0.5f, 1f)] float gas)

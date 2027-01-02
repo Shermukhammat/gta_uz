@@ -9,13 +9,14 @@ using UnityEngine;
 public class PlaneInfo
 {
     public string id = "", title = "", credit = "";
-    public bool jet = true, heavy;                     // can be flown; an airliner
+    public bool jet = true, heavy, hovers;             // can be flown; an airliner; can stand in the air on its jets
     public float stand = 2f, nozzle = 0.45f, low, cruise = 125f, top = 205f, turn = 27f, roll = 130f, wide, foldTime = 3.6f;
     public Vector3 eye, min, max;
     public Vector3[] nozzles = new Vector3[0];
     public JetGear.Part[] fold = new JetGear.Part[0];
     public JetRoof.Roof roof = new JetRoof.Roof();
     public JetRoof.Ladder ladder = new JetRoof.Ladder();
+    public JetLift.Plan lift = new JetLift.Plan();     // what opens when it stands on its jets (<id>_lift.kmesh, Blender/planes/lift.py)
 
     /// Its glass roof opens (<id>_roof.kmesh, Blender/planes/roof.py).
     public bool Opens => roof.angle != 0f;
@@ -30,7 +31,7 @@ public class PlaneInfo
         return i;
     }
 
-    public JetNumbers Numbers() => heavy ? JetNumbers.Liner(stand) : new JetNumbers { stand = stand, cruise = cruise, top = top, turn = turn, rollRate = roll };
+    public JetNumbers Numbers() => heavy ? JetNumbers.Liner(stand) : new JetNumbers { stand = stand, cruise = cruise, top = top, turn = turn, rollRate = roll, hovers = hovers };
 
     /// The points that must not touch anything: nose, wing tips, top of the tail, middle; on the long wings of an airliner also half way out.
     /// Not its engines: they hang so low that a landing with one wing a little down would end in a fire.

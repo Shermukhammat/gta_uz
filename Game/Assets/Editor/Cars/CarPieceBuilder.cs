@@ -85,7 +85,7 @@ public static class CarPieceBuilder
                 case CarPart.MirrorL: q.mesh = Cut(name, door, part); break;
                 case CarPart.WindF: q.glass = Cut(name, glass, part); break;
                 case CarPart.Boot:
-                    q.mesh = Cut(name, body, part); q.lining = Cut(name + " lining", inside, part);
+                    q.mesh = Cut(name, body, part);                                          // without the salon's own sheet behind it: that one is open at its edges, and his lid stands high above his eyes
                     var rear = entries.FirstOrDefault(x => x.part == (int)CarPart.WindB);
                     if (rear != null && (hatch || Hatch(e, rear)))                          // a tailgate: the window belongs to it, and it hangs from the roof
                     {

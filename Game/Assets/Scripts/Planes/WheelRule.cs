@@ -20,6 +20,7 @@ public class WheelRule
     public string Toggle(JetFlight f)
     {
         if (f.grounded) return "Yerda g‘ildirak yig‘ilmaydi";
+        if (f.Hover) return "Vertikal parvozda g‘ildirak yig‘ilmaydi";
         if (!Down && f.Speed > f.numbers.liftOff * 2.2f) return "Tezlik katta, avval sekinlang";
         Down = !Down; hand = Hold; since = 0f;
         return null;
@@ -28,6 +29,9 @@ public class WheelRule
     public void Step(float dt, JetFlight f, float height, JetInput i)
     {
         if (f.grounded) { Put(true); return; }
+        // On its jets: out as soon as it is slow enough for them, in again when it flies away.
+        if (f.Hover) { if (!Down && f.Speed < f.numbers.liftOff * 1.5f) Down = true; hand = since = pushing = 0f; TooFast = false; return; }
+        if (f.Jets > 0f) { since = Down && height > Up ? since + dt : 0f; if (since > 0.25f) { Down = false; since = 0f; } return; }
         hand = Mathf.Max(0f, hand - dt);
         float v = f.Speed, lift = f.numbers.liftOff, rise = f.velocity.y;
         // He wants to go down: the stick says so, or the plane sinks. Level wings, or it is a loop or a turn.

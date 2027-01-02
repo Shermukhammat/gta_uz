@@ -205,4 +205,83 @@ public class FlyingTests
     {
         var f = j.Flight; f.Place(at, heading); f.grounded = false; f.velocity = f.Forward * j.numbers.cruise * 0.9f; GameInput.Touch.throttle = 0.7f;
     }
+
+    // ------------------------------------------------------------------ the F-35 on its jets
+    TapButton Key(string name) { foreach (var b in hud.GetComponentInChildren<JetHud>(true).GetComponentsInChildren<TapButton>(true)) if (b.name == name) return b; Assert.Fail("no button " + name); return null; }
+
+    /// Up by the lever: the script holds the gas.
+    IEnumerator Rise(Jet j, float metres)
+    {
+        pilot.Vertical(); Assert.IsTrue(j.Flight.Hover); GameInput.Touch.throttle = 1f; yield return Until(() => j.Height > metres, 4f + metres / 5f, "going up"); GameInput.Touch.throttle = 0f;
+        yield return Wait(2f); Assert.Less(j.Flight.Speed, 0.2f, "it does not stay");
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator TheF35GoesStraightUpAndStraightDown()
+    {
+        Make(); Vector3 at = new Vector3(400f, Ground, 300f); var j = Plane("f35", at, 30f); yield return null; yield return GetIn(j);
+        Assert.IsTrue(Key("hover").gameObject.activeInHierarchy, "no button for it"); Key("hover").Tapped(); Assert.IsTrue(j.Flight.Hover); Assert.IsTrue(Said("Vertikal"), string.Join(" | ", said)); yield return null; yield return null;
+        Assert.IsTrue(Key("hover").on); Key("hover").Tapped(); Assert.IsFalse(j.Flight.Hover); yield return Wait(0.5f);
+        yield return Rise(j, 15f); Assert.Less(Vector3.Angle(-j.nozzles[0].forward, Vector3.down), 10f, "the nozzle looks down"); var fan = j.lift.fan.localRotation; yield return null; Assert.Greater(Quaternion.Angle(fan, j.lift.fan.localRotation), 2f, "the fan stands still");
+        Assert.Less(Flat(at, j.transform.position), 0.5f, "not straight up"); Assert.IsTrue(j.gear.Out); Assert.IsFalse(Key("legs").gameObject.activeInHierarchy, "the wheels stay out"); Assert.IsFalse(Key("reset").gameObject.activeInHierarchy, "no stunts here");
+        Press(); yield return null; yield return null; Assert.AreSame(j, pilot.Now, "he got out in the air");
+        GameInput.Touch.move = new Vector2(0f, 1f); yield return Wait(3f); GameInput.Touch.move = Vector2.zero; yield return Wait(3f);
+        Assert.Greater(Vector3.Dot(j.transform.position - at, Quaternion.Euler(0f, 30f, 0f) * Vector3.forward), 20f, "the stick does not move it");
+        Key("landing").Tapped(); Assert.IsNull(pilot.Auto, "no runway is needed"); yield return Until(() => j.Flight.grounded, 20f, "coming down by itself"); Assert.IsFalse(j.Broken); Assert.AreEqual(100f, Health.Now, 0.01f);
+        yield return Wait(0.5f); Assert.IsTrue(Said("Qo‘ndingiz"), string.Join(" | ", said)); Assert.Less(Vector3.Angle(j.transform.up, Vector3.up), 1f);
+        yield return GetOut(j); yield return Wait(3f); Assert.AreEqual(0f, j.Flight.Jets, "the doors stay open"); foreach (var p in j.lift.joints) Assert.Less(Quaternion.Angle(Quaternion.identity, p.localRotation), 0.1f, p.name); Assert.Less(Vector3.Angle(-j.nozzles[0].forward, -j.transform.forward), 0.1f);
+    }
+
+    Marker Ring(string name) { foreach (var m in pilot.GetComponentsInChildren<Marker>(true)) if (m.name == name) return m; return null; }
+    bool Seen(string name) { var m = Ring(name); return m && m.gameObject.activeSelf; }
+
+    /// The ring on the ground, and the view that looks down to it while the plane sinks.
+    [UnityTest, Timeout(300000)]
+    public IEnumerator ARingShowsWhereTheF35ComesDown()
+    {
+        Make(); Vector3 at = new Vector3(400f, Ground, 300f); var j = Plane("f35", at, 30f); yield return null; yield return GetIn(j); Assert.IsFalse(Seen("Place")); yield return Rise(j, 15f);
+        Assert.IsTrue(Seen("Place"), "no ring"); Assert.IsFalse(Seen("NoPlace")); Vector3 p = Ring("Place").transform.position; Assert.Less(Flat(p, j.transform.position), 0.2f); Assert.AreEqual(Ground, p.y, 0.1f);
+        float before = cam.transform.forward.y; Key("landing").Tapped(); yield return Wait(1.6f); Assert.IsFalse(j.Flight.grounded);
+        Vector3 ring = cam.WorldToViewportPoint(Ring("Place").transform.position), plane = cam.WorldToViewportPoint(j.transform.position); Assert.Less(cam.transform.forward.y, before - 0.15f);
+        Assert.That(ring.y, Is.InRange(0.02f, 0.5f), "he sees the ring"); Assert.That(plane.y, Is.InRange(0.3f, 0.95f), "and the plane");
+        yield return Until(() => j.Flight.grounded, 20f, "coming down"); yield return Wait(0.2f); Assert.IsFalse(Seen("Place")); yield return Wait(3f); Assert.Greater(cam.transform.forward.y, before - 0.05f, "the view stays down");
+    }
+
+    /// A car stands where it would come down: it waits above it, and says so.
+    [UnityTest, Timeout(300000)]
+    public IEnumerator TheF35DoesNotComeDownOnACar()
+    {
+        Make(); var j = Plane("f35", new Vector3(400f, Ground, 300f), 0f); yield return null; yield return GetIn(j); yield return Rise(j, 14f);
+        var car = Box("Car", Layers.Car, new Vector3(400.5f, Ground + 0.7f, 302f), new Vector3(1.7f, 1.4f, 4.4f)); yield return Wait(0.4f); Assert.IsTrue(Seen("NoPlace"), "the ring is not red"); Assert.IsFalse(Seen("Place"));
+        Key("landing").Tapped(); yield return Wait(12f); Assert.IsFalse(j.Flight.grounded, "it stands on a car"); Assert.That(j.Height, Is.InRange(3.5f, 6f)); Assert.Less(j.Flight.Speed, 0.3f); Assert.IsTrue(pilot.Sinking);
+        Object.DestroyImmediate(car); yield return Until(() => j.Flight.grounded, 10f, "coming down when the car is gone"); yield return Wait(0.2f); Assert.IsFalse(j.Broken); Assert.IsFalse(pilot.Sinking, "it goes on sinking");
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator TheF35FliesAwayAndStopsInTheAir()
+    {
+        Make(); var j = Plane("f35", new Vector3(400f, Ground, 300f), 30f); yield return null; yield return GetIn(j); yield return Rise(j, 30f); var f = j.Flight;
+        pilot.Vertical(); Assert.IsFalse(f.Hover); float low = 99f;
+        for (float t = 0f; t < 12f; t += Time.deltaTime) { low = Mathf.Min(low, j.Height); yield return null; }
+        Assert.Greater(low, 27f, "it sinks"); Assert.Greater(f.Speed, 75f, "and then the engine stops"); Assert.AreEqual(0f, f.Jets); Assert.IsFalse(j.WheelsDown);
+        float from = j.Height; pilot.Vertical(); yield return Until(() => f.Speed < 1f, 18f, "stopping"); Assert.Greater(j.Height, from - 8f); Assert.IsTrue(j.WheelsDown); yield return Wait(1f); Assert.IsTrue(j.gear.Out); Assert.IsFalse(j.Broken);
+        GameInput.Touch.run = true; yield return Wait(1f); GameInput.Touch.run = false; Assert.IsFalse(f.Hover, "the afterburner takes it away"); yield return Wait(7f); Assert.Greater(f.Speed, 75f); Assert.IsFalse(j.Broken);
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator TheF35StopsBeforeAHouseAndLandsOnItsRoof()
+    {
+        Make(); Box("House", Layers.Building, new Vector3(400f, Ground + 10f, 400f), new Vector3(50f, 20f, 50f)); var j = Plane("f35", new Vector3(400f, Ground, 300f), 0f); yield return null; yield return GetIn(j); yield return Rise(j, 8f);
+        GameInput.Touch.move = new Vector2(0f, 1f); yield return Wait(12f); Assert.IsFalse(j.Broken); Assert.Less(j.transform.position.z, 375f - 8f, "its nose is in the house"); Assert.Greater(j.transform.position.z, 345f); GameInput.Touch.move = Vector2.zero;
+        GameInput.Touch.throttle = 1f; yield return Until(() => j.Height > 24f, 9f, "over the roof"); GameInput.Touch.throttle = 0f; GameInput.Touch.move = new Vector2(0f, 1f); yield return Until(() => j.transform.position.z > 396f, 9f, "to its middle"); GameInput.Touch.move = Vector2.zero; yield return Wait(3f);
+        GameInput.Touch.brake = 1f; yield return Until(() => j.Flight.grounded, 20f, "down"); GameInput.Touch.brake = 0f; Assert.AreEqual(Ground + 20f + j.numbers.stand, j.transform.position.y, 0.1f); Assert.IsFalse(j.Broken);
+        yield return Wait(1f); Press(); yield return Until(() => Game.Mode == PlayerMode.OnFoot, 3f, "getting out"); Assert.AreEqual(Ground + 20f, player.transform.position.y, 0.3f, "he stands on the roof");
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator TheOthersNeedTheirRunway([Values("f22", "su57", "j10")] string id)
+    {
+        Make(); var j = Plane(id, new Vector3(400f, Ground, 300f), 0f); yield return null; yield return GetIn(j); yield return null;
+        Assert.IsFalse(Key("hover").gameObject.activeInHierarchy); pilot.Vertical(); Assert.IsFalse(j.Flight.Hover); Assert.IsTrue(Key("reset").gameObject.activeInHierarchy);
+    }
 }

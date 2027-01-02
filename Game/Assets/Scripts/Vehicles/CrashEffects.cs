@@ -112,6 +112,12 @@ public class CrashEffects : MonoBehaviour
             instance.Emit(instance.smoke, at + Random.insideUnitSphere * 0.16f, speed * 0.6f + Random.insideUnitSphere * 0.7f + Vector3.up * 0.15f, R(0.18f, 0.42f), R(0.5f, 1.3f), new Color(0.92f, 0.92f, 0.9f, R(0.10f, 0.22f)));
     }
 
+    /// One cloud of dust.
+    public static void Dust(Vector3 at, Vector3 speed, float size, float life, Color c)
+    {
+        if (Near(at) && Wake()) instance.Emit(instance.smoke, at, speed, size, life, c);
+    }
+
     /// Metal on the road: a few sparks that fly along with the speed.
     public static void Sparks(Vector3 at, Vector3 speed, int count)
     {

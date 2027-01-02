@@ -175,6 +175,14 @@ def _(c):
     c.set_line_width(8); c.move_to(12,90); c.line_to(88,90); c.stroke(); c.save(); c.translate(49,45); c.rotate(.30); c.set_line_width(4)
     for p in (((-41,-5),(-46,-25),(-38,-25),(-22,-6)),((-2,-3),(-13,-23),(-4,-23),(17,-4)),((-3,3),(-22,29),(-10,29),(20,3))): poly(c,*p); c.fill_preserve(); c.stroke()
     rr(c,-43,-8,87,16,8); c.fill(); c.restore()
+@icon('hover')                    # a fighter that stands in the air on its jets, seen from the front
+def _(c):
+    c.set_line_width(3)
+    for k in (1,-1):
+        X=lambda x: 50+k*x
+        poly(c,(X(0),33),(X(45),45),(X(45),50),(X(0),47)); c.fill_preserve(); c.stroke(); poly(c,(X(7),34),(X(20),9),(X(25),9),(X(15),38)); c.fill_preserve(); c.stroke()
+    c.save(); c.translate(50,38); c.scale(13,12); c.arc(0,0,1,0,2*P); c.restore(); c.fill()
+    for x in (33,67): c.rectangle(x-4.5,59,9,16); c.fill(); poly(c,(x-13,74),(x+13,74),(x,91)); c.fill_preserve(); c.stroke()
 @icon('tow')                      # tow truck with its hook
 def _(c):
     poly(c,(56,34),(74,34),(84,52),(94,56),(94,74),(8,74),(8,60),(56,60)); c.fill_preserve(); c.set_line_width(4); c.stroke(); cut(c); poly(c,(63,41),(71,41),(77,52),(63,52)); c.fill()

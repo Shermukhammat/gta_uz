@@ -11,6 +11,7 @@ public class Jet : MonoBehaviour
     public Transform eye;                     // of the pilot
     public JetGear gear;                      // wheels that fold in
     public JetRoof roof;                      // the glass roof that opens, and the ladder; an airliner has none
+    public JetLift lift;                      // the doors, the fan and the nozzle of one that can stand on its jets
     public Transform[] nozzles = new Transform[0];
     public Collider[] solids = new Collider[0];
     public Renderer[] views = new Renderer[0];
@@ -41,8 +42,9 @@ public class Jet : MonoBehaviour
 
     Vector3 home; float homeYaw, mend, look;
     readonly WheelRule wheels = new WheelRule();
-    readonly float[] ahead = { float.MinValue, float.MinValue };
-    int turn;
+    readonly float[] ahead = { float.MinValue, float.MinValue }, room = { Free, Free, Free };
+    const float Free = 1e9f;
+    int turn, side; bool backwards;
     Transform[] flames;
     Vector3[] was;
     static readonly RaycastHit[] hits = new RaycastHit[8];
@@ -98,7 +100,7 @@ public class Jet : MonoBehaviour
         foreach (var r in views) if (r) r.enabled = true;
         if (roof) roof.Put(false, false);
         LegsAtOnce();
-        Leave(); Show();
+        Leave(); Show(); Lift(0f);
     }
 
     /// Distance from a person to the body of the jet.
@@ -115,15 +117,15 @@ public class Jet : MonoBehaviour
         if (Broken || !Flown) return;
         int n = Mathf.Clamp(Mathf.CeilToInt(dt / 0.02f), 1, 5);
         Remember();
-        LookAhead(); Legs(dt, input, legs);
+        LookAhead(); Legs(dt, input, legs); float free = Room(input.pitch); KeepOff(ref input);
         for (int k = 0; k < n; k++)
         {
             Ground = Look(Flight.position);
-            if (!Flight.Step(dt / n, input, Ground, Mathf.Max(ahead[0], ahead[1]))) { Show(); Break(Flight.position); return; }
+            if (!Flight.Step(dt / n, input, Ground, Mathf.Max(ahead[0], ahead[1]), free)) { Show(); Break(Flight.position); return; }
         }
-        Show();
+        Show(); Lift(dt);
         if (Hits(out var at)) { Break(at); return; }
-        Burn(Mathf.MoveTowards(Fire, input.burner ? 1f : input.throttle * 0.12f, dt * 4f));
+        Burn(Mathf.MoveTowards(Fire, input.burner ? 1f : Mathf.Max(input.throttle, Flight.Jets * Flight.Power) * 0.12f, dt * 4f));
     }
 
     // ------------------------------------------------------------------ wheels
@@ -160,11 +162,55 @@ public class Jet : MonoBehaviour
     /// The highest thing under the way of the next two seconds, so that it climbs in time. One ray a frame, by turns.
     void LookAhead()
     {
-        if (Flight.grounded || Flight.Speed < 20f) { ahead[0] = ahead[1] = float.MinValue; return; }
+        bool jets = Flight.Jets > 0f && !Flight.grounded;
+        if (Flight.grounded || !jets && Flight.Speed < 20f) { ahead[0] = ahead[1] = float.MinValue; return; }
         turn ^= 1;
-        Vector3 p = Flight.position + Flight.velocity * (turn + 1); p.y = Mathf.Max(p.y, Flight.position.y) + 120f;
+        Vector3 v = Flight.velocity, p = Flight.position;
+        if (jets) { v.y = 0f; if (v.sqrMagnitude < 16f) v = Flat(transform.forward).normalized * 4f; p += v.normalized * (length * 0.5f); }           // slow: what its nose will be over
+        p += v * (turn + 1); p.y = Mathf.Max(p.y, Flight.position.y) + 120f;
         ahead[turn] = Look(p);
     }
+
+    /// Free metres before its nose and its wing tips, or behind it when it goes backwards, while it stands on its jets: it stops before it touches a house.
+    /// One ray a frame, by turns.
+    float Room(float stick)
+    {
+        if (!Flight.Hover || Flight.grounded || feelers.Length < 3) { room[0] = room[1] = room[2] = Free; return Free; }
+        Vector3 nose = Flat(transform.forward).normalized; bool back = stick < -0.05f || stick < 0.05f && Vector3.Dot(Flight.velocity, nose) < -0.1f;
+        if (back == backwards) { side = (side + 1) % 3; Measure(side, back ? -nose : nose); }
+        else { backwards = back; for (int k = 0; k < 3; k++) Measure(k, back ? -nose : nose); }
+        return Mathf.Min(room[0], Mathf.Min(room[1], room[2]));
+    }
+
+    void Measure(int k, Vector3 way)
+    {
+        float r = k == 0 ? 1.2f : 0.7f, own = k == 0 ? length * 0.5f : 0.5f, best = Free;
+        int n = Physics.SphereCastNonAlloc(k == 0 ? transform.position : transform.TransformPoint(feelers[k]), r, way, hits, 60f + own, Against & ~(1 << Layers.Ground), QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (hits[i].collider.name != Border && hits[i].distance > 0f) best = Mathf.Min(best, hits[i].distance + r - own);
+        room[k] = Mathf.Max(0f, best);
+    }
+
+    /// When it last touched something while standing on its jets: there is no room for it.
+    public float Touched { get; private set; } = -9f;
+    /// Nothing stands where it would come down: no car, no fence, no lamp.
+    public bool Clear { get; private set; } = true;
+
+    /// It never comes down on a car: it waits above it until there is room.
+    void KeepOff(ref JetInput input)
+    {
+        if (!Flight.Hover || Flight.grounded || Height > 40f) { Clear = true; return; }
+        if (++beat % 4 == 0) Clear = Vacant();
+        const float Over = 4.5f; if (!Clear && Height < Over + 3f) input.rise = Mathf.Max(input.rise, Mathf.Clamp((Over - Height) * 0.5f, -1f, 1f));
+    }
+
+    bool Vacant()
+    {
+        Vector3 p = transform.position; p.y = Ground + 1.35f;
+        int n = Physics.OverlapBoxNonAlloc(p, new Vector3(3f, 0.8f, length * 0.4f), found, Quaternion.Euler(0f, Flight.heading, 0f), Against & ~(1 << Layers.Ground), QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++) if (found[i].name != Border) return false;
+        return true;
+    }
+    int beat; static readonly Collider[] found = new Collider[8];
 
     /// Height of whatever is below: ground, roofs, bridges.
     float Look(Vector3 p)
@@ -189,8 +235,8 @@ public class Jet : MonoBehaviour
             {
                 if (hits[k].collider.name == Border || hits[k].distance <= 0f) continue;
                 at = hits[k].point;
-                if (Flight.Speed > 9f) return true;
-                Flight.velocity = Vector3.zero;                                  // rolled gently against a wall: it stops there
+                if (Flight.Speed > (Flight.Jets > 0.5f ? 20f : 9f)) return true;
+                Flight.velocity = Vector3.zero; Touched = Time.time;             // rolled gently against a wall: it stops there
                 Flight.position -= d; Show();
                 return false;
             }
@@ -200,6 +246,9 @@ public class Jet : MonoBehaviour
     }
 
     void Show() => transform.SetPositionAndRotation(Flight.position, Flight.Rotation);
+
+    /// The doors and the nozzle as far as they are, and the fan.
+    void Lift(float dt) { if (lift) lift.Show(Flight.Jets, Flight.Jets, dt); }
 
     void Break(Vector3 at)
     {
@@ -214,7 +263,7 @@ public class Jet : MonoBehaviour
     void Update()
     {
         if (Flown || Game.Paused) return;
-        if (!Broken) { Forgotten(); return; }
+        if (!Broken) { if (Flight.Jets > 0f) { Flight.Close(Time.deltaTime); Lift(Time.deltaTime); } Forgotten(); return; }
         mend -= Time.deltaTime;
         if (mend > 0f) return;
         if (Gone != null) { var g = Gone; Gone = null; g(); } else GoHome();

@@ -402,7 +402,7 @@ public class CarDamage : MonoBehaviour
             if (!window) { mpb.SetVector(DeadId, dead); mpb.SetVector(FoldId, bonnet); }
             skins[s].SetPropertyBlock(mpb);
         }
-        if (glazed > painted && skins[painted]) skins[painted].sharedMaterial = CarRig.Variant(skins[painted].sharedMaterial, crack.w > 0f ? 2 : 0);      // the driver sees the cracks too
+        if (glazed > painted && skins[painted]) skins[painted].sharedMaterial = CarRig.Variant(skins[painted].sharedMaterial, crack.w > 0f ? 1 : 0);      // the driver sees the cracks too
         if (Pieces) Pieces.Copy();
     }
 

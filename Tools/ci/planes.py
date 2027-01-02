@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Writes the two films with planes: planes.json (all six of them fly: wheels, seat, landing button) and climb.json (the hero gets into the four fighters and out again)."""
+"""Writes the three films with planes: planes.json (all six of them fly: wheels, seat, landing button), climb.json (the hero gets into the four fighters and out again)
+and hover.json (the F-35 straight up at the base and straight down onto a crossing in the town)."""
 import json, os
 H = os.path.dirname(os.path.abspath(__file__)); K, S = [], []
 def k(t, press='', **o): K.append(dict(t=round(t, 2), **({'press': press} if press else {}), **o))
@@ -36,3 +37,13 @@ for n, (i, who) in enumerate((('su57', 'bolta'), ('j10', 'aziza'), ('f35', 'aziz
     t = 20 + 10 * n; k(t, who); k(t + .1, 'jet_' + i); k(t + .6, 'enterExit'); s(t + 1.5, t + 2.4, t + 3.2, t + 3.9, t + 4.6, t + 5.6, t + 6.4, t + 7.8)
 k(50.0, 'enterExit'); s(51.6, 53.2, 55.0, 57.0); k(57.1, moveY=-1, run=True); s(59.2, 60.6)          # he walks away: the ladder goes in, the roof shuts
 save('climb', 61)
+
+# ---------------------------------------------------------------- the F-35 stands on its jets
+k(.4, 'start'); k(.7, 'hour_15'); jet(.8, 'f35'); s(2.4)
+k(3.0, 'press_VERTIKAL'); k(3.05, 'side_-8.5_2.2_-1_0_-0.1_-0.6'); s(4.3, 5.8)          # doors open, the nozzle turns down
+k(6.0, 'side_-9_-1.1_-9.5_0_-0.6_-1.5', throttle=1); s(6.7, 7.5, 8.3); k(8.4, 'unwatch', throttle=1); s(10.2)
+k(10.5, moveY=1); s(12.5); k(12.6, moveX=1); s(14.0); k(14.1); s(15.6); k(15.7, 'press_VERTIKAL'); k(15.8, 'side_-12_3_4_0_0_0'); s(17.6); k(17.7, 'unwatch'); s(20.0)          # ahead, a turn, still in the air, back on its wings
+k(21.0, 'fly_239_46_133_0_70'); s(21.8); k(24.0, 'press_QO‘NISH'); s(25.5, 27.5)          # over the town: too slow for its wings, so it stands by itself; then the button that lands it
+k(27.6, 'eyecity_269_1.9_181_239_5_153'); s(28.4, 29.4, 30.4, 31.6); k(31.7, 'unwatch'); s(33.0, 34.5)
+k(35.0, 'enterExit'); s(37.0, 39.5)
+save('hover', 41)

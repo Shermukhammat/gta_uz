@@ -1,7 +1,7 @@
 // Draws cars with the real shaders of the game in a browser without a window.
 //   python3 mesh.py <Assets> /tmp/shade/m nexia2 ;  node bench.js <jobs.json> <mesh folder> <out folder>
 // A job: { name, car, eye:[x,y,z], at:[x,y,z], fov, size:[w,h], paint:[r,g,b], values:{ _Dent0:[..] }, glass:{..},
-//          pieces:[ { part:3, matrix:[16 numbers, row by row], values:{} } ], hide:['Interior'] }          Unity's axes, metres.
+//          pieces:[ { part:3, matrix:[16 numbers, row by row], values:{}, lining:true, window:10 } ], hide:['Interior'] }          Unity's axes, metres. lining = with its inner side, window = with this part of the glass.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
 //          also:[ { car:'hero', show:['Body'] } ] draws meshes of another file with it, in the space of the car
 //          level:1 draws the car as it is further away, report:8 counts the pixels brighter than 8 and those that are no number
@@ -78,8 +78,10 @@ const jobs = JSON.parse(read(jobsFile));
       for (const n of all) { if (n.includes('Glass')) continue; const c = ['Interior', 'DoorCard', 'SteeringWheel'].includes(n) || n.startsWith('Airbag'), wheel = n.startsWith('Wheel'); draw(n, 'paint', c ? (T[j.car + '_cabin_albedo'] && !n.startsWith('Airbag') ? j.car + '_cabin' : 'cabin') : j.car, (j.move || {})[n] || I, c ? { ...pl, ...cab } : wheel ? pl : val, c || wheel ? 2 : val._Cull); }
       for (const q of j.also || []) for (const n of q.show) draw(n, 'paint', q.car, q.matrix || I, { ...pl, _Fill: 1.3, _Dirt: 0, ...q.values }, q.cull ?? 2, B[q.car]);       // a person, made by ../pose/incar.py
       for (const q of j.pieces || []) for (const n of ['Body_LOD0', 'Door_LOD0']) if (all.includes(n) || q.always) draw(n, 'paint', j.car, q.matrix, { ...val, _Cull: 0, _Back: 1, ...q.values, _Gone: 65535 - (q.parts || [q.part]).reduce((s, p) => s + 2 ** p, 0) }, 0);
+      for (const q of j.pieces || []) if (q.lining) draw('Interior', 'paint', T[j.car + '_cabin_albedo'] ? j.car + '_cabin' : 'cabin', q.matrix, { ...pl, ...cab, _Gone: 65535 - 2 ** q.part }, 2);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       for (const n of ['Glass', 'DoorGlass']) if (all.includes(n)) draw(n, 'glass', null, (j.move || {})[n] || I, { ...j.values, ...j.glass, ...(n == 'DoorGlass' ? j.doorGlass : {}) }, (j.glass || {})._Cull);
+      for (const q of j.pieces || []) if (q.window) draw('Glass', 'glass', null, q.matrix, { ...j.values, _Gone: 65535 - 2 ** q.window, _Cull: 0, _Back: 1 }, 0);
       gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
       const t = gl.createTexture(), fb = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);

@@ -14,7 +14,8 @@ public class JetGearTests
     {
         public readonly JetFlight f; public readonly WheelRule rule = new WheelRule(); public float ground;
         public readonly List<float> changes = new List<float>(); public float time;
-        public Pilot(bool heavy = false) { f = new JetFlight(heavy ? JetNumbers.Liner(5f) : new JetNumbers()); f.Place(Vector3.zero, 0f); }
+        public Pilot(bool heavy = false) : this(heavy ? JetNumbers.Liner(5f) : new JetNumbers()) { }
+        public Pilot(JetNumbers n) { f = new JetFlight(n); f.Place(Vector3.zero, 0f); }
         public Pilot Air(float height, float speed, bool down = false)
         {
             f.position = new Vector3(0f, height + f.numbers.stand, 0f); f.velocity = Vector3.forward * speed; f.grounded = false; rule.Put(down); f.gearDown = down; return this;
@@ -60,6 +61,23 @@ public class JetGearTests
             for (int k = 0; k < 24; k++) p.Run(1.5f, new JetInput { throttle = 0.45f, pitch = k % 2 == 0 ? 0.03f : -0.03f });
             Assert.LessOrEqual(p.changes.Count, 1, down ? "began with wheels" : "began without");
         }
+    }
+
+    /// The F-35 that stops in the air: out as soon as it is slow enough for them, and in again when it flies away.
+    [Test] public void AreOutWhileItStandsOnItsJets()
+    {
+        var p = new Pilot(new JetNumbers { hovers = true }).Air(200f, 125f); p.f.SetHover(true); float fast = -1f, t = 0f;
+        for (; t < 20f && p.f.Speed > 1f; t += Dt) { Assert.IsTrue(p.Step(default)); if (fast < 0f && p.rule.Down) fast = p.f.Speed; }
+        Assert.That(fast, Is.InRange(40f, 100f), "m/s when they came out"); Assert.AreEqual(1, p.changes.Count); Assert.Greater(t - p.changes[0], 3.7f, "out before it stands");
+        Assert.IsNotNull(p.rule.Toggle(p.f), "he can pull them in"); Assert.IsTrue(p.rule.Down);
+        p.Run(5f, new JetInput { pitch = 1f, rise = 1f }); Assert.AreEqual(1, p.changes.Count, "they stay out while it moves about");
+        p.f.SetHover(false); p.Run(1.5f, new JetInput { throttle = 0.9f }); Assert.IsFalse(p.rule.Down, "in again"); p.Run(12f, new JetInput { throttle = 0.9f }); Assert.AreEqual(2, p.changes.Count);
+    }
+
+    [Test] public void StayOutWhenItLeavesFromTheGround()
+    {
+        var p = new Pilot(new JetNumbers { hovers = true }); p.f.SetHover(true); p.Run(4f, new JetInput { rise = 0.3f }); Assert.Less(p.Height, 9f); Assert.IsTrue(p.rule.Down);
+        p.f.SetHover(false); p.Run(0.4f, default); Assert.IsTrue(p.rule.Down, "not so near to the ground"); p.Run(6f, new JetInput { throttle = 1f }); Assert.IsFalse(p.rule.Down);
     }
 
     [Test] public void GoInWhenItGetsFast()

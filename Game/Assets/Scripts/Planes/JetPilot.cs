@@ -10,6 +10,7 @@ public class JetPilot : MonoBehaviour
     public Camera cam;
     public float reach = 5f;                   // metres to the body of the jet
     public float border = 2700f;               // the land ends at 3200 m
+    public Material glow;                      // of the ring that shows where it comes down
 
     public static JetPilot Instance { get; private set; }
     public Jet Now { get; private set; }
@@ -20,6 +21,8 @@ public class JetPilot : MonoBehaviour
     public Landing Auto { get; private set; }
     /// The runway that it lands on.
     public Runway Goal { get; private set; }
+    /// Standing on its jets it comes down by itself, until it is on the ground or he moves the lever.
+    public bool Sinking { get; private set; }
     /// He looks out of the cockpit, or of the cabin of an airliner.
     public bool Seated => eye && eye.enabled && eye.view == JetCamera.View.Seat;
 
@@ -28,6 +31,7 @@ public class JetPilot : MonoBehaviour
     bool towing;
     int boarded;
     float keyGas, pulled;
+    bool stands;
     float wasFar, wasFog;
 
     void Awake() => Instance = this;
@@ -41,6 +45,7 @@ public class JetPilot : MonoBehaviour
         screen.Swiped = eye.Orbit; screen.TappedTwice = eye.Behind; screen.Touched = on => eye.Finger = on;
         sound = gameObject.AddComponent<JetSound>(); sound.pilot = this;
         entry = gameObject.AddComponent<JetEntry>(); entry.pilot = this;
+        var wash = gameObject.AddComponent<JetWash>(); wash.pilot = this; wash.glow = glow;
         Game.ModeChanged += OnMode;
     }
 
@@ -88,7 +93,7 @@ public class JetPilot : MonoBehaviour
     public void Sit(Jet j, float swing = 0f)
     {
         Vector3 seen = cam.transform.position; Quaternion seenTurn = cam.transform.rotation; float seenFov = cam.fieldOfView; if (eye.view == JetCamera.View.Seat) swing = 0f;
-        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null;
+        near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null; stands = Sinking = false;
         if (j.Flight.numbers.heavy) Sfx.Play("door_close", j.transform.position, 0.9f); else Sfx.Play2D("canopy", 0.8f);
         Arsenal.Away();
         if (j.roof) { j.roof.Want(false, false); player.RideIn(j.transform, j.roof.roof.seat, j.roof.ladder.stick, j.roof.ladder.lever); } else player.Hide();
@@ -117,11 +122,13 @@ public class JetPilot : MonoBehaviour
             brake = screen.Brake || GameInput.Handbrake || GameInput.Brake > 0.3f && GameInput.Move == Vector2.zero
         };
         if (i.brake) keyGas = 0f;
+        if (f.Hover) OnJets(f, ref i);
         bool? legs = null;
         if (Auto != null) legs = ByItself(f, stick, ref i); else Border(f);
         Input = i;
         if (!Now.Broken) Now.Fly(Time.deltaTime, i, legs);
         if (!Now) return;                                                         // broken in this very step
+        if (f.Hover != stands) Stands(f, !f.grounded && f.Hover ? "Tezlik past: vertikal rejim yoqildi" : "Oddiy parvoz");
         // High up one sees further.
         float k = Mathf.InverseLerp(15f, 220f, Now.Height);
         cam.farClipPlane = Mathf.Lerp(wasFar, 3600f, k);
@@ -130,10 +137,38 @@ public class JetPilot : MonoBehaviour
         if (GameInput.EnterExitDown && !Now.Broken) GetOut();
     }
 
-    /// The button "QO‘NISH": to the nearest runway, or to the one that is marked on the map. Pressed again, he flies himself.
+    /// The button "VERTIKAL": stands on its jets, or flies away on its wings.
+    public void Vertical()
+    {
+        if (!Now || Now.Broken) return;
+        var f = Now.Flight; if (!f.SetHover(!f.Hover)) return;
+        if (Auto != null) { Auto = null; Goal = null; }
+        Stands(f, f.Hover ? "Vertikal rejim: o‘ng dastak ko‘taradi va tushiradi" : "Oddiy parvoz");
+    }
+
+    /// The lever lifts it now, or is the gas again. In the air it flies on with much gas, whoever switched.
+    void Stands(JetFlight f, string say)
+    {
+        stands = f.Hover; Sinking = false; if (stands) Stunt = false;
+        screen.Lifts = stands; keyGas = 0f; screen.Throttle = !stands && !f.grounded ? 0.9f : 0f;
+        Toast.Say(say);
+    }
+
+    void OnJets(JetFlight f, ref JetInput i)
+    {
+        i.rise = screen.Rise; i.throttle = keyGas = 0f;
+        if (GameInput.Move == Vector2.zero && GameInput.Throttle > 0.05f) i.rise = GameInput.Throttle;                          // test scripts
+        if (GameInput.Move == Vector2.zero && GameInput.Brake > 0.05f) { i.rise = -GameInput.Brake; i.brake = screen.Brake; }
+        if (Mathf.Abs(i.rise) > 0.1f) Sinking = false;
+        if (!Sinking) return;
+        i.rise = -1f; if (f.grounded) { Sinking = false; Toast.Say("Qo‘ndingiz"); }
+    }
+
+    /// The button "QO‘NISH": straight down when it stands on its jets. Otherwise to the nearest runway, or to the one that is marked on the map. Pressed again, he flies himself.
     public void Land()
     {
         if (!Now || Now.Broken || Now.Flight.grounded) return;
+        if (Now.Flight.Hover) { Sinking = !Sinking; return; }
         if (Auto != null) { ByHand(); return; }
         var f = Now.Flight; var r = Runway.For(f, Radar.Gps.Active ? Radar.Gps.Target : (Vector3?)null, out var from, out var to);
         if (!r) return;

@@ -3,7 +3,7 @@ using UnityEngine;
 /// The city without its pictures: what stands where, and what was knocked over.
 public class CityWorld : MonoBehaviour { public CityData data; readonly System.Collections.Generic.HashSet<int> gone = new System.Collections.Generic.HashSet<int>(); public void Hide(int copy, bool on) { if (on) gone.Add(copy); else gone.Remove(copy); } public bool Hidden(int copy) => gone.Contains(copy); }
 public static class WheelStub { public static void Show(CarController car, int i, bool off) { } }
-public static class CrashEffects { public static void Splinters(Vector3 at, bool leaves) { } public static void Sparks(Vector3 at, Vector3 speed, int count) { } public static void Explosion(Vector3 at) { } }
+public static class CrashEffects { public static void Splinters(Vector3 at, bool leaves) { } public static void Sparks(Vector3 at, Vector3 speed, int count) { } public static void Explosion(Vector3 at) { } public static int dust; public static void Dust(Vector3 at, Vector3 speed, float size, float life, Color c) => dust++; }
 public class CarContactShadow : MonoBehaviour { }  public static class CarEffects { public static void Wake() { } }
 public class LegacyTouch : MonoBehaviour { public CarController car; } public class TouchButton : MonoBehaviour { }
 public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
@@ -18,7 +18,7 @@ public class PedestrianManager : MonoBehaviour
 {
     public class Body { public Person person; public Transform t; public bool held; }
     public static PedestrianManager Instance; public Person[] prefabs = new Person[0]; public bool Shy; public Person KindOf(int look) => prefabs.Length == 0 ? null : prefabs[Mathf.Abs(look) % prefabs.Length]; void Awake() => Instance = this; void OnDestroy() { if (Instance == this) Instance = null; }
-    public void Report(TrafficSim s) { } public void FillNow(float seconds = 1f) { }
+    public void Report(TrafficSim s) { } public void FillNow(float seconds = 1f) { } public void Frighten(Vector3 at, float radius) { }
     public Body Hire(Person kind, int look, Vector3 pos, Vector3 dir) { if (Shy) return null; var p = Bones.Make(kind.name); p.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up)); return new Body { person = p, t = p.transform, held = true }; }
     public void Release(Body b) => b.held = false;
     public void Vanish(Body b) { b.held = false; if (b.person) Object.Destroy(b.person.gameObject); b.person = null; }

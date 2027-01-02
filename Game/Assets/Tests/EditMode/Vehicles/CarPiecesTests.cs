@@ -228,14 +228,14 @@ public class CarPiecesTests
         }
     }
 
-    /// The inside of a tailgate belongs to the salon's model: it leaves its place together with the lid.
+    /// The inside of a tailgate belongs to the salon's model: it may not hang in the open boot, and torn off its frame it doesn't look good at the lid either.
     [Test]
-    public void TheLiningOfATailgateGoesWithIt([Values("l9", "gklass", "x5", "spark", "yuanup", "s07", "l07")] string id)
+    public void TheLiningOfATailgateIsGoneWhileItIsOpen([Values("l9", "gklass", "x5", "spark", "yuanup", "s07", "l07")] string id)
     {
         using (var b = Bench(id))
         {
-            var d = On(b); Assert.IsTrue(d.Pieces.Piece(CarPart.Boot).lining, "a lining"); int bit = 1 << (int)CarPart.Boot;
-            Assert.AreEqual(0, d.Pieces.CabinMask & bit); d.Pieces.OpenByHand(CarPart.Boot, true); Assert.AreNotEqual(0, d.Pieces.CabinMask & bit, "not drawn twice");
+            var d = On(b); Assert.IsFalse(d.Pieces.Piece(CarPart.Boot).lining, "no loose sheet"); int bit = 1 << (int)CarPart.Boot;
+            Assert.AreEqual(0, d.Pieces.CabinMask & bit); d.Pieces.OpenByHand(CarPart.Boot, true); Assert.AreNotEqual(0, d.Pieces.CabinMask & bit, "not left behind in the air");
             Hands(d, 1f); d.Pieces.OpenByHand(CarPart.Boot, false); Hands(d, 1f); Assert.AreEqual(0, d.Pieces.CabinMask & bit, "back in its place"); CarDebris.Sweep();
         }
     }

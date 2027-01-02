@@ -598,6 +598,10 @@ public partial class TrafficManager : MonoBehaviour
             AddObstacle(c.transform, c.Body, c.Rig.bounds, t != null && t.agent != null ? t.agent.index + 1 : 0);
         }
 
+        foreach (var j in Jet.All)                                                  // a plane that came down on the street
+            if (j && !j.Broken && j.Height < 2.5f && Flat(j.transform.position - focus) < farthest)
+                AddObstacle(j.transform, null, new Bounds(Vector3.zero, new Vector3(Mathf.Min(j.wide + 1.5f, 4f) * 2f, 2f, j.length * 0.9f)));
+
         for (int i = 0; i < cars.Count; i++)
         {
             var c = cars[i];

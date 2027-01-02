@@ -69,7 +69,7 @@ public class StreetRaceTests
         var root = new GameObject("GameRoot"); root.SetActive(false); root.transform.SetParent(world.transform); root.AddComponent<GameRoot>().roads = Streets(); root.SetActive(true);
         world.AddComponent<SignalController>();
         if (!shop) { shop = ScriptableObject.CreateInstance<CarCatalog>(); shop.hideFlags = HideFlags.HideAndDontSave; shop.cars = System.Array.ConvertAll(new[] { "nexia2", "cobalt", "lacetti", "gentra", "spark" }, Spec); }
-        traffic = world.AddComponent<TrafficManager>(); traffic.count = 1; traffic.parked = 0; traffic.catalog = new List<CarSpec> { shop.cars[4] };
+        traffic = world.AddComponent<TrafficManager>(); traffic.count = 1; traffic.parked = 0; traffic.Seed = 11; traffic.catalog = new List<CarSpec> { shop.cars[4] };
         hero = new GameObject("Hero").transform; hero.SetParent(world.transform); hero.position = new Vector3(6f, 0f, 90f);
         var spec = Spec(id); car = Object.Instantiate(spec.prefab, hero.position, Quaternion.identity).GetComponent<CarController>(); car.gameObject.SetActive(true); car.Simulated = true;
         hands = new PlayerDriver(); car.Driver = hands;

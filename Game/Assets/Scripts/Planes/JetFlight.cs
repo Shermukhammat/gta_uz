@@ -5,6 +5,7 @@ using UnityEngine;
 public struct JetInput
 {
     public float pitch, roll, throttle;
+    public float rise;                  // standing on its jets: 1 = up, -1 = down, 0 = stay at this height
     public bool burner, brake;
     public bool stunt;                  // free rolls and loops, the jet does not level itself
 }
@@ -28,6 +29,7 @@ public class JetNumbers
     public float brakes = 13f;          // m/s2 on the ground
     public float early = 0f;            // metres before the edge of the world where it turns back: wide turns need more room
     public bool heavy;                  // an airliner: no afterburner, no loops
+    public bool hovers;                 // has a fan and a nozzle that turns down: straight up, straight down, and standing in the air
 
     /// A big passenger plane: slow and calm. Turns tighter than a real one, the land is only six kilometres wide.
     public static JetNumbers Liner(float stand) => new JetNumbers
@@ -39,7 +41,7 @@ public class JetNumbers
 
 /// The flight of a jet, made for a thumb on a phone: the nose goes where the stick points, let go and it flies level again.
 /// Knows nothing of the scene, so it can be tested without playing.
-public class JetFlight
+public partial class JetFlight
 {
     public const float Gravity = 9.81f;
     public const float HardLanding = 11f;                     // m/s down: more breaks the jet
@@ -66,7 +68,7 @@ public class JetFlight
     public float Speed => velocity.magnitude;
     /// 1 = the wings carry the jet.
     public float Lift { get { float s = Mathf.Max(0f, Vector3.Dot(velocity, Forward)) / numbers.liftOff; return Mathf.Clamp01(s * s); } }
-    public bool Stalling => !grounded && Lift < 0.8f;
+    public bool Stalling => !grounded && Carried < 0.8f;
     public float HeightOver(float ground) => position.y - numbers.stand - ground;
     /// The gas that keeps this speed, the way the nose points now.
     public float Hold(float speed)
@@ -78,15 +80,16 @@ public class JetFlight
     public void Place(Vector3 wheels, float yaw)
     {
         position = wheels + Vector3.up * numbers.stand; velocity = Vector3.zero;
-        heading = yaw; pitch = bank = rollSpeed = pitchSpeed = Power = Burner = 0f; grounded = gearDown = true; forcedHeading = float.NaN;
+        heading = yaw; pitch = bank = rollSpeed = pitchSpeed = Power = Burner = 0f; grounded = gearDown = true; forcedHeading = float.NaN; Hover = false; Jets = turning = 0f;
     }
 
-    /// One step. ground = height of the ground below. ahead = the highest ground it reaches in the next two seconds: only the help looks at it.
-    /// False = the jet hit it too hard and is broken.
-    public bool Step(float dt, JetInput i, float ground, float ahead = float.MinValue)
+    /// One step. ground = height of the ground below. ahead = the highest ground it reaches in the next two seconds, room = free metres before it: only the help
+    /// looks at them. False = the jet hit it too hard and is broken.
+    public bool Step(float dt, JetInput i, float ground, float ahead = float.MinValue, float room = 1e9f)
     {
         if (dt <= 0f) return true;
         if (numbers.heavy) i.burner = i.stunt = false;
+        if (OnJets(dt, i, ground, Mathf.Max(ground, ahead), room)) { position += velocity * dt; return Touch(ground, dt); }
         Power = Mathf.MoveTowards(Power, i.burner ? 1f : i.throttle, dt / numbers.spool); Burner = Mathf.MoveTowards(Burner, i.burner ? 1f : 0f, dt * 2.5f);
         if (grounded) Taxi(dt, i); else Fly(dt, i, ground, Mathf.Max(ground, ahead));
         Push(dt, i);

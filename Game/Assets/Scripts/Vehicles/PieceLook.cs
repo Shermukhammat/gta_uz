@@ -39,7 +39,7 @@ public class PieceLook
         mesh[0].sharedMesh = p.mesh; mesh[1].sharedMesh = p.glass; mesh[2].sharedMesh = p.lining;
         var paint = First(from.paintRenderers); var glass = First(from.glassRenderers); var cabin = First(from.cabinRenderers);
         Set(0, p.mesh && paint, paint ? CarRig.Variant(paint.sharedMaterial, 2) : null);
-        Set(1, p.glass && glass, glass ? CarRig.Variant(glass.sharedMaterial, 0) : null);
+        Set(1, p.glass && glass, glass ? CarRig.Variant(glass.sharedMaterial, p.part == CarPart.Boot ? 2 : 0) : null);          // he looks at the window of an opened lid from below
         Set(2, p.lining && cabin, cabin ? cabin.sharedMaterial : null);
         Copy(missing);
     }

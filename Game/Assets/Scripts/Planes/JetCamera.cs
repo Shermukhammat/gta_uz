@@ -13,7 +13,7 @@ public class JetCamera : MonoBehaviour
     Camera cam;
     Quaternion turn;
     Vector2 orbit; readonly LookBack looked = new LookBack();
-    float fov = 60f, back, shake;
+    float fov = 60f, back, shake, hang, down;
     Vector3 watch; bool watching;
     Vector3 from, fromLook; float fromFov, coming, takes, stays;
     float nearClip;
@@ -76,6 +76,9 @@ public class JetCamera : MonoBehaviour
         orbit = looked.Step(orbit, Finger, f.Speed * 3.6f, Settings.FreeCamera, dt);
         Quaternion look = Quaternion.Euler(orbit.y, orbit.x, 0f);
         float burn = pilot.Input.burner ? 1f : 0f;
+        hang = Mathf.Lerp(hang, f.grounded ? 0f : f.Jets * (1f - f.Lift), 1f - Mathf.Exp(-1.6f * dt));           // standing on its jets: higher, to see the place below it
+        bool lands = f.Hover && !f.grounded && (pilot.Sinking || pilot.Input.rise < -0.05f);                    // it comes down: he sees the ring on the ground
+        down = Mathf.Lerp(down, lands ? Mathf.InverseLerp(0.5f, 5f, j.Height) : 0f, 1f - Mathf.Exp(-(lands ? 1.5f : 1.1f) * dt));
         back = Mathf.Lerp(back, burn, 1f - Mathf.Exp(-2.2f * dt));
         shake = Mathf.Lerp(shake, burn * 0.6f + (f.grounded ? Mathf.Clamp01(f.Speed / 70f) * 0.5f : 0f) + (f.Stalling ? 0.7f : 0f), 1f - Mathf.Exp(-5f * dt));
         Vector3 jolt = new Vector3(Mathf.PerlinNoise(Time.time * 17f, 0f) - 0.5f, Mathf.PerlinNoise(0f, Time.time * 19f) - 0.5f, 0f) * shake;
@@ -92,10 +95,10 @@ public class JetCamera : MonoBehaviour
             // Follows the nose with a little delay and leans only partly with the wings, so the turn is seen. In a loop it goes all the way round.
             Quaternion want = pilot.Stunt ? t.rotation : Quaternion.Euler(-f.pitch * 0.85f, f.heading, -f.bank * 0.35f);
             turn = Quaternion.Slerp(turn, want, 1f - Mathf.Exp(-(pilot.Stunt ? 4.5f : 5.5f) * dt));
-            float away = j.length * (view == View.Near ? 1.12f : 1.9f) + 3.5f * back, up = j.length * (view == View.Near ? 0.27f : 0.5f);
+            float away = j.length * (view == View.Near ? 1.12f : 1.9f) * (1f - 0.1f * down) + 3.5f * back, up = j.length * ((view == View.Near ? 0.27f : 0.5f) + 0.26f * hang + 0.3f * down);
             Quaternion q = turn * look;
             Vector3 middle = t.position + turn * Vector3.up * (j.length * 0.07f);
-            Vector3 at = middle + q * new Vector3(0f, up, -away) + turn * jolt * 0.35f; q *= Quaternion.Euler(4f, 0f, 0f);
+            Vector3 at = middle + q * new Vector3(0f, up, -away) + turn * jolt * 0.35f; q *= Quaternion.Euler(4f + 9f * hang + 34f * down, 0f, 0f);
             fov = Mathf.Lerp(56f, 68f, Mathf.InverseLerp(30f, 210f, f.Speed)) + 5f * back;
             if (coming > 0f) Swing(t, middle, ref at, ref q, dt);
             if (Physics.Linecast(middle + Vector3.up * 2f, at, out var hit, Layers.CameraMask, QueryTriggerInteraction.Ignore) && hit.collider.name != Jet.Border) at = hit.point + hit.normal * 0.6f;
