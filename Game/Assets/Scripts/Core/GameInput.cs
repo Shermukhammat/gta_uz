@@ -35,6 +35,7 @@ public static class GameInput
     public static bool ReloadDown { get; private set; }
     public static bool NextWeaponDown { get; private set; }
     public static bool KickDown { get; private set; }
+    public static bool ResistDown { get; private set; }         // pulls against somebody who holds him
     public static bool SignalLeftDown { get; private set; }
     public static bool SignalRightDown { get; private set; }
     public static bool HazardDown { get; private set; }
@@ -49,7 +50,7 @@ public static class GameInput
         public static bool enterExit, jump, camera, lights, engine, reset, pause;
         public static float clutch;
         public static bool gearUp, gearDown;
-        public static bool aim, fire, reload, nextWeapon, kick;
+        public static bool aim, fire, reload, nextWeapon, kick, resist;
         public static bool signalLeft, signalRight, hazard;
 
         public static void Release()
@@ -71,7 +72,7 @@ public static class GameInput
         Touch.Release();
         Scripted = null;
         Gear = 0; Clutch = 0f; TopGear = 5;
-        Aim = Fire = ReloadDown = NextWeaponDown = KickDown = false;
+        Aim = Fire = ReloadDown = NextWeaponDown = KickDown = ResistDown = false;
         Steer = Throttle = Brake = 0f; Move = Vector2.zero;
         SteerIsAnalog = Handbrake = Horn = Run = false;
         EnterExitDown = JumpDown = CameraDown = LightsDown = EngineDown = ResetDown = PauseDown = false;
@@ -87,8 +88,8 @@ public static class GameInput
         Vector2 move = Touch.move;
         bool enter = Touch.enterExit, jump = Touch.jump, cam = Touch.camera, lights = Touch.lights, engine = Touch.engine, reset = Touch.reset, pause = Touch.pause;
         bool up = Touch.gearUp, down = Touch.gearDown; float clutch = Touch.clutch;
-        bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon; KickDown = Touch.kick;
-        Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = Touch.kick = false;
+        bool aim = Touch.aim, fire = Touch.fire, load = Touch.reload, next = Touch.nextWeapon, resist = Touch.resist; KickDown = Touch.kick;
+        Touch.gearUp = Touch.gearDown = Touch.reload = Touch.nextWeapon = Touch.kick = Touch.resist = false;
         bool left = Touch.signalLeft, right = Touch.signalRight, warn = Touch.hazard; Touch.signalLeft = Touch.signalRight = Touch.hazard = false;
         Touch.enterExit = Touch.jump = Touch.camera = Touch.lights = Touch.engine = Touch.reset = Touch.pause = false;
 
@@ -138,5 +139,6 @@ public static class GameInput
         Move = Vector2.ClampMagnitude(move, 1f);
         EnterExitDown = enter; JumpDown = jump; CameraDown = cam; LightsDown = lights; EngineDown = engine; ResetDown = reset; PauseDown = pause;
         SignalLeftDown = left; SignalRightDown = right; HazardDown = warn;
+        ResistDown = resist || jump || KickDown;
     }
 }

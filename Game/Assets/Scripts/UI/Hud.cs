@@ -19,7 +19,7 @@ public class Hud : MonoBehaviour
     Canvas canvas;
     Image black;
     GameObject drive, walk, info, speedBox;
-    TapButton enterButton, lightsButton, engineButton, phoneButton, jumpButton, doorButton, driveDoor, seatButton;
+    TapButton enterButton, lightsButton, engineButton, phoneButton, jumpButton, doorButton, driveDoor, seatButton, lootButton;
     CombatHud combat;
     PartsPanel parts;
     FuelGauge gauge;
@@ -103,7 +103,7 @@ public class Hud : MonoBehaviour
     void OnMode(PlayerMode m)
     {
         drive.SetActive(m == PlayerMode.Driving);
-        walk.SetActive(m == PlayerMode.OnFoot);
+        walk.SetActive(m == PlayerMode.OnFoot && !Arrest.Held && !Arrest.Struggles);
         info.SetActive(m != PlayerMode.Menu);
         speedBox.SetActive(m == PlayerMode.Driving);
         phoneButton.gameObject.SetActive(m == PlayerMode.Driving || m == PlayerMode.OnFoot);
@@ -189,6 +189,9 @@ public class Hud : MonoBehaviour
         doorText = Ui.Label(Ui.Box(doorButton.transform, "Name", Ui.Bottom, new Vector2(0, -34), new Vector2(600, 44)), "", 36, Color.white);
         seatButton = Ui.Round(t, "seat", Ui.BottomRight, new Vector2(-600, 90), 130, () => { if (Benches.Instance) Benches.Instance.Sit(); }, 0.62f);
         seatButton.gameObject.SetActive(false);
+        lootButton = Ui.Round(t, "gun_pistol", Ui.BottomRight, new Vector2(-620, 90), 140, () => Loot.Take?.Invoke(), 0.66f); lootButton.on = true;
+        Ui.Label(Ui.Box(lootButton.transform, "Name", Ui.Bottom, new Vector2(0, -22), new Vector2(360, 40)), "Qurolni olish", 32, Ui.White);
+        lootButton.gameObject.SetActive(false);
         ShowDoor(null, null);
     }
 
@@ -253,13 +256,15 @@ public class Hud : MonoBehaviour
 
         if (Game.Mode == PlayerMode.Driving && Game.PlayerCar != null) Speed(Game.PlayerCar);
         if (driveDoor.gameObject.activeSelf != (doorHere && !Work.On)) driveDoor.gameObject.SetActive(doorHere && !Work.On);      // the ring of a work is at the same place
+        if (Game.Mode == PlayerMode.OnFoot && walk.activeSelf == (Arrest.Held || Arrest.Struggles)) walk.SetActive(!walk.activeSelf);           // only the button to pull is left
         if (Game.Mode == PlayerMode.OnFoot)
         {
             bool can = CanEnterCar == null || CanEnterCar();
             if (enterButton.gameObject.activeSelf != can) enterButton.gameObject.SetActive(can);
             bool shut = can && CarLocked != null && CarLocked();
             if (shut != lockShown) { lockShown = shut; enterButton.icon.sprite = Ui.Skin.Get(shut ? "lock" : "enter_car"); }
-            bool seat = Benches.Instance && Benches.Instance.Near;
+            bool gun = Loot.Near; if (lootButton.gameObject.activeSelf != gun) lootButton.gameObject.SetActive(gun);
+            bool seat = !gun && Benches.Instance && Benches.Instance.Near;
             if (seatButton.gameObject.activeSelf != seat) seatButton.gameObject.SetActive(seat);
         }
         if (tipAt > 0f && Time.unscaledTime > tipAt && canvas.enabled && toastTime <= 0f) { tipAt = 0f; PlayerPrefs.SetInt("tip_phone", 1); ShowToast("Telefoningiz radar yonida: musiqa, bank, taksi, evakuator"); }

@@ -1,9 +1,9 @@
 using UnityEngine;
 
-/// One police officer on foot: runs to the player, arrests him when he gives up, shoots when he is dangerous (two stars
-/// or more), goes back to the car when it is over. Falls when hit often enough.
+/// One police officer on foot: runs to the player and gets hold of him (Custody), shoots only at somebody dangerous (three stars or more), goes back to the
+/// car when it is over. Blows make him reel and in the end fall; then he gets up again after a while, but not after bullets.
 [RequireComponent(typeof(CharacterController))]
-public class Officer : MonoBehaviour, IHittable
+public partial class Officer : MonoBehaviour, IHittable
 {
     public Person person;
     public PoliceCar home;
@@ -13,6 +13,7 @@ public class Officer : MonoBehaviour, IHittable
     public float DownFor => IsDown ? Time.time - downAt : 0f;
     /// He can see the player right now.
     public bool Sees { get; private set; }
+    public bool Armed => hold && hold.Spec;
     public bool Back { get; private set; }                // stands at his car and wants to get in
 
     CharacterController body; GunHold hold; WeaponSpec gun;
@@ -32,6 +33,7 @@ public class Officer : MonoBehaviour, IHittable
         person.SetLook(0); person.SetVisible(true); person.Do(PersonAction.Idle, 0f);
         hold = GunHold.On(person);
         nextShot = Time.time + 1.2f;
+        Fresh();
     }
 
     void OnDisable() { if (hold) hold.Drop(); }
@@ -40,9 +42,10 @@ public class Officer : MonoBehaviour, IHittable
 
     void Update()
     {
-        if (IsDown || !Game.Focus) return;
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
-        if (dt <= 0f) return;
+        if (dt <= 0f || acts || !Game.Focus) return;
+        if (IsDown) { Lie(dt); return; }
+        if (Reels(dt)) return;
         Vector3 me = transform.position, chest = PlayerChest, to = chest - me; to.y = 0f;
         float d = to.magnitude;
         bool hunting = Wanted.Stars > 0 && Game.Mode != PlayerMode.Menu && !Health.Down, waiting = !hunting && home && home.waits;      // he is brought to them
@@ -52,12 +55,12 @@ public class Officer : MonoBehaviour, IHittable
             Sees = hunting && d < 70f && !Physics.Linecast(me + Vector3.up * 1.6f, chest, (1 << Layers.Building) | (1 << Layers.Ground), QueryTriggerInteraction.Ignore);
         }
 
-        bool armed = hunting && Wanted.Stars >= 2 && gun;
+        bool held = Arrest.Held, armed = hunting && Wanted.Stars >= ShootsFrom && gun && !held;
         hold.Take(armed ? gun : null);
         bool shoot = armed && Sees && d < shootFrom && d > 1.4f;
         Back = false;
         Vector3 goal; float stopAt, pace = run;
-        if (hunting) { goal = chest; stopAt = shoot ? 1000f : 1.5f; if (d > 60f && home) goal = home.transform.position; }
+        if (hunting) { goal = Goal(chest, out stopAt); if (shoot) stopAt = 1000f; else if (held) stopAt = 1.9f; if (d > 60f && home) goal = home.transform.position; pace = Lunge(to, d, held || shoot, pace); }
         else if (waiting) { goal = me; stopAt = 1000f; }
         else if (home) { goal = Door(home.car, transform.position); stopAt = 0.9f; pace = 1.9f; }
         else { goal = me; stopAt = 1000f; }
@@ -66,7 +69,7 @@ public class Officer : MonoBehaviour, IHittable
         if (!hunting && !waiting && home && left < 1.1f) Back = true;
         float want = left > stopAt ? pace : 0f;
         Vector3 dir = want > 0f ? Free(way / Mathf.Max(0.01f, left)) : shoot || hunting || waiting && d > 1f ? to / Mathf.Max(0.01f, d) : transform.forward;
-        speed = Mathf.MoveTowards(speed, want, 9f * dt);
+        speed = Mathf.MoveTowards(speed, want, (Lunging ? 30f : 9f) * dt);
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(dir), 480f * dt);
         fall = body.isGrounded ? -2f : fall - 14f * dt;
         body.Move((transform.forward * speed + Vector3.up * fall) * dt);
@@ -112,14 +115,11 @@ public class Officer : MonoBehaviour, IHittable
 
     public void TakeHit(in Shot shot)
     {
-        if (IsDown || !shot.byPlayer) return;             // they do not hurt each other
-        health -= shot.damage * 0.75f;                    // vest
+        if (IsDown || acts || !shot.byPlayer) return;     // they do not hurt each other
+        health -= shot.damage * (shot.byHand ? 1f : 0.75f);                    // the vest is for bullets
         Crime.Report(CrimeKind.HurtOfficer, transform.position);
-        if (health > 0f) { nextShot = Mathf.Max(nextShot, Time.time + 0.5f); return; }
-        IsDown = true; downAt = Time.time; Sees = false;
-        hold.Drop();
-        body.enabled = false;
         bool front = Vector3.Dot(shot.dir, transform.forward) >= 0f;
-        person.Do(front ? PersonAction.Fall : PersonAction.FallBack, 0.06f);
+        if (health > 0f) { nextShot = Mathf.Max(nextShot, Time.time + 0.5f); if (shot.byHand) Reel(shot.dir); return; }
+        Fall(front, shot.byHand ? 9f : 0f);
     }
 }

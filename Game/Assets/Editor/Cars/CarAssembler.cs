@@ -23,7 +23,7 @@ public static class CarAssembler
         public Vector3 boundsMin, boundsMax;
         public Vector3[] wheels;                    // FL FR RL RR centres
         public float wheelRadius = 0.3f, tyreWidth = 0.18f, wheelbase = 2.5f, mass = 1050f;
-        public Vector3 driverSeat, driverDoor, driverEye, exhaust;
+        public Vector3 driverSeat, driverDoor, driverEye, exhaust, backSeat;
         public Vector3 fill, fillOut, plug, plugOut, valve;     // where fuel, the charger and gas go in and which way the body looks there (Blender/cars/filler.py)
         public bool hatch;                                      // the rear window opens together with the boot lid
         public bool hasDoor; public Vector3 doorPivot, doorHinge;   // the door meshes are made around doorPivot, the door turns around doorHinge (Blender/cars/hinges.py)
@@ -243,7 +243,7 @@ public static class CarAssembler
             rig.pieces = CarPieceBuilder.Make(id, info.parts, info.doorPivot, parts, info.hatch);
             rig.bounds = new Bounds((info.boundsMin + info.boundsMax) * 0.5f, info.boundsMax - info.boundsMin);
             rig.wheelRadius = info.wheelRadius;
-            rig.driverSeat = info.driverSeat; rig.driverDoor = info.driverDoor; rig.driverEye = CarRig.EyeFor(info.driverSeat, info.driverEye); rig.exhaust = info.exhaust;
+            rig.driverSeat = info.driverSeat; rig.backSeat = info.backSeat; rig.driverDoor = info.driverDoor; rig.driverEye = CarRig.EyeFor(info.driverSeat, info.driverEye); rig.exhaust = info.exhaust;
             rig.fill = info.fill; rig.fillOut = info.fillOut; rig.plug = info.plug; rig.plugOut = info.plugOut; rig.valve = info.valve;
             rig.door = door; rig.steeringWheel = steering;
             rig.headLamps = info.headLamps; rig.tailLamps = info.tailLamps; rig.turnLamps = info.turnLamps;

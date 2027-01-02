@@ -28,7 +28,7 @@ public class Downfall : MonoBehaviour
         long cost = TownHelp.Bill(caught, Wanted.Stars, Wallet.Money);
         bool armed = caught && Arsenal.Any;
         Arsenal.Away();
-        var scene = EndScene.Begin(chase, Game.Focus, caught, TownHelp.BillWords(caught, cost, armed));
+        var scene = EndScene.Begin(chase, caught && Arrest.Seen ? Arrest.Seen : Game.Focus, caught, TownHelp.BillWords(caught, cost, armed));
         while (scene && !scene.Dark) yield return null;
 
         Vector3 place = home.position; float yaw = home.eulerAngles.y;

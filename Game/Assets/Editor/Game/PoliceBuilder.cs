@@ -17,12 +17,19 @@ public static class PoliceBuilder
         var go = new GameObject("PoliceForce"); go.transform.SetParent(parent, false);
         var f = go.AddComponent<PoliceForce>();
         CarSpec Car(string id) { var s = AssetDatabase.LoadAssetAtPath<CarSpec>($"Assets/Data/Cars/{id}.asset"); return s && s.prefab ? s : null; }
-        f.carSpec = Car("tracker") ?? Car("nexia2");
+        f.carSpec = Car("malibu2") ?? Car("nexia2");
+        f.custodyInside = Kit("malibu2_back"); f.custodyDoor = Kit("malibu2_door"); f.cuffs = Plain("cuffs", "Universal Render Pipeline/Simple Lit", new Color(0.62f, 0.64f, 0.67f));
         f.pistol = AssetDatabase.LoadAssetAtPath<WeaponSpec>("Assets/Data/Weapons/pistol.asset");
         f.smg = AssetDatabase.LoadAssetAtPath<WeaponSpec>("Assets/Data/Weapons/smg.asset");
         f.siren = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Sfx/siren_wail.wav");
         f.officer = Officer(); f.lightBar = Bar(); f.patrols = true;
-        if (!f.carSpec || !f.pistol || !f.siren) Debug.LogError($"[Police] missing: car {f.carSpec}, pistol {f.pistol}, siren {f.siren}");
+        if (!f.custodyInside || !f.custodyDoor || !f.carSpec || !f.pistol || !f.siren) Debug.LogError($"[Police] missing: car {f.carSpec}, pistol {f.pistol}, siren {f.siren}");
+    }
+
+    /// A mesh of Blender/cars/police.py.
+    static Mesh Kit(string name)
+    {
+        var m = new Mesh { name = name }; KitMeshFile.Fill(m, KitMeshFile.Read($"{Dir}/{name}.bytes")[0]); return Saved(m, $"{Dir}/{name}.asset");
     }
 
     static T Saved<T>(T made, string path) where T : Object

@@ -95,14 +95,28 @@ public static class Health
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Now = 100f; LastHit = -99f; Changed = null; WentDown = null; }
 }
 
-/// The police caught the player: an officer next to him while he stands still or sits in a stopped car.
+/// The police caught the player (Custody: from the first grip to the police car).
 public static class Arrest
 {
     /// 0..1, how far it is. Falls back when he gets away.
     public static float Progress { get; private set; }
     public static event Action Happened;
+    /// The police have hold of him: he cannot walk, only pull.
+    public static bool Held;
+    /// Somebody pulls at him or he at somebody: one big button instead of the others.
+    public static bool Struggles;
+    /// What the end is about: the car he sits in the back of. null = he himself.
+    public static Transform Seen;
     public static void Set(float progress) { Progress = Mathf.Clamp01(progress); if (Progress >= 1f) { Progress = 0f; Happened?.Invoke(); } }
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Progress = 0f; Happened = null; }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Progress = 0f; Happened = null; Held = Struggles = false; Seen = null; }
+}
+
+/// Somebody lies within reach whose gun he can take. PoliceForce writes it, the HUD shows the button.
+public static class Loot
+{
+    public static bool Near;
+    public static Action Take;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { Near = false; Take = null; }
 }
 
 /// What the crosshair shows. The shooting code writes it, the HUD draws it.

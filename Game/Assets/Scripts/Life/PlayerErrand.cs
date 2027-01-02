@@ -118,11 +118,15 @@ public partial class PlayerOnFoot : IFiller
     /// Exactly there, also in the air: on a ladder, in a seat.
     public void Put(Vector3 at, Quaternion turn) { transform.SetPositionAndRotation(at, turn); speed = 0f; grounded = true; }
 
-    public void Stand(Vector3 at, float yaw, float v, float dt)
+    public void Stand(Vector3 at, float yaw, float v, float dt) => Stand(at, yaw, v, dt, false);
+
+    /// own = the body goes on with the move it is in, a fall for example.
+    public void Stand(Vector3 at, float yaw, float v, float dt, bool own)
     {
         transform.SetPositionAndRotation(StationMan.OnGround(at, transform.position.y, dt, out var on), Quaternion.Euler(0f, yaw, 0f));
         if (on) floor = Surfaces.Of(on);
         speed = v; grounded = true;
+        if (own) return;
         if (person) person.Walk(v, dt);
         Steps(v);
     }

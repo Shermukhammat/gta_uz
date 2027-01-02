@@ -34,6 +34,7 @@ public class CarRig : MonoBehaviour
     public float wheelRadius = 0.288f;
     public Vector3 driverSeat = new Vector3(-0.36f, 0.45f, 0.1f);   // hip point, local
     public Vector3 driverDoor = new Vector3(-1.35f, 0f, 0.25f);     // where a person stands to get in, local
+    public Vector3 backSeat;                        // hip point behind the driver, only in cars whose left rear door opens (the police's), else zero
     public Vector3 driverEye = new Vector3(-0.36f, 1.12f, 0.02f);   // camera of the first person view, local
     /// It belongs in front of the face of whoever sits there: a few centimetres beside or behind it, and the picture looks out of an empty collar.
     public static Vector3 EyeFor(Vector3 seat, Vector3 eye) => new Vector3(seat.x, Mathf.Clamp(eye.y, seat.y + 0.61f, seat.y + 0.67f), Mathf.Clamp(eye.z, seat.z, seat.z + 0.12f));

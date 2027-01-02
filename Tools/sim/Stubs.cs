@@ -102,6 +102,7 @@ public class SoundBank : ScriptableObject { public AudioClip Pick(string id) => 
 public class CarPieces : MonoBehaviour
 {
     public bool Any, Broken; readonly System.Collections.Generic.Dictionary<CarPart, Lid> lids = new System.Collections.Generic.Dictionary<CarPart, Lid>(); readonly System.Collections.Generic.Dictionary<CarPart, PieceState> states = new System.Collections.Generic.Dictionary<CarPart, PieceState>();
+    public int Stripped; public bool RearDoor; public float Angle(CarPart p) => HowFar(p) * 60f;
     Lid Of(CarPart p) { if (!lids.TryGetValue(p, out var l)) lids[p] = l = new Lid(); return l; }
     public bool Open { get { foreach (var l in lids.Values) if (l.Open > 0f || l.Moves) return true; return false; } }
     public PieceState State(CarPart p) => states.TryGetValue(p, out var s) ? s : PieceState.Fixed; public bool CanOpen(CarPart p) => State(p) == PieceState.Fixed; public bool Opened(CarPart p) => Of(p).Goal; public float HowFar(CarPart p) => Of(p).Open;

@@ -12,6 +12,9 @@ public partial class PoliceForce : MonoBehaviour
     public GameObject lightBar, officer;
     public WeaponSpec pistol, smg;
     public AudioClip siren;
+    [Tooltip("Behind the front seats: bench and bars, and the lining of the left rear door.")]
+    public Mesh custodyInside, custodyDoor;
+    public Material cuffs;
 
     /// Trouble needed for each star.
     public static readonly float[] Steps = { 10f, 40f, 90f, 160f, 260f };
@@ -33,8 +36,8 @@ public partial class PoliceForce : MonoBehaviour
     public int Officers { get { int n = 0; foreach (var o in officers) if (!o.IsDown) n++; return n; } }
 
     public static PoliceForce Instance { get; private set; }
-    void Awake() { Instance = this; Crime.Happened += OnCrime; call.Ask = who => PedestrianManager.Instance && who is PedestrianManager.Seer s ? PedestrianManager.Instance.MoodOf(s) : PoliceCall.Mood.Gone; }
-    void OnDestroy() { Crime.Happened -= OnCrime; Witness.Hide(); Squad.Cars.Clear(); HotPlates.Here = null; if (Instance == this) Instance = null; }
+    void Awake() { Instance = this; custody = new Custody(this, gameObject.AddComponent<ArrestPose>()); Loot.Take = TakeGun; Crime.Happened += OnCrime; call.Ask = who => PedestrianManager.Instance && who is PedestrianManager.Seer s ? PedestrianManager.Instance.MoodOf(s) : PoliceCall.Mood.Gone; }
+    void OnDestroy() { custody.End(); Loot.Near = false; Loot.Take = null; Crime.Happened -= OnCrime; Witness.Hide(); Squad.Cars.Clear(); HotPlates.Here = null; if (Instance == this) Instance = null; }
 
     /// He is on the phone with them, or will be.
     public bool Hears(PedestrianManager.Seer who) => call.Now != PoliceCall.Stage.None && ReferenceEquals(call.Caller, who);
@@ -129,9 +132,9 @@ public partial class PoliceForce : MonoBehaviour
     {
         if (starsBefore > 0 && Wanted.Stars == 0) trouble = 0f;                       // paid for: the next small thing starts from zero again
         starsBefore = Wanted.Stars;
-        if (Wanted.Stars == 0) { trouble = Mathf.MoveTowards(trouble, 0f, dt * 0.5f); hidden = 0f; known = false; if (Arrest.Progress > 0f) Arrest.Set(0f); return; }
+        if (Wanted.Stars == 0) { trouble = Mathf.MoveTowards(trouble, 0f, dt * 0.5f); hidden = 0f; known = false; return; }
         if (!known) { known = true; lastSeen = Game.Focus.position; }
-        bool seen = false;
+        bool seen = custody.On;
         Vector3 p = Game.Focus.position + Vector3.up * 1.3f;
         foreach (var o in officers) if (!o.IsDown && o.Sees) { seen = true; break; }
         if (!seen)
@@ -144,17 +147,6 @@ public partial class PoliceForce : MonoBehaviour
         if (hidden >= giveUp) { trouble = 0f; Wanted.Set(0); blindUntil = Time.time + 10f; Toast.Say("Posbonlar sizni yo‘qotdi"); }
     }
 
-    /// An officer beside a player who stands still, or beside his stopped car, for a moment: caught.
-    void Seize(float dt)
-    {
-        bool still = Game.Mode == PlayerMode.OnFoot ? Game.FocusVelocity.magnitude < 2.2f : Game.PlayerCar.Alive() && Game.PlayerCar.SpeedKmh < 5f;
-        bool close = false;
-        float reach = Game.Mode == PlayerMode.OnFoot ? 2.2f : 3.2f;
-        foreach (var o in officers) if (!o.IsDown && (o.transform.position - Game.Focus.position).sqrMagnitude < reach * reach) close = true;
-        if (Wanted.Stars > 0 && still && close && !Health.Down) Arrest.Set(Arrest.Progress + dt / 2.6f);
-        else if (Arrest.Progress > 0f) Arrest.Set(Arrest.Progress - dt / 1.5f);
-    }
-
     // ======================================================================== cars and officers
     int MostCars => Quality.Tier == QualityTier.Low ? 1 : Quality.Tier == QualityTier.Medium ? 2 : 3;
     int WantedCarsNow => Wanted.Stars == 0 ? 0 : Mathf.Min(MostCars, Wanted.Stars < 2 ? 1 : Wanted.Stars < 4 ? 2 : 3);
@@ -162,7 +154,7 @@ public partial class PoliceForce : MonoBehaviour
     void Update()
     {
         if (!Game.Focus || !Game.Roads || Game.Paused) return;
-        if (Game.Mode == PlayerMode.Menu) { if (cars.Count + officers.Count + beat.Count > 0) Clear(); trouble = rumour = 0f; call.Stop(); Witness.Hide(); return; }
+        if (Game.Mode == PlayerMode.Menu) { if (cars.Count + officers.Count + beat.Count > 0) Clear(); custody.End(); trouble = rumour = 0f; call.Stop(); Witness.Hide(); return; }
         float dt = Time.deltaTime;
         if (!cam) cam = Camera.main;
         Seize(dt); Listen(dt);
@@ -179,6 +171,7 @@ public partial class PoliceForce : MonoBehaviour
             var hurt = CarDamage.Of(c.car);
             if (c.car == Game.PlayerCar) { LetGo(c, false); continue; }                // the player took it
             if (hurt && hurt.Exploded) { LetGo(c, true); continue; }
+            if (c.carries) { AtTheWheel(c, c.aboard == 2 || c.leaves); c.goingHome = c.leaves; c.Wail(false); continue; }
             if (c.waits) { AtTheWheel(c, c.aboard == 2); c.Wail(false); continue; }
             c.goingHome = !hunt && c.aboard > 0 && Outside(c) == 0;
             AtTheWheel(c, c.aboard == 2 || c.goingHome);
@@ -187,7 +180,7 @@ public partial class PoliceForce : MonoBehaviour
             bool lost = d > 260f || (d > 110f && (c.goingHome || Time.time - c.bornAt > 40f)) || (c.goingHome && d > 45f) || (!hunt && c.aboard == 0 && d > 60f)
                 || (hunt && c.aboard == 2 && d > 50f && c.NoCloser > 5f);           // held up in traffic out of sight: another one comes from elsewhere
             if (lost && !Seen(c.transform.position, d)) { Store(c); continue; }
-            if (hunt && c.aboard > 0) { coming++; if (c.Stopped && c.Away < 45f && Time.time > nextOut) StepOut(c); }
+            if (hunt && c.aboard > 0) { coming++; if (c.Stopped && c.Away < 45f && Time.time > nextOut && !custody.On) StepOut(c); }
             else if (hunt && Outside(c) > 0) coming++;
         }
         for (int i = officers.Count - 1; i >= 0; i--)
@@ -195,11 +188,12 @@ public partial class PoliceForce : MonoBehaviour
             var o = officers[i];
             if (!o) { officers.RemoveAt(i); continue; }
             float d = Flat(o.transform.position - Game.Focus.position);
+            if (custody.Cop == o) continue;
             if (o.Back && o.home && cars.Contains(o.home)) { o.home.aboard++; Sfx.Play("door_close", o.transform.position + Vector3.up, 0.7f); Store(o); continue; }
             if (o.home && o.home.waits && !o.IsDown) continue;
             if (o.IsDown ? o.DownFor > 60f || (o.DownFor > 15f && !Seen(o.transform.position, d)) : d > 130f || (d > 40f && (!hunt || !o.home) && !Seen(o.transform.position, d))) Store(o);
         }
-        if (hunt && coming < WantedCarsNow && cars.Count < MostCars + 1 && Time.time > nextCar) { nextCar = Time.time + (SendCar() ? 5f : 0.6f); }
+        if (hunt && !custody.On && coming < WantedCarsNow && cars.Count < MostCars + 1 && Time.time > nextCar) { nextCar = Time.time + (SendCar() ? 5f : 0.6f); }
         Beat(since, hunt);
     }
 
@@ -283,6 +277,7 @@ public partial class PoliceForce : MonoBehaviour
             bar.transform.position = go.transform.TransformPoint(new Vector3(0f, Roof(go, c.car.Rig), -0.05f));
             c.lights = bar.GetComponent<LightBar>();
         }
+        CustodyCar.On(c.car, custodyInside, custodyDoor);
         c.street = new TrafficCar(c.car, carSpec) { home = Home, crew = officer ? officer.GetComponent<Person>() : null };
         return c;
     }

@@ -5,7 +5,7 @@ using UnityEngine;
 /// a parked car, gets in and drives off; the driver of a car the player takes gets out first, and then does what OwnerRules says:
 /// calls the police from the pavement, runs after his car, or pulls the thief out of it again.
 [DefaultExecutionOrder(-80)]
-public class DoorLife : MonoBehaviour
+public partial class DoorLife : MonoBehaviour
 {
     public static DoorLife Instance { get; private set; }
 
@@ -16,8 +16,8 @@ public class DoorLife : MonoBehaviour
     [Tooltip("Where they happen, metres from the player.")]
     public float nearest = 9f, farthest = 42f;
 
-    enum Kind : byte { Arrive, Depart, Evicted }
-    enum Stage : byte { Coming, Resting, Out, Leaving, Walking, In, Starting, Angry, Chase, Grab, Pull, Watch }
+    enum Kind : byte { Arrive, Depart, Evicted, Thief }
+    enum Stage : byte { Coming, Resting, Out, Leaving, Walking, In, Starting, Angry, Chase, Grab, Pull, Watch, Holds, Lies, Runs, Robs }
 
     class Scene
     {
@@ -28,6 +28,8 @@ public class DoorLife : MonoBehaviour
         public float t; public int look;
         // the owner whose car is taken
         public OwnerRules.Way way; public Vector3 stood; public CarEntry thief; public float next, sat, free; public bool pulled, key; public PedestrianManager.Seer seer;
+        // pulled out (DoorTug)
+        public bool thrown, onBack, up, beaten, robbed; public float leans; public Vector3 from, to; public Quaternion turn, turned; public int victim = -1;
     }
 
     readonly List<Scene> scenes = new List<Scene>(4);
@@ -103,7 +105,7 @@ public class DoorLife : MonoBehaviour
 
         var traffic = TrafficManager.Instance; var people = PedestrianManager.Instance;
         if ((next -= dt) > 0f || !traffic || traffic.Sim == null || !people || people.Sim == null) return;
-        next = 1.4f;
+        next = 1.4f; if ((nextRobbery -= next) <= 0f && BeginRobbery(traffic, people)) { nextRobbery = robberies * (0.7f + 0.8f * (float)rnd.NextDouble()); return; }
         int busy = 0; foreach (var s in scenes) if (s.stage != Stage.Watch) busy++;
         if (busy >= most || Game.FocusVelocity.sqrMagnitude > 90f) return;
         if (turn++ % 2 == 0 ? BeginArrive(traffic) || BeginDepart(traffic, people) : BeginDepart(traffic, people) || BeginArrive(traffic))
@@ -173,7 +175,7 @@ public class DoorLife : MonoBehaviour
             case Stage.Out:
                 if (s.entry.Step(dt)) return true;
                 if (s.body.w == null) return End(s);
-                if (s.kind == Kind.Evicted) { Beside(s, people); Next(s, Stage.Angry); return true; }
+                if (s.kind == Kind.Evicted) { if (s.thrown) { Throw(s, false); return true; } Beside(s, people); Next(s, Stage.Angry); return true; }
                 WalkAway(s, people);
                 s.key = true; Next(s, Stage.Leaving);
                 return true;
@@ -182,6 +184,11 @@ public class DoorLife : MonoBehaviour
                 if (Beaten(s, people)) return End(s);
                 if (s.body.w.state > WalkerState.Errand) { s.next = 0f; return true; }    // jumps aside
                 return s.stage == Stage.Angry ? Angry(s, people, dt) : s.stage == Stage.Chase ? Chase(s, people) : Grab(s, people);
+
+            case Stage.Holds: SitStill(s); return s.t < 20f || End(s);
+            case Stage.Lies: return Lies(s, people);
+            case Stage.Runs: return TrafficManager.Instance ? Runs(s, TrafficManager.Instance) : End(s);
+            case Stage.Robs: return TrafficManager.Instance ? Robs(s, TrafficManager.Instance, people, dt) : End(s);
 
             case Stage.Pull: return Pull(s, people, dt);
 
@@ -195,6 +202,7 @@ public class DoorLife : MonoBehaviour
                 if (s.kind == Kind.Evicted && Beaten(s, people)) return End(s);
                 if (s.kind == Kind.Evicted && Free(s, dt, 0.7f)) { ToHandle(s, people); return true; }
                 if (!s.body.w.arrived && s.t < 25f) return true;
+                if (s.kind == Kind.Evicted && s.robbed) return End(s);
                 if (s.kind == Kind.Evicted) { people.Release(s.body); Next(s, Stage.Watch); return true; }
                 if (s.kind == Kind.Arrive) Arrived++;
                 return End(s);
@@ -282,7 +290,7 @@ public class DoorLife : MonoBehaviour
     static bool Free(Scene s, float dt, float seconds)
     {
         var hero = PlayerOnFoot.Instance; var hurt = CarDamage.Of(s.car);
-        bool free = s.car != Game.PlayerCar && !(hero && (hero.Car == s.car || (hero.transform.position - s.car.transform.position).sqrMagnitude < 20f)) && !Moves(s.car) && !(hurt && (hurt.Exploded || hurt.Burning || hurt.Engine < 15f));
+        bool free = !s.robbed && s.car != Game.PlayerCar && !(hero && (hero.Car == s.car || (hero.transform.position - s.car.transform.position).sqrMagnitude < 20f)) && !Moves(s.car) && !(hurt && (hurt.Exploded || hurt.Burning || hurt.Engine < 15f));
         s.free = free ? s.free + dt : 0f;
         return s.free > seconds && CarDoorway.DoorCanOpen(s.car);
     }
@@ -325,11 +333,16 @@ public class DoorLife : MonoBehaviour
     bool Pull(Scene s, PedestrianManager people, float dt)
     {
         var hero = PlayerOnFoot.Instance;
-        if (Moves(s.car) && !s.pulled) { s.entry.Abort(); DoorMover.Of(s.car).Move(0f, 0.3f); s.body.entry = null; s.body.w.pos = s.body.t.position; s.next = 0f; Next(s, Stage.Chase); return true; }
+        if (Moves(s.car) && !s.pulled) { Scuffle.End(s); HandReach.Of(s.body.person).LetAll(0.1f); s.entry.Abort(); DoorMover.Of(s.car).Move(0f, 0.3f); s.body.entry = null; s.body.w.pos = s.body.t.position; s.next = 0f; Next(s, Stage.Chase); return true; }
         if (!s.pulled && s.entry.Now >= CarEntry.Phase.Open && s.entry.Door.Open > 0.9f)
         {
+            if (hero && hero.Car == s.car && hero.Now == PlayerOnFoot.State.Driving && !Autopilot.Locked && !Health.Down)
+            {
+                int end = Tear(s, people, hero, dt);
+                if (end > 0) { Shoved(s, hero); return true; }
+                if (end == 0) { s.entry.Step(dt); return true; }
+            }
             s.pulled = true; s.thief = hero ? hero.DragOut(s.car) : null;
-            if (s.thief != null) people.Shout(s.body, Say.Out);
         }
         if (s.pulled && s.entry.SeatTaken && (s.thief == null || s.thief.Clear) && (s.free += dt) > 0.45f) s.entry.SeatTaken = false;
         if (s.entry.Step(dt)) return true;
@@ -376,6 +389,7 @@ public class DoorLife : MonoBehaviour
     /// The scene is over, well or not: everybody goes on with normal life.
     bool End(Scene s)
     {
+        Scuffle.End(s);
         if (s.key) { s.key = false; Lock(s.car); }                                     // he was at the pavement before he thought of it
         bool alive = s.car.Alive(), player = alive && (s.car == Game.PlayerCar || (PlayerOnFoot.Instance && PlayerOnFoot.Instance.Car == s.car));
         if (s.entry.Busy)

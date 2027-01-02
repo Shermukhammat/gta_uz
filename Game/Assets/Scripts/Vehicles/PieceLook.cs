@@ -82,6 +82,9 @@ public class PieceLook
     /// The window of this part burst.
     public void NoGlass() => show[1].enabled = false;
 
+    /// Something else is built in on its inner side.
+    public void NoLining() => show[2].enabled = false;
+
     /// Too far away to be seen, or near again.
     public void Hide(bool on)
     {

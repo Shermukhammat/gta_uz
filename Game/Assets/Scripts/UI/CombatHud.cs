@@ -10,7 +10,7 @@ public class CombatHud : MonoBehaviour
     const float FireSize = 208f;
 
     ChaseCamera view;
-    RectTransform gunBox, aimMark, health, healthFill, arrest, arrestFill;
+    RectTransform gunBox, aimMark, health, healthFill;
     readonly RectTransform[] ticks = new RectTransform[4];
     readonly Image[] aimPics = new Image[5];
     readonly Image[] cross = new Image[4];
@@ -79,12 +79,6 @@ public class CombatHud : MonoBehaviour
         // stars in the middle of the upper edge
         var row = Ui.Box(info, "Stars", Ui.Top, new Vector2(0, -52), new Vector2(320, 60)); starRow = row.gameObject;
         for (int i = 0; i < 5; i++) stars[i] = Ui.Pic(Ui.Box(row, "Star", Ui.Center, new Vector2((i - 2) * 62, 0), new Vector2(54, 54)), "wanted_line", Ui.White);
-        arrest = Ui.Box(info, "Arrest", Ui.Top, new Vector2(0, -122), new Vector2(420, 60));
-        Ui.Pic(arrest, "panel", Ui.GlassDark);
-        Ui.Label(Ui.Fill(arrest, "Text", 0, 0, 0, 12), "Qo‘lga tushyapsiz, qoching!", 30, Ui.White);
-        arrestFill = Ui.Box(arrest, "Fill", Ui.BottomLeft, new Vector2(20, 8), new Vector2(380, 6), new Vector2(0, 0));
-        Ui.Pic(arrestFill, "white", Ui.Red);
-
         hurt = Ui.Pic(Ui.Fill(canvas, "Hurt"), "vignette", new Color(0.85f, 0.06f, 0.02f, 0f));
         hurt.type = Image.Type.Simple;
 
@@ -143,10 +137,6 @@ public class CombatHud : MonoBehaviour
             for (int i = 0; i < 5; i++) stars[i].color = i < Wanted.Stars ? new Color(1f, 1f, 1f, a) : new Color(1f, 1f, 1f, 0.35f);
             starRow.transform.localScale = Vector3.one * (1f + 0.25f * starPop);
         }
-        bool held = Arrest.Progress > 0.02f;
-        if (arrest.gameObject.activeSelf != held) arrest.gameObject.SetActive(held);
-        if (held) arrestFill.localScale = new Vector3(Arrest.Progress, 1f, 1f);
-
         hurtShown = Mathf.MoveTowards(hurtShown, Health.Now < 25f && !Health.Down ? 0.35f : 0f, dt * 0.9f);
         if (Mathf.Abs(hurt.color.a - hurtShown * 0.5f) > 0.002f) { var c = hurt.color; c.a = hurtShown * 0.5f; hurt.color = c; }
         hurt.enabled = hurtShown > 0.003f;

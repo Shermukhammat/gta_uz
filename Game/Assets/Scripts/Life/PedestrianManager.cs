@@ -34,6 +34,8 @@ public class PedestrianManager : MonoBehaviour
         public float health = 100f;
         internal bool flinch;                // already shows the blow it got
         internal float downAt;               // Time.time when he was shot down
+        /// Somebody has thrown him out of his car and he lies there (DoorLife moves him).
+        public bool lies, onFace;
         internal WalkerState shown; internal StandStyle style; internal float ground;
         internal Seer seer; internal float keep;      // as a witness; stays on the street until this time
     }
@@ -207,7 +209,8 @@ public class PedestrianManager : MonoBehaviour
     /// A bullet of the player hit somebody. Other people's bullets only frighten.
     public void Hit(Body b, in Shot shot)
     {
-        if (Sim == null || b.w == null || b.w.down || b.entry != null) return;
+        if (Sim == null || b.w == null || b.w.down || b.entry != null && !b.lies) return;
+        if (b.lies) { HitLying(b, shot); return; }
         if (b.held) Release(b);
         if (!shot.byPlayer) { Sim.Flee(b.w, shot.from, 6f); return; }
         bool first = b.health >= 100f;
@@ -226,6 +229,16 @@ public class PedestrianManager : MonoBehaviour
         }
         b.downAt = Time.time;
         Sim.Down(b.w, shot.dir, 1.2f);
+        if (b.person.capsule) b.person.capsule.enabled = false;
+    }
+
+    /// He lies already: he stays as he is, and after a bullet for good.
+    void HitLying(Body b, in Shot shot)
+    {
+        if (!shot.byPlayer) return;
+        bool first = b.health >= 100f; b.health -= shot.damage; if (first || b.health <= 0f) Crime.Report(CrimeKind.HurtPerson, b.w.pos, null, SeerOf(b));
+        if (b.health > 0f) return;
+        b.lies = false; b.entry = null; b.downAt = Time.time; Sim.Down(b.w, shot.dir, 0f); b.w.fellForward = b.onFace; b.shown = WalkerState.Fallen;
         if (b.person.capsule) b.person.capsule.enabled = false;
     }
 
@@ -315,7 +328,7 @@ public class PedestrianManager : MonoBehaviour
             b = new Body { person = p, t = p.transform, kind = kind };
             p.gameObject.AddComponent<CityPerson>().body = b;
         }
-        b.look = look; b.entry = null; b.held = false; b.health = 100f; b.seer = null; b.keep = 0f;
+        b.look = look; b.entry = null; b.lies = false; b.held = false; b.health = 100f; b.seer = null; b.keep = 0f;
         b.person.gameObject.SetActive(true);
         b.person.SetLook(look);
         b.person.SetVisible(true);

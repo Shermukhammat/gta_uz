@@ -16,7 +16,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
     RawImage pic;
     Material look;
     Text line;
-    Image shade, flash, black, left, right;
+    Image shade, flash, black, night, left, right;
     Vector2 rest;
     bool caught;
 
@@ -37,6 +37,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
         Ui.Pic(Ui.Fill(root, "Touch"), "white", Color.clear, true);
         if (caught)
         {
+            night = Ui.Pic(Ui.Fill(root, "Night"), "white", Color.clear);                     // the word stands on black: for him it is over
             left = Side(root, "Red", 0f, new Color(1f, 0.12f, 0.2f)); right = Side(root, "Blue", 1f, new Color(0.12f, 0.35f, 1f));
         }
         var low = Ui.Box(root, "Shade", Ui.Bottom, Vector2.zero, Vector2.zero, new Vector2(0.5f, 0f));
@@ -83,6 +84,7 @@ public class EndWord : MonoBehaviour, IPointerDownHandler
         word.anchoredPosition = rest + new Vector2(Mathf.Sin(t * 95f), Mathf.Cos(t * 77f)) * (9f * Mathf.Exp(-t * 11f));
         if (caught)
         {
+            Alpha(night, on ? Mathf.Clamp01(t / 0.3f) : 0f);
             float turn = Mathf.Sin(t * TurnsPerSecond * 2f * Mathf.PI), r = on ? Mathf.Sqrt(Mathf.Max(0f, turn)) : 0f, b = on ? Mathf.Sqrt(Mathf.Max(0f, -turn)) : 0f;
             Alpha(left, 0.55f * r); Alpha(right, 0.55f * b);
             if (look) { look.SetVector("_Red", new Vector4(Red.x, Red.y, r, Red.w)); look.SetVector("_Blue", new Vector4(Blue.x, Blue.y, b, 1f)); }

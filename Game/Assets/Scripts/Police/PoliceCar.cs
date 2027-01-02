@@ -16,6 +16,8 @@ public class PoliceCar : MonoBehaviour, ICarDriver
     public bool goingHome;
     /// Stands there with its crew outside until he is brought to them (PoliceTrap).
     public bool waits;
+    /// Somebody is led to it, and it waits for him. leaves: he sits in the back, and it drives away with him.
+    public bool carries, leaves;
     public float bornAt;
     public bool Stopped { get; private set; }
     public float Away { get; private set; } = 999f;       // metres to the player
@@ -30,13 +32,13 @@ public class PoliceCar : MonoBehaviour, ICarDriver
 
     public void Begin(LaneRoute routes, AudioClip wail)
     {
-        finder = routes; net = Game.Roads; bornAt = Time.time; nextPlan = 0f; way.Clear(); stuck = backing = swerve = 0f; Stopped = false; goingHome = waits = false; aboard = 2; nearest = 9999f; nearestAt = Time.time; passing = 0f;
+        finder = routes; net = Game.Roads; bornAt = Time.time; nextPlan = 0f; way.Clear(); stuck = backing = swerve = 0f; Stopped = false; goingHome = waits = carries = leaves = false; aboard = 2; nearest = 9999f; nearestAt = Time.time; passing = 0f;
         if (!siren && wail) { siren = AudioDirector.NewSource(transform, "Siren", 1f, 7f, 180f); siren.clip = wail; siren.loop = true; siren.volume = 0.42f; }
         car.Impact -= Bumped; car.Impact += Bumped;
     }
 
     /// On patrol: the traffic drives it. It only notices when he rams it.
-    public void Patrol() { aboard = 2; goingHome = waits = Stopped = false; bornAt = Time.time; enabled = true; if (lights) lights.Calm = true; car.Impact -= Bumped; car.Impact += Bumped; }
+    public void Patrol() { aboard = 2; goingHome = waits = carries = leaves = Stopped = false; bornAt = Time.time; enabled = true; if (lights) lights.Calm = true; car.Impact -= Bumped; car.Impact += Bumped; }
 
     public void Wail(bool on)
     {
@@ -60,7 +62,7 @@ public class PoliceCar : MonoBehaviour, ICarDriver
     public CarInput Read(ICar c, float dt)
     {
         if (!Game.Focus || !net) return new CarInput { brake = 1f };
-        if (waits) { Stopped = true; return Halt(c.ForwardSpeed); }
+        if (waits || carries && !leaves) { Stopped = true; return Halt(c.ForwardSpeed); }
         Vector3 me = c.transform.position, f = c.transform.forward, goal = goingHome ? me + f * 200f : Game.Focus.position;
         f.y = 0f; f.Normalize();
         Vector3 to = goal - me; to.y = 0f;

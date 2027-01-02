@@ -166,7 +166,7 @@ public class SmartCarTests : StreetBench
         yield return Until(() => force.Cars == 1, 60f, "a car waits there"); Vector3 at = Vector3.zero; foreach (var c in UnityEngine.Object.FindObjectsByType<PoliceCar>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) at = c.transform.position;
         Assert.That(64.75f - at.x, Is.InRange(3.5f, 7.5f), "beside the road, not on it"); Assert.Greater(Autopilot.Metres, 60); Assert.AreEqual(0, Wanted.Stars); yield return Wait(0.5f); Assert.AreEqual(2, force.Officers);
         yield return Until(() => Autopilot.Now == Autopilot.Stage.There, 60f, "he is brought"); Assert.AreEqual(2, force.Officers, "they have waited"); Assert.Less((at - car.transform.position).magnitude, 20f); float t = Time.time;
-        yield return Until(() => taken, 12f, "they take him"); Assert.Greater(Time.time - t, 3f, "he had a moment to run");
+        yield return Until(() => taken, 40f, "they take him"); Assert.Greater(Time.time - t, 3f, "he had a moment to run");
     }
 
     [UnityTest, Timeout(90000)]

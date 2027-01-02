@@ -21,7 +21,13 @@ public class CarPieces : MonoBehaviour
         public bool Swings => state == PieceState.Loose || state == PieceState.Hanging;
     }
 
-    const int Hidden = 1 << (int)CarPart.Inner, Covers = 1 << (int)CarPart.Rest, DriverDoor = 1 << (int)CarPart.DoorL;
+    /// The left rear window is one part with its door where that one opens.
+    public bool RearDoor { get; private set; }
+    /// Linings that are never drawn, bits of CarPart: somebody has built something else in (the police car).
+    public int Stripped { get => stripped; set { stripped = value; CabinMask |= value; if (damage) damage.Show(); } }
+    int stripped;
+
+    const int Hidden = 1 << (int)CarPart.Inner, Rear = 1 << (int)CarPart.WindL, Covers = 1 << (int)CarPart.Rest, DriverDoor = 1 << (int)CarPart.DoorL;
 
     CarController car;
     CarRig rig;
@@ -78,6 +84,7 @@ public class CarPieces : MonoBehaviour
                 case CarPart.Boot: x.length = Mathf.Max(p.size.z, p.size.y * 0.9f); x.lay = Lay(p); x.widest = Mathf.Min(x.widest, 62f - x.lay); break;
                 case CarPart.DoorL: x.length = p.size.z; if (door) x.hinge = door.localPosition; x.widest = Mathf.Min(x.widest, rig.doorAngle); break;
                 case CarPart.DoorR: x.length = p.size.z; x.turn = -1f; if (door) x.hinge = new Vector3(-door.localPosition.x, door.localPosition.y, door.localPosition.z); break;
+                case CarPart.WindL when p.mesh: RearDoor = true; x.length = p.size.z; break;
                 case CarPart.BumperF: case CarPart.BumperR:
                     x.length = p.size.x * 0.96f;
                     x.widest = Mathf.Clamp(Mathf.Asin(Mathf.Clamp01((p.center.y - p.size.y * 0.5f - 0.02f) / Mathf.Max(0.5f, x.length))) * Mathf.Rad2Deg, 3f, 15f);
@@ -93,6 +100,9 @@ public class CarPieces : MonoBehaviour
     void OnDestroy() { foreach (var p in parts) if (p != null && p.look != null) CarDebris.Back(p.look); }
 
     static bool IsWindow(CarPart p) => p >= CarPart.WindB && p <= CarPart.WindDR;
+    static bool Side(CarPart p) => p == CarPart.DoorR || p == CarPart.WindL;
+    /// The glass of a window: the upper half of a door that is one part with it.
+    static Bounds Pane(Part p) { var b = p.of.Box; return p.Name == CarPart.WindL && p.of.mesh ? new Bounds(b.center + Vector3.up * b.size.y * 0.3f, new Vector3(b.size.x, b.size.y * 0.4f, b.size.z)) : b; }
     static bool IsMirror(CarPart p) => p == CarPart.MirrorL || p == CarPart.MirrorR;
 
     // ------------------------------------------------------------------ opened by hand
@@ -114,11 +124,11 @@ public class CarPieces : MonoBehaviour
     {
         if (!CanOpen(p) || Opened(p) == on) return;
         if (p == CarPart.DoorL) { doorByHand = on; DoorMover.Of(car).Move(on ? 1f : 0f, on ? 0.55f : 0.36f); if (on) Wake(); return; }
-        var x = Find(p); x.lid.Move(on, !on ? 0.45f : p == CarPart.DoorR ? 0.55f : 0.95f);
+        var x = Find(p); x.lid.Move(on, !on ? 0.45f : Side(p) ? 0.55f : 0.95f);
         if (on)
         {
-            Sfx.Play(p == CarPart.DoorR ? "door_open" : p == CarPart.Hood ? "hood_open" : "boot_open", transform.TransformPoint(x.of.center), 0.9f);
-            if (x.look == null) { x.look = CarDebris.Look(); x.look.Wear(x.of, rig, Missing(x)); x.look.t.SetParent(rig.body ? rig.body : transform, false); if (!HasGlass(x)) x.look.NoGlass(); }
+            Sfx.Play(Side(p) ? "door_open" : p == CarPart.Hood ? "hood_open" : "boot_open", transform.TransformPoint(x.of.center), 0.9f);
+            if (x.look == null) { x.look = CarDebris.Look(); x.look.Wear(x.of, rig, Missing(x)); x.look.t.SetParent(rig.body ? rig.body : transform, false); if (!HasGlass(x)) x.look.NoGlass(); if ((stripped & 1 << (int)p) != 0) x.look.NoLining(); }
             x.angle = x.speed = 0f; Pose(x);
         }
         Refresh(); Wake();
@@ -136,7 +146,7 @@ public class CarPieces : MonoBehaviour
             if (drives && p.lid.Goal) p.lid.Move(false, 0.45f);
             bool clap = p.lid.Step(dt); p.angle = p.lid.Open * PieceRules.ByHand(p.Name, p.widest); Pose(p);
             if (!clap) continue;
-            Sfx.Play(p.Name == CarPart.DoorR ? "door_close" : p.Name == CarPart.Hood ? "hood_close" : "boot_close", transform.TransformPoint(p.of.center), 0.95f);
+            Sfx.Play(Side(p.Name) ? "door_close" : p.Name == CarPart.Hood ? "hood_close" : "boot_close", transform.TransformPoint(p.of.center), 0.95f);
             if (p.look != null) { CarDebris.Back(p.look); p.look = null; }
             p.angle = p.speed = 0f; shut = true;
         }
@@ -152,7 +162,7 @@ public class CarPieces : MonoBehaviour
         foreach (var p in parts)
         {
             if (before <= 0f) { p.had = p.stress; p.now = 0f; }                                          // a new crash
-            float away = Mathf.Sqrt(p.of.Box.SqrDistance(PieceRules.At(p.Name, p.of.Box, at))); bool faces = PieceRules.Faces(p.Name, into);
+            var box = Pane(p); float away = Mathf.Sqrt(box.SqrDistance(PieceRules.At(p.Name, box, at))); bool faces = PieceRules.Faces(p.Name, into);
             if (IsWindow(p.Name))
             {
                 // Side and rear windows are tempered: they burst at once, and all of them when the whole car is crushed.
@@ -236,7 +246,7 @@ public class CarPieces : MonoBehaviour
         return bits;
     }
 
-    bool HasGlass(Part p) => p.Name == CarPart.DoorL ? DriverWindow : p.Name == CarPart.DoorR ? !Burst(CarPart.WindDR) : p.Name == CarPart.Boot ? !Burst(CarPart.WindB) : true;
+    bool HasGlass(Part p) => p.Name == CarPart.DoorL ? DriverWindow : p.Name == CarPart.DoorR ? !Burst(CarPart.WindDR) : p.Name == CarPart.Boot ? !Burst(CarPart.WindB) : p.Name == CarPart.WindL ? !Burst(CarPart.WindL) : true;
 
     void Pose(Part p)
     {
@@ -294,7 +304,7 @@ public class CarPieces : MonoBehaviour
         foreach (var x in parts)
             if (x.look != null && !HasGlass(x)) x.look.NoGlass();
         if (quiet) return true;
-        Vector3 at = window == CarPart.DoorL && door ? door.TransformPoint(new Vector3(0f, 0.45f, -0.5f)) : transform.TransformPoint(p.of.center), size = p != null ? p.of.size : Vector3.one * 0.5f;
+        Vector3 at = window == CarPart.DoorL && door ? door.TransformPoint(new Vector3(0f, 0.45f, -0.5f)) : transform.TransformPoint(Pane(p).center), size = p != null ? Pane(p).size : Vector3.one * 0.5f;
         if (window == CarPart.DoorL) size = new Vector3(0.1f, 0.4f, 0.8f);
         CrashEffects.Glass(at, transform.rotation, size, car.Simulated ? car.Body.linearVelocity : transform.forward * car.ForwardSpeed, transform.right * (window == CarPart.DoorL || window == CarPart.WindL ? -1f : window == CarPart.WindB ? 0f : 1f));
         if (Time.time - burstAt > 0.06f || Time.time < burstAt) { burstAt = Time.time; Sfx.Play("glass", at, 0.65f); }
@@ -325,7 +335,7 @@ public class CarPieces : MonoBehaviour
         foreach (var p in parts)
         {
             if (!IsWindow(p.Name) || Burst(p.Name)) continue;
-            float x = Mathf.Sqrt(p.of.Box.SqrDistance(at));
+            float x = Mathf.Sqrt(Pane(p).SqrDistance(at));
             if (x < d) { d = x; best = p; }
         }
         bool hit = WindowGap(at) < d ? Shatter(CarPart.DoorL, false) : best != null && Shatter(best.Name, false);
@@ -365,10 +375,10 @@ public class CarPieces : MonoBehaviour
             if (p.Name == CarPart.DoorR) gone |= 1 << (int)CarPart.MirrorR | 1 << (int)CarPart.WindDR;
             if (p.Name == CarPart.Boot && p.of.glass) gone |= 1 << (int)CarPart.WindB;
         }
-        int body = gone | glass & ~DriverDoor;
+        int window = gone | glass & ~DriverDoor, body = RearDoor ? gone | glass & ~DriverDoor & ~Rear : window;          // a burst window leaves its door where it is
         BodyMask = Broken || Open ? body | Covers : body | Hidden;
-        GlassMask = body | Hidden;
-        CabinMask = Hidden | gone & (1 << (int)CarPart.DoorR | 1 << (int)CarPart.Boot);
+        GlassMask = window | Hidden;
+        CabinMask = Hidden | stripped | gone & (1 << (int)CarPart.DoorR | 1 << (int)CarPart.Boot | (RearDoor ? Rear : 0));
         rig.SetTorn(Broken || Open);
         damage.Show();
         if (swinging == 0 && !Open && !doorByHand) enabled = false;
@@ -392,7 +402,7 @@ public class CarPieces : MonoBehaviour
             foreach (var r in doorSkins) if (r) r.forceRenderingOff = false;
         }
         glass = 0; swinging = 0; Broken = Open = doorByHand = false; enabled = false;
-        BodyMask = CabinMask = GlassMask = Hidden;
+        BodyMask = GlassMask = Hidden; CabinMask = Hidden | stripped;
         if (rig) rig.SetTorn(false);
     }
 

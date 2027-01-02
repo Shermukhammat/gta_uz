@@ -14,7 +14,7 @@ public static class CarPieceBuilder
     public const string Folder = "Assets/Cars/Pieces";
 
     /// What parts.py writes into the json.
-    [Serializable] public class Entry { public int part; public Vector3 center, size, hinge, axis; }
+    [Serializable] public class Entry { public int part; public Vector3 center, size, hinge, axis; public bool door; }          // door: the left rear window together with the door it is in (Blender/cars/reardoor.py)
 
     class Soup { public Vector3[] p, n; public Vector2[] uv; public Color32[] c; public int[] t; }
 
@@ -93,6 +93,8 @@ public static class CarPieceBuilder
                         if (!PieceRules.Sideways(e.axis)) q.hinge = new Vector3(0f, rear.center.y + rear.size.y * 0.5f, rear.center.z + rear.size.z * 0.5f);
                     }
                     break;
+                case CarPart.WindL when e.door:
+                    q.mesh = Cut(name, body, part); q.glass = Cut(name + " glass", glass, part); q.lining = Cut(name + " lining", inside, part); break;
                 case CarPart.WindB: case CarPart.WindL: case CarPart.WindR: case CarPart.WindDR: break;      // they burst: no part of their own
                 default: q.mesh = Cut(name, body, part); break;
             }
