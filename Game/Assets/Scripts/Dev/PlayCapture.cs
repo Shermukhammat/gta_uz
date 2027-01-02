@@ -21,14 +21,16 @@ using UnityEngine.Rendering.Universal;
 ///   near far driver bonnet (view in the car) eyes shoulder (view on foot) reload weapon
 ///   probe (how long does each part of the picture take on this computer)
 ///   racestart_<race id> (his car at the place where it starts) race_<race id> (begins at once) raceauto (a racing driver takes his wheel) racequiet (nobody calls the police) raceleave
+///   taken_<car id> (not his) locked_<car id> steal_Calls|Chases|Fights hot patrol meetpolice foot_x_z_yaw eyecaller bind_police|other|him|car (what side_ counts from) until_<what> (the film waits)
 ///   start (leave the menu) home cars shop othertab mend sell yes lots buylot closesheet garage desk bay_Repair bay_CarPark dent hero settings map menu taxi aziza bolta auto (test driver follows the street) hands (the same with the buttons of the player) road (onto the nearest lane) manual.
+/// "tap":true presses the button for the door again and again.
 /// "look":[right,up] turns the view by degrees, like a swipe.
 /// "to":[x,z,yaw] puts the player's car there first. "gear":2 moves the gear lever.
 /// Also logs [PLAY] lines: time, mode, position, speed, gear, rpm.
 [DefaultExecutionOrder(1000)]
 public class PlayCapture : MonoBehaviour
 {
-    [Serializable] public class Key { public float t; public float throttle, brake, steer; public bool analog, handbrake, horn, run; public float moveX, moveY; public string press = ""; public float[] to; public int gear = -9; public float clutch; public bool aim, fire; public float[] look; }
+    [Serializable] public class Key { public float t; public float throttle, brake, steer; public bool analog, handbrake, horn, run; public float moveX, moveY; public string press = ""; public float[] to; public int gear = -9; public float clutch; public bool aim, fire, tap; public float[] look; }
     [Serializable] public class Job { public string scene = ""; public string @out = "Shots"; public int width = 1600, height = 720; public bool ui = true, wav = false, real = false; public float hole = 98f / 2436f; public string car = ""; public float seconds = 10f; public float step = 1f / 30f; public Key[] keys = new Key[0]; public float[] shots = new float[0]; }
 
     Job job;
@@ -148,17 +150,39 @@ public class PlayCapture : MonoBehaviour
                 case "rich": Wallet.Add(40000000000, "Sinov"); break;
                 case "gunshop": Menu.ShowGuns(); break;
                 case "hide": Menu.Hide(); break;
-                case string s when s.StartsWith("in_"):      // sits in a new car of this kind, on the place of the one he has now
-                    foreach (var cs in Menu.catalog.cars)
-                    {
-                        if (!cs || !cs.prefab || cs.id != s.Substring(3) || Game.PlayerCar == null) continue;
-                        var was = Game.PlayerCar.transform; Vector3 cp = was.position; Quaternion cr = was.rotation;
-                        was.gameObject.SetActive(false); Destroy(was.gameObject);
-                        var mine = Instantiate(cs.prefab, cp, cr).GetComponent<ICar>(); mine.Teleport(cp, cr); mine.Rig.SetPaint(cs.paints[0]); CarPapers.Of(mine).mine = true;
-                        PlayerOnFoot.Instance.BeginInCar(mine); Eye.enabled = true; Eye.Follow(mine.transform, false); Debug.Log("[PLAY] in " + cs.id);
-                        break;
-                    }
-                    break;
+                case string s when s.StartsWith("in_"): Sit(s.Substring(3), true); break;             // sits in a new car of this kind, in the place of the one he has now
+                // ---- crimes (Tools/ci/crime.py)
+                case string s when s.StartsWith("taken_"): Sit(s.Substring(6), false); break;          // the same with a car that is not his; on foot: on the nearest lane
+                case string s when s.StartsWith("locked_"):  // a locked car on the nearest parking place, and he beside its door
+                    var ls = Menu.catalog.Find(s.Substring(7)); int lk = -1; float lb = 1e9f;
+                    for (int k = 0; k < Game.Roads.parking.Length; k++) { float ld = (Game.Roads.parking[k].pos - Game.Focus.position).sqrMagnitude; if (ld < lb && !(Game.PlayerCar != null && (Game.Roads.parking[k].pos - Game.PlayerCar.transform.position).sqrMagnitude < 36f)) { lk = k; lb = ld; } }
+                    Vector3 lp = Game.Roads.parking[lk].pos + Vector3.up * 0.05f; var lq = Quaternion.Euler(0f, Game.Roads.parking[lk].yaw, 0f);
+                    TrafficManager.Instance.ClearAround(lp, 3.4f, true); other = Instantiate(ls.prefab, lp, lq); var lc2 = other.GetComponent<ICar>(); lc2.Teleport(lp, lq); lc2.Rig.SetPaint(ls.paints[1]); TrafficManager.Instance.Adopt(lc2);
+                    PlayerOnFoot.Instance.BeginOnFoot(CarDoorway.DoorPoint(lc2, false) - lq * Vector3.right * 0.5f, lq.eulerAngles.y + 90f); CarPapers.Lock(lc2, 0.5f, 0.2f); Debug.Log($"[PLAY] {ls.id} locked={CarPapers.Of(lc2).locked} alarm={CarPapers.Of(lc2).alarm}"); break;
+                case string s when s.StartsWith("steal_"):   // beside the door of the nearest car in the traffic, whose driver Calls, Chases or Fights
+                    TrafficCar sv = null; float sf = 1e9f; var sw = System.Enum.Parse<OwnerRules.Way>(s.Substring(6));
+                    foreach (var x in TrafficManager.Instance.Cars) if (x.use == TrafficCar.Use.Lane && x.home == null && !x.errand && x.car.Rig.door && (x.Position - Game.Focus.position).sqrMagnitude < sf) { sf = (x.Position - Game.Focus.position).sqrMagnitude; sv = x; }
+                    if (sv == null) { Debug.LogError("[PLAY] no car to take"); break; }
+                    for (int k = 0; k < 500; k++) { var who = PedestrianManager.Instance.KindOf(k); if (who && OwnerRules.Of(k, who.pace) == sw && !OwnerRules.Quick(k)) { sv.driverLook = k; break; } }
+                    sv.agent.v = 0f; TrafficManager.Instance.HoldStill(sv.car); other = sv.go; var st2 = sv.go.transform;
+                    PlayerOnFoot.Instance.BeginOnFoot(CarDoorway.DoorPoint(sv.car, false) - st2.right * 0.6f, st2.eulerAngles.y + 90f); Debug.Log($"[PLAY] {sv.spec.id} of somebody who {sw}, look {sv.driverLook}, at {sv.Position}"); break;
+                case "hot": HotPlates.Told(CarPapers.Number(Game.PlayerCar)); break;      // the police look for the number of his car
+                case "patrol": PoliceForce.Instance.PatrolNow(); break;
+                case "meetpolice":                       // his car 18 m ahead of the nearest police car
+                    var mp = NearPolice(); int ml = mp ? Game.Roads.NearestLane(mp.position, 12f, out float ms, mp.forward) : -1; if (ml < 0 || Game.PlayerCar == null) { Debug.LogError("[PLAY] no police car on a street"); break; }
+                    var mr = Game.Roads.lanes[ml]; mr.Project(mp.position, out ms); mr.Sample(Mathf.Min(ms + 18f, mr.length - 2f), out Vector3 mo, out Vector3 mw); TrafficManager.Instance.ClearAround(mo, 6f); Game.PlayerCar.Teleport(mo, Quaternion.LookRotation(mw)); break;
+                case string s when s.StartsWith("foot_"):    // on foot at x_z_yaw
+                    var fp = s.Split('_'); float F(int i) => float.Parse(fp[i], System.Globalization.CultureInfo.InvariantCulture); var fh = Physics.Raycast(new Vector3(F(1), 60f, F(2)), Vector3.down, out var ff, 200f, Layers.GroundMask) ? ff.point : new Vector3(F(1), 0f, F(2));
+                    PlayerOnFoot.Instance.BeginOnFoot(fh, F(3)); break;
+                case "eyecaller":                        // the one who calls the police, from the front
+                    Eye.enabled = false; Vector3 ce = Witness.Head, cf = Game.Focus.position - ce; cf.y = 0f; cf = cf.sqrMagnitude > 1f ? cf.normalized : Vector3.forward;
+                    if (!Witness.On) Debug.LogError("[PLAY] nobody calls"); Camera.main.transform.position = ce + cf * 5.5f + Vector3.up * 0.3f; Camera.main.transform.LookAt(ce - Vector3.up * 0.5f); break;
+                case string s when s.StartsWith("until_"):   // the film waits for this (at most 45 s of the game, 90 for the police station)
+                    untilWhat = s.Substring(6); waited = 0f; break;
+                case "bind_police": bind = NearPolice(); break;      // side_ counts from the nearest police car, from the last car of this film, from himself, from his car
+                case "bind_other": bind = other ? other.transform : null; break;
+                case "bind_him": bind = PlayerOnFoot.Instance.transform; break;
+                case "bind_car": bind = null; break;
                 case "watch":                            // the camera stands beside the driver's door and does not move
                     var wt = Game.PlayerCar.transform; Eye.enabled = false;
                     Camera.main.transform.position = wt.TransformPoint(new Vector3(-3.7f, 1.55f, 2.3f)); Camera.main.transform.LookAt(wt.TransformPoint(new Vector3(-0.75f, 0.85f, 0.05f))); break;
@@ -326,11 +350,53 @@ public class PlayCapture : MonoBehaviour
         GameInput.Touch.clutch = now.clutch; GameInput.Touch.handbrake = now.handbrake; GameInput.Touch.horn = now.horn;
         GameInput.Touch.aim = now.aim; GameInput.Touch.fire = now.fire;
         GameInput.Touch.run = now.run; GameInput.Touch.move = new Vector2(now.moveX, now.moveY);
+        if (now.tap && whole >= nextTap) { nextTap = whole + 0.16f; GameInput.Touch.enterExit = true; }
     }
 
     GameObject other;
+    Transform bind;
+    string untilWhat; float waited, whole;
+
+    bool Until() => untilWhat switch
+    {
+        "drives" => Autopilot.Now == Autopilot.Stage.Drives, "there" => Autopilot.Now == Autopilot.Stage.There,
+        "driving" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Driving, "foot" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Walking, "down" => PlayerOnFoot.Instance.Now == PlayerOnFoot.State.Down,
+        "stares" => Witness.On, "phones" => Witness.Phones, "stars" => Wanted.Stars > 0, "police" => NearPolice(), "read" => HotPlates.Look > 0.3f, "work" => Work.On,
+        "engine" => Game.PlayerCar != null && Game.PlayerCar.EngineOn, _ => throw new ArgumentException("until_" + untilWhat)
+    };
+    float nextTap;
+
+    static Transform NearPolice()
+    {
+        Transform best = null; float d = 1e9f; foreach (var c in FindObjectsByType<PoliceCar>(FindObjectsSortMode.None)) if (c.enabled && (c.transform.position - Game.Focus.position).sqrMagnitude < d) { d = (c.transform.position - Game.Focus.position).sqrMagnitude; best = c.transform; }
+        return best;
+    }
+
+    /// He sits in a new car of this kind: in the place of the one he has now, or on the nearest lane. his = with papers.
+    void Sit(string id, bool his)
+    {
+        var spec = Menu.catalog.Find(id); if (!spec || !spec.prefab) { Debug.LogError("[PLAY] no car " + id); return; }
+        Vector3 p; Quaternion q;
+        if (Game.PlayerCar != null) { var was = Game.PlayerCar.transform; p = was.position; q = was.rotation; was.gameObject.SetActive(false); Destroy(was.gameObject); }
+        else
+        {
+            int l = Game.Roads.NearestLane(Game.Focus.position, 80f, out float s); if (l < 0) { Debug.LogError("[PLAY] no street here"); return; }
+            Game.Roads.lanes[l].Sample(s, out p, out var way); q = Quaternion.LookRotation(way); TrafficManager.Instance.ClearAround(p, 9f, true);
+        }
+        var c = Instantiate(spec.prefab, p, q).GetComponent<ICar>(); c.Teleport(p, q); c.Rig.SetPaint(spec.paints[0]); CarPapers.Of(c).mine = his;
+        PlayerOnFoot.Instance.BeginInCar(c); Eye.enabled = true; Eye.Follow(c.transform, false); Debug.Log($"[PLAY] in {id}{(his ? "" : ", not his")}");
+    }
+
     float[] beside;
     bool racing; StreetRace.Outcome told;
+
+    /// Who saw it, who phones, and where a car that drives by itself has got to.
+    static string CrimeLine()
+    {
+        string s = Witness.On ? $" witness={(Witness.Phones ? "phones" : "stares")} {Witness.Progress:F2}" : ""; if (Work.On) s += $" work={Work.Words} {Work.Progress:F2}";
+        if (Autopilot.On) s += $" trap={Autopilot.Now} {Autopilot.Metres}m"; if (HotPlates.Here != null) s += $" searched={HotPlates.Here} read={HotPlates.Look:F2}"; if (PlayerOnFoot.Instance) s += $" he={PlayerOnFoot.Instance.Now}";
+        return s;
+    }
 
     /// The race in one line, and the table once when he has arrived.
     string RaceLine()
@@ -367,26 +433,32 @@ public class PlayCapture : MonoBehaviour
 
     void LateUpdate()
     {
-        t += EndScene.Playing || Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step;
+        float passed = EndScene.Playing || Time.unscaledDeltaTime > 0.5f ? job.step : Time.deltaTime > 0f ? Time.deltaTime : job.step; whole += passed;
+        if (untilWhat != null)
+        {
+            bool yes = Until(); waited += passed;
+            if (yes || waited > (untilWhat == "there" ? 90f : 45f)) { Debug.Log($"[PLAY] until {untilWhat}: {(yes ? "yes" : "NO")} after {waited:F1} s, t={t:F1}"); untilWhat = null; } else passed = 0f;
+        }
+        t += passed;
         if (sound != null) Listen();
         var plane = JetPilot.Instance ? JetPilot.Instance.Now : null;
-        var bound = plane ? plane.transform : Game.PlayerCar != null ? Game.PlayerCar.transform : null;
+        var bound = bind ? bind : plane ? plane.transform : Game.PlayerCar != null ? Game.PlayerCar.transform : null;
         if (beside != null && bound && Camera.main)
         {
             var ct = Camera.main.transform; ct.position = bound.TransformPoint(new Vector3(beside[0], beside[1], beside[2])); ct.LookAt(bound.TransformPoint(new Vector3(beside[3], beside[4], beside[5])));
         }
         foreach (var a in FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
             if (a.isPlaying && a.volume > 0.02f) { string id = a.clip ? a.clip.name : a.name; loud[id] = Mathf.Max(loud.TryGetValue(id, out float l) ? l : 0f, a.volume); }
-        if (t >= nextLog)
+        if (whole >= nextLog)
         {
-            nextLog = t + 0.5f;
+            nextLog = whole + 0.5f;
             var c = Game.PlayerCar;
             Vector3 p = Game.Focus ? Game.Focus.position : Vector3.zero;
             var force = FindAnyObjectByType<PoliceForce>();
             string chase = ""; foreach (var pc in FindObjectsByType<PoliceCar>(FindObjectsSortMode.None)) if (pc.enabled) chase += $" [{Vector3.Distance(pc.transform.position, p):F0}m {pc.car.SpeedKmh:F0}km/h in={pc.aboard}{(pc.Stopped ? " stop" : "")}]";
-            Debug.Log($"[PLAY] t={t:F1} clock={Time.realtimeSinceStartup:F0} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : "") + RaceLine());
+            Debug.Log($"[PLAY] t={t:F1} clock={Time.realtimeSinceStartup:F0} stars={Wanted.Stars} seen={Wanted.Seen} health={Health.Now:F0} police={(force ? force.Cars : -1)}/{(force ? force.Officers : -1)}{chase} landed={(PlayerOnFoot.Instance && PlayerOnFoot.Instance.TryGetComponent<PlayerFists>(out var pf) ? pf.Landed : -1)} mode={Game.Mode} pos=({p.x:F1},{p.y:F2},{p.z:F1})" + (c != null ? $" kmh={c.SpeedKmh:F0} gear={c.Gear} rpm={c.Rpm:F0} car={(CarDamage.Of(c) ? CarDamage.Of(c).Health : -1f):F0} me={Health.Now:F0}" : "") + (auto != null ? $" street={auto.Street} stuck={auto.Stuck}" : "") + RaceLine() + CrimeLine());
         }
-        if (t + 0.5f - nextLog < 1e-4f)
+        if (whole + 0.5f - nextLog < 1e-4f)
         {
             string line = "[HEAR]"; foreach (var l in loud) line += $" {l.Key}={l.Value:F2}";
             Debug.Log(line); loud.Clear();

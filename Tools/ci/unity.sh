@@ -18,6 +18,9 @@
 #   phone  films the phone of the hero and the radio: every page, a car that is brought, a taxi ride (Tools/ci/phone.json)
 #   race   films a whole street race from the ring of light to the prize, and the start of the longest one (Tools/ci/race.json), with sound
 #   races  the other three races to their end with racing drivers, nearly without pictures: [PLAY] and [RACE] lines in the log (Tools/ci/races.json)
+#   trap   films a Tesla that locks its thief in and drives him to the police, his kicks and the roll onto the street (Tools/ci/trap.json), with sound
+#   crime  films owners who defend their cars, a witness who phones, locked cars, a patrol that reads plates, the thieves' garage (Tools/ci/crime.json), with sound;
+#          both are written by Tools/ci/crime.py
 #   fuel   films a pump, a charging place, the tow truck and the page of a repair shop (Tools/ci/fuel.json), with sound
 #   sound  five cars start, pull and roll on the runway, only for the ears: play.wav (Tools/ci/sound.json)
 #   tour   plays the scene with scripted input and saves pictures (Tools/ci/tour.json, see Scripts/Dev/PlayCapture.cs)
@@ -113,6 +116,8 @@ for job in "$@"; do
     crash) run 25 crash -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/crash.json || bad=1 ;;
     ends)  run 20 ends -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/ends.json || bad=1 ;;
     town)  run 20 town -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/town.json || bad=1 ;;
+    trap)  run 25 trap -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/trap.json || bad=1 ;;
+    crime) run 25 crime -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/crime.json || bad=1 ;;
     fuel)  run 25 fuel -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/fuel.json || bad=1 ;;
     sound) run 20 sound -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/sound.json || bad=1 ;;
     garage) run 25 garage -executeMethod PlayCaptureMenu.Run -capture /repo/Tools/ci/garage.json || bad=1 ;;
