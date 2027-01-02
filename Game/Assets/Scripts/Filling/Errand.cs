@@ -115,7 +115,10 @@ public class Errand
                     {
                         yield return PutIn(); In?.Invoke();
                         if (job == Job.Plug) { yield return Over(0.30f, t => Hold = 1f - S(0f, 0.30f, t)); yield break; }       // the cable stays there
+                        bool locked = plan.kind == FuelPlan.Kind.Jet;                           // it sits by itself: he steps aside, out of the way of the hose, and looks on
+                        if (locked) { yield return Over(0.45f, t => Hold = 1f - S(0f, 0.45f, t)); yield return Go(plan.looks, true); }
                         while (!Back) yield return Acts.Waits;
+                        if (locked) { yield return Go(plan.filler, false); yield return Over(0.34f, t => Hold = S(0f, 0.34f, t)); }
                         yield return PullOut();
                     }
                     yield return Go(plan.holder, false); yield return HangUp();
@@ -178,7 +181,7 @@ public class Errand
     {
         bool flap = !plan.underBonnet;
         Off?.Invoke(); Plugged = false;
-        Say(plan.kind == FuelPlan.Kind.Plug ? "unplug" : plan.kind == FuelPlan.Kind.Gas ? "gas_off" : "tool_out", plan.sits.at, 1f);
+        Say(plan.kind == FuelPlan.Kind.Plug ? "unplug" : plan.kind == FuelPlan.Kind.Gas || plan.kind == FuelPlan.Kind.Jet ? "gas_off" : "tool_out", plan.sits.at, 1f);
         yield return Over(flap ? 1.02f : 0.74f, t =>
         {
             rest = Apart(plan.sits, Before * S(0f, 0.28f, t)); carried = S(0.24f, 0.74f, t);

@@ -8,6 +8,8 @@ public partial class Jet : MonoBehaviour
 {
     public string id, title;
     public JetNumbers numbers = new JetNumbers();
+    public JetTank tank = new JetTank();
+    public Vector3 port, portOut = Vector3.left;      // where the fuel hose goes in, and which way that side looks; zero = nowhere
     public Transform eye;                     // of the pilot
     public JetGear gear;                      // wheels that fold in
     public JetRoof roof;                      // the glass roof that opens, and the ladder; an airliner has none
@@ -29,6 +31,10 @@ public partial class Jet : MonoBehaviour
     public JetFlight Flight { get; private set; }
     public bool Flown { get; private set; }
     public bool Broken { get; private set; }
+    /// The player's own one (Hangar). The others are filled whenever they stand at their place again.
+    public bool Mine;
+    /// A hose hangs in it: nobody gets in.
+    public bool Held;
     public float Ground { get; private set; }
     public float Height => Flight.HeightOver(Ground);
     public float Fire { get; private set; }   // 0..1 length of the flame
@@ -100,11 +106,14 @@ public partial class Jet : MonoBehaviour
     {
         Broken = Empty = false; Flight.Place(home, homeYaw); Ground = home.y;
         foreach (var r in views) if (r) r.enabled = true;
-        Mend();
+        Mend(); Held = false; if (!Mine) Fuel(1f);
         if (roof) roof.Put(false, false);
         LegsAtOnce();
         Leave(); Show(); Lift(0f);
     }
+
+    /// How full the tank is, 0..1.
+    public void Fuel(float share) { tank.Set(share); Flight.dry = tank.Empty; }
 
     /// Distance from a person to the body of the jet.
     public float Away(Vector3 p)
@@ -119,6 +128,7 @@ public partial class Jet : MonoBehaviour
     {
         if (Broken || !Flown) return;
         int n = Mathf.Clamp(Mathf.CeilToInt(dt / 0.02f), 1, 5);
+        if (!Empty) tank.Burn(dt, JetTank.Flow(Flight.Power, Flight.Burner, Flight.Jets, Flight.grounded)); Flight.dry = tank.Empty; if (Flight.dry) { input.throttle = 0f; input.burner = false; }
         Remember();
         LookAhead(); Legs(dt, input, legs); float free = Room(input.pitch); KeepOff(ref input);
         for (int k = 0; k < n; k++)

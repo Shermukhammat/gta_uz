@@ -5,7 +5,7 @@ using UnityEngine;
 /// good. Only places and sizes, no scene: everything here can be checked for every car at every pump without playing.
 public class FuelPlan
 {
-    public enum Kind : byte { Petrol, Gas, Plug }
+    public enum Kind : byte { Petrol, Gas, Plug, Jet }
 
     /// Somebody stands here and looks this way.
     public struct Place { public Vector3 at; public float yaw; public Place(Vector3 a, float y) { at = a; yaw = y; } }
@@ -49,7 +49,7 @@ public class FuelPlan
     public Kind kind; public bool ok; public string why = "";
     public Shape car;
     public Grip hangs, sits;
-    public Place holder, filler, door;
+    public Place holder, filler, door, looks;           // looks: beside a jet, clear of the hose, while it flows
     public Vector3 lid, lidOut;                // the hole in the skin
     public Vector3 root, rootOut;              // where the hose comes out
     public float hose;                         // m, when it is pulled out
@@ -57,6 +57,7 @@ public class FuelPlan
     public float end;                          // round which end of the car he carries it: 1 its nose, -1 its tail
     public int pump, hook; public float face;  // which tool: box 0-3 (left island near, far, right island near, far), place on its face, side of the box
     public bool underBonnet;                   // somebody has to open it first
+    public Transform plane;                    // a jet is filled, not a car
     public WalkWay.Block kerb; public float kerbTop;      // what the pumps stand on, 0 = nothing
     public float ground;
     public readonly List<WalkWay.Block> blocks = new List<WalkWay.Block>(16);
@@ -264,6 +265,21 @@ public class FuelPlan
     }
 
     static readonly List<Vector2> way = new List<Vector2>(8);
+    // ---------------------------------------------------------------- a jet
+    /// How a tool hangs in a holder whose hole is here. into = the way it is pushed in.
+    public static Grip Hang(Vector3 hole, Vector3 into) => Into(hole, into, 12f, InHolder);
+
+    /// From the fuel truck (its holder, the end of its hose and the block it stands on) to the side of a jet. port and out in the space of the jet.
+    public static FuelPlan Jet(Vector3 hole, Vector3 into, Vector3 root, WalkWay.Block truck, Transform plane, Vector3 port, Vector3 out_, List<WalkWay.Block> others, float ground)
+    {
+        var p = new FuelPlan { kind = Kind.Jet, plane = plane, ground = ground, root = root, rootOut = Flat(-into), car = new Shape { at = plane.position, turn = Quaternion.Euler(0f, plane.eulerAngles.y, 0f) } };
+        p.blocks.Add(truck); p.blocks.AddRange(others); p.hangs = Hang(hole, into); p.holder = Before(hole, into, 0.46f, ground);
+        p.lid = p.car.W(port); p.lidOut = p.car.turn * out_; p.sits = Into(p.lid, -p.lidOut, 8f, InCar); p.filler = Before(p.lid, -p.lidOut, 0.60f, ground); p.hose = JetHose;
+        Vector3 aside = p.filler.at + p.car.turn * new Vector3(0f, 0f, -0.8f) + Flat(p.lidOut) * 0.3f, see = p.lid - aside; p.looks = new Place(aside, Mathf.Atan2(see.x, see.z) * Mathf.Rad2Deg);
+        p.ok = p.Way(p.holder.at, p.filler.at, way) || p.No("no way to the jet"); if (p.ok && p.Far(p.sits.P(Tail)) > JetHose - 1f) p.No("the hose is too short"); return p;
+    }
+    public const float JetHose = 22f;
+
     bool Ways() => Way(door.at, holder.at, way) && Way(holder.at, filler.at, way) && Way(filler.at, door.at, way) || No("no way round the car");
 
     /// The corners he walks round, and the goal. false = there is no free way.

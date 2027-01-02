@@ -57,10 +57,10 @@ public class JetSound : MonoBehaviour
 
     void Update()
     {
-        var j = pilot.Now; bool on = j && !j.Broken; float dt = Time.deltaTime;
+        var j = pilot.Now; bool on = j && !j.Broken, runs = on && !j.Flight.dry && !j.Flight.dead; float dt = Time.deltaTime;
         if (on && !ran) { spin = 0f; if (heavy != j.Flight.numbers.heavy) Kind(j.Flight.numbers.heavy); }
         ran = on;
-        spin = Mathf.MoveTowards(spin, on ? 1f : 0f, dt * (j && j.Broken ? 6f : on ? heavy ? 0.25f : 0.35f : 0.4f));
+        spin = Mathf.MoveTowards(spin, runs ? 1f : 0f, dt * (j && j.Broken ? 6f : runs ? heavy ? 0.25f : 0.35f : 0.4f));
         bool seat = on && pilot.Seated; AudioDirector.Cockpit = seat;
         var f = on ? j.Flight : null;
         if (on && f.Burner > 0.05f && !lit && bank) { var c = bank.Pick("burner"); if (c) once.PlayOneShot(c, seat ? 0.4f : 0.8f); }

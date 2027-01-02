@@ -10,6 +10,7 @@ public class OwnJet
     public string jet = "";                   // j10, su57, f22, f35
     public int place;                         // in the hangar, 0..2
     public bool stolen;                       // from the harbiy baza, no papers
+    public float used;                        // of its fuel, 0 = the tank is full
 }
 
 /// The jets of the player. They stand in his own hangar outside the city (Garages.Hangar), which has places for three jets and six cars and comes
@@ -80,11 +81,11 @@ public static class MyJets
         return Deal.Done;
     }
 
-    /// A jet from the harbiy baza that he brought into his hangar. null = it is full, or not his.
-    public static OwnJet Keep(string id)
+    /// A jet from the harbiy baza that he brought into his hangar, with what is left of its fuel. null = it is full, or not his.
+    public static OwnJet Keep(string id, float used = 0f)
     {
         if (Of(id) == null || !Open || Full) return null;
-        var o = Add(id, true);
+        var o = Add(id, true); o.used = Mathf.Clamp01(used);
         Say();
         return o;
     }
@@ -104,6 +105,13 @@ public static class MyJets
         if (other != null) other.place = o.place;
         o.place = place;
         Say();
+    }
+
+    /// So much of its fuel is gone. In flight it is written down now and then only, standing at once.
+    public static void Burnt(OwnJet o, float used, bool flies)
+    {
+        if (o == null || Mathf.Abs(o.used - used) < (flies ? 0.05f : 0.001f)) return;
+        o.used = Mathf.Clamp01(used); Store();
     }
 
     /// It crashed.

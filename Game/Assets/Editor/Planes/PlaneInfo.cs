@@ -11,6 +11,8 @@ public class PlaneInfo
     public string id = "", title = "", credit = "";
     public bool jet = true, heavy, hovers;             // can be flown; an airliner; can stand in the air on its jets
     public float stand = 2f, nozzle = 0.45f, low, cruise = 125f, top = 205f, turn = 27f, roll = 130f, wide, foldTime = 3.6f, push = 12f, load = 7f, pull = 0.3f, bleed = 7f, ease = 1f;
+    public float litres = 6000f, minutes = 16f;        // a full tank, as the real one has it, and how long it lasts here
+    public Vector3 port, portOut = Vector3.left;       // where the fuel hose goes in, and which way that side looks (Blender/planes/port.py)
     public Vector3 eye, min, max;
     public Vector3[] nozzles = new Vector3[0];
     public JetGear.Part[] fold = new JetGear.Part[0];
@@ -32,6 +34,8 @@ public class PlaneInfo
         JsonUtility.FromJsonOverwrite(File.ReadAllText(Path.Combine(Application.dataPath, "Planes", "Models", id + ".json")), i);
         return i;
     }
+
+    public JetTank Tank() => new JetTank { litres = litres, minutes = minutes };
 
     public JetNumbers Numbers() => heavy ? JetNumbers.Liner(stand) : new JetNumbers { stand = stand, cruise = cruise, top = top, turn = turn, rollRate = roll, hovers = hovers, push = push, load = load, pull = pull, bleed = bleed, ease = ease };
 

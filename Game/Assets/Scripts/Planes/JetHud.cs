@@ -21,10 +21,10 @@ public class JetHud : MonoBehaviour
     JetPilot pilot;
     JetStick stick; JetThrottle throttle;
     TapButton burner, brake, stunt, exit, roll, wheels, land, hover, eject; float pulls; bool pulling;
-    Text speed, height, hint, far;
+    Text speed, height, fuel, minutes, hint, far; RectTransform level; Image ink;
     RectTransform all, horizon, mark;
     Camera cam;
-    int lastSpeed = -1, lastHeight = -1, lastFar = -1; string lastHint = "";
+    int lastSpeed = -1, lastHeight = -1, lastFar = -1, lastFuel = -1, lastMinutes = -1; string lastHint = "";
     Runway ahead; float looked;
 
     public static JetHud Create(Hud hud, JetPilot pilot)
@@ -56,10 +56,12 @@ public class JetHud : MonoBehaviour
         roll = Ui.Round(t, "garage", Ui.TopRight, new Vector2(-222, -330), 112, pilot.RollIn, 0.58f); roll.on = true;          // on the apron of his hangar
         Ui.Label(Ui.Box(roll.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(180, 28)), "ANGARGA", 24, Ui.White);
 
-        var box = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(520, 128), new Vector2(0.5f, 0));
+        var box = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(760, 128), new Vector2(0.5f, 0));
         Ui.Pic(Ui.Fill(box, "Back"), "panel", new Color(0.02f, 0.035f, 0.05f, 0.5f));
-        speed = Number(box, -130, "TEZLIK, km/soat"); height = Number(box, 130, "BALANDLIK, m");
-        Ui.Pic(Ui.Box(box, "Split", Ui.Center, Vector2.zero, new Vector2(2, 84)), "white", Ui.Line);
+        speed = Number(box, -250, "TEZLIK, km/soat", out _); height = Number(box, 0, "BALANDLIK, m", out _); fuel = Number(box, 250, "YOQILG‘I", out minutes);
+        foreach (float x in new[] { -125f, 125f }) Ui.Pic(Ui.Box(box, "Split", Ui.Center, new Vector2(x, 0f), new Vector2(2, 84)), "white", Ui.Line);
+        var bar = Ui.Box(box, "Tank", Ui.Center, new Vector2(250, -58), new Vector2(Bar, 5)); Ui.Pic(bar, "white", new Color(1f, 1f, 1f, 0.18f));
+        level = Ui.Box(bar, "Level", new Vector2(0f, 0.5f), Vector2.zero, new Vector2(Bar, 5), new Vector2(0f, 0.5f)); ink = Ui.Pic(level, "white", Ui.White);
 
         // A thin line that stays level: shows how far the jet leans.
         horizon = Ui.Box(t, "Horizon", Ui.Center, new Vector2(0, 0), new Vector2(10, 10));
@@ -88,9 +90,11 @@ public class JetHud : MonoBehaviour
 
     static void Put(TapButton b, float x, float y) => ((RectTransform)b.transform).anchoredPosition = new Vector2(x, y);
 
-    static Text Number(RectTransform box, float x, string unit)
+    const float Bar = 190f;
+
+    static Text Number(RectTransform box, float x, string unit, out Text name)
     {
-        Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(x, -42), new Vector2(240, 28)), unit, 21, Ui.Dim);
+        name = Ui.Label(Ui.Box(box, "Unit", Ui.Center, new Vector2(x, -42), new Vector2(240, 28)), unit, 21, Ui.Dim);
         return Ui.Label(Ui.Box(box, "Number", Ui.Center, new Vector2(x, 12), new Vector2(240, 80)), "0", 76, Color.white, TextAnchor.MiddleCenter, Ui.Skin.title);
     }
 
@@ -107,7 +111,7 @@ public class JetHud : MonoBehaviour
         return b;
     }
 
-    public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
+    public void Reset() { Lifts = false; throttle.Value = 0f; Burner = Brake = false; lastSpeed = lastHeight = lastFar = lastFuel = lastMinutes = -1; looked = 0f; if (pilot.Now) Arrange(pilot.Now.numbers.heavy, pilot.Now.numbers.hovers); }
     void OnDisable() { Burner = Brake = pulling = false; pulls = 0f; }
 
     /// Held for a moment, so that nobody falls out by accident.
@@ -126,6 +130,7 @@ public class JetHud : MonoBehaviour
         int v = Mathf.RoundToInt(f.Speed * 3.6f), h = Mathf.Max(0, Mathf.RoundToInt(j.Height));
         if (v != lastSpeed) { lastSpeed = v; speed.text = v.ToString(); }
         if (h != lastHeight) { lastHeight = h; height.text = h.ToString(); }
+        ShowFuel(j.tank);
         stunt.on = pilot.Stunt; burner.on = pilot.Input.burner; land.on = pilot.Auto != null || pilot.Sinking;
         hover.on = f.Hover && (f.Jets >= 1f || Time.time % 0.5f < 0.25f);
         wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
@@ -133,11 +138,21 @@ public class JetHud : MonoBehaviour
         ShowRunway(f);
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank); if (Ejects()) return;
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f && !eject.gameObject.activeSelf); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
-        string s = pulling ? "Ushlab turing: katapulta" : j.Harm.Burning ? "YONMOQDA! Katapultani bosib turing yoki qo‘ning" : pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.Slow ? "TEZLIK PAST! Gaz bering"
+        string s = pulling ? "Ushlab turing: katapulta" : j.Harm.Burning ? "YONMOQDA! Katapultani bosib turing yoki qo‘ning" : pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.dry ? f.grounded ? "Yoqilg‘i yo‘q" : "DVIGATEL O‘CHDI: sirpanib qo‘ning" + (pilot.CanEject ? " yoki katapulta" : "") : f.Slow ? "TEZLIK PAST! Gaz bering"
             : f.grounded && f.Speed < 1f && pilot.Input.throttle < 0.05f ? "Gazni yuqoriga suring"
             : f.grounded && f.Lift >= 1f && pilot.Input.throttle > 0.1f ? "Dastani yuqoriga: parvoz!"
             : j.TooFast ? "Qo‘nish uchun gazni kamaytiring" : "";
         if (s != lastHint) { lastHint = s; hint.text = s; }
+    }
+
+    /// Warm when a quarter is left, red and blinking near the end. A new text only when a number changes.
+    void ShowFuel(JetTank t)
+    {
+        int k = Mathf.CeilToInt(t.Share * 100f), m = Mathf.CeilToInt(t.Minutes);
+        if (k != lastFuel) { lastFuel = k; fuel.text = k + "%"; level.sizeDelta = new Vector2(Bar * t.Share, 5f); }
+        if (m != lastMinutes) { lastMinutes = m; minutes.text = m > 0 ? $"YOQILG‘I, {m} daqiqa" : "YOQILG‘I YO‘Q"; }
+        Color c = t.Share > JetTank.Low ? Color.white : t.Share > JetTank.Last ? Ui.Warm : Ui.Red; if (t.Share <= JetTank.Last && Time.time % 0.8f > 0.5f) c.a = 0.45f;
+        if (fuel.color != c) { fuel.color = c; ink.color = c; }
     }
 
     static void Show(TapButton b, bool on) { if (b.gameObject.activeSelf != on) b.gameObject.SetActive(on); }

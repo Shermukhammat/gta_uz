@@ -107,6 +107,15 @@ public static class ToolMesh
         c.Bar(new[] { V(0.058f, 0.070f), V(0.082f, 0.050f), V(0.092f, 0.006f) }, new[] { 0.007f, 0.006f, 0.0075f }, 5, Steel);                                      // the lever on top
     }
 
+    /// The nozzle of the fuel truck for planes: as thick as an arm, with a red ring that locks.
+    public static void Plane(Clay c)
+    {
+        Handle(c, Rubber, Steel);
+        c.Bar(new[] { V(0.014f, -0.004f), V(0.034f, 0.026f), V(0.040f, 0.070f), V(0.040f, 0.112f) }, new[] { 0.026f, 0.040f, 0.044f, 0.042f }, 12, Grey);
+        c.Bar(new[] { V(0.040f, 0.108f), V(0.0395f, 0.116f), V(0.037f, 0.160f), V(0.0365f, 0.168f) }, new[] { 0.046f, 0.056f, 0.056f, 0.046f }, 14, new Color32(196, 48, 38, 255)); c.Bar(V(0.0365f, 0.166f), V(0.035f, 0.226f), 0.040f, 0.038f, 12, Steel);
+        foreach (float x in new[] { -1f, 1f }) c.Bar(new[] { V(0.040f, 0.136f, x * 0.050f), V(0.046f, 0.130f, x * 0.088f), V(0.052f, 0.096f, x * 0.096f) }, new[] { 0.008f, 0.008f, 0.009f }, 6, Dark);
+    }
+
     /// What is seen where the cap was: a dark bowl with a neck in it. Flat on the skin, +z looks out of the car.
     public static void Hole(Clay c, float half)
     {
@@ -114,12 +123,12 @@ public static class ToolMesh
         c.Bar(V(0f, 0.001f), V(0f, 0.008f), 0.047f, 0.043f, 14, Dark); c.Bar(V(0f, 0.004f), V(0f, 0.0095f), 0.029f, 0.027f, 12, Grey); c.Bar(V(0f, 0.006f), V(0f, 0.0105f), 0.021f, 0.021f, 12, Black);
     }
 
-    static readonly Mesh[] made = new Mesh[5];
-    /// 0 to 2 nozzles, 3 plug, 4 gas. Made once.
+    static readonly Mesh[] made = new Mesh[6];
+    /// 0 to 2 nozzles, 3 plug, 4 gas, 5 for planes. Made once.
     public static Mesh Of(int tool)
     {
         if (made[tool]) return made[tool];
-        var c = new Clay(); if (tool < 3) Nozzle(c, tool); else if (tool == 3) Plug(c); else Gas(c);
+        var c = new Clay(); if (tool < 3) Nozzle(c, tool); else if (tool == 3) Plug(c); else if (tool == 4) Gas(c); else Plane(c);
         return made[tool] = c.Make("Tool " + tool);
     }
 }

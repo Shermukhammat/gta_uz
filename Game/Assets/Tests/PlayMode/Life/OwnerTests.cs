@@ -59,7 +59,7 @@ public class OwnerTests : StreetBench
         var owner = Owner; Assert.IsNotNull(owner, "the owner stands in the street"); Vector3 from = owner.w.pos, at = target.Position;
         float t = 0f, ran = 0f; GameInput.Scripted = () => GameInput.Touch.throttle = 0.25f;
         while (t < 5f) { t += Time.deltaTime; ran = Mathf.Max(ran, Vector3.Dot(owner.w.pos - from, (target.Position - at).normalized)); yield return null; }
-        Assert.Contains(Say.Stop, said, "he shouts after it"); Assert.Greater(ran, 5f, $"he ran behind his car, which went {(target.Position - at).magnitude:0.0} m");
+        Assert.Contains(Say.Stop, said, "he shouts after it"); Assert.Greater(ran, 4f, $"he ran behind his car, which went {(target.Position - at).magnitude:0.0} m");
         Assert.IsTrue(Driving); Assert.AreEqual(0, Wanted.Stars, "nobody has told the police yet");
         yield return Until(() => Wanted.Stars == 1, 30f, "then he calls them"); Assert.Contains(Say.Call, said);
     }

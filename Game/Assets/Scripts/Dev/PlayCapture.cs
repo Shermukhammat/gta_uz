@@ -309,6 +309,9 @@ public class PlayCapture : MonoBehaviour
                 case "selljet": Menu.SendMessage("AskToSellJet", 1); break;
                 case "leavehangar": Menu.SendMessage("LeaveHangar"); break;
                 case "rollin": JetPilot.Instance.RollIn(); break;
+                case "eject": JetPilot.Instance.Eject(); break;
+                case string s when s.StartsWith("jetfuel_"):     // his plane, or else all of his in the hangar, with this share of its tank
+                    float share = float.Parse(s.Substring(8), System.Globalization.CultureInfo.InvariantCulture); foreach (var j in Jet.All) if (JetPilot.Instance.Now ? j == JetPilot.Instance.Now : j.Mine) j.Fuel(share); break;
                 case "reload": GameInput.Touch.reload = true; break;
                 case "weapon": GameInput.Touch.nextWeapon = true; break;
                 case "auto": auto = new DevAutopilot(Game.Roads); if (Game.PlayerCar != null) Game.PlayerCar.Driver = auto; break;

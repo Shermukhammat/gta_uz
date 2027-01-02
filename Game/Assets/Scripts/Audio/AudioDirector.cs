@@ -67,6 +67,13 @@ public class AudioDirector : MonoBehaviour
     /// A sound for somebody who plays it in his own source (one that goes on and on).
     public static AudioClip Clip(string id) { if (!here) here = FindAnyObjectByType<AudioDirector>(); return here && here.bank ? here.bank.Pick(id) : null; }
 
+    /// One of the running engines of the cars around him, k = 0 is the slowest.
+    public static AudioClip Engine(string id, int k)
+    {
+        if (!here) here = FindAnyObjectByType<AudioDirector>(); var s = here && here.bank ? here.bank.Engine(id) : null;
+        return s == null || s.loops == null || s.loops.Length == 0 ? null : s.loops[Mathf.Min(k, s.loops.Length - 1)];
+    }
+
     public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max)
     {
         var go = new GameObject(name);

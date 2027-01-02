@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The hero at a fighter, without Unity: glass roof, ladder with its door, his body and the game's own camera (Tools/sim, ClimbFilm.cs) drawn with the real shaders.
-   python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out|lift|eject] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
+   python3 jet.py <out.jpg> [jet=j10] [who=bolta] [way=table|in|out|lift|eject|fuel] [every=0.25] [from=0] [to=99] [size=560x420] [columns=5] [eye=x,y,z:x,y,z:fov]
    [start=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
-way=table: only the poses of JetClimb. lift: the F-35 straight up and down, with the ring on the ground. start: where he comes from. hurry: then somebody presses TEZROQ. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
+way=table: only the poses of JetClimb. fuel: the fuel truck of the hangar and its man (who=m_worker). lift: the F-35 straight up and down, with the ring on the ground. start: where he comes from. hurry: then somebody presses TEZROQ. eye: looks from there, in the plane's own axes, and not through the game's camera. Several eyes with a comma between two
 of them: eye=a/b."""
 import sys, os, json, subprocess, shutil, tempfile, numpy as np
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, H + '/../../Blender/planes']
@@ -37,6 +37,15 @@ for n in ('Parachute', 'Seat'):                                                #
     if os.path.exists(f'{tmp}/{n}.json'):
         c = json.load(open(f'{tmp}/{n}.json')); i = np.array(c['t']); q = np.zeros(len(i), D); q['p'] = np.array(c['p'])[i]; q['n'] = np.array(c['n'])[i]; col = np.array(c['c'])[i]; kinds = np.unique(col, axis=0); K = np.array([np.where((kinds == x).all(1))[0][0] for x in col])
         q['t'] = np.stack([(K + .5) / len(kinds), 0 * K + .5], 1); q['c'] = (255, 0, 0, 255); im = Image.fromarray(kinds.astype(np.uint8)[None]).resize((len(kinds) * 8, 8), 0); store(n + 'Mesh', [('R', q)], im, Image.new('RGBA', (4, 4), (0, 0, 0, 30)))
+if 'truck' in (F[0] if F else {}):                                             # the fuel truck, its wheels, the nozzle and the hose
+    def painted(name, parts):
+        c = np.concatenate([p[2] for p in parts]) // 6; kinds, at = np.unique(c, axis=0, return_inverse=True); at = at.ravel(); n = int(np.ceil(np.sqrt(len(kinds)))); im = np.zeros((n, n, 3), 'u1'); im.reshape(-1, 3)[:len(kinds)] = kinds * 6 + 3; out, a = [], 0
+        for k, (part, p, _) in enumerate(parts): i = at[a:a + len(p)]; a += len(p); q = np.zeros(len(p), D); q['p'] = p[:, :3]; q['n'] = p[:, 3:]; q['t'] = np.stack([(i % n + .5) / n, 1 - (i // n + .5) / n], 1); q['c'] = (255, 0, 0, 255); out.append((part, q))
+        store(name, out, Image.fromarray(im).resize((n * 8, n * 8), 0), Image.new('RGBA', (4, 4), (0, 0, 0, 60)))
+
+    def block(f): l = G.read(f)[0]; i = np.concatenate([np.array(t).ravel() for _, t in l['s']]).astype(int); c = (l['c'][i, :3] / 255.) ** 2 * (l['c'][i, 3:4] / 255.); return np.c_[l['p'][i], l['n'][i]], (np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(int)
+    hall = A + 'Planes/Hangar/'; painted('truck', [('T', *block(hall + 'fuel_truck.bytes')), ('W', *block(hall + 'fuel_wheel.bytes'))])
+    B = np.fromfile(tmp + '/things.bin', np.dtype([('p', '<f4', 6), ('c', 'u1', 4)])); painted('things', [(f'T{k}', B['p'][f['first']:f['first'] + f['count']], B['c'][f['first']:f['first'] + f['count'], :3].astype(int)) for k, f in enumerate(F)])
 b = Body(who); m = mesh(b.file); W = m['W'] / m['W'].sum(1, keepdims=True); V = np.c_[m['V'], np.ones(len(m['V']))]; J = m['J'].astype(int); tri = m['F'][m['sub'][0][0]:m['sub'][-1][0] + m['sub'][-1][1]].ravel(); skins = []
 for k, f in enumerate(F):
     f['home'] = np.linalg.inv(m4(f['plane']))
@@ -53,7 +62,8 @@ for k, f in enumerate(F):
         M = lambda x: (f['home'] @ m4(x)).ravel().tolist()
         jobs.append(dict(name=f'{k:03d}_{e}', car='plane', eye=eye, at=at, fov=fov, size=size, near=.05, sun=[-.79, .9, .35], values=dict(_Dirt=0), glass=dict(_Cull=0), hide=['Lid', *more], move=dict(DoorGlass=M(f['lid'])),
             also=[dict(car='ground', show=['G'], matrix=M([1, 0, 0, 0, 0, 1, 0, stand, 0, 0, 1, 0]), values=dict(_Fill=1)), dict(car='plane', show=['Lid'], matrix=M(f['lid']), cull=0, values=dict(_Fill=1))] + [dict(car='plane', show=[f'Step{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f['steps'])] + ([dict(car='plane', show=['Door'], matrix=M(f['door']), values=dict(_Fill=1))] if door else [])
-            + [dict(car='lift', show=[f'Leaf{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f.get('lift', []))] + [dict(car=n, show=['R'], matrix=M([1, 0, 0, f[n][0], 0, 1, 0, f[n][1], 0, 0, 1, f[n][2]]), cull=0, values=dict(_Fill=1)) for n in ('Place', 'NoPlace') if n in f] + [dict(car=n + 'Mesh', show=['R'], matrix=M(f[n]), cull=2, values=dict(_Fill=1)) for n in ('Parachute', 'Seat') if n in f] + ([dict(car='hero', show=[f'P{k}'])] if f['bones'] else [])))
+            + [dict(car='lift', show=[f'Leaf{i}'], matrix=M(x), values=dict(_Fill=1)) for i, x in enumerate(f.get('lift', []))] + [dict(car=n, show=['R'], matrix=M([1, 0, 0, f[n][0], 0, 1, 0, f[n][1], 0, 0, 1, f[n][2]]), cull=0, values=dict(_Fill=1)) for n in ('Place', 'NoPlace') if n in f] + [dict(car=n + 'Mesh', show=['R'], matrix=M(f[n]), cull=2, values=dict(_Fill=1)) for n in ('Parachute', 'Seat') if n in f] + ([dict(car='hero', show=[f'P{k}'])] if f['bones'] else [])
+            + ([dict(car='truck', show=['T'], matrix=M(f['truck']), values=dict(_Fill=1))] + [dict(car='truck', show=['W'], matrix=M(x), values=dict(_Fill=1)) for x in f['wheels']] + [dict(car='things', show=[f'T{k}'], matrix=M([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]), cull=0, values=dict(_Fill=1))] if 'truck' in f else [])))
 ps = []
 for i in range(3):
     if jobs[i::3]: json.dump(jobs[i::3], open(f'{tmp}/j{i}.json', 'w')); ps.append(subprocess.Popen(['node', H + '/../shade/bench.js', f'{tmp}/j{i}.json', tmp, tmp], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))

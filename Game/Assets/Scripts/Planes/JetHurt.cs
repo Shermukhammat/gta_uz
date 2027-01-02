@@ -8,8 +8,10 @@ public partial class JetFlight
 
     /// Lost lift: -1 = the left outer wing is gone, 1 = the right one.
     public float lame;
-    /// No engine any more, or no fuel.
+    /// No engine any more.
     public bool dead;
+    /// No fuel (JetTank).
+    public bool dry;
     /// Half a wing is gone: nobody can hold it.
     public bool spins;
     /// Metres from its middle down to its belly.

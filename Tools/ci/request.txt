@@ -1,2 +1,2 @@
-cars scene apk | hybrid fuel test | play play2
-0.3.18: hybrids drive on electricity and a generator charges them; who fills stands still, fuel cap and socket of every car where the real one has them
+cars scene apk | jets planes test | play play2
+0.3.19: jets fly like real ones, moving wing parts, graded crashes, air one can see, eject, fuel with a truck in the hangar

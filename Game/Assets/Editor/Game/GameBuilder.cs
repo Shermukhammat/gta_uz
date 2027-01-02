@@ -189,7 +189,7 @@ public static class GameBuilder
     }
 
     /// Nozzles, plugs and gas connectors: the shader of the buildings without a picture, the colours are in their corners (ToolMesh).
-    static Material ToolMaterial()
+    internal static Material ToolMaterial()
     {
         const string path = "Assets/UI/Tool.mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -266,8 +266,8 @@ public static class GameBuilder
         PlayerSettings.companyName = "BIRGroup";
         PlayerSettings.productName = "UZ Drive";
         PlayerSettings.SetApplicationIdentifier(a, "com.birgroup.gtauz");
-        PlayerSettings.bundleVersion = "0.3.18";
-        PlayerSettings.Android.bundleVersionCode = 21;
+        PlayerSettings.bundleVersion = "0.3.19";
+        PlayerSettings.Android.bundleVersionCode = 22;
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.SetIl2CppCompilerConfiguration(a, Il2CppCompilerConfiguration.Release);
         PlayerSettings.SetIl2CppCodeGeneration(a, Il2CppCodeGeneration.OptimizeSpeed);

@@ -35,7 +35,7 @@ public class ShortFade : MonoBehaviour
 
     void Update()
     {
-        t += Time.unscaledDeltaTime;
+        t += Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;      // films and tests run on their own clock
         if (t >= Down && middle != null) { var m = middle; middle = null; m(); }
         float a = t < Down ? t / Down : t < Down + Hold ? 1f : 1f - (t - Down - Hold) / Up;
         veil.color = new Color(0f, 0f, 0f, Mathf.Clamp01(a));

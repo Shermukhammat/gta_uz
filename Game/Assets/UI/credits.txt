@@ -22,6 +22,7 @@ Quyidagi 3D modellar asosida qayta ishlangan va qayta bo‘yalgan (CC BY 4.0, o�
 J-10, Su-57, F-22, F-35: andertan (34f51c64fb0245aa8da8336e5346adcf, 09d546b4355c4fa6882ca46e05069bee, 7e7b3c372e374dda98e70208d09cfdcf, db911de503c74285a8d506951df786d6)
 Boeing 767: UZBEK 3D (f277d6c67fad472fa9c2d2142a7d7551)
 Boeing 787: Twardun (da562eeb72dc42b7b6b929ad2708ec4e)
+Yoqilg‘i mashinasi: Hsu.Pei.Ge (7bc58316824740ab94e9784f17f9f777)
 
 <b>Shahar</b>
 Uylar, yodgorliklar, daraxtlar va belgilar shu o‘yin uchun yasalgan.

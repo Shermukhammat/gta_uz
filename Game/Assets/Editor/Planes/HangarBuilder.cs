@@ -73,6 +73,8 @@ public static partial class CityBuilder
         h.models = HangarJets.Where(planes.ContainsKey).Select(id => planes[id].GetComponent<Jet>()).ToArray();
         if (h.models.Length < MyJets.Kinds.Length) Debug.LogError("[Hangar] a jet of the shop has no model");
 
+        Tanker(hall, file);
+
         Vector3 At(float x, float y, float z) => hall.TransformPoint(new Vector3(x, y, z));
         Sign(f, "sign_hangar", At(-24.75f, 7.85f, 16.22f), hall.rotation, 13f, 1.63f); Sign(f, "sign_hangar", At(0f, 5.75f, -16.14f), hall.rotation * Quaternion.Euler(0f, 180f, 0f), 11.2f, 1.4f);
         h.forSale = new[] { Sign(f, "sign_sale", At(-24.75f, 4.9f, 16.22f), hall.rotation, 7f, 1.75f), Sign(f, "sign_sale", At(0f, 3.95f, -16.14f), hall.rotation * Quaternion.Euler(0f, 180f, 0f), 7f, 1.75f) };
@@ -95,6 +97,27 @@ public static partial class CityBuilder
         // Distance to a share of the picture height, for a 60 degree camera. The last level stays to the horizon.
         group.SetLODs(r.Select((x, i) => new LOD(i < far.Length ? group.size / (1.1547f * far[i]) : 0.001f, new[] { x })).ToArray());
         return g.transform;
+    }
+
+    /// The fuel truck at its place on the apron (Blender/planes/truck.py): body and six wheels, three levels each.
+    static void Tanker(Transform hall, CityMeshes file)
+    {
+        var g = Child(hall, "Fuel truck", Layers.Prop); var t = g.AddComponent<FuelTruck>(); t.toolMaterial = GameBuilder.ToolMaterial();
+        var mat = AssetDatabase.LoadAssetAtPath<Material>(KitDir + "/Materials/Kit_props.mat"); Mesh[] body = HallMeshes("fuel_truck", file), wheel = HallMeshes("fuel_wheel", file);
+        var levels = body.Select((m, i) => new System.Collections.Generic.List<Renderer> { View(g.transform, "Body" + i, m, mat, Layers.Prop, 0, i < 2) }).ToArray();
+        t.wheels = FuelTruck.Wheels.Select((at, k) =>
+        {
+            var w = Child(g.transform, "Wheel" + k, Layers.Prop).transform; w.localPosition = at; w.localRotation = Quaternion.Euler(0f, at.x < 0f ? 180f : 0f, 0f);
+            for (int i = 0; i < levels.Length; i++) levels[i].Add(View(w, "LOD" + i, wheel[Mathf.Min(i, wheel.Length - 1)], mat, Layers.Prop, 0, i < 1));
+            return w;
+        }).ToArray();
+        var group = g.AddComponent<LODGroup>(); group.SetLODs(levels.Select((l, i) => new LOD(0.9f - 0.1f * i, l.ToArray())).ToArray()); group.RecalculateBounds(); float[] far = { 22f, 70f, 420f };
+        group.SetLODs(levels.Select((l, i) => new LOD(group.size / (1.1547f * far[i]), l.ToArray())).ToArray());
+        var rb = g.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.interpolation = RigidbodyInterpolation.None;
+        void Box(Vector3 at, Vector3 size) { var c = g.AddComponent<BoxCollider>(); c.center = at; c.size = size; }
+        Box(new Vector3(0f, 1.42f, -1.35f), new Vector3(2.94f, 1.75f, 5.2f)); Box(new Vector3(0f, 1.50f, 2.6f), new Vector3(2.7f, 1.9f, 2.7f));
+        g.AddComponent<Surface>().type = SurfaceType.Metal;
+        g.transform.localPosition = FuelTruck.Place; g.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
     }
 
     /// Thick boxes: nothing drives or flies through them. The openings of the doors stay free, the doors have their own.

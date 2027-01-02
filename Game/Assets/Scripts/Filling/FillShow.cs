@@ -29,7 +29,7 @@ public class FillShow
     /// The same car, but another tool: the one that is given is where it is now.
     public void Take(FuelPlan p, FuelPlan.Grip at)
     {
-        int links = p.round ? Long : Points;
+        int links = p.round || p.kind == FuelPlan.Kind.Jet ? Long : Points;
         if (rope == null || rope.at.Length != links) { int rings = (links - 1) * 2 + 1; rope = new Rope(links); skin = new Vector3[rings * Round]; tube.Clear(); tube.vertices = skin; tube.triangles = Skin(rings); }
         plan = p; shape.sharedMesh = ToolMesh.Of(Kind(p)); rope.floor = p.ground; rope.radius = Thick(p.kind); rope.block = p.blocks[0]; rope.step = p.kerb; rope.stepTop = p.kerbTop;
         rope.solid = p.round; rope.blockTop = p.underBonnet ? p.lid.y - 0.05f : p.ground + 1f;
@@ -39,8 +39,8 @@ public class FillShow
     }
 
     /// Number of its shape in ToolMesh.
-    public static int Kind(FuelPlan p) => p.kind == FuelPlan.Kind.Plug ? 3 : p.kind == FuelPlan.Kind.Gas ? 4 : p.hook;
-    public static float Thick(FuelPlan.Kind k) => k == FuelPlan.Kind.Gas ? 0.0115f : 0.0135f;
+    public static int Kind(FuelPlan p) => p.kind == FuelPlan.Kind.Plug ? 3 : p.kind == FuelPlan.Kind.Gas ? 4 : p.kind == FuelPlan.Kind.Jet ? 5 : p.hook;
+    public static float Thick(FuelPlan.Kind k) => k == FuelPlan.Kind.Gas ? 0.0115f : k == FuelPlan.Kind.Jet ? 0.022f : 0.0135f;
     /// How much of the hose is out when its ends are so far apart: enough to hang, not enough to lie in heaps.
     public static float Length(float far, float whole) => Mathf.Clamp(far * 1.15f + 0.75f, 1.3f, Mathf.Max(whole, far * 1.03f));
 
@@ -76,7 +76,7 @@ public class FillShow
 
     void Turn(float open)
     {
-        if (plan.underBonnet || !car.Alive()) return;
+        if (plan.underBonnet || !car.Alive() && !plan.plane) return;
         if (!flap) { if (open <= 0f) return; Flap(); }
         if (flap.gameObject.activeSelf != open > 0f) flap.gameObject.SetActive(open > 0f);
         if (open > 0f) lid.localRotation = Quaternion.Euler(0f, turn * Open * open, 0f);
@@ -91,11 +91,12 @@ public class FillShow
             c = new ToolMesh.Clay(); c.Box(Vector3.zero, Quaternion.identity, new Vector3(Half + 0.002f, Half + 0.002f, 0.003f), new Color32(255, 0, 0, 248)); plate = c.Make("Flap");
             var uv = new System.Collections.Generic.List<Vector2>(); for (int i = 0; i < c.at.Count; i++) uv.Add(new Vector2(16f / 1024f, 16f / 1024f)); plate.SetUVs(0, uv);      // the plain paint of every car's picture
         }
-        flap = Thing("Flap", car.transform, metal, out var f); f.sharedMesh = hole;
+        flap = Thing("Flap", plan.plane ? plan.plane : car.transform, metal, out var f); f.sharedMesh = hole;
         var back = Quaternion.Inverse(plan.car.turn); Vector3 out_ = back * plan.lidOut;
         flap.localPosition = back * (plan.lid - plan.car.at) + out_ * 0.002f; flap.localRotation = Quaternion.LookRotation(out_, Vector3.up);
         turn = Vector3.Dot(flap.localRotation * Vector3.right, Vector3.forward) < 0f ? -1f : 1f;
         lid = new GameObject("Hinge").transform; lid.SetParent(flap, false); lid.localPosition = new Vector3(Half * turn, 0f, 0.006f);
+        if (plan.plane) { var tin = new ToolMesh.Clay(); tin.Box(Vector3.zero, Quaternion.identity, new Vector3(Half + 0.002f, Half + 0.002f, 0.003f), new Color32(150, 156, 164, 255)); Thing("Lid", lid, metal, out f).localPosition = new Vector3(-Half * turn, 0f, 0f); f.sharedMesh = tin.Make("Flap"); return; }
         Renderer like = null; if (car.Rig && car.Rig.paintRenderers != null) foreach (var r in car.Rig.paintRenderers) if (r) { like = r; break; }
         if (!like) return;
         var sheet = Thing("Lid", lid, CarRig.Variant(like.sharedMaterial, 0), out f); f.sharedMesh = plate; sheet.localPosition = new Vector3(-Half * turn, 0f, 0f);

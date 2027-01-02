@@ -25,7 +25,9 @@ public class ShopDoors : MonoBehaviour
         public Marker mark;
     }
     readonly List<Door> doors = new List<Door>();
-    readonly Door tow = new Door { poi = new RoadNetwork.Poi { name = "Evakuator" } }, plug = new Door { poi = new RoadNetwork.Poi { name = "Kabel" } };
+    readonly Door tow = new Door { poi = new RoadNetwork.Poi { name = "Evakuator" } }, plug = new Door { poi = new RoadNetwork.Poi { name = "Kabel" } },
+                  tanker = new Door { poi = new RoadNetwork.Poi { name = "Samolyot" } };
+    static Jet thirsty;                        // his jet that he stands beside, when the fuel truck has something to do there
     static ICar plugged;                       // the car whose cable he can pull, when he stands beside it
     RoadNetwork from;
     Door here;
@@ -37,7 +39,7 @@ public class ShopDoors : MonoBehaviour
 
     public static Vector3 Place(RoadNetwork.Poi p) => TownPlaces.Spot(p);
 
-    string IconOf(Door d) => d == tow ? "tow" : d == plug ? "poi_charge" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
+    string IconOf(Door d) => d == tow ? "tow" : d == plug ? "poi_charge" : d == tanker ? "poi_fuel" : d.station != null ? d.station.charges ? "poi_charge" : "poi_fuel"
                            : TownPlaces.Icon(d.poi);
 
     static Color ColourOf(RoadNetwork.Poi p) => p.type == PoiType.Hospital || p.name == "Dorixona" ? new Color(0.30f, 0.95f, 0.55f, 0.75f)
@@ -113,6 +115,7 @@ public class ShopDoors : MonoBehaviour
             case TownHelp.What.Plug: return Chargers.Price(Game.PlayerCar, out _);
             case TownHelp.What.Unplug: return Chargers.Percent(plugged ?? Game.PlayerCar);
             case TownHelp.What.Tow: return Evacuator.Cost;
+            case TownHelp.What.Jet: return thirsty && FuelTruck.Instance ? FuelTruck.Instance.Count(thirsty) : 0;
             default: return TownHelp.Cost(w);
         }
     }
@@ -132,6 +135,7 @@ public class ShopDoors : MonoBehaviour
             case TownHelp.What.Unplug: return Chargers.Fills(plugged ?? Game.PlayerCar) ? $"Zaryad {Price(d, w)}%. To‘xtatish" : "Kabelni uzish";
             case TownHelp.What.Charged: return "Batareya to‘la";
             case TownHelp.What.Tow: return "Evakuator: " + (Evacuator.Cost > 0 ? Wallet.Som(Evacuator.Cost) : "bepul");
+            case TownHelp.What.Jet: return thirsty && FuelTruck.Instance ? FuelTruck.Instance.Words(thirsty) : "";
             case TownHelp.What.Lot: return $"Garaj olish: {Wallet.Short(d.lot.price)} ({d.lot.places} joy)";
             default: return TownHelp.Words(w);
         }
@@ -182,6 +186,8 @@ public class ShopDoors : MonoBehaviour
         }
         plugged = now == null && Game.Mode == PlayerMode.OnFoot && !Fuelling.Playing && !EndScene.Playing && Wanted.Stars == 0 ? Beside() : null;
         if (plugged != null) { now = plug; what = TownHelp.What.Unplug; }
+        var truck = FuelTruck.Instance; thirsty = truck && now == null && Game.Mode == PlayerMode.OnFoot && Game.Focus && !EndScene.Playing && !Health.Down && Wanted.Stars == 0 ? truck.Nearest(Game.Focus.position) : null;
+        if (thirsty && truck.Has(thirsty)) { now = tanker; what = TownHelp.What.Jet; }
         if (now == null && Game.Mode == PlayerMode.Driving && !EndScene.Playing && Evacuator.Needed(Game.PlayerCar)) { now = tow; what = TownHelp.What.Tow; }
         long price = now == null ? 0 : Price(now, what);
         if (now == here && what == does && price == cost) return;
@@ -206,6 +212,7 @@ public class ShopDoors : MonoBehaviour
         if (does == TownHelp.What.Shop || does == TownHelp.What.Garage || does == TownHelp.What.Workshop || does == TownHelp.What.Hangar || does == TownHelp.What.Race || does == TownHelp.What.Thieves) { Opened?.Invoke(here.poi); return; }
         next = 0f;
         var car = Game.PlayerCar;
+        if (does == TownHelp.What.Jet) { if (thirsty && FuelTruck.Instance) FuelTruck.Instance.Press(thirsty); return; }
         if (does == TownHelp.What.Tow) { if (Evacuator.Needed(car)) Tow(car); return; }
         if (does == TownHelp.What.Unplug)
         {

@@ -17,15 +17,21 @@ public class StationMan : IFiller
         of = s; home = new FuelPlan.Place(s.at + Quaternion.Euler(0f, s.yaw, 0f) * new Vector3(-Stations.PumpX, 0f, Stations.PumpZ), s.yaw + 90f);
     }
 
+    StationMan(FuelPlan.Place waits) { home = waits; }
+
     /// null = nobody can come now: the player would see him appear.
-    public static StationMan Come(Stations.Station s)
+    public static StationMan Come(Stations.Station s) => Come(new StationMan(s), FuelPlan.Kerb);
+    /// Somebody who works at another place.
+    public static StationMan Come(FuelPlan.Place waits) => Come(new StationMan(waits), 0f);
+
+    static StationMan Come(StationMan m, float high)
     {
         var people = PedestrianManager.Instance; if (!people) return null;
         Person kind = null; foreach (var p in people.prefabs) if (p && p.name == Who) kind = p;
         if (!kind) return null;
-        var m = new StationMan(s); m.body = people.Hire(kind, Look, m.home.at, Quaternion.Euler(0f, m.home.yaw, 0f) * Vector3.forward);
+        m.body = people.Hire(kind, Look, m.home.at, Quaternion.Euler(0f, m.home.yaw, 0f) * Vector3.forward);
         if (m.body == null) return null;
-        m.body.t.position = OnGround(m.home.at, m.home.at.y + FuelPlan.Kerb, 1f, out _); return m;
+        m.body.t.position = OnGround(m.home.at, m.home.at.y + high, 1f, out _); return m;
     }
 
     public bool Here => body != null && body.held && body.person;

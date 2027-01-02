@@ -75,6 +75,64 @@ public class HangarTests
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
+    static IEnumerator Until(System.Func<bool> ready, float seconds, string what)
+    {
+        for (float t = 0f; t < seconds; t += Time.deltaTime) { if (ready()) yield break; yield return null; }
+        Assert.Fail($"{what}: not after {seconds} s");
+    }
+
+    FuelTruck Truck(bool man)
+    {
+        Hose.Rubber = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+        if (man)
+        {
+#if UNITY_EDITOR
+            world.AddComponent<PedestrianManager>().prefabs = new[] { UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/People/Prefabs/m_worker.prefab").GetComponent<Person>() };
+#endif
+        }
+        var g = new GameObject("Fuel truck"); g.SetActive(false); g.transform.SetParent(hangar.transform, false); g.layer = Layers.Prop; var t = g.AddComponent<FuelTruck>(); t.toolMaterial = Hose.Rubber;
+        t.wheels = new Transform[FuelTruck.Wheels.Length]; for (int i = 0; i < t.wheels.Length; i++) { t.wheels[i] = new GameObject("Wheel").transform; t.wheels[i].SetParent(g.transform, false); t.wheels[i].localPosition = FuelTruck.Wheels[i]; }
+        g.SetActive(true); return t;
+    }
+
+    [UnityTest]
+    public IEnumerator TheFuelTruckFillsHisJet()
+    {
+        Make(); Assert.IsTrue(MyCars.BuyLot(Garages.Hangar)); hero.position = hangar.transform.TransformPoint(new Vector3(-8.25f, 0f, 60f)); var truck = Truck(true); yield return Wait(1.2f);
+        var o = MyJets.All[0]; var j = hangar.Of(o); Assert.IsTrue(j.Mine); hero.position = j.transform.TransformPoint(new Vector3(-3f, -j.numbers.stand, 4f));
+        Assert.AreSame(j, truck.Nearest(hero.position)); Assert.IsFalse(truck.Has(j), "it is full");
+        j.Fuel(0.25f); yield return Wait(0.4f); Assert.AreEqual(0.75f, o.used, 0.01f, "written down"); Assert.IsTrue(truck.Has(j)); StringAssert.Contains("quyish", truck.Words(j));
+        long had = Wallet.Money, price = JetTank.Cost(j.tank.Room); Vector3 parked = truck.transform.position;
+        truck.Press(j); Assert.AreEqual(FuelTruck.State.Comes, truck.Now); Assert.IsTrue(j.Held, "nobody flies away with the hose"); StringAssert.Contains("kelyapti", truck.Words(j));
+        yield return Until(() => truck.Now == FuelTruck.State.Works, 30f, "it comes"); Assert.Less(Flat(truck.transform.position, j.transform.position), 23f); Assert.Greater(Flat(truck.transform.position, j.transform.position), 15f);
+        yield return Until(() => truck.Flows, 50f, "he plugs it in"); Assert.AreEqual(had, Wallet.Money, "paid afterwards"); yield return Wait(4f); StringAssert.Contains("Yetarli", truck.Words(j)); float now = j.tank.Share; Assert.Greater(now, 0.3f);
+        yield return Until(() => j.tank.Share >= 1f, 24f, "full"); yield return Until(() => truck.Now == FuelTruck.State.Leaves, 30f, "the hose is back"); Assert.IsFalse(j.Held);
+        Assert.AreEqual(price, had - Wallet.Money, 20000, "the price on the button"); Assert.AreEqual(0f, o.used, 0.001f, "saved");
+        yield return Until(() => truck.Now == FuelTruck.State.Home, 60f, "it drives home"); Assert.Less(Flat(parked, truck.transform.position), 0.05f);
+    }
+
+    [UnityTest]
+    public IEnumerator HeCanStopEarlyAndHurry()
+    {
+        Make(); Assert.IsTrue(MyCars.BuyLot(Garages.Hangar)); hero.position = hangar.transform.TransformPoint(new Vector3(-8.25f, 0f, 60f)); var truck = Truck(true); yield return Wait(1.2f);
+        var j = hangar.Of(MyJets.All[0]); hero.position = j.transform.TransformPoint(new Vector3(-3f, -j.numbers.stand, 4f)); j.Fuel(0f); yield return Wait(0.3f);
+        truck.Press(j); yield return Wait(1f); truck.Press(j); yield return Until(() => truck.Flows, 3f, "in the dark it is quick");
+        yield return Wait(3f); long had = Wallet.Money; truck.Press(j); Assert.IsFalse(truck.Flows); yield return Until(() => truck.Now == FuelTruck.State.Leaves, 30f, "he brings it back");
+        Assert.That(j.tank.Share, Is.InRange(0.05f, 0.4f)); Assert.AreEqual(JetTank.Cost(j.tank.Litres), had - Wallet.Money, 2000);
+        // asked again while it is on its way home: it comes once it is there
+        truck.Press(j); Assert.AreEqual(FuelTruck.State.Leaves, truck.Now); Assert.IsTrue(j.Held); yield return Until(() => truck.Now == FuelTruck.State.Comes, 60f, "the next one");
+        // he goes far away: all is as before
+        hero.position = Place + new Vector3(400f, 0f, 0f); yield return Wait(1f); Assert.AreEqual(FuelTruck.State.Home, truck.Now); Assert.IsNull(truck.To);
+    }
+
+    [UnityTest]
+    public IEnumerator WithoutAManItIsDoneInTheDark()
+    {
+        Make(); Assert.IsTrue(MyCars.BuyLot(Garages.Hangar)); hero.position = hangar.transform.TransformPoint(new Vector3(-8.25f, 0f, 60f)); var truck = Truck(false); yield return Wait(1f);
+        var j = hangar.Of(MyJets.All[0]); hero.position = j.transform.TransformPoint(new Vector3(-3f, -j.numbers.stand, 4f)); j.Fuel(0.5f);
+        truck.Press(j); yield return Until(() => truck.Now == FuelTruck.State.Leaves, 40f, "done"); Assert.AreEqual(1f, j.tank.Share); Assert.IsFalse(j.Held);
+    }
+
     /// It stands there on its wheels, nose to the doors.
     void Stands(OwnJet o, int place)
     {

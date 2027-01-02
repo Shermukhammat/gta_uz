@@ -48,7 +48,7 @@ public static class PlaneBuilder
             {
                 var j = root.AddComponent<Jet>();
                 j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.surfaces = surfaces; j.belly = i.Belly; j.flame = flame; j.length = i.Length;
-                j.numbers = i.Numbers(); j.wide = i.wide;
+                j.numbers = i.Numbers(); j.tank = i.Tank(); j.port = i.port; j.portOut = i.portOut; j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
                 j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
                 j.nozzles = i.nozzles.Select((n, k) => { var t = Child(root.transform, "Nozzle" + k).transform; t.localPosition = n; t.localScale = new Vector3(i.nozzle / 0.5f, i.nozzle / 0.5f, 1f); return t; }).ToArray();

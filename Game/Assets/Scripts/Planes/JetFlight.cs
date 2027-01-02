@@ -94,7 +94,7 @@ public partial class JetFlight
 
     /// The air against it, m/s2. Without gas it glides about eight metres for each one it sinks.
     float Drag(float v) { float x = v / numbers.cruise; return numbers.push * x * x * Mathf.Min(1f, x * x); }
-    float Thrust => dead ? 0f : Mathf.Lerp(Power * numbers.push, Drag(numbers.top), Burner);
+    float Thrust => dead || dry ? 0f : Mathf.Lerp(Power * numbers.push, Drag(numbers.top), Burner);
 
     public void Place(Vector3 wheels, float yaw)
     {
@@ -109,7 +109,7 @@ public partial class JetFlight
         if (dt <= 0f) return true;
         if (numbers.heavy) i.burner = i.stunt = false;
         if (OnJets(dt, i, ground, Mathf.Max(ground, ahead), room)) { position += velocity * dt; Feel(dt, 0f, ground); return Touch(ground, dt); }
-        if (dead) { i.throttle = 0f; i.burner = false; }
+        if (dead || dry) { i.throttle = 0f; i.burner = false; }
         Power = Mathf.MoveTowards(Power, i.burner ? 1f : i.throttle, dt / numbers.spool); Burner = Mathf.MoveTowards(Burner, i.burner ? 1f : 0f, dt * 2.5f);
         if (grounded) Taxi(dt, i); else Fly(dt, i, ground, Mathf.Max(ground, ahead));
         Push(dt, i);

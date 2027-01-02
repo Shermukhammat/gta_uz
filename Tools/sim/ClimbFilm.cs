@@ -1,6 +1,7 @@
-// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift|eject] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
+// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift|eject|fuel] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
 // The hero gets into a fighter or out of it, with the real plane numbers, people and the game's own camera, without pictures: writes film.json for
 // Tools/pose/jet.py, which draws it with the real shaders. table = only the poses of JetClimb, nothing of the scene. lift = the F-35 goes straight up, moves, comes down.
+// fuel = the fuel truck of the hangar comes to it, and its man does the work.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -23,13 +24,32 @@ public static class ClimbFilm
     {
         string folder = a[0]; Directory.CreateDirectory(folder); var o = a.Skip(1).ToDictionary(x => x.Split('=')[0], x => x.Substring(x.IndexOf('=') + 1)); string Get(string k, string d) => o.TryGetValue(k, out var v) ? v : d;
         string id = Get("jet", "j10"), who = Get("who", "bolta"), way = Get("way", "table"); float every = float.Parse(Get("every", "0.25"), CultureInfo.InvariantCulture);
-        Play.Enter(); Time.captureDeltaTime = 1f / 30f; var json = new StringBuilder($"{{\"jet\":\"{id}\",\"who\":\"{who}\",\"frames\":["); int shots = 0; bool good = true;
+        Play.Enter(); Time.captureDeltaTime = 1f / 30f; var json = new StringBuilder($"{{\"jet\":\"{id}\",\"who\":\"{who}\",\"frames\":["); int shots = 0, corners = 0; bool good = true; FuelTruck truck = null; using var bin = new BinaryWriter(File.Create(folder + "/things.bin"));
         void Shot(float t, string say, Jet j, Person p, Camera cam)
         {
             if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]{(j.roof.door ? ",\"door\":" + M(j.roof.door.localToWorldMatrix) : "")}{(j.lift ? ",\"lift\":[" + string.Join(",", j.lift.joints.Append(j.lift.fan).Select(x => M(x.localToWorldMatrix))) + "]" : "")}");
             foreach (var m in UnityEngine.Object.FindObjectsByType<Marker>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) json.Append($",\"{m.name}\":{V(m.transform.position)}");
             foreach (var n in new[] { "Parachute", "Seat" }) foreach (var f in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)) if (f.name == n && f.sharedMesh) json.Append($",\"{n}\":{M(f.transform.localToWorldMatrix)}");
             if (cam) json.Append($",\"eye\":{V(cam.transform.position)},\"at\":{V(cam.transform.position + cam.transform.forward)},\"fov\":{N(cam.fieldOfView)}");
+            if (truck)
+            {
+                int first = corners; json.Append($",\"truck\":{M(truck.transform.localToWorldMatrix)},\"wheels\":[{string.Join(",", truck.wheels.Select(x => M(x.localToWorldMatrix)))}]");
+                foreach (var m in UnityEngine.Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                {
+                    if (!(m.name is "Tool" or "Hose" or "Nozzle" or "Flap" or "Lid") || !m.sharedMesh) continue;
+                    var v = m.sharedMesh.vertices; var i3 = m.sharedMesh.triangles; var col = m.sharedMesh.colors32; var to = m.transform.localToWorldMatrix;
+                    for (int i = 0; i < i3.Length; i += 3)
+                    {
+                        Vector3 p0 = to.MultiplyPoint3x4(v[i3[i]]), p1 = to.MultiplyPoint3x4(v[i3[i + 1]]), p2 = to.MultiplyPoint3x4(v[i3[i + 2]]), flat = Vector3.Cross(p1 - p0, p2 - p0).normalized;
+                        for (int k = 0; k < 3; k++)
+                        {
+                            var q = k == 0 ? p0 : k == 1 ? p1 : p2; foreach (float x in new[] { q.x, q.y, q.z, flat.x, flat.y, flat.z }) bin.Write(x);
+                            var c = m.name == "Hose" ? new Color32(46, 46, 50, 255) : col.Length > 0 ? col[i3[i + k]] : new Color32(120, 124, 128, 255); bin.Write(c.r); bin.Write(c.g); bin.Write(c.b); bin.Write(c.a); corners++;
+                        }
+                    }
+                }
+                json.Append($",\"first\":{first},\"count\":{corners - first}");
+            }
             json.Append($",\"bones\":[{(p && p.seen ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
         }
         var jet = UnityEngine.Object.Instantiate((GameObject)Assets.Load($"Assets/Planes/Prefabs/{id}.prefab", typeof(GameObject))).GetComponent<Jet>(); jet.transform.position = Vector3.up * jet.numbers.stand; jet.gameObject.SetActive(true);
@@ -45,6 +65,24 @@ public static class ClimbFilm
                 if (t >= shots * every - 0.01f) Shot(t, far, jet, p, null);
             }
             Console.WriteLine($"{id} {who}: up {w.climb:F2} s, then {w.time - w.climb:F2} s");
+        }
+        else if (way == "fuel")
+        {
+            UnityEngine.Object.DestroyImmediate(jet.gameObject); Ui.Skin = ScreenPages.Skin(); Health.Restore(); Wanted.Set(0); MyJets.Forget(); MyCars.Forget(); Wallet.Add(90000000000, "film"); Toast.Show = s => Console.WriteLine($"{Time.time,7:F1}  \"{s}\"");
+            var world = new GameObject("World"); world.AddComponent<Reader>(); var floor = new GameObject("Floor") { layer = Layers.Ground }; floor.AddComponent<BoxCollider>().size = new Vector3(4000f, 1f, 4000f); floor.transform.position = Vector3.down * 0.5f;
+            var hero = new GameObject("Hero").transform; hero.position = new Vector3(20f, 0f, 60f); Game.Walk(hero); Hose.Rubber = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            world.AddComponent<PedestrianManager>().prefabs = new[] { ((GameObject)Assets.Load("Assets/People/Prefabs/m_worker.prefab", typeof(GameObject))).GetComponent<Person>() };
+            var g = new GameObject("Hall"); g.SetActive(false); var hall = g.AddComponent<Hangar>(); hall.models = new[] { "j10", "f35", "su57", "f22" }.Select(x => ((GameObject)Assets.Load($"Assets/Planes/Prefabs/{x}.prefab", typeof(GameObject))).GetComponent<Jet>()).ToArray();
+            Transform Child(string n, Vector3 at) { var t = new GameObject(n).transform; t.SetParent(g.transform, false); t.localPosition = at; return t; }
+            hall.stands = new[] { Child("Stand1", new Vector3(-8.25f, 0f, -1f)), Child("Stand2", new Vector3(8.25f, 0f, -1f)), Child("Stand3", new Vector3(24.75f, 0f, -1f)) }; hall.doors = new[] { Child("Door", new Vector3(8f, 8.2f, 15.7f)) }; hall.forSale = new[] { Child("Sign", new Vector3(0f, 11f, 16f)).gameObject };
+            g.SetActive(true); MyCars.BuyLot(Garages.Hangar); while (Time.time < 0.6f) Play.Frame(); if (id != "j10") Console.WriteLine($"buys it: {MyJets.Buy(id, out _)}, {Wallet.Money}");
+            var b = new GameObject("Fuel truck"); b.SetActive(false); b.transform.SetParent(g.transform, false); truck = b.AddComponent<FuelTruck>(); truck.toolMaterial = Hose.Rubber;
+            truck.wheels = FuelTruck.Wheels.Select(w => { var t = new GameObject("Wheel").transform; t.SetParent(b.transform, false); t.localPosition = w; return t; }).ToArray(); b.SetActive(true);
+            while (Time.time < 1.5f) Play.Frame(); jet = hall.Of(MyJets.All.First(x => x.jet == id)); jet.Fuel(0.6f); hero.position = jet.transform.TransformPoint(new Vector3(3f, -jet.numbers.stand, 4f)); float t0 = Time.time, next = 0f;
+            Person Man() => UnityEngine.Object.FindObjectsByType<Person>(FindObjectsSortMode.None).FirstOrDefault(x => x.bones != null);
+            bool Until(Func<bool> so, float most, string say) { for (float t = 0f; !so(); t += Time.captureDeltaTime) { if (t > most || Play.Broken != null) { Console.WriteLine($"{Time.time - t0,7:F2}  never: {say}"); return good = false; } Play.Frame(); if (Time.time - t0 >= next - 0.01f) { next += every; Shot(Time.time - t0, say, jet, Man(), null); } } Console.WriteLine($"{Time.time - t0,7:F2}  {say}"); return true; }
+            truck.Press(jet); if (Until(() => truck.Now == FuelTruck.State.Works, 40f, "comes") && Until(() => truck.Flows, 50f, "connects") && Until(() => !truck.Flows, 30f, "flows") && Until(() => truck.Now == FuelTruck.State.Leaves, 40f, "takes it back")) Until(() => truck.Now == FuelTruck.State.Home, 60f, "goes home");
+            Toast.Show = null; MyJets.Forget(); MyCars.Forget();
         }
         else
         {

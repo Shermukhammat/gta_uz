@@ -35,8 +35,7 @@ public class LockedCarTests : StreetBench
     IEnumerator ToTheDoor()
     {
         Vector3 door = CarEntry.HandlePlace(target.car);
-        player.BeginOnFoot(new Vector3(door.x, 0.05f, door.z), 0f); yield return Wait(0.4f);
-        Assert.IsTrue(player.CanEnter, "he stands at the door");
+        player.BeginOnFoot(new Vector3(door.x, 0.05f, door.z), 0f); yield return Until(() => player.CanEnter, 1f, "he stands at the door");
     }
 
     PedestrianManager.Body Somebody(Vector3 at)

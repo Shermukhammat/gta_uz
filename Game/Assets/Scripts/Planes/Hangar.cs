@@ -58,7 +58,7 @@ public class Hangar : MonoBehaviour
         if (!model || o.place >= stands.Length) return null;
         var s = stands[o.place];
         var j = Instantiate(model, s.position + Vector3.up * model.numbers.stand, s.rotation, transform.parent);
-        j.name = "Own " + o.jet;
+        j.name = "Own " + o.jet; j.Mine = true; j.Fuel(1f - o.used);
         j.Crashed += _ => Crash(o, j);
         living[o] = j;
         return j;
@@ -73,7 +73,7 @@ public class Hangar : MonoBehaviour
         news = j.title + " halokatga uchradi, endi u yo‘q";
     }
 
-    void PutAway(OwnJet o) { var j = Of(o); living.Remove(o); if (j) Destroy(j.gameObject); }
+    void PutAway(OwnJet o) { var j = Of(o); if (j) MyJets.Burnt(o, 1f - j.tank.Share, false); living.Remove(o); if (j) Destroy(j.gameObject); }
 
     /// Bought or sold something, or the hangar itself.
     void Sync()
@@ -98,6 +98,7 @@ public class Hangar : MonoBehaviour
         if (o.place >= stands.Length) return;
         var j = Of(o); Vector3 place = stands[o.place].position; float home = Flat(me, place);
         if (!j) { if (home < Near && Free(o.place, null)) Make(o); return; }
+        if (!j.Broken) MyJets.Burnt(o, 1f - j.tank.Share, j.Flown);
         if (j.Flown || j.Broken) return;
         bool here = Flat(j.transform.position, place) < 2f;
         if (here ? home > Far : Flat(j.transform.position, me) > Lost) PutAway(o);
@@ -122,7 +123,7 @@ public class Hangar : MonoBehaviour
         if (o == null && MyJets.Full) return false;
         if (o == null)
         {
-            o = MyJets.Keep(j.id); if (o == null) return false;             // Sync has not made it yet: it takes the place of the one from the base
+            o = MyJets.Keep(j.id, 1f - j.tank.Share); if (o == null) return false;             // Sync has not made it yet: it takes the place of the one from the base
             news = $"{j.title} endi sizniki ({MyJets.All.Count}/{MyJets.Places})";
         }
         else news = j.title + " o‘z joyida";

@@ -70,7 +70,7 @@ public class JetPilot : MonoBehaviour
         float best = reach;
         foreach (var j in Jet.All)
         {
-            if (!j || j.Broken) continue;
+            if (!j || j.Broken || j.Held) continue;
             float d = j.Away(player.transform.position);
             if (d < best && Mathf.Abs(j.transform.position.y - player.transform.position.y) < 6f) { best = d; near = j; }
         }
@@ -127,11 +127,13 @@ public class JetPilot : MonoBehaviour
         };
         if (i.brake) keyGas = 0f;
         if (f.Hover) OnJets(f, ref i);
+        if (f.dry) { i.throttle = keyGas = 0f; i.burner = false; if (Auto != null && Auto.Now != Landing.Phase.Roll) ByHand(); }
         bool? legs = null;
         if (Auto != null) legs = ByItself(f, stick, ref i); else Border(f);
         Input = i;
         if (!Now.Broken) Now.Fly(Time.deltaTime, i, legs);
         if (!Now) return;                                                         // broken in this very step
+        string news = Now.tank.News(); if (news != null) { Toast.Say(news); Sfx.Play2D("ui_back"); }
         if (f.Hover != stands) Stands(f, !f.grounded && f.Hover ? "Tezlik past: vertikal rejim yoqildi" : "Oddiy parvoz");
         // High up one sees further.
         float k = Mathf.InverseLerp(15f, 220f, Now.Height);
@@ -173,6 +175,7 @@ public class JetPilot : MonoBehaviour
     {
         if (!Now || Now.Broken || Now.Flight.grounded) return;
         if (Now.Flight.Hover) { Sinking = !Sinking; return; }
+        if (Now.Flight.dry) { Sfx.Play2D("ui_back"); Toast.Say("Dvigatel ishlamayapti: o‘zingiz qo‘ndiring"); return; }
         if (Auto != null) { ByHand(); return; }
         var f = Now.Flight; var r = Runway.For(f, Radar.Gps.Active ? Radar.Gps.Target : (Vector3?)null, out var from, out var to);
         if (!r) return;

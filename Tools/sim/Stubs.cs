@@ -9,7 +9,7 @@ public class LegacyTouch : MonoBehaviour { public CarController car; } public cl
 public class CameraOrbitPad : MonoBehaviour { public ChaseCamera chaseCamera; }
 public enum QualityTier { Low, Medium, High } public class QualityProfile { public int trafficCars = 12, people = 14; } public static class Quality { public static QualityProfile Now = new QualityProfile(); public static QualityTier Tier = QualityTier.Medium; public static bool IsAutomatic = true; public static void Init() { } public static void Choose(QualityTier? t) { } }
 public static class SmoothKeeper { public static float Scale = 0.82f; }
-public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioClip Clip(string id) => null; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
+public class AudioDirector : MonoBehaviour { public static float Master = 1f, Music = 0.5f; public static bool Inside, Cockpit; public SoundBank bank; public static AudioClip Clip(string id) => null; public static AudioClip Engine(string id, int k) => null; public static AudioSource NewSource(Transform parent, string name, float spatial, float min, float max) { var g = new GameObject(name); g.transform.SetParent(parent, false); return g.AddComponent<AudioSource>(); } }
 #if !STREET
 public class Benches : MonoBehaviour { public static Benches Instance; public bool Near; public void Sit() { } }
 public class SeatedDrivers : MonoBehaviour { public static SeatedDrivers Instance; public void Drop(ICar c) { } }
