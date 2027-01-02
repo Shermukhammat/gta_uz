@@ -22,7 +22,7 @@ public class JetHud : MonoBehaviour
     JetStick stick; JetThrottle throttle;
     TapButton burner, brake, stunt, exit, roll, wheels, land, hover, eject; float pulls; bool pulling;
     Text speed, height, fuel, minutes, hint, far; RectTransform level; Image ink;
-    RectTransform all, horizon, mark;
+    RectTransform all, horizon, mark, numbers;
     Camera cam;
     int lastSpeed = -1, lastHeight = -1, lastFar = -1, lastFuel = -1, lastMinutes = -1; string lastHint = "";
     Runway ahead; float looked;
@@ -56,7 +56,7 @@ public class JetHud : MonoBehaviour
         roll = Ui.Round(t, "garage", Ui.TopRight, new Vector2(-222, -330), 112, pilot.RollIn, 0.58f); roll.on = true;          // on the apron of his hangar
         Ui.Label(Ui.Box(roll.transform, "Name", Ui.Bottom, new Vector2(0, -14), new Vector2(180, 28)), "ANGARGA", 24, Ui.White);
 
-        var box = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(760, 128), new Vector2(0.5f, 0));
+        var box = numbers = Ui.Box(t, "Numbers", Ui.Bottom, new Vector2(0, 26), new Vector2(760, 128), new Vector2(0.5f, 0));
         Ui.Pic(Ui.Fill(box, "Back"), "panel", new Color(0.02f, 0.035f, 0.05f, 0.5f));
         speed = Number(box, -250, "TEZLIK, km/soat", out _); height = Number(box, 0, "BALANDLIK, m", out _); fuel = Number(box, 250, "YOQILG‘I", out minutes);
         foreach (float x in new[] { -125f, 125f }) Ui.Pic(Ui.Box(box, "Split", Ui.Center, new Vector2(x, 0f), new Vector2(2, 84)), "white", Ui.Line);
@@ -136,6 +136,7 @@ public class JetHud : MonoBehaviour
         wheels.on = j.WheelsMove ? Time.time % 0.5f < 0.25f : j.WheelsDown;
         Show(wheels, !f.grounded && !f.Hover); Show(land, !f.grounded); if (!f.numbers.heavy) Show(stunt, !f.Hover);
         ShowRunway(f);
+        bool inside = pilot.Seated && j.cockpit; if (numbers.gameObject.activeSelf == inside) { numbers.gameObject.SetActive(!inside); horizon.gameObject.SetActive(!inside); }          // there the glass and the screens say it
         horizon.localRotation = Quaternion.Euler(0f, 0f, f.bank); if (Ejects()) return;
         exit.gameObject.SetActive(f.grounded && f.Speed < 2.5f && !eject.gameObject.activeSelf); roll.gameObject.SetActive(Hangar.Instance && Hangar.Instance.Reaches(j));
         string s = pulling ? "Ushlab turing: katapulta" : j.Harm.Burning ? "YONMOQDA! Katapultani bosib turing yoki qo‘ning" : pilot.Auto != null ? Auto() : f.Hover || f.Jets > 0f && !f.grounded ? OnJets(j) : f.dry ? f.grounded ? "Yoqilg‘i yo‘q" : "DVIGATEL O‘CHDI: sirpanib qo‘ning" + (pilot.CanEject ? " yoki katapulta" : "") : f.Slow ? "TEZLIK PAST! Gaz bering"

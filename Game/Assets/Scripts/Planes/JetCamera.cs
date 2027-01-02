@@ -59,6 +59,9 @@ public class JetCamera : MonoBehaviour
         looked.Touch();
     }
 
+    const float Nod = 9.5f;                                // degrees he looks down in a cockpit
+    float press;
+
     /// It hit something.
     public void Jolt(float hard) => shake = Mathf.Max(shake, Mathf.Clamp(hard * 0.06f, 0.15f, 1.6f));
 
@@ -88,9 +91,11 @@ public class JetCamera : MonoBehaviour
 
         if (view == View.Seat)
         {
-            cam.nearClipPlane = 0.1f;
-            transform.SetPositionAndRotation(j.eye.position + t.rotation * jolt * 0.02f, t.rotation * look);
-            fov = 64f + 6f * back;
+            cam.nearClipPlane = 0.1f; bool room = j.cockpit;
+            press = Mathf.Lerp(press, room && !f.grounded ? Mathf.Clamp(f.Load - 1f, -1.5f, 7f) * 0.006f : 0f, 1f - Mathf.Exp(-5f * dt));                    // the turn presses him into his seat
+            Quaternion ahead = room ? look * Quaternion.Euler(Nod * Mathf.Cos(Mathf.Clamp(orbit.x, -90f, 90f) * Mathf.Deg2Rad), 0f, 0f) : look;               // his eyes rest between the sky and the screens
+            transform.SetPositionAndRotation(j.eye.position + t.rotation * (jolt * 0.02f + Vector3.down * press), t.rotation * ahead);
+            fov = room ? 57f + 5f * back : 64f + 6f * back;
         }
         else
         {

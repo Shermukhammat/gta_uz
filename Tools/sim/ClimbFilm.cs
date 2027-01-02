@@ -1,4 +1,4 @@
-// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift|eject|fuel] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
+// sim.sh climb <folder> [jet=j10] [who=bolta] [every=0.25] [way=table|in|out|lift|eject|fuel|fly] [from=left|right|tail|nose|far] [view=Near|Far|Seat] [hurry=seconds]
 // The hero gets into a fighter or out of it, with the real plane numbers, people and the game's own camera, without pictures: writes film.json for
 // Tools/pose/jet.py, which draws it with the real shaders. table = only the poses of JetClimb, nothing of the scene. lift = the F-35 goes straight up, moves, comes down.
 // fuel = the fuel truck of the hangar comes to it, and its man does the work.
@@ -24,7 +24,7 @@ public static class ClimbFilm
     {
         string folder = a[0]; Directory.CreateDirectory(folder); var o = a.Skip(1).ToDictionary(x => x.Split('=')[0], x => x.Substring(x.IndexOf('=') + 1)); string Get(string k, string d) => o.TryGetValue(k, out var v) ? v : d;
         string id = Get("jet", "j10"), who = Get("who", "bolta"), way = Get("way", "table"); float every = float.Parse(Get("every", "0.25"), CultureInfo.InvariantCulture);
-        Play.Enter(); Time.captureDeltaTime = 1f / 30f; var json = new StringBuilder($"{{\"jet\":\"{id}\",\"who\":\"{who}\",\"frames\":["); int shots = 0, corners = 0; bool good = true; FuelTruck truck = null; using var bin = new BinaryWriter(File.Create(folder + "/things.bin"));
+        Play.Enter(); Time.captureDeltaTime = 1f / 30f; var json = new StringBuilder($"{{\"jet\":\"{id}\",\"who\":\"{who}\",\"frames\":["); int shots = 0, corners = 0; bool good = true; FuelTruck truck = null; using var bin = new BinaryWriter(File.Create(folder + "/things.bin")); int drawn = 0; using var ink = new BinaryWriter(File.Create(folder + "/inks.bin"));
         void Shot(float t, string say, Jet j, Person p, Camera cam)
         {
             if (shots++ > 0) json.Append(",\n"); json.Append($"{{\"t\":{N(t)},\"say\":\"{say}\",\"plane\":{M(j.transform.localToWorldMatrix)},\"lid\":{M(j.roof.lid.localToWorldMatrix)},\"steps\":[{string.Join(",", j.roof.steps.Where(x => x.gameObject.activeSelf).Select(x => M(x.localToWorldMatrix)))}]{(j.roof.door ? ",\"door\":" + M(j.roof.door.localToWorldMatrix) : "")}{(j.lift ? ",\"lift\":[" + string.Join(",", j.lift.joints.Append(j.lift.fan).Select(x => M(x.localToWorldMatrix))) + "]" : "")}");
@@ -49,6 +49,16 @@ public static class ClimbFilm
                     }
                 }
                 json.Append($",\"first\":{first},\"count\":{corners - first}");
+            }
+            if (j.cockpit)
+            {
+                int first = drawn; json.Append($",\"stick\":{M(j.cockpit.stick.localToWorldMatrix)},\"lever\":{M(j.cockpit.lever.localToWorldMatrix)}");
+                foreach (var m in j.GetComponentsInChildren<MeshFilter>()) if (m.name is "Screens" or "Glass signs" && m.sharedMesh && m.GetComponent<MeshRenderer>().enabled)
+                {
+                    var v = m.sharedMesh.vertices; var i3 = m.sharedMesh.triangles; var col = m.sharedMesh.colors32;
+                    foreach (int i in i3) { if (v[i3[0]] == v[i3[1]] && i3.Length < 7) break; foreach (float x in new[] { v[i].x, v[i].y, v[i].z, 0f, 0f, -1f }) ink.Write(x); ink.Write(col[i].r); ink.Write(col[i].g); ink.Write(col[i].b); ink.Write(col[i].a); drawn++; }
+                }
+                json.Append($",\"inkFirst\":{first},\"inkCount\":{drawn - first}");
             }
             json.Append($",\"bones\":[{(p && p.seen ? string.Join(",", p.bones.Select(x => M(x.localToWorldMatrix))) : "")}]}}");
         }
@@ -98,7 +108,7 @@ public static class ClimbFilm
             void Step(string say) { if (Time.time - t0 > hurry) { hurry = 99f; JetEntry.Hurry(); } Play.Frame(); if (Time.time - t0 >= next - 0.01f) { next += every; Shot(Time.time - t0, say, jet, hero.person, cam); } }
             bool Until(Func<bool> so, float most, string say) { for (float t = 0f; !so(); t += Time.captureDeltaTime) { if (t > most || Play.Broken != null) { Console.WriteLine($"{Time.time - t0,7:F2}  never: {say}"); return good = false; } Step(say); } Console.WriteLine($"{Time.time - t0,7:F2}  {say}"); return true; }
             void Then(float s, string say) { float end = Time.time + s; Until(() => Time.time >= end, s + 1f, say); }
-            if (Enum.TryParse<JetCamera.View>(Get("view", ""), out var view)) cam.GetComponent<JetCamera>().view = view;
+            Play.Frame(); if (Enum.TryParse<JetCamera.View>(Get("view", ""), out var view)) { var eye = cam.GetComponent<JetCamera>() ?? cam.gameObject.AddComponent<JetCamera>(); eye.view = view; }
             if (way == "in")
             {
                 Then(0.6f, "stands there"); GameInput.Touch.enterExit = true;
@@ -109,6 +119,12 @@ public static class ClimbFilm
                 foreach (var (n, m) in new[] { ("Parachute", JetEject.Dome()), ("Seat", JetEject.Chair()) }) File.WriteAllText($"{folder}/{n}.json", $"{{\"p\":[{string.Join(",", m.vertices.Select(V))}],\"n\":[{string.Join(",", m.normals.Select(V))}],\"c\":[{string.Join(",", m.colors32.Select(c => $"[{c.r},{c.g},{c.b}]"))}],\"t\":[{string.Join(",", m.triangles)}]}}");
                 while (Time.time < 0.3f) Play.Frame(); pilot.Sit(jet); jet.Flight.Place(Vector3.up * 120f, 0f); jet.Flight.grounded = false; jet.Flight.velocity = jet.Flight.Forward * jet.numbers.cruise * 0.9f; GameInput.Touch.throttle = 0.7f; for (int i = 0; i < 20; i++) Play.Frame(); t0 = Time.time; Then(0.3f, "flies"); pilot.Eject();
                 Until(() => pilot.Seat.Way.Open >= 1f, 5f, "the parachute is open"); Then(2f, "hangs"); GameInput.Touch.move = new Vector2(1f, 0.3f); Then(4f, "steers"); GameInput.Touch.move = Vector2.zero; Until(() => !pilot.Seat.Hangs, 80f, "comes down"); Then(3f, "stands");
+            }
+            else if (way == "fly")
+            {
+                while (Time.time < 0.3f) Play.Frame(); pilot.Sit(jet); jet.Flight.Place(Vector3.up * 420f, 30f); jet.Flight.grounded = false; jet.Flight.velocity = jet.Flight.Forward * jet.numbers.cruise; GameInput.Touch.throttle = 0.7f; for (int i = 0; i < 20; i++) Play.Frame(); t0 = Time.time;
+                Then(1f, "straight on"); GameInput.Touch.move = new Vector2(0.8f, 0.5f); Then(2f, "turns to the right"); GameInput.Touch.move = new Vector2(-1f, 0f); Then(1f, "to the left"); GameInput.Touch.move = new Vector2(0f, 1f); GameInput.Touch.throttle = 1f; Then(2f, "climbs");
+                GameInput.Touch.move = Vector2.zero; GameInput.Touch.throttle = 0f; Then(0.3f, "lets go");
             }
             else if (way == "lift")
             {

@@ -40,17 +40,17 @@ public static class PlaneBuilder
             var levels = KitMeshFile.Read($"{Dir}/Models/{i.id}.kmesh"); var points = levels[0].pos; var loose = i.moves.Length > 0 ? KitMeshFile.Read($"{Dir}/Models/{i.id}_move.kmesh") : null; if (loose != null) points = points.Concat(loose[0].pos).ToArray();
             var body = levels.Select((d, l) => (Renderer)View(root.transform, $"{i.id}_{l}", d, paint, glass)).ToList();
             var gear = Gear(root.transform, i, paint, out var near, out var far, out var moving, out var wheels);
-            var roof = Roof(root.transform, i, paint, glass, near); var lift = Lift(root.transform, i, paint, near); var surfaces = Surfaces(root.transform, i, loose, paint, glass, near);
+            var roof = Roof(root.transform, i, paint, glass, near); var lift = Lift(root.transform, i, paint, near); var surfaces = Surfaces(root.transform, i, loose, paint, glass, near); var cockpit = Cockpit(root.transform, i, near);
             Distances(root, i.heavy, body, near, far, moving);
             body.AddRange(near); body.AddRange(far); body.AddRange(moving);
             var size = Solids(root.transform, i, points, wheels);
             if (i.jet)
             {
                 var j = root.AddComponent<Jet>();
-                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.surfaces = surfaces; j.belly = i.Belly; j.flame = flame; j.length = i.Length;
+                j.id = i.id; j.title = i.title; j.gear = gear; j.roof = roof; j.lift = lift; j.surfaces = surfaces; j.cockpit = cockpit; j.belly = i.Belly; j.flame = flame; j.length = i.Length;
                 j.numbers = i.Numbers(); j.tank = i.Tank(); j.port = i.port; j.portOut = i.portOut; j.wide = i.wide;
                 j.views = body.ToArray(); j.solids = size;
-                j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = i.eye;
+                j.eye = Child(root.transform, "Eye").transform; j.eye.localPosition = cockpit ? i.cockpit.eye : i.eye;
                 j.nozzles = i.nozzles.Select((n, k) => { var t = Child(root.transform, "Nozzle" + k).transform; t.localPosition = n; t.localScale = new Vector3(i.nozzle / 0.5f, i.nozzle / 0.5f, 1f); return t; }).ToArray();
                 if (lift) lift.Carry(j.nozzles[0]);
                 j.feelers = i.Feelers(points);
@@ -110,6 +110,25 @@ public static class PlaneBuilder
         for (int k = 0; k < r.steps.Length; k++) { r.steps[k] = Child(r.transform, "Ladder" + k).transform; near.Add(View(r.steps[k], $"{i.id}_ladder{k}", shapes[k + 1], paint, paint)); }
         if (doors > 0) { r.door = Child(r.transform, "Door").transform; near.Add(View(r.door, i.id + "_door", shapes[sections + 1], paint, paint)); }
         r.Put(false, false); return r;
+    }
+
+    /// The inside of a fighter: what stands still, the chair, the stick at its joint and the gas lever on its rail; its screens draw themselves. Only the nearest shape has it.
+    static JetCockpit Cockpit(Transform root, PlaneInfo i, List<Renderer> near)
+    {
+        string file = $"{Dir}/Models/{i.id}_cockpit.kmesh"; if (!i.cockpit.There || !File.Exists(file)) return null;
+        var shapes = KitMeshFile.Read(file); if (shapes.Length != 4) { Debug.LogError($"[Planes] {i.id}: {shapes.Length} shapes of the cockpit. Run Blender/planes/cockpit.py again"); return null; }
+        var props = AssetDatabase.LoadAssetAtPath<Material>("Assets/Kit/Materials/Kit_props.mat"); if (!props) { Debug.LogError("[Planes] Assets/Kit/Materials/Kit_props.mat is missing"); return null; }
+        var c = Child(root, "Cockpit").AddComponent<JetCockpit>(); c.plan = i.cockpit; near.Add(View(c.transform, i.id + "_cockpit", shapes[0], props, props));
+        c.chair = Child(c.transform, "Chair").transform; c.chair.localPosition = i.roof.seat; c.stick = Child(c.transform, "Stick").transform; c.lever = Child(c.transform, "Lever").transform; c.Rest();
+        near.Add(View(c.chair, i.id + "_chair", shapes[1], props, props)); near.Add(View(c.stick, i.id + "_stick", shapes[2], props, props)); near.Add(View(c.lever, i.id + "_lever", shapes[3], props, props));
+        c.screens = c.gameObject.AddComponent<JetScreens>(); c.screens.cockpit = c; c.screens.ink = Ink(); return c;
+    }
+
+    /// The light of the screens: a saved asset, so that its shader is in the app.
+    static Material Ink()
+    {
+        const string path = Dir + "/Materials/screen.mat"; var shader = Shader.Find("UZ/Screen"); if (!shader) { Debug.LogError("[Planes] the shader UZ/Screen is missing"); return null; }
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path); if (!m) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); } else m.shader = shader; return m;
     }
 
     /// The doors, the fan and the nozzle with which it stands in the air. Only the nearest shape of the plane has them.

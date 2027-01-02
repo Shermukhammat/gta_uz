@@ -20,6 +20,8 @@ public class PlaneInfo
     public JetRoof.Ladder ladder = new JetRoof.Ladder();
     public JetLift.Plan lift = new JetLift.Plan();     // what opens when it stands on its jets (<id>_lift.kmesh, Blender/planes/lift.py)
 
+    public JetCockpit.Plan cockpit = new JetCockpit.Plan();        // where he looks from, stick, lever and screens (<id>_cockpit.kmesh, Blender/planes/cockpit.py)
+
     public JetSurfaces.Part[] moves = new JetSurfaces.Part[0];     // what moves on its wings and its tail (<id>_move.kmesh, Blender/planes/surfaces.py)
 
     /// Its glass roof opens (<id>_roof.kmesh, Blender/planes/roof.py).

@@ -173,6 +173,6 @@ public partial class Jet
     void Mend()
     {
         Harm.Mend(); charred = wreck = false; dented = 0; for (int k = 0; k < 6; k++) dents[k] = pushes[k] = Vector4.zero; for (int k = 0; k < still.Length; k++) still[k] = 0f;
-        if (levels) levels.ForceLOD(-1); if (surfaces) surfaces.Whole(); if (roof && roof.lid) roof.lid.gameObject.SetActive(true); Paint();
+        if (levels) levels.ForceLOD(-1); if (surfaces) surfaces.Whole(); if (cockpit) { cockpit.Empty(false); cockpit.Rest(); } if (roof && roof.lid) roof.lid.gameObject.SetActive(true); Paint();
     }
 }

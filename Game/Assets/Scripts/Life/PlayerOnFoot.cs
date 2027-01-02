@@ -90,7 +90,7 @@ public partial class PlayerOnFoot : MonoBehaviour
         if (i == Hero && person == heroes[i]) return;
         if (entry.Busy || Now == State.Scene) { wantedHero = i; return; }             // not halfway through a car door
         bool flies = rides; Dress(i);
-        if (flies) { RideIn(plane, seatAt, stickAt, leverAt); return; }
+        if (flies) { RideIn(plane, seatAt, stickOf, stickAt, leverOf, leverAt); return; }
         if (Now == State.Driving || Now == State.Stopping) Sit();
         else if (person) person.Do(PersonAction.Idle, 0f);
     }
@@ -168,20 +168,20 @@ public partial class PlayerOnFoot : MonoBehaviour
         Now = State.Hidden; CanEnter = false; near = null;
     }
 
-    bool rides, seen; Transform plane; Vector3 seatAt, stickAt, leverAt;
+    bool rides, seen; Transform plane, stickOf, leverOf; Vector3 seatAt, stickAt, leverAt;
 
-    /// He sits in a plane that somebody else flies: one sees him there, his hands at the stick and at the lever, and nothing else is asked of him.
-    public void RideIn(Transform plane, Vector3 seat, Vector3 stick, Vector3 lever)
+    /// He sits in a plane that somebody else flies: one sees him there, his hands go with the stick and the lever (a point on each), and nothing else is asked of him.
+    public void RideIn(Transform plane, Vector3 seat, Transform stick, Vector3 stickHold, Transform lever, Vector3 leverHold)
     {
         Hide(); if (!person) return;
-        this.plane = plane; seatAt = seat; stickAt = stick; leverAt = lever;
+        this.plane = plane; seatAt = seat; stickOf = stick; stickAt = stickHold; leverOf = lever; leverAt = leverHold;
         rides = seen = true; transform.SetParent(plane, false); transform.localPosition = seat - Vector3.up * (person.seatHip * person.scale); transform.localRotation = Quaternion.identity;
         person.SetVisible(true); if (person.Action != PersonAction.Sit) person.Do(PersonAction.Sit, 0f);
-        hands.Hold(0, plane, lever, 0.02f); hands.Hold(1, plane, stick, 0.02f);
+        hands.Hold(0, lever, leverHold, 0.02f); hands.Hold(1, stick, stickHold, 0.02f);
     }
 
-    /// Not when the camera looks out of his own eyes, and not when the plane is gone.
-    public void ShowRider(bool on) { if (!rides || seen == on || !person) return; seen = on; person.SetVisible(on); }
+    /// whole = seen from outside. Through his own eyes one sees only his arms and legs, and that only in a cockpit that is made for it.
+    public void ShowRider(bool whole, bool cockpit) { if (!rides || !person) return; person.ShowHead(whole); bool on = whole || cockpit; if (seen == on) return; seen = on; person.SetVisible(on); }
 
     void LeaveSeat()
     {
@@ -200,6 +200,7 @@ public partial class PlayerOnFoot : MonoBehaviour
 
     void Show(bool on)
     {
+        if (rides && person) person.ShowHead(!FirstPerson);
         shown = on; rides = false;
         if (person) person.SetVisible(on);
         if (body) body.enabled = false;

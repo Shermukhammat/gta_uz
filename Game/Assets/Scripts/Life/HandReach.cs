@@ -115,10 +115,10 @@ public class HandReach : MonoBehaviour
         to = target - s;
         float d = Mathf.Clamp(to.magnitude, Mathf.Abs(upper - lower) + 0.01f, (upper + lower) * 0.998f);
         Vector3 dir = to.normalized;
-        // The elbow stays on the side where the animation has it, a little down and outwards.
-        Vector3 pole = e - (s + h) * 0.5f + (Vector3.down * 0.12f + transform.right * (side * 0.04f));
+        // The elbow stays on the side where the animation has it, a little down and outwards, seen from his body: in a plane he lies on his side or upside down.
+        Vector3 pole = e - (s + h) * 0.5f + (transform.up * -0.12f + transform.right * (side * 0.04f));
         pole -= dir * Vector3.Dot(pole, dir);
-        if (pole.sqrMagnitude < 1e-6f) pole = Vector3.down - dir * Vector3.Dot(Vector3.down, dir);
+        if (pole.sqrMagnitude < 1e-6f) pole = dir * Vector3.Dot(transform.up, dir) - transform.up;
         pole.Normalize();
         float cos = Mathf.Clamp((upper * upper + d * d - lower * lower) / (2f * upper * d), -1f, 1f);
         Vector3 elbow = s + dir * (upper * cos) + pole * (upper * Mathf.Sqrt(1f - cos * cos)), hand = s + dir * d;

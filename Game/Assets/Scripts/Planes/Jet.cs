@@ -12,6 +12,7 @@ public partial class Jet : MonoBehaviour
     public Vector3 port, portOut = Vector3.left;      // where the fuel hose goes in, and which way that side looks; zero = nowhere
     public Transform eye;                     // of the pilot
     public JetGear gear;                      // wheels that fold in
+    public JetCockpit cockpit;                // its inside with stick, lever and screens; an airliner has none
     public JetRoof roof;                      // the glass roof that opens, and the ladder; an airliner has none
     public JetLift lift;                      // the doors, the fan and the nozzle of one that can stand on its jets
     public JetSurfaces surfaces;              // ailerons, rudders and what else moves; an airliner has none

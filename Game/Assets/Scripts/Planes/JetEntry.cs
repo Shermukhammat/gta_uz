@@ -180,6 +180,7 @@ public class JetEntry : MonoBehaviour
     void Hands(bool hold, float seconds)
     {
         holds = hold; var h = HandReach.Of(hero.person); if (!hold) { h.LetAll(seconds); return; }
+        var c = jet.cockpit; if (c) { h.Hold(0, c.lever, c.plan.leverHold, seconds); h.Hold(1, c.stick, c.plan.stickHold, seconds); return; }
         h.Hold(0, jet.transform, jet.roof.ladder.lever, seconds); h.Hold(1, jet.transform, jet.roof.ladder.stick, seconds);
     }
 

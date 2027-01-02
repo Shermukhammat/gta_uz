@@ -169,13 +169,20 @@ public class JetEntryTests
         Assert.AreEqual(0f, hero.transform.position.y, 0.1f, "he hangs in the air"); Assert.AreNotEqual(PlayerMode.Flying, Game.Mode); Assert.IsNull(pilot.Now);
     }
 
-    /// Through the pilot's own eyes: nothing of his own body is in the way.
+    /// Through the pilot's own eyes: his hands lie on stick and lever, but his own head is not in the way.
     [UnityTest, Timeout(300000)]
-    public IEnumerator InsideTheCockpitOneSeesNoBody()
+    public IEnumerator InsideTheCockpitHisHeadIsNotInTheWay()
     {
         yield return Stand("f22", "bolta", new Vector2(-4.5f, 1f)); pilot.Sit(jet); yield return Wait(0.3f); Assert.IsTrue(Shown, "he is not seen in his plane");
-        GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsTrue(Shown, "not from far"); GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsFalse(Shown, "his own head is in the way");
-        GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsTrue(Shown, "he stays hidden"); Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); Assert.IsTrue(Shown);
+        GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsTrue(Shown, "not from far"); GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsTrue(Shown, "his hands are missing"); Assert.IsFalse(hero.person.HeadShown, "his own head is in the way");
+        GameInput.Touch.camera = true; yield return null; yield return null; Assert.IsTrue(Shown && hero.person.HeadShown, "he stays hidden"); Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); Assert.IsTrue(Shown);
+    }
+
+    [UnityTest, Timeout(300000)]
+    public IEnumerator WhoClimbsOutHasHisHeadAgain()
+    {
+        yield return Stand("f22", "bolta", new Vector2(-4.5f, 1f)); pilot.Sit(jet); yield return Wait(0.3f); for (int i = 0; i < 2; i++) { GameInput.Touch.camera = true; yield return null; yield return null; }
+        Assert.IsFalse(hero.person.HeadShown); Press(); yield return Until(() => JetEntry.Playing, 0.3f, "the scene does not begin"); yield return null; Assert.IsTrue(Shown && hero.person.HeadShown, "he climbs out without a head");
     }
     bool Shown => hero.person.Visible;
 }

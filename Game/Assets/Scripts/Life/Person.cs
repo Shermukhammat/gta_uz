@@ -36,6 +36,7 @@ public class Person : MonoBehaviour
     float shownSpeed;
     int look;
     bool headShown = true;
+    public bool HeadShown => headShown;
     Vector3 eyeOnHead; bool eyeKnown;
 
     public PersonAction Action => action;

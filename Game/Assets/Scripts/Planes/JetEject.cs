@@ -24,6 +24,7 @@ public class JetEject : MonoBehaviour
         {
             if (roof) Destroy(roof); roof = Instantiate(j.roof.lid.gameObject, j.roof.lid.position, j.roof.lid.rotation); JetPiece.Launch(roof.transform, v * 0.92f + up * 15f - t.forward * 5f); roofGone = 40f;
         }
+        if (j.cockpit) j.cockpit.Empty(true);
         Sfx.Play("canopy", at, 1f, 1.5f); Sfx.Play("explosion", at, 0.55f, 1.5f); CrashEffects.Sparks(at + up, v, 14);
         j.Abandon();                                                                                    // before the game changes: it must not go home
         way = new Chute(at, v, up, yaw); wasFar = pilot.chase.walkDistance; wasHigh = pilot.chase.walkHeight; pilot.chase.walkDistance = 9.5f; pilot.chase.walkHeight = 2.6f;

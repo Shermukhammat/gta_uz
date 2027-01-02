@@ -18,7 +18,7 @@ public class Person : MonoBehaviour
     public Vector3 EyeNow() => head ? head.position + head.rotation * (new Vector3(0f, 0.075f, 0.085f) * scale) : transform.TransformPoint(eye); public float StepPhase => Action == PersonAction.Move ? Mathf.Repeat(clock, 1f) : 0f;
     public PersonAction Action { get; private set; } public string who; public Transform[] bones;
     public float clock; float rate = 1f, shown;       // as in the real one: he slows down over several pictures
-    public bool seen = true; public void SetLook(int i) { } public void SetVisible(bool on) => seen = on; public bool Visible => seen; public void ShowHead(bool on) { }
+    public bool seen = true; public void SetLook(int i) { } public void SetVisible(bool on) => seen = on; public bool Visible => seen; public bool HeadShown { get; private set; } = true; public void ShowHead(bool on) => HeadShown = on;
     public void Do(PersonAction a, float fade = 0.2f, float startAt = 0f) { Action = a; clock = startAt; rate = 1f; }
     public void Walk(float speed, float dt)
     {

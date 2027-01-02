@@ -47,15 +47,15 @@ public class PlayerOnFoot : MonoBehaviour, IFiller
     public static PlayerOnFoot Instance { get; private set; } public static readonly string[] HeroNames = { "Bolta", "Aziza" };
     public State Now { get; private set; } = State.Hidden; public bool CanEnter; void Awake() => Instance = this;
     public Person person; public ICar Car; public static ICar Last; void OnDestroy() { if (Instance == this) { Instance = null; Last = null; } }
-    public void BeginOnFoot(Vector3 at, float yaw) { Leave(); rides = false; if (person) { person.SetVisible(true); HandReach.Of(person).LetAll(0f); } transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Car = null; Game.Walk(transform); }
-    public void Hide() { Leave(); if (person) person.SetVisible(false); rides = false; Now = State.Hidden; CanEnter = false; }
+    public void BeginOnFoot(Vector3 at, float yaw) { Leave(); if (rides) person.ShowHead(true); rides = false; if (person) { person.SetVisible(true); HandReach.Of(person).LetAll(0f); } transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); Now = State.Walking; Car = null; Game.Walk(transform); }
+    public void Hide() { Leave(); if (rides) person.ShowHead(true); if (person) person.SetVisible(false); rides = false; Now = State.Hidden; CanEnter = false; }
     bool rides;
-    public void RideIn(Transform plane, Vector3 seat, Vector3 stick, Vector3 lever)
+    public void RideIn(Transform plane, Vector3 seat, Transform stick, Vector3 stickHold, Transform lever, Vector3 leverHold)
     {
         Hide(); if (!person) return; rides = true; transform.SetParent(plane, false); transform.localPosition = seat - Vector3.up * (person.seatHip * person.scale); transform.localRotation = Quaternion.identity;
-        person.SetVisible(true); if (person.Action != PersonAction.Sit) person.Do(PersonAction.Sit, 0f); var h = HandReach.Of(person); h.Hold(0, plane, lever, 0.02f); h.Hold(1, plane, stick, 0.02f);
+        person.SetVisible(true); if (person.Action != PersonAction.Sit) person.Do(PersonAction.Sit, 0f); var h = HandReach.Of(person); h.Hold(0, lever, leverHold, 0.02f); h.Hold(1, stick, stickHold, 0.02f);
     }
-    public void ShowRider(bool on) { if (rides) person.SetVisible(on); }
+    public void ShowRider(bool whole, bool cockpit) { if (!rides) return; person.ShowHead(whole); person.SetVisible(whole || cockpit); }
     public void Put(Vector3 at, Quaternion turn) => transform.SetPositionAndRotation(at, turn);
 
     public System.Func<ICarDriver> MakeDriver = () => new PlayerDriver();

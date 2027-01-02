@@ -100,14 +100,14 @@ public class JetPilot : MonoBehaviour
         near = null; Now = j; boarded = Time.frameCount; j.Crashed -= OnCrash; j.Crashed += OnCrash; j.Shaken -= OnShaken; j.Shaken += OnShaken; Stunt = false; TurningBack = false; keyGas = pulled = 0f; Auto = null; Goal = null; stands = Sinking = false;
         if (j.Flight.numbers.heavy) Sfx.Play("door_close", j.transform.position, 0.9f); else Sfx.Play2D("canopy", 0.8f);
         Arsenal.Away();
-        if (j.roof) { j.roof.Want(false, false); player.RideIn(j.transform, j.roof.roof.seat, j.roof.ladder.stick, j.roof.ladder.lever); } else player.Hide();
+        if (j.roof) { j.roof.Want(false, false); var c = j.cockpit; if (c) player.RideIn(j.transform, j.roof.roof.seat, c.stick, c.plan.stickHold, c.lever, c.plan.leverHold); else player.RideIn(j.transform, j.roof.roof.seat, j.transform, j.roof.ladder.stick, j.transform, j.roof.ladder.lever); } else player.Hide();
         j.Take();
         if (swing <= 0f) hud.Blink();
         chase.Release();
         wasFar = cam.farClipPlane; wasFog = RenderSettings.fogDensity;
         Game.Fly(j.transform);
         screen.Reset(); screen.gameObject.SetActive(true);
-        eye.enabled = true; eye.Settle(); player.ShowRider(!Seated);
+        eye.enabled = true; eye.Settle(); player.ShowRider(!Seated, j.cockpit);
         if (swing > 0f) eye.Arrive(seen, seenTurn, seenFov, j.roof ? j.roof.time * 0.8f : 0f, swing);
         Toast.Say(j.title);
     }
@@ -132,6 +132,7 @@ public class JetPilot : MonoBehaviour
         if (Auto != null) legs = ByItself(f, stick, ref i); else Border(f);
         Input = i;
         if (!Now.Broken) Now.Fly(Time.deltaTime, i, legs);
+        if (Now && Now.cockpit) Now.cockpit.Steer(i.roll, i.pitch, f.Hover ? f.Jets * (0.6f + 0.3f * i.rise) : i.throttle, i.burner ? 1f : 0f, Time.deltaTime);
         if (!Now) return;                                                         // broken in this very step
         string news = Now.tank.News(); if (news != null) { Toast.Say(news); Sfx.Play2D("ui_back"); }
         if (f.Hover != stands) Stands(f, !f.grounded && f.Hover ? "Tezlik past: vertikal rejim yoqildi" : "Oddiy parvoz");
@@ -139,7 +140,7 @@ public class JetPilot : MonoBehaviour
         float k = Mathf.InverseLerp(15f, 220f, Now.Height);
         cam.farClipPlane = Mathf.Lerp(wasFar, 3600f, k);
         RenderSettings.fogDensity = Mathf.Lerp(wasFog, wasFog * 0.24f, k);
-        if (GameInput.CameraDown) { eye.Next(); player.ShowRider(!Seated); }
+        if (GameInput.CameraDown) { eye.Next(); player.ShowRider(!Seated, Now.cockpit); }
         if (GameInput.EnterExitDown && !Now.Broken) GetOut();
     }
 
