@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// One bullet (or pellet) that hit something.
@@ -48,6 +49,13 @@ public static class Witness
     }
     public static void Hide() { if (!On) return; On = Phones = false; Progress = 0f; Changed?.Invoke(); }
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() { On = Phones = false; Progress = 0f; Changed = null; }
+}
+
+/// Police cars in the street with somebody inside: on patrol or after him. PoliceForce writes it, the radar shows the near ones.
+public static class Squad
+{
+    public static readonly List<Transform> Cars = new List<Transform>(8);
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Reset() => Cars.Clear();
 }
 
 /// How much the police want the player: 0 to 5 stars.

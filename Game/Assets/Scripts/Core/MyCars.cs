@@ -187,10 +187,13 @@ public static class MyCars
         if (o == null || !Plates.Valid(number)) return false;
         if (o.plate == number) return true;
         if (Plates.Taken(number)) return false;
-        Plates.LetGo(o.plate); o.plate = number; Plates.Hold(number);
+        Plates.LetGo(o.plate); o.plate = number; Plates.Hold(number); HotPlates.Drop(number);
         Say();
         return true;
     }
+
+    /// Is this the number of one of his cars that has no papers?
+    public static bool Stolen(string number) { foreach (var o in cars) if (o.stolen && o.plate == number) return true; return false; }
 
     // ------------------------------------------------------------------ saved
     static void Say() { Store(); Changed?.Invoke(); }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// A car leaving its lane for a place at the kerb, or coming back from there.
@@ -35,6 +36,9 @@ public class TrafficAgent
     public float s;
     public readonly int[] route = new int[6];
     public int routeCount;
+    /// Lanes along which a driver goes who knows where he wants to be (TrafficSim.Send). Empty = wherever he likes. wayAt = where on it he is.
+    public readonly List<int> way = new List<int>();
+    public int wayAt;
     public float v, a, wantA;
     public float offset, offsetSpeed, swerve;   // metres to the right of the lane centre
     public int oldLane = -1;            // lane that is being left during a lane change
@@ -77,7 +81,7 @@ public class TrafficAgent
     public void Clear()
     {
         active = false; physical = false;
-        lane = 0; from = oldLane = connector = committed = -1; s = 0f; routeCount = 0;
+        lane = 0; from = oldLane = connector = committed = -1; s = 0f; routeCount = 0; way.Clear(); wayAt = 0;
         v = a = wantA = offset = offsetSpeed = swerve = u = 0f;
         entered = held = atRoadEnd = false; arrive = goDelay = stopped = blocked = nextHonk = changeCheck = 0f;
         turn = 0; why = HoldReason.None; steer = hold = 0f; kerb = KerbMove.None; kerbLane = -1; kerbS = kerbX = kerbTime = kerbFrom = 0f;

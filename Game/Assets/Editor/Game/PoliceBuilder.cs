@@ -21,7 +21,7 @@ public static class PoliceBuilder
         f.pistol = AssetDatabase.LoadAssetAtPath<WeaponSpec>("Assets/Data/Weapons/pistol.asset");
         f.smg = AssetDatabase.LoadAssetAtPath<WeaponSpec>("Assets/Data/Weapons/smg.asset");
         f.siren = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Sfx/siren_wail.wav");
-        f.officer = Officer(); f.lightBar = Bar();
+        f.officer = Officer(); f.lightBar = Bar(); f.patrols = true;
         if (!f.carSpec || !f.pistol || !f.siren) Debug.LogError($"[Police] missing: car {f.carSpec}, pistol {f.pistol}, siren {f.siren}");
     }
 

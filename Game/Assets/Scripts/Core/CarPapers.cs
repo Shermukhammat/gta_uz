@@ -18,7 +18,15 @@ public class CarPapers : MonoBehaviour
     public bool Armed => locked && alarm != Howl.None;
 
     /// Another car of the same kind now: it comes out of the pool with a new number.
-    public static void Renew(ICar car) { if (car.transform.TryGetComponent<CarPapers>(out var p)) { p.mine = p.taken = false; p.Unlock(); } }
+    public static void Renew(ICar car) { if (car.transform.TryGetComponent<CarPapers>(out var p)) { p.mine = p.taken = false; p.number = null; p.Unlock(); } }
+
+    /// What its plates say. (Cars without plates have a number too: the police ask for it.)
+    public static string Number(ICar car)
+    {
+        var look = CarLook.Of(car); if (look && !string.IsNullOrEmpty(look.Number)) return look.Number;
+        var p = Of(car); return p.number ??= Plates.New();
+    }
+    [System.NonSerialized] string number;
 
     /// Papers of this car. A car seen for the first time is an automatic: the game has no gear levers any more.
     public static CarPapers Of(ICar car)

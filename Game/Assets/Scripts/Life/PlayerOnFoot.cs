@@ -617,9 +617,12 @@ public partial class PlayerOnFoot : MonoBehaviour
     void Steal(PedestrianManager.Seer owner)
     {
         var papers = CarPapers.Of(Car); if (!papers.Strange) return;
-        papers.taken = true;
+        papers.taken = true; Miss(Car);
         Crime.Report(CrimeKind.StoleCar, Car.transform.position, Car, owner);
     }
+
+    /// Whoever it belongs to notices it some hours later, also when nobody has seen anything.
+    static void Miss(ICar car) => HotPlates.Missed(CarPapers.Number(car), UnityEngine.Random.Range(3f, 6f));
 
     /// Everybody else lets go of the car. Returns the driver who sits in it, or -1.
     int TakeOver()

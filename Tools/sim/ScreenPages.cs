@@ -55,7 +55,10 @@ public static class ScreenPages
         string part = ""; RoadNetwork.Lane lane = null; RoadNetwork.ParkingSpot spot = null; RoadNetwork.Poi poi = null;
         Vector3 V(string l) { var m = Regex.Match(l, @"x: ([^,]+), y: ([^,]+), z: ([^}]+)}"); return new Vector3(F(m.Groups[1].Value), F(m.Groups[2].Value), F(m.Groups[3].Value)); }
         string Word(string l) { string w = l.Substring(l.IndexOf(": ") + 2).Trim(); return w.StartsWith("\"") ? Regex.Unescape(w.Trim('"')) : w.Trim('\''); }
-        void Done() { if (lane != null) { lane.points = points.ToArray(); lanes.Add(lane); } lane = null; points.Clear(); }
+        int[] Ints(string h) => Enumerable.Range(0, h.Length / 8).Select(i => BitConverter.ToInt32(Convert.FromHexString(h.Substring(8 * i, 8)))).ToArray();
+        var phases = new List<RoadNetwork.SignalPhase>(); var walk = new List<RoadNetwork.WalkNode>(); var cross = new List<RoadNetwork.Crosswalk>();
+        void Phases() { if (junctions.Count > 0) junctions[junctions.Count - 1].phases = phases.ToArray(); phases.Clear(); }
+        void Done() { if (lane != null) { lane.points = points.ToArray(); lanes.Add(lane); } lane = null; points.Clear(); if (phases.Count > 0) Phases(); }
         foreach (var raw in File.ReadLines(Application.dataPath + "/Data/City/Roads.asset"))
         {
             string l = raw.TrimEnd();
@@ -66,17 +69,25 @@ public static class ScreenPages
                     if (l.StartsWith("  - id:")) { Done(); lane = new RoadNetwork.Lane { id = lanes.Count }; }
                     else if (l.StartsWith("    - {")) points.Add(V(l));
                     else if (l.StartsWith("    width:")) lane.width = F(Word(l)); else if (l.StartsWith("    speedKmh:")) lane.speedKmh = F(Word(l));
-                    else if (l.StartsWith("    next:")) { string h = l.Substring(9).Trim(); lane.next = Enumerable.Range(0, h.Length / 8).Select(i => BitConverter.ToInt32(Convert.FromHexString(h.Substring(8 * i, 8)))).ToArray(); }
+                    else if (l.StartsWith("    next:")) { string h = l.Substring(9).Trim(); lane.next = Ints(h); }
                     else if (l.StartsWith("    left:")) lane.left = int.Parse(Word(l)); else if (l.StartsWith("    right:")) lane.right = int.Parse(Word(l)); else if (l.StartsWith("    junction:")) lane.junction = int.Parse(Word(l)); else if (l.StartsWith("    street: ")) lane.street = Word(l);
+                    else if (l.StartsWith("    group:")) lane.group = int.Parse(Word(l)); else if (l.StartsWith("    turn:")) lane.turn = (TurnType)int.Parse(Word(l));
                     break;
                 case "parking": if (l.StartsWith("  - pos:")) parking.Add(spot = new RoadNetwork.ParkingSpot { pos = V(l) }); else if (l.StartsWith("    yaw:")) spot.yaw = F(Word(l)); break;
-                case "junctions": if (l.StartsWith("  - id:")) junctions.Add(new RoadNetwork.Junction { id = junctions.Count }); else if (l.StartsWith("    center:")) junctions[junctions.Count - 1].center = V(l); break;
+                case "junctions":
+                    if (l.StartsWith("  - id:")) { Phases(); junctions.Add(new RoadNetwork.Junction { id = junctions.Count }); } else if (l.StartsWith("    center:")) junctions[junctions.Count - 1].center = V(l); else if (l.StartsWith("    radius:")) junctions[junctions.Count - 1].radius = F(Word(l));
+                    else if (l.StartsWith("    - green:")) phases.Add(new RoadNetwork.SignalPhase { green = Ints(l.Substring(12).Trim()) }); else if (l.StartsWith("      walk:")) phases[phases.Count - 1].walk = Ints(l.Substring(11).Trim()); else if (l.StartsWith("      seconds:")) phases[phases.Count - 1].seconds = F(Word(l));
+                    break;
+                case "walk": if (l.StartsWith("  - pos:")) walk.Add(new RoadNetwork.WalkNode { pos = V(l) }); else if (l.StartsWith("    links:")) walk[walk.Count - 1].links = Ints(l.Substring(10).Trim()); else if (l.StartsWith("    width:")) walk[walk.Count - 1].width = F(Word(l)); break;
+                case "crosswalks":
+                    if (l.StartsWith("  - a:")) cross.Add(new RoadNetwork.Crosswalk { a = int.Parse(Word(l)) }); else if (l.StartsWith("    b:")) cross[cross.Count - 1].b = int.Parse(Word(l));
+                    else if (l.StartsWith("    junction:")) cross[cross.Count - 1].junction = int.Parse(Word(l)); else if (l.StartsWith("    walkGroup:")) cross[cross.Count - 1].walkGroup = int.Parse(Word(l)); break;
                 case "pois":
                     if (l.StartsWith("  - name:")) pois.Add(poi = new RoadNetwork.Poi { name = Word(l) }); else if (l.StartsWith("    type:")) poi.type = (PoiType)int.Parse(Word(l));
                     else if (l.StartsWith("    pos:")) poi.pos = V(l); else if (l.StartsWith("    yaw:")) poi.yaw = F(Word(l)); break;
             }
         }
-        Done(); roads.lanes = lanes.ToArray(); roads.junctions = junctions.ToArray(); roads.parking = parking.ToArray(); roads.pois = pois.ToArray();
+        Done(); roads.lanes = lanes.ToArray(); roads.junctions = junctions.ToArray(); roads.walk = walk.ToArray(); roads.crosswalks = cross.ToArray(); roads.parking = parking.ToArray(); roads.pois = pois.ToArray();
         foreach (var l in roads.lanes) l.Prepare();
         if (!pois.Any(p => p.type == PoiType.Race)) roads.pois = pois.Concat(Races.Places(roads)).ToArray();       // CityPlaces does that when the scene is built
         return roads;

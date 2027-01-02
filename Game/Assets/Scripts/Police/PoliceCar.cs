@@ -7,6 +7,8 @@ public class PoliceCar : MonoBehaviour, ICarDriver
 {
     public ICar car;
     public LightBar lights;
+    /// What it is for the traffic while it is on patrol, and for the officer one sees at its wheel.
+    public TrafficCar street;
     public readonly List<Officer> crew = new List<Officer>(2);
     /// Officers still sitting inside.
     public int aboard = 2;
@@ -31,6 +33,9 @@ public class PoliceCar : MonoBehaviour, ICarDriver
         car.Impact -= Bumped; car.Impact += Bumped;
     }
 
+    /// On patrol: the traffic drives it. It only notices when he rams it.
+    public void Patrol() { aboard = 2; goingHome = Stopped = false; bornAt = Time.time; enabled = true; if (lights) lights.Calm = true; car.Impact -= Bumped; car.Impact += Bumped; }
+
     public void Wail(bool on)
     {
         if (lights) lights.On = on;
@@ -48,7 +53,7 @@ public class PoliceCar : MonoBehaviour, ICarDriver
         Crime.Report(CrimeKind.HitPoliceCar, transform.position, car);
     }
 
-    void OnDisable() { if (car.Alive()) car.Impact -= Bumped; if (siren) siren.Stop(); if (lights) lights.On = false; }
+    void OnDisable() { if (car.Alive()) car.Impact -= Bumped; if (siren) siren.Stop(); if (lights) lights.On = lights.Calm = false; }
 
     public CarInput Read(ICar c, float dt)
     {

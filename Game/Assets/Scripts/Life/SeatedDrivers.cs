@@ -13,6 +13,9 @@ public class SeatedDrivers : MonoBehaviour
     [Tooltip("Up to this distance, metres. Matches the first LOD of the cars.")]
     public float distance = 13f;
 
+    /// Cars that somebody drives although they do not belong to the traffic: the police on a chase.
+    public readonly List<TrafficCar> more = new List<TrafficCar>(4);
+
     class Driver { public Person person, kind; public HandReach hands; public TrafficCar car; }
 
     readonly List<Driver> shown = new List<Driver>(4), spare = new List<Driver>(8);
@@ -54,10 +57,11 @@ public class SeatedDrivers : MonoBehaviour
             if (!c.go || !c.go.activeInHierarchy || !(HasDriver(c) || c.busy) || (c.Position - eye).sqrMagnitude > (far + 3f) * (far + 3f)) Remove(i);
         }
         if (shown.Count >= Most) return;
-        TrafficCar best = null; float bestD = far * far;
-        foreach (var c in traffic.Cars)
+        TrafficCar best = null; float bestD = far * far; int of = traffic.Cars.Count;
+        for (int i = 0; i < of + more.Count; i++)
         {
-            if (!HasDriver(c) || Shows(c.car) || (c.car == Game.PlayerCar)) continue;
+            var c = i < of ? traffic.Cars[i] : more[i - of];
+            if (!c.go || !HasDriver(c) || Shows(c.car) || (c.car == Game.PlayerCar)) continue;
             Vector3 r = c.Position - eye;
             float d = r.sqrMagnitude;
             if (Vector3.Dot(r, look) < -2f) d *= 4f;                     // behind the camera: only when nothing else is close
@@ -72,7 +76,7 @@ public class SeatedDrivers : MonoBehaviour
         var people = PedestrianManager.Instance;
         if (!people || Shows(c.car) || !c.rig) return;
         if (shown.Count >= Most + 1) Remove(0);
-        var kind = people.KindOf(c.driverLook);
+        var kind = c.crew ? c.crew : people.KindOf(c.driverLook);
         if (!kind) return;
         Driver d = null;
         for (int i = 0; i < spare.Count; i++) if (spare[i].kind == kind) { d = spare[i]; spare.RemoveAt(i); break; }
@@ -81,6 +85,7 @@ public class SeatedDrivers : MonoBehaviour
             if (spare.Count > 5) { Destroy(spare[0].person.gameObject); spare.RemoveAt(0); }
             var p = Instantiate(kind, home); p.name = "Driver " + kind.name;
             if (p.capsule) p.capsule.enabled = false;
+            if (p.TryGetComponent<Officer>(out var o)) { o.enabled = false; if (p.TryGetComponent<CharacterController>(out var b)) b.enabled = false; }      // he only sits
             d = new Driver { person = p, kind = kind, hands = HandReach.Of(p) };
         }
         d.car = c;

@@ -10,6 +10,9 @@ public class LaneRoute
     readonly List<(float cost, int lane)> heap = new List<(float, int)>(256);
     int round;
     const float Change = 6f;                 // metres that each lane to the side counts: nobody weaves without a reason
+    /// Metres of street that a change of lanes needs. 0 = it goes anywhere: the police cut across. Who keeps to the rules of the traffic rather makes a detour.
+    public float room;
+    const float Detour = 1500f;
 
     public LaneRoute(RoadNetwork net)
     {
@@ -26,7 +29,7 @@ public class LaneRoute
         if (start == goal && goalS >= startS) { way.Add(start); return goalS - startS; }
         round++; heap.Clear();
         // The start lane is left at once, so that a goal behind the car on the same lane is reached by going around.
-        Onwards(start, net.lanes[start].length - startS);
+        Onwards(start, net.lanes[start].length - startS, net.lanes[start].length - startS);
         while (heap.Count > 0)
         {
             var (c, l) = Pop();
@@ -37,20 +40,23 @@ public class LaneRoute
                 way.Add(start); way.Reverse();
                 return c + goalS;
             }
-            Onwards(l, c + net.lanes[l].length);
+            Onwards(l, c + net.lanes[l].length, net.lanes[l].length);
         }
         return -1f;
     }
 
     /// Everywhere a car can go at the end of this lane, also from the lanes beside it.
-    void Onwards(int lane, float c)
+    void Onwards(int lane, float c, float metres)
     {
         foreach (int n in net.lanes[lane].next) Reach(n, lane, c);
-        float more = Change;
-        for (int m = net.lanes[lane].left; m >= 0 && more < 7f * Change; m = net.lanes[m].left, more += Change) foreach (int n in net.lanes[m].next) Reach(n, lane, c + more);
-        more = Change;
-        for (int m = net.lanes[lane].right; m >= 0 && more < 7f * Change; m = net.lanes[m].right, more += Change) foreach (int n in net.lanes[m].next) Reach(n, lane, c + more);
+        int k = 1;
+        for (int m = net.lanes[lane].left; m >= 0 && k < 7; m = net.lanes[m].left, k++) foreach (int n in net.lanes[m].next) Reach(n, lane, c + Aside(k, metres));
+        k = 1;
+        for (int m = net.lanes[lane].right; m >= 0 && k < 7; m = net.lanes[m].right, k++) foreach (int n in net.lanes[m].next) Reach(n, lane, c + Aside(k, metres));
     }
+
+    /// What it costs to move over k lanes on so many metres of street.
+    float Aside(int k, float metres) => k * Change + (room > 0f && metres < room * k + 20f ? Detour : 0f);
 
     void Reach(int lane, int by, float c)
     {

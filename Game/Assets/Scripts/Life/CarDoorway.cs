@@ -28,7 +28,7 @@ public static class CarDoorway
             float d = Mathf.Sqrt(x * x + z * z);
             // Prefer the car whose door is close, not only its bumper.
             d += 0.1f * Mathf.Abs(l.z - c.Rig.driverDoor.z);
-            if (d >= bestD) continue;
+            if (d >= bestD || PoliceForce.Manned(c)) continue;
             bestD = d; best = c; rightSide = l.x > 0.25f;
         }
         return best;

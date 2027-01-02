@@ -59,7 +59,7 @@ public partial class PlayerOnFoot
         if (hurt) hurt.Smash(pane); else Sfx.Play("glass", at, 0.65f);
         if (chaseCamera) chaseCamera.Kick(0.5f, Random.Range(-0.3f, 0.3f));
         papers.taken = true; CarAlarm.Ring(Car, Howls); papers.locked = false;
-        Crime.Report(CrimeKind.BrokeIn, Car.transform.position, Car);
+        Miss(Car); Crime.Report(CrimeKind.BrokeIn, Car.transform.position, Car);
     }
 
     // ------------------------------------------------------------------------ the wires

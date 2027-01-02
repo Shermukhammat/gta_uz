@@ -127,12 +127,82 @@ public class TrafficSim
         while (g.routeCount < g.route.Length && (d < ahead || g.routeCount < 2))
         {
             int last = g.routeCount > 0 ? g.route[g.routeCount - 1] : g.lane;
-            int n = PickNext(last, g.Length > 6.5f);
+            int n = Onward(g, last);
+            if (n < 0) n = PickNext(last, g.Length > 6.5f);
             if (n < 0) return;
             g.route[g.routeCount++] = n;
             d += net.lanes[n].length;
         }
     }
+
+    // ------------------------------------------------------------------------ a driver who knows where he is going
+    /// This car drives along these lanes (LaneRoute.Find) and then wherever it likes. Each of them follows the lane before it or a lane beside
+    /// that one: the car changes lanes in time. When it could not, it is off its way (OnWay) and somebody has to find it another one.
+    public void Send(TrafficAgent g, List<int> to)
+    {
+        g.way.Clear(); g.way.AddRange(to); g.wayAt = 0; g.changeCheck = 0f;
+        // What it does at the next junction is settled already when it can't stop any more.
+        int keep = 0;
+        for (int i = 0; i < g.routeCount; i++) if (g.route[i] == g.committed || g.route[i] == g.connector && g.entered) keep = Mathf.Min(i + 2, g.routeCount);
+        if (net.lanes[g.lane].IsConnector) keep = Mathf.Max(keep, Mathf.Min(1, g.routeCount));
+        g.routeCount = keep;
+        FillRoute(g, 60f);
+    }
+
+    /// Is it on the way it was given, and not yet at its end?
+    public bool OnWay(TrafficAgent g) { int i = WayIndex(g, g.lane); return i >= 0 && i < g.way.Count - 1; }
+
+    /// Metres to drive until the end of its way, or a big number when it is not on it.
+    public float WayLeft(TrafficAgent g)
+    {
+        int i = WayIndex(g, g.lane); if (i < 0) return Far;
+        float d = -g.s; for (; i < g.way.Count; i++) d += net.lanes[g.way[i]].length;
+        return d;
+    }
+
+    int WayIndex(TrafficAgent g, int lane) { for (int i = g.wayAt; i < g.way.Count && i < g.wayAt + 8; i++) if (Fits(g, lane, i)) return i; return -1; }
+
+    /// This lane, one beside it, or another way across the same junction into the same street.
+    bool Fits(TrafficAgent g, int lane, int i)
+    {
+        int w = g.way[i]; if (lane == w) return true;
+        var l = net.lanes[lane]; var m = net.lanes[w];
+        if (l.IsConnector != m.IsConnector) return false;
+        if (!l.IsConnector) return net.SideBySide(lane, w);
+        return l.junction == m.junction && i + 1 < g.way.Count && l.next.Length > 0 && net.SideBySide(l.next[0], g.way[i + 1]);
+    }
+
+    /// Does this lane lead to the next part of its way, and from there to the junction where it turns off, without another change of lanes?
+    bool Leads(TrafficAgent g, int lane, int i, int far = 3)
+    {
+        foreach (int n in net.lanes[lane].next) if (Fits(g, n, i + 1) && (far <= 0 || i + 2 >= g.way.Count || net.lanes[n].IsConnector || Leads(g, n, i + 1, far - 1))) return true;
+        return false;
+    }
+
+    /// What comes after this lane on its way, -1 = it may choose.
+    int Onward(TrafficAgent g, int lane)
+    {
+        if (g.way.Count == 0) return -1;
+        int i = WayIndex(g, lane); if (i < 0 || i + 1 >= g.way.Count) return -1;
+        var next = net.lanes[lane].next;
+        foreach (int n in next) if (n == g.way[i + 1]) return n;
+        foreach (int n in next) if (Fits(g, n, i + 1)) return n;
+        return -1;
+    }
+
+    /// Its way leaves from another lane of the street: the lane beside this one that is nearer to it. -1 = it is right here.
+    int Wish(TrafficAgent g)
+    {
+        if (g.way.Count == 0) return -1;
+        int i = WayIndex(g, g.lane); if (i < 0 || i + 1 >= g.way.Count || Leads(g, g.lane, i)) return -1;
+        var l = net.lanes[g.lane];
+        for (int m = l.left, k = 0; m >= 0 && k < 8; m = net.lanes[m].left, k++) if (Leads(g, m, i)) return l.left;
+        for (int m = l.right, k = 0; m >= 0 && k < 8; m = net.lanes[m].right, k++) if (Leads(g, m, i)) return l.right;
+        return -1;
+    }
+
+    /// Another lane is under its wheels.
+    void OnLane(TrafficAgent g) { if (g.way.Count == 0) return; int i = WayIndex(g, g.lane); if (i >= 0) g.wayAt = i; }
 
     int PickNext(int lane, bool isLong)
     {
@@ -713,12 +783,13 @@ public class TrafficSim
         }
         g.changeCheck -= dt;
         if (g.changeCheck > 0f || g.physical || g.Length > 6.5f) return;
-        g.changeCheck = Rnd(0.7f, 1.6f);
         var l = net.lanes[g.lane];
+        int wish = l.IsConnector ? -1 : Wish(g);
+        g.changeCheck = wish >= 0 ? 0.3f : Rnd(0.7f, 1.6f);
         if (l.IsConnector || (l.left < 0 && l.right < 0)) return;
         float rest = roads.stopLine[g.lane] - g.s;
         bool stuck = g.why == HoldReason.Obstacle && g.v < 2f;
-        if (rest < 22f + g.v * 2.6f + g.Length || (g.v < 4f && !stuck) || g.s < 6f) return;
+        if (rest < 22f + g.v * 2.6f + g.Length || (g.v < (wish >= 0 ? 1.5f : 4f) && !stuck) || g.s < 6f) return;
         for (int e = laneHead[g.lane]; e >= 0; e = places[e].next)                        // too close to pull out
         {
             float gap = places[e].rear - g.s - g.nose;
@@ -726,9 +797,13 @@ public class TrafficSim
         }
 
         float now = g.wantA, best = stuck ? -1f : now + 0.45f;
-        int to = -1;
-        if (l.left >= 0) { float a = Try(g, l.left); if (a > best) { best = a; to = l.left; } }
-        if (l.right >= 0) { float a = Try(g, l.right) - 0.1f; if (a > best) { best = a; to = l.right; } }
+        int to = -1, on = WayIndex(g, g.lane); if (on + 1 >= g.way.Count) on = -1;
+        if (wish >= 0) { if (Try(g, wish) > -2.5f) to = wish; }
+        else
+        {
+            if (l.left >= 0 && (on < 0 || Leads(g, l.left, on))) { float a = Try(g, l.left); if (a > best) { best = a; to = l.left; } }
+            if (l.right >= 0 && (on < 0 || Leads(g, l.right, on))) { float a = Try(g, l.right) - 0.1f; if (a > best) { best = a; to = l.right; } }
+        }
         if (to < 0) return;
 
         net.lanes[to].Project(g.front, out float s);
@@ -736,8 +811,8 @@ public class TrafficSim
         g.oldLane = g.lane; g.lane = to; g.s = s; g.from = -1; g.routeCount = 0;
         g.offset = Vector3.Dot(g.front - c, Right(dir)); g.offsetSpeed = 0f; g.swerve = 0f;
         g.connector = -1; g.committed = -1;
-        FillRoute(g, 60f);
-        g.changeCheck = Rnd(6f, 14f);
+        OnLane(g); FillRoute(g, 60f);
+        g.changeCheck = wish >= 0 ? 0.3f : Rnd(6f, 14f);
     }
 
     /// Acceleration I would have on that lane, or -Far when there is no safe gap.
@@ -917,7 +992,7 @@ public class TrafficSim
         g.lane = g.route[0];
         for (int i = 1; i < g.routeCount; i++) g.route[i - 1] = g.route[i];
         g.routeCount--;
-        g.oldLane = -1;
+        g.oldLane = -1; OnLane(g);
         if (g.committed == g.from) g.committed = -1;
         return true;
     }
@@ -950,7 +1025,7 @@ public class TrafficSim
         net.lanes[lane].Sample(s, out _, out var dir);
         if (Vector3.Dot(dir, g.dir) < 0.35f) return false;
         if (lane != g.lane) { g.lane = lane; g.from = -1; g.routeCount = 0; g.connector = g.committed = -1; }
-        g.s = s; g.oldLane = -1;
+        g.s = s; g.oldLane = -1; OnLane(g);
         FillRoute(g, 60f);
         return true;
     }

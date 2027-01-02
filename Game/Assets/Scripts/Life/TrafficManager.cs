@@ -119,6 +119,17 @@ public class TrafficManager : MonoBehaviour
         c.ShowFullModel(true);
     }
 
+    /// A car of somebody else (TrafficCar.home) drives along in the traffic from here on: it stops at lights and lets people cross like every other
+    /// car, and costs as little. Release() takes it out again. false = no room in this place.
+    public bool Join(TrafficCar c, int lane, float s)
+    {
+        if (Sim == null || c.home == null || Find(c.car) != null || s < c.tail + 1f || !Sim.IsFree(lane, s, c.nose, c.tail)) return false;
+        c.go.SetActive(true); c.Fresh(); c.busy = c.parkedNow = c.taken = false; c.spot = -1; c.steadyLamps = Lamps.Head | Lamps.Tail;
+        c.ShowFullModel(false);
+        Enter(c, lane, s);
+        return true;
+    }
+
     /// The player takes this car: traffic lets go of it. Returns the look of the driver who sat in it, or -1.
     public int Release(ICar car)
     {
@@ -224,7 +235,7 @@ public class TrafficManager : MonoBehaviour
             foreach (var c in cars)
             {
                 var g = c.agent;
-                if (c.use != TrafficCar.Use.Lane || g.kerb != KerbMove.None || c.Length > 5.8f || !DoorMover.Has(c.car)) continue;
+                if (c.use != TrafficCar.Use.Lane || c.home != null || g.kerb != KerbMove.None || c.Length > 5.8f || !DoorMover.Has(c.car)) continue;
                 float s = k.s + c.frontZ - c.rig.bounds.center.z, way = Sim.WayTo(g, k.lane, s);
                 if (way < TrafficSim.ParkDistance(g.v) || way > 75f || s > Sim.roads.stopLine[k.lane] - 4f || !StripFree(i, -9.5f, 5f, c)) continue;
                 Sim.Park(g, k.lane, s, k.x - 0.02f);
@@ -367,6 +378,7 @@ public class TrafficManager : MonoBehaviour
         CarController.Light(c.car, Lamps.None);
         c.ShowFullModel(false);
         c.use = TrafficCar.Use.Pool;
+        if (c.home != null) { c.home(c); return; }
         c.go.SetActive(false);
         c.go.transform.SetParent(poolRoot, true);
         pool.Add(c);
@@ -418,7 +430,7 @@ public class TrafficManager : MonoBehaviour
         bool useless = c.agent != null && (c.agent.atRoadEnd || (c.agent.stopped > 45f && c.agent.why != HoldReason.Light && c.agent.why != HoldReason.Obstacle));
         bool broken = c.use == TrafficCar.Use.Wreck && c.lost > 12f;
         int extra = 0;
-        if (d > nearest) foreach (var x in cars) if (x.use == TrafficCar.Use.Lane) extra++;
+        if (d > nearest && c.home == null) foreach (var x in cars) if (x.use == TrafficCar.Use.Lane) extra++;        // a guest takes the place of one of ours
         if (d < limit && !useless && !broken && extra <= WantedCars) return false;
         return !Seen(p, d);
     }
@@ -470,17 +482,23 @@ public class TrafficManager : MonoBehaviour
             var c = Take(false);
             if (c == null) return false;
             if ((c.Length > 6.5f && !Sim.SuitsLong(l.id)) || s < c.tail + 1f || !Sim.IsFree(l.id, s, c.nose, c.tail)) { Recycle(c); continue; }
-            c.agent = Sim.Add(l.id, s, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail);
-            c.sim = Sim;
-            c.use = TrafficCar.Use.Lane;
-            c.go.transform.SetParent(null, true);
-            c.car.Driver = c;
-            SetPhysics(c, false, 0f);
-            cars.Add(c);
-            Place(c, true);
+            Enter(c, l.id, s);
             return true;
         }
         return false;
+    }
+
+    /// It is on this lane now and drives.
+    void Enter(TrafficCar c, int lane, float s)
+    {
+        c.agent = Sim.Add(lane, s, c.halfWidth, c.frontZ - c.rearZ, c.nose, c.tail);
+        c.sim = Sim;
+        c.use = TrafficCar.Use.Lane;
+        c.go.transform.SetParent(null, true);
+        c.car.Driver = c;
+        SetPhysics(c, false, 0f);
+        cars.Add(c);
+        Place(c, true);
     }
 
     bool SpawnParked(bool filling)

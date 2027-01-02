@@ -18,6 +18,9 @@ public class TrafficCar : ICarDriver
     public int driverLook;             // which person sits inside
     public bool busy;                  // somebody is getting in or out (DoorLife): do not take it away
     public bool parkedNow;             // has just stopped at the kerb by itself
+    /// It belongs to somebody else (the police) and only drives along in the traffic: nobody sees it any more, so he gets it back.
+    public Action<TrafficCar> home;
+    public Person crew;                // who sits at the wheel, null = somebody of the street (driverLook)
 
     // ---- measurements from the rig
     public float frontZ, rearZ, halfWidth, nose, tail;
