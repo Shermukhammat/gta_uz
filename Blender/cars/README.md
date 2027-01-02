@@ -17,6 +17,8 @@ module `bpy`, numpy, scipy, Pillow; `MESHOPT=<libmeshopt.so>` for `levels.py`):
 | `hinges.py` | hinge of the door (new cars) |
 | `tuck.py` | the inside does not stick out of the skin (not for the Han) |
 | `inside.py` | the inner side of the driver's door |
+| `reardoor.py` | only the police car (Malibu 2): its left rear door as a piece of its own, and the place on the back seat |
+| `police.py` | the plastic bench and the bars of the rear windows (`People/Police/malibu2_*.bytes`), any time after `reardoor.py` |
 
 `python3 fbx.py --check <file>…` last: every file has to be written with `fbx.save`, else Unity turns the parts.
 Only a new inside: `parts.py --lining <Assets> <id>…`, `tuck.py`, `inside.py`, check.
